@@ -23,5 +23,7 @@ export function isFleetResource(rawPath) {
     || /^\/api\/uex\/(?:market|terminals|refineries|vehicle-prices|price-history)$/.test(path)
     || path === '/assets/models/gear' || path.startsWith('/assets/models/gear/')
     || path === '/data/gear/models.json' || path === '/data/gear/attachments.json'
+    // VOLT AI lookup files are built from the fleet-gated files above (scripts/ai/build-ai-indexes.mjs).
+    || path === '/data/ai' || path.startsWith('/data/ai/')
     || isStarmapResource(path);
 }

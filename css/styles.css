@@ -5498,332 +5498,770 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     background: var(--color-bg-primary);
 }
 
-.volt-ai-shell {
-    display: grid;
-    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-    gap: 24px;
-    align-items: stretch;
-}
-
-.volt-ai-sidebar,
-.volt-ai-chat-panel {
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg-card);
-}
-
-.volt-ai-sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 20px;
-}
-
-.volt-ai-side-title {
-    margin-bottom: 8px;
-    color: var(--color-text-tertiary);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-}
-
 .volt-ai [hidden] { display: none; }
 
-.volt-ai.is-data-beta .volt-ai-input-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+.volt-ai-shell {
+    max-width: 1040px;
+    margin: 0 auto;
 }
 
-@media (max-width: 640px) {
-    .volt-ai.is-data-beta .volt-ai-sidebar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .volt-ai.is-data-beta #volt-ai-new-chat { grid-column: 1 / -1; }
-}
-
-.volt-ai-tool-button {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    min-height: 46px;
-    padding: 0 16px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.volt-ai-tool-button:hover,
-.volt-ai-tool-button:focus-visible {
-    border-color: var(--color-border-hover);
-    background: var(--color-bg-card-hover);
-}
-
+/* 대화 상자: 높이를 화면에 맞추고 대화만 안에서 스크롤한다. 입력창은 항상 상자 아래에 붙어 있다. */
 .volt-ai-chat-panel {
     display: flex;
     flex-direction: column;
-    min-height: 620px;
+    height: clamp(520px, calc(100vh - 290px), 860px);
+    height: clamp(520px, calc(100dvh - 290px), 860px);
+    border: 1px solid #424854;
+    border-radius: 14px;
+    background: #16191e;
     overflow: hidden;
 }
 
 .volt-ai-chat-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    padding: 24px 28px;
-    border-bottom: 1px solid var(--color-border);
+    gap: 12px 18px;
+    padding: 14px 20px;
+    border-bottom: 1px solid #343944;
+    background: #1b1f25;
 }
+
+.volt-ai-chat-heading { min-width: 0; }
 
 .volt-ai-chat-title {
-    margin: 0 0 6px;
-    font-size: var(--text-h3);
-    font-weight: 600;
-    line-height: 1.22;
-    letter-spacing: var(--tracking-snug);
+    margin: 0 0 2px;
+    font-size: 18px;
+    font-weight: 650;
+    line-height: 1.3;
+    color: #f4f5f8;
 }
 
-.volt-ai-chat-title span {
-    color: var(--volt-orange);
-}
+.volt-ai-chat-title span { color: var(--volt-orange-light); }
 
 .volt-ai-chat-subtitle {
     margin: 0;
-    color: var(--color-text-secondary);
-    font-size: 15px;
-    line-height: 1.7;
+    color: #c6cbd5;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.volt-ai-chat-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 10px;
 }
 
 .volt-ai-chat-badge {
-    flex: 0 0 auto;
-    padding: 4px 12px;
-    border: 1px solid var(--color-border-accent);
+    padding: 3px 9px;
+    border: 1px solid #8a5646;
     border-radius: 4px;
-    background: rgba(232, 72, 47, 0.08);
-    color: var(--volt-orange);
+    background: #2e211d;
+    color: #ffcfb9;
     font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+}
+
+.volt-ai-new-chat {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid #535967;
+    border-radius: 8px;
+    background: #252932;
+    color: #f1f3f8;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.volt-ai-new-chat:hover:not(:disabled) { border-color: #eea183; background: #413027; }
+.volt-ai-new-chat:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.volt-ai :is(button, a, textarea, .volt-ai-chat-log, .volt-ai-table-scroll):focus-visible {
+    outline: 2px solid #ffb496;
+    outline-offset: 2px;
 }
 
 .volt-ai-chat-log {
-    flex: 1;
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 28px;
+    gap: 18px;
+    padding: 22px 24px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
 }
 
 .volt-ai-message {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-width: min(720px, 86%);
+    width: 100%;
+    max-width: 860px;
+    min-width: 0;
 }
 
 .volt-ai-message.is-user {
     align-self: flex-end;
     align-items: flex-end;
+    width: auto;
+    max-width: min(640px, 86%);
 }
 
 .volt-ai-message-meta {
-    color: var(--color-text-tertiary);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
-}
-
-.volt-ai-message-bubble {
-    padding: 14px 16px;
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-    font-size: 15px;
-    line-height: 1.75;
-}
-
-.volt-ai-message.is-user .volt-ai-message-bubble {
-    border-color: var(--volt-orange);
-    background: var(--volt-orange);
-    color: #fff;
-}
-
-/* 출처 카드 + 신선도 (M1): 수치 응답의 근거·기준 시각을 답변 아래 항상 노출 */
-.volt-ai-sources {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-top: 8px;
+    color: #aab0bc;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.volt-ai-mode-tag {
+    padding: 1px 8px;
+    border: 1px solid #4a505c;
+    border-radius: 999px;
+    color: #c6cbd5;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.volt-ai-mode-tag.is-assisted { border-color: #8a5646; color: #ffcfb9; }
+
+.volt-ai-message-bubble {
+    min-width: 0;
+    max-width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #343944;
+    border-radius: 12px;
+    background: #1d2127;
+    color: #f1f3f8;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.volt-ai-message:not(.is-user) .volt-ai-message-bubble { width: 100%; }
+
+.volt-ai-message.is-user .volt-ai-message-bubble {
+    border-color: #b73825;
+    background: #b73825;
+    color: #fff;
+    white-space: pre-wrap;
+}
+
+.volt-ai-message.is-error .volt-ai-message-bubble {
+    border-color: #8f5a4c;
+    background: #2a1f1c;
+}
+
+.volt-ai-plain { margin: 0; white-space: pre-wrap; }
+
+/* 기다리는 동안의 진행 문구 */
+.volt-ai-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: #c6cbd5;
+    font-size: 14px;
+}
+
+.volt-ai-status-dots {
+    display: inline-block;
+    width: 18px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #ffb496 0 4px, transparent 4px 7px, #ffb496 7px 11px, transparent 11px 14px, #ffb496 14px 18px);
+    animation: volt-ai-wait 1.2s steps(4, end) infinite;
+}
+
+@keyframes volt-ai-wait {
+    0% { clip-path: inset(0 100% 0 0); }
+    100% { clip-path: inset(0 0 0 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .volt-ai-status-dots { animation: none; }
+}
+
+.volt-ai-blocks + .volt-ai-status,
+.volt-ai-status + .volt-ai-blocks { margin-top: 12px; }
+
+/* AI 해설 — 자료 답변과 구분되는 참고 글 */
+.volt-ai-note {
+    margin: 0 0 14px;
+    padding: 10px 14px;
+    border-left: 3px solid #b36b55;
+    border-radius: 0 8px 8px 0;
+    background: #2a2220;
+}
+
+.volt-ai-note-label {
+    display: block;
+    margin-bottom: 4px;
+    color: #ffcfb9;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.volt-ai-note-text {
+    margin: 0;
+    color: #e6e8ee;
+    font-size: 14.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+/* 답 블록 */
+.volt-ai-blocks {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.volt-ai-block { min-width: 0; margin: 0; }
+
+.volt-ai-block-title {
+    margin: 0 0 8px;
+    color: #fff0e6;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.4;
+}
+
+.volt-ai-block-foot {
+    margin: 6px 0 0;
+    color: #aab0bc;
+    font-size: 12.5px;
+}
+
+.volt-ai-facts-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 8px;
+    margin: 0;
+}
+
+.volt-ai-fact {
+    padding: 9px 12px;
+    border: 1px solid #343944;
+    border-radius: 8px;
+    background: #20242b;
+}
+
+.volt-ai-fact dt {
+    color: #aab0bc;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.volt-ai-fact dd {
+    margin: 2px 0 0;
+    color: #f4f5f8;
+    font-size: 15.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+}
+
+.volt-ai-fact dd small {
+    display: block;
+    margin-top: 2px;
+    color: #aab0bc;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.volt-ai-fact.is-missing { border-style: dashed; }
+.volt-ai-fact.is-missing dd { color: #e8c58f; font-size: 14px; font-weight: 500; }
+
+.volt-ai-table-scroll {
+    max-width: 100%;
+    border: 1px solid #343944;
+    border-radius: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.volt-ai-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+.volt-ai-table th,
+.volt-ai-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #2c313a;
+    text-align: left;
+    vertical-align: top;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+}
+
+/* 칸이 많은 표는 좁은 화면에서 자기 상자 안에서 옆으로 밀린다. */
+.volt-ai-table.is-cols-4 { min-width: 480px; }
+.volt-ai-table.is-cols-5 { min-width: 580px; }
+.volt-ai-table.is-cols-6,
+.volt-ai-table.is-cols-7 { min-width: 680px; }
+.volt-ai-table .is-right,
+.volt-ai-table thead th { white-space: nowrap; }
+.volt-ai-compare-table td.is-right { white-space: normal; }
+
+.volt-ai-table thead th {
+    background: #252932;
+    color: #c6cbd5;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.volt-ai-table tbody th { color: #c6cbd5; font-weight: 500; }
+.volt-ai-table tbody tr:last-child :is(td, th) { border-bottom: 0; }
+.volt-ai-table .is-right { text-align: right; }
+.volt-ai-table td.is-best { color: #b9e6c1; font-weight: 650; }
+
+.volt-ai-best {
+    display: block;
+    color: #a3d7ad;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.volt-ai-steps-list,
+.volt-ai-list-items {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.volt-ai-steps-list { counter-reset: volt-ai-step; }
+
+.volt-ai-steps-list li {
+    position: relative;
+    padding: 9px 12px 9px 44px;
+    border: 1px solid #343944;
+    border-radius: 8px;
+    background: #20242b;
+    counter-increment: volt-ai-step;
+}
+
+.volt-ai-steps-list li::before {
+    content: counter(volt-ai-step);
+    position: absolute;
+    left: 12px;
+    top: 10px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #503326;
+    color: #ffcfb9;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
+
+.volt-ai-list-items li {
+    padding: 8px 12px;
+    border-left: 3px solid #4a505c;
+    background: #20242b;
+}
+
+.volt-ai-steps-list p,
+.volt-ai-list-items p {
+    margin: 2px 0 0;
+    color: #c6cbd5;
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+
+.volt-ai-list-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    color: #ffcfb9;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.volt-ai-block-note {
+    padding: 9px 12px;
+    border-left: 3px solid #4a505c;
+    border-radius: 0 8px 8px 0;
+    background: #20242b;
+    color: #dfe2e8;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.volt-ai-block-note.is-warning,
+.volt-ai-block-note.is-limit { border-color: #e8ac65; }
+.volt-ai-block-note.is-missing { border-color: #e8c58f; border-left-style: dashed; background: #25221c; }
+.volt-ai-block-note.is-refusal { border-color: #b36b55; }
+
+.volt-ai-block-note-label {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 0 7px;
+    border: 1px solid #6d6247;
+    border-radius: 4px;
+    color: #f3dfb0;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+/* 사이트 화면으로 가는 버튼 */
+.volt-ai-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.volt-ai-message-bubble > .volt-ai-links { margin-top: 14px; }
+
+.volt-ai-link-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #b36b55;
+    border-radius: 8px;
+    background: #503326;
+    color: #ffcfb9;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.volt-ai-link-button::after { content: "→"; }
+.volt-ai-link-button:hover { border-color: #eea183; background: #62402f; }
+
+/* 출처와 자료 날짜 */
+.volt-ai-sources {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 2px;
+}
+
+.volt-ai-sources-title {
+    color: #aab0bc;
+    font-size: 12px;
+    font-weight: 600;
 }
 
 .volt-ai-source-card {
     display: inline-flex;
     flex-direction: column;
-    gap: 2px;
-    padding: 7px 11px;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-bg-card);
-    text-decoration: none;
+    gap: 1px;
+    max-width: 100%;
+    padding: 6px 10px;
+    border: 1px solid #343944;
+    border-radius: 8px;
+    background: #1d2127;
     color: inherit;
-    transition: border-color var(--transition-fast);
+    text-decoration: none;
 }
 
-.volt-ai-source-card:hover { border-color: var(--color-border-accent); }
+a.volt-ai-source-card:hover { border-color: #8a5646; }
 
 .volt-ai-source-label {
-    font-size: 11.5px;
-    font-weight: 800;
-    color: var(--volt-orange-light);
+    color: #ffcfb9;
+    font-size: 12.5px;
+    font-weight: 600;
 }
 
 .volt-ai-source-detail {
-    font-size: 11px;
-    color: var(--color-text-tertiary);
+    color: #aab0bc;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
 }
 
 .volt-ai-freshness {
-    font-size: 11.5px;
-    color: var(--color-text-tertiary);
+    flex: 1 1 100%;
+    color: #aab0bc;
+    font-size: 12.5px;
     font-variant-numeric: tabular-nums;
 }
 
+.volt-ai-freshness.is-stale { color: #e8c58f; }
 .volt-ai-freshness.is-unavailable { color: #fca5a5; }
 
-/* 모델 보조 설명 (M1.1) — 확정 답변과 구분되는 참고 블록 */
-.volt-ai-note {
+/* 이어서 물어보기 · 예시 질문 */
+.volt-ai-suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.volt-ai-suggestions-title {
+    flex: 1 1 100%;
+    color: #aab0bc;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.volt-ai-chip,
+.volt-ai-example {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #535967;
+    border-radius: 8px;
+    background: #252932;
+    color: #f1f3f8;
+    font: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
+}
+
+.volt-ai-chip:hover,
+.volt-ai-example:hover { border-color: #eea183; background: #413027; }
+
+.volt-ai-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
     margin-top: 10px;
-    padding: 9px 12px;
-    border-left: 2px solid var(--color-border-accent);
-    background: rgba(232, 72, 47, 0.05);
-    border-radius: 0 10px 10px 0;
-}
-
-.volt-ai-note-label {
-    display: block;
-    margin-bottom: 3px;
-    font-size: 10.5px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--color-text-tertiary);
-    text-transform: uppercase;
-}
-
-.volt-ai-note-text {
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--color-text-secondary);
 }
 
 .volt-ai-login-link {
-    display: inline-block;
-    margin-top: 8px;
-    color: var(--volt-orange-light);
-    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid #b36b55;
+    border-radius: 8px;
+    background: #503326;
+    color: #ffcfb9;
+    font-weight: 600;
     text-decoration: none;
 }
 
-.volt-ai-login-link:hover { text-decoration: underline; }
+.volt-ai-login-link:hover { border-color: #eea183; background: #62402f; }
 
-.volt-ai-input-form {
-    padding: 18px 20px 20px;
-    border-top: 1px solid var(--color-border);
+/* 빈 화면과 상태 안내 */
+.volt-ai-empty,
+.volt-ai-gate {
+    width: 100%;
+    max-width: 920px;
+    margin: 0 auto;
 }
 
-.volt-ai-attachment-preview {
-    margin-bottom: 10px;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border-accent);
-    border-radius: var(--radius-sm);
-    background: rgba(232, 72, 47, 0.08);
-    color: var(--color-text-secondary);
+.volt-ai-gate {
+    margin: auto;
+    max-width: 560px;
+    padding: 22px;
+    border: 1px solid #343944;
+    border-radius: 12px;
+    background: #1d2127;
+}
+
+.volt-ai-gate.is-loading { border: 0; background: none; display: flex; justify-content: center; }
+.volt-ai-gate-text { margin: 0; color: #e6e8ee; font-size: 15px; line-height: 1.7; }
+
+.volt-ai-empty-title {
+    margin: 0 0 6px;
+    color: #f4f5f8;
+    font-size: 20px;
+    font-weight: 650;
+}
+
+.volt-ai-empty-lead,
+.volt-ai-empty-privacy {
+    margin: 0 0 6px;
+    color: #c6cbd5;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.volt-ai-empty-privacy { color: #aab0bc; font-size: 13px; }
+
+.volt-ai-empty-examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 18px 0 10px;
+    color: #aab0bc;
     font-size: 13px;
+}
+
+.volt-ai-empty-examples strong { color: #fff0e6; font-size: 15px; }
+
+.volt-ai-topics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.volt-ai-topic {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #343944;
+    border-radius: 10px;
+    background: #1d2127;
+}
+
+.volt-ai-topic-title {
+    margin: 0 0 2px;
+    color: #ffcfb9;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.volt-ai-example {
+    width: 100%;
+    padding: 8px 10px;
+    font-size: 13.5px;
+}
+
+/* 입력 */
+.volt-ai-input-form {
+    flex: 0 0 auto;
+    padding: 12px 20px 12px;
+    border-top: 1px solid #343944;
+    background: #1b1f25;
 }
 
 .volt-ai-input-row {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 10px;
     align-items: end;
 }
 
-.volt-ai-icon-button,
-.volt-ai-send-button {
-    min-height: 46px;
-    border-radius: var(--radius-full);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
-}
-
-.volt-ai-icon-button {
-    width: 46px;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-}
-
-.volt-ai-icon-button:hover,
-.volt-ai-icon-button:focus-visible {
-    border-color: var(--color-border-hover);
-    background: var(--color-bg-card-hover);
-}
-
 .volt-ai-input {
+    width: 100%;
     min-height: 46px;
-    max-height: 180px;
-    padding: 12px 16px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
+    max-height: 132px;
+    padding: 11px 14px;
+    border: 1px solid #535967;
+    border-radius: 10px;
+    background: #12151a;
+    color: #f4f5f8;
     font: inherit;
     font-size: 15px;
     line-height: 1.5;
-    resize: vertical;
+    resize: none;
+    field-sizing: content;
 }
 
-.volt-ai-input:focus {
-    border-color: var(--volt-orange);
-    outline: 2px solid rgba(232, 72, 47, 0.25);
-    outline-offset: 2px;
-}
-
-.volt-ai-input::placeholder {
-    color: var(--color-text-tertiary);
-}
+.volt-ai-input:focus { border-color: #ffb496; }
+.volt-ai .volt-ai-input:focus-visible { outline-offset: -1px; }
+.volt-ai-input::placeholder { color: #9aa1ad; }
+.volt-ai-input:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .volt-ai-send-button {
-    min-width: 86px;
-    padding: 0 20px;
-    border: 1px solid var(--volt-orange);
-    background: var(--volt-orange);
+    min-width: 84px;
+    min-height: 46px;
+    padding: 0 18px;
+    border: 1px solid #b73825;
+    border-radius: 10px;
+    background: #b73825;
     color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
 }
 
-.volt-ai-send-button:hover,
-.volt-ai-send-button:focus-visible {
-    background: var(--volt-orange-light);
-    border-color: var(--volt-orange-light);
+.volt-ai-send-button:hover:not(:disabled) { background: #982e20; border-color: #982e20; }
+.volt-ai-send-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.volt-ai-input-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    color: #aab0bc;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-/* 준비 중(coming soon) 상태 */
+.volt-ai-counter {
+    flex: 0 0 auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.volt-ai-counter.is-near { color: #e8c58f; }
+.volt-ai-counter.is-full { color: #fca5a5; font-weight: 600; }
+
+/* 다른 화면에서 대화로 돌아가는 버튼 */
+.volt-ai-return {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 950;
+    display: flex;
+    align-items: stretch;
+    max-width: calc(100vw - 32px);
+    border: 1px solid #b36b55;
+    border-radius: 999px;
+    background: #2e211d;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+    transform: translateX(-50%);
+    overflow: hidden;
+}
+
+.volt-ai-return[hidden] { display: none; }
+
+.volt-ai-return-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px 0 18px;
+    color: #ffe0cb;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.volt-ai-return-close {
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: #d6ccd0;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.volt-ai-return :is(a, button):hover { color: #fff; }
+.volt-ai-return :is(a, button):focus-visible { outline: 2px solid #ffb496; outline-offset: -3px; }
+
 .volt-ai-status-badge {
     display: inline-block;
     vertical-align: middle;
@@ -5852,87 +6290,34 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     letter-spacing: 0.08em;
 }
 
-.volt-ai-tool-button:disabled,
-.volt-ai-icon-button:disabled,
-.volt-ai-send-button:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-    transform: none;
-}
-
-.volt-ai-tool-button:disabled:hover,
-.volt-ai-icon-button:disabled:hover,
-.volt-ai-send-button:disabled:hover {
-    border-color: var(--color-border);
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-    transform: none;
-}
-
-.volt-ai-send-button:disabled,
-.volt-ai-send-button:disabled:hover {
-    border-color: var(--volt-orange);
-    background: var(--volt-orange);
-    color: #fff;
-}
-
-.volt-ai-input:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-    resize: none;
-}
-
-@media (max-width: 900px) {
-    .volt-ai-shell {
-        grid-template-columns: 1fr;
-    }
-
-    .volt-ai-sidebar {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .volt-ai-side-title {
-        grid-column: 1 / -1;
-    }
-
-    .volt-ai-chat-panel {
-        min-height: 560px;
-    }
+@media (max-width: 1000px) {
+    .volt-ai-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 640px) {
-    .volt-ai-sidebar {
-        grid-template-columns: 1fr;
+    .volt-ai-chat-panel {
+        height: calc(100vh - 110px);
+        height: calc(100dvh - 110px);
+        margin-top: 8px;
+        min-height: 440px;
+        border-radius: 10px;
     }
 
-    .volt-ai-chat-header {
-        flex-direction: column;
-        padding: 22px;
-    }
-
-    .volt-ai-chat-log {
-        padding: 20px;
-    }
-
-    .volt-ai-message {
-        max-width: 94%;
-    }
-
-    .volt-ai-input-row {
-        grid-template-columns: auto auto 1fr;
-    }
-
-    .volt-ai-input {
-        grid-column: 1 / -1;
-        order: -1;
-        width: 100%;
-    }
-
-    .volt-ai-send-button {
-        grid-column: 1 / -1;
-        width: 100%;
-    }
+    /* 휴대폰에서는 대화 상자가 화면 첫 줄부터 보이게 큰 제목을 화면 낭독기용으로만 남긴다. */
+    .volt-ai .section-header { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .volt-ai-chat-header { padding: 10px 12px; }
+    .volt-ai-chat-subtitle { font-size: 12.5px; }
+    .volt-ai-chat-badge { display: none; }
+    .volt-ai-chat-log { padding: 14px 12px; gap: 16px; scrollbar-gutter: auto; }
+    .volt-ai-message.is-user { max-width: 92%; }
+    .volt-ai-message-bubble { padding: 12px; }
+    .volt-ai-facts-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .volt-ai-topics { grid-template-columns: minmax(0, 1fr); }
+    .volt-ai-table th, .volt-ai-table td { padding: 8px 10px; }
+    .volt-ai-input-form { padding: 10px 12px; }
+    .volt-ai-send-button { min-width: 72px; padding: 0 14px; }
+    .volt-ai-link-button, .volt-ai-chip { flex: 1 1 auto; }
+    .volt-ai-return { bottom: 12px; }
 }
 
 /* ==========================================================================
@@ -9394,7 +9779,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     .nav-soon-tag, .info-label, .leader-role, #leadership .leader-role, .streamer-platform,
     .ship-stat-label, .ship-tag-size, .ship-tag-role, .ship-rsi-status, .ship-name-en,
     .notice-filter-count, .notice-pin, .landing-notice-tag, .hub-notice-label,
-    .volt-ai-side-title, .volt-ai-chat-badge, .volt-ai-message-meta { font-size: 12px; }
+    .volt-ai-chat-badge, .volt-ai-message-meta { font-size: 12px; }
 }
 
 /* ==========================================================================

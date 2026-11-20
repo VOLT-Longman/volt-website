@@ -7,7 +7,9 @@ export const SECURITY_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS security_ai_usage (id INTEGER PRIMARY KEY CHECK (id = 1), day TEXT NOT NULL, month TEXT NOT NULL, day_count INTEGER NOT NULL, day_cost INTEGER NOT NULL, month_cost INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS security_sessions (id TEXT PRIMARY KEY, user_sub TEXT NOT NULL, token TEXT NOT NULL, role_ids TEXT NOT NULL, checked_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)`,
   // 로그아웃한 관리자 세션 쿠키의 서명. 만료 시각(ms)까지 재사용을 거부한다.
-  `CREATE TABLE IF NOT EXISTS security_revoked_sessions (signature TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)`
+  `CREATE TABLE IF NOT EXISTS security_revoked_sessions (signature TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)`,
+  // VOLT AI 하루 뉴런 사용량(천분의 1 뉴런)과 모델 호출 수. UTC 날짜별 한 줄이며 대화 내용은 없다.
+  `CREATE TABLE IF NOT EXISTS security_ai_neurons (day TEXT PRIMARY KEY, milli INTEGER NOT NULL, calls INTEGER NOT NULL)`
 ];
 export async function securityDb(env) {
   const db = requireDb(env);
