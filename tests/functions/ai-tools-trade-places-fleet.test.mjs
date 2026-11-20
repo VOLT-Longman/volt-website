@@ -109,7 +109,7 @@ test('commodity_price: buy and sell tables with report ages; old, sold-out and n
   assert.match(text, /금 · 싸게 사는 곳 \(매수\)/);
   assert.match(text, /금 · 비싸게 파는 곳 \(매도\)/);
   assert.match(text, /로어빌 \| 스탠턴 \| 6,800 aUEC\/SCU \| 3시간 전/);
-  for (const hidden of ['6,500', '9,999', '5,900']) assert.doesNotMatch(text, new RegExp(hidden), `${hidden} must not be shown`);
+  for (const hidden of ['9,999', '5,900']) assert.doesNotMatch(text, new RegExp(hidden), `${hidden} must not be shown`);
   assert.match(text, /3일이 넘은 보고/);
   assert.equal(body.sources.length, 2);
   assert.match(body.sources[0].label, /UEX/);
@@ -138,7 +138,7 @@ test('commodity_price: slang and misspellings, an ambiguous name, English, one s
   assert.match(pyro.text, /\(파이로만\)/);
 });
 
-test('commodity_price: an unknown name is not answered, a stale or unreported commodity gets no price', async () => {
+test('commodity_price: an unknown name is not answered, old reports are dated and unreported commodities have no price', async () => {
   const unknown = await ask('아레나스 시세');
   assert.equal(unknown.body.intent, 'help');
   // After a real answer an unknown name still does not borrow the previous commodity.
@@ -147,7 +147,8 @@ test('commodity_price: an unknown name is not answered, a stale or unreported co
   const stale = await run(commodityPrice, { commodity: 'Tin' });
   assert.equal(stale.result.status, 'stale');
   assert.match(stale.text, /3일 안에 보고된 가격이 없습니다/);
-  assert.doesNotMatch(stale.text, /400/, 'the 5-day-old price is not shown');
+  assert.match(stale.text, /참고용[\s\S]+400 aUEC\/SCU/);
+  assert.equal(stale.raw.facts.sells.length, 0, 'historical prices never enter current offers');
   const none = await run(commodityPrice, { commodity: 'Zip' });
   assert.equal(none.result.status, 'empty');
   assert.match(none.text, /UEX에 거래 기록이 없습니다/);
@@ -308,7 +309,7 @@ test('ships_for_budget: only ships inside the budget, with the price check date'
   assert.equal(body.intent, 'recommend');
   assert.match(text, /2,000,000 aUEC로 살 수 있는 입문용 함선/);
   assert.match(text, /C\.O\. 노매드 \| .* \| 24 SCU \| 1 \| 1,436,400 aUEC/);
-  assert.match(text, /UEX에서 가져와 함선 자료에 저장한 기록/);
+  assert.match(text, /최근 3일 안에 보고된 UEX 가격/);
   assert.ok(hashes.includes('#market?tab=ships') && hashes.includes('#ships'));
   const direct = await run(shipsForBudget, { budget: 2000000, role: 'starter' });
   assert.ok(direct.raw.facts.ships.length >= 5);
@@ -317,9 +318,22 @@ test('ships_for_budget: only ships inside the budget, with the price check date'
   const english = await ask('Which cargo ships can I buy with 5 million aUEC?', { lang: 'en' });
   assert.match(english.text, /Cargo ships you can buy with 5,000,000 aUEC/);
   assert.match(english.text, /RAFT.*\| 192 SCU/);
+  const solo = await run(shipsForBudget, { budget: 3000000, role: 'mining', maxCrew: 1 });
+  assert.ok(solo.raw.facts.ships.length > 0 && solo.raw.facts.ships.every(ship => ship.crew === 1));
   const cargo = await run(shipsForBudget, { budget: 5000000, role: 'cargo' });
   const holds = cargo.raw.facts.ships.map((ship) => ship.scu);
   assert.deepEqual(holds, [...holds].sort((left, right) => right - left), 'cargo ships: biggest hold first');
+});
+
+test('hand mining ranks local sale reports per SCU and empty fuel asks for help', async () => {
+  const result = await ask('스탠턴에서 손으로 캐는 돌 중 제일 비싼 건?');
+  assert.match(result.text, /스탠턴.*손 채광 광물 판매가/);
+  assert.match(result.text, /aUEC\/SCU/);
+  const noSite = await ask('닉스에서 제일 비싼 손 채광 광물은?');
+  assert.match(noSite.text, /장소 기록이 없/);
+  const rescue = await ask('퀀텀 연료 다 떨어지면 어떻게 해?');
+  assert.match(rescue.text, /구조 절차/);
+  assert.ok(rescue.hashes.includes('#starmap'));
 });
 
 test('ships_for_budget: nothing affordable, follow-ups, and questions it leaves alone', async () => {
@@ -347,7 +361,7 @@ test('place_info: where a place is, with real distances and links', async () => 
   assert.match(text, /별에서 거리: 19,202,187 km/);
   assert.match(text, /옐라에서 거리: 686 km/);
   assert.match(text, /병원/);
-  assert.match(text, /고정된 값/);
+  assert.match(text, /고정된 좌표/);
   assert.deepEqual(hashes.slice(0, 2), ['#starmap?focus=GrimHEX', '#market?t=27']);
   assert.match(body.sources[0].label, /성계지도 · 게임 파일/);
   const ruin = await ask('루인 스테이션 어느 행성에 있어');
@@ -403,7 +417,7 @@ test('place_route: distance inside a system from the fixed positions', async () 
   assert.match(text, /\[로어빌 → 에어리어 18\]/);
   assert.match(text, /직선 거리: 22,882,090 km/);
   assert.match(text, /같은 거리를 Gm으로: 22\.9 Gm/);
-  assert.match(text, /고정된 값/);
+  assert.match(text, /고정된 좌표/);
   assert.match(text, /시간은 함선의 퀀텀 드라이브에 따라 달라서 여기서는 계산하지 않습니다/);
   assert.deepEqual(hashes, ['#starmap?route=Stanton1_Lorville%2CStanton3_Area18']);
   const english = await ask('How far is Lorville from Area18?', { lang: 'en' });
@@ -526,7 +540,7 @@ test('fleet_roster: database down shows the copy stored with the site and says s
 test('file parses per question stay small, and every answer carries sources, a data age and links', async () => {
   resetTradeForTests();
   const cold = await run(tradeRoutes, { ship: 'c2-hercules', budget: 5000000, system: 'stanton' });
-  assert.ok(cold.meter.parses <= 2, `cold trade question parsed ${cold.meter.parses} asset files`);
+  assert.ok(cold.meter.parses <= 1, `cold trade question parsed ${cold.meter.parses} asset files`);
   const warm = await run(commodityPrice, { commodity: 'Gold' });
   assert.ok(warm.meter.parses <= 1, `warm price question parsed ${warm.meter.parses}`);
   const samples = [
@@ -551,7 +565,7 @@ test('file parses per question stay small, and every answer carries sources, a d
 
 test('with a model: an explanation may only use numbers from these tools; a planned call takes ids, not names', async () => {
   const { stubModel } = await import('./ai-fixtures.mjs');
-  const honest = stubModel(() => '금은 로어빌에서 SCU당 6,800 aUEC에 팔 수 있고, 가장 최근 보고는 3시간 전이에요.');
+  const honest = stubModel(() => '금은 로어빌에서 SCU당 6,800 aUEC에 팔 수 있어요.');
   const good = await ask('금 시세 알려줘', { using: env({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: honest }) });
   assert.equal(good.body.mode, 'assisted');
   assert.match(good.body.prose, /6,800/);

@@ -1,12 +1,13 @@
 // VOLT AI tool — two to four ships side by side ("커블랙이랑 프맥 뭐가 더 나음", "c2 vs m2").
 //
-// Data: /data/ai/ships.json (game-file specs + the UEX price snapshot stored with the ship data).
+// Data: game-file specifications from /data/ai/ships.json and recent UEX vehicle offers.
 // Every gap is "게임 자료에 없음"; the better value of a row is marked only when every ship has one.
 // If the index file is missing the older lookup (tools/legacy.js) answers instead.
 
+import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
 import { comparison, facts, note, buildHash } from '../blocks.js';
-import { loadShips, shipSources, shortShipName, priceCell, nameOf, wording, day } from './catalog.js';
+import { loadShips, shipSources, shortShipName, priceCell, nameOf, wording } from './catalog.js';
 import { compareShips as legacyCompare } from './legacy.js';
 
 const BUY_WORDS = /어디서\s*(사|삼|살|구매|구입|팔|파)|파는\s*(곳|데)|판매처|사려|살까|\b(where (can|do) i (buy|get)|where (is|are) (it|they) sold|who sells)\b/i;
@@ -57,7 +58,8 @@ export const compareShips = defineTool({
     if (!view) return legacyCompare.run(env, request, args, ctx);
     const lang = ctx.lang;
     const tr = wording(lang);
-    const ships = args.ships.map((id) => view.get(id)).filter(Boolean);
+    const quotes = await vehicleQuotes(ctx);
+    const ships = args.ships.map((id) => view.get(id)).filter(Boolean).map(ship => ({ ...ship, ...quotes.forShip(ship) }));
     const unknown = args.ships.filter((id) => !view.get(id));
     if (ships.length < 1) {
       return {
@@ -94,14 +96,13 @@ export const compareShips = defineTool({
       }], lang));
     }
     if (unknown.length) blocks.push(note('missing', tr(`함선DB에 없는 함선은 뺐습니다: ${unknown.join(', ')}`, `Left out, not in ShipDB: ${unknown.join(', ')}`)));
-    const priceDay = day(view.meta.priceCheckedAt) || view.meta.priceCheckedAt;
-    blocks.push(note('limit', tr(`가격은 ${priceDay ? `${priceDay}에 ` : ''}UEX에서 가져와 함선 자료에 저장한 기록입니다.`, `Prices are UEX records stored with the ship data${priceDay ? `, taken on ${priceDay}` : ''}.`)));
+    blocks.push(note('limit', priceWindowNote(lang)));
     return {
       status: 'ok', blocks,
       facts: { ships: ships.map((ship, position) => ({ name: names[position], id: ship.id, scu: ship.scu, maxBoxScu: ship.maxBoxScu, crew: ship.crew, hullHp: ship.hullHp, scm: ship.scm, navMax: ship.navMax,
         price: ship.price, seller: ship.buy[0] ? `${ship.buy[0].shop} ${ship.buy[0].location}` : null, rentPrice: ship.rentPrice })) },
       ...shipSources(view, lang, { prices: true }),
-      links: [{ label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships') }, { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
+      links: [...ships.slice(0, 3).map((ship, pos) => ({ label: names[pos], hash: buildHash('ships', { id: ship.id }) })), { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
       suggestions: [
         ...ships.slice(0, 2).map((ship) => tr(`${shortShipName(ship, lang)} 어디서 사?`, `Where can I buy the ${shortShipName(ship, lang)}?`)),
         tr(`${shortShipName(ships[0], lang)} 순정 무기 뭐야?`, `What weapons does the ${shortShipName(ships[0], lang)} come with?`)

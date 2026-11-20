@@ -27,7 +27,7 @@ const MAX_TEXT = 600;
 const SECTIONS = new Set(['home', 'about', 'join', 'notices', 'schedule', 'faq', 'policy', 'guide', 'hub', 'ships', 'loadout',
   'trade-planner', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap', 'gear', 'ai', 'leadership',
   'timeline', 'gallery', 'partner-fleets', 'streamers', 'comms']);
-const PARAM_SECTIONS = new Set(['gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap']);
+const PARAM_SECTIONS = new Set(['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap']);
 
 function text(value, max = MAX_CELL) {
   const out = String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -72,6 +72,7 @@ export function isValidHash(hash) {
   if (typeof hash !== 'string' || hash.length > 300) return false;
   const match = /^#([a-z][a-z-]*)(\?[A-Za-z0-9=&%.,_~+:*'()!-]*)?$/.exec(hash);
   if (!match || !SECTIONS.has(match[1])) return false;
+  if (match[1] === 'ships' && match[2]) return /^\?id=[a-z0-9-]{1,80}$/.test(match[2]);
   return !match[2] || PARAM_SECTIONS.has(match[1]);
 }
 

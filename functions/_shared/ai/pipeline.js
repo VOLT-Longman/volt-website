@@ -217,7 +217,8 @@ export async function runPipeline(input, emit = () => {}) {
   if (!previous && history.length) previous = replayHistory(index, planTools, history, lang);
   const resolved = resolve(index, message, { lang });
   const q = buildQuery({ message, lang, resolved, previous });
-  const fast = fastCandidates(planTools, q, index);
+  const fastTools = index.origin === 'names.json' ? planTools : tools.filter(tool => tool.planner !== false || tool.name === 'market_info');
+  const fast = fastCandidates(fastTools, q, index);
   const named = unique(resolved.entities.filter((entity) => !entity.hint), (entity) => `${entity.kind}:${entity.id}`);
   const topical = toolExamples(topicTools(planTools, message), lang);
   const examples = unique([...topical, ...toolExamples(planTools, lang)], (item) => item);
@@ -340,7 +341,7 @@ export async function runPipeline(input, emit = () => {}) {
     model.calls += 1;
     const reply = await callModel({ env, config, budget, system: prompt.system, user: prompt.user, maxTokens: 350, deadline: started + TOTAL_MODEL_WINDOW_MS, answer: answerCalls });
     if (reply.ok) {
-      const allowed = collectAllowed({ results: explainable, args: calls.map((call) => call.args), counts: [...listedCounts(parts.blocks)] });
+      const allowed = collectAllowed({ results: explainable, args: calls.map((call) => call.args), counts: [...listedCounts(explainable.flatMap(result => result.explanationBlocks))] });
       const checked = validateProse(reply.text, allowed, { lang });
       prose = checked.ok ? checked.text : null;
       model.explain = checked.ok ? reply.tier : `dropped:${checked.reason}`;

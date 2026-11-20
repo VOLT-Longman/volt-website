@@ -137,7 +137,7 @@ export const gearItem = defineTool({
     let freshness = stamp.freshness;
     let status = 'ok';
     let shops = [];
-    const links = [openGear];
+    const links = [kind === 'attachment' ? openGear : { ...openGear, hash: buildHash('gear', { view: kind, item: row.id }) }];
     const extraFacts = {};
     const blueprint = kind === 'attachment' ? null : getEntity(ctx.index, 'blueprint', `BP_CRAFT_${row.id}`);
 

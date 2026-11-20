@@ -24,12 +24,13 @@ const TYPE_NAME = {
   SalvageHead: ['샐비징 빔', 'Salvage heads'], Bomb: ['폭탄', 'Bombs'], BombLauncher: ['폭탄 발사기', 'Bomb racks'], weapons: ['무장', 'Weapons'], systems: ['주요 부품', 'Systems'], all: ['기본 장착 부품', 'Default fit']
 };
 const TERM_TYPE = Object.fromEntries(TYPES.map((type) => [`part.${type}`, type]));
-const FIT_WORDS = /순정|기본\s*(장착|무장|무기|부품|로드아웃|세팅)|달려\s*있|뭐\s*달|뭐가\s*달|장착\s*(된|돼|되어)|로드아웃|몇\s*개\s*(들어|달|장착)|몇개\s*(들어|달|장착)|슬롯|하드포인트|들어가|\b(loadout|come with|comes with|stock|default|fitted|equipped|hardpoints?|slots?|how many|fits?|mount)\b/i;
+const FIT_WORDS = /순정|기본\s*(장착|무장|무기|부품|장비|로드아웃|세팅)|달려\s*있|뭐\s*달|뭐가\s*달|장착\s*(된|돼|되어)|로드아웃|몇\s*개\s*(들어|달|장착)|몇개\s*(들어|달|장착)|슬롯|하드포인트|들어가|\b(loadout|come with|comes with|stock|default|fitted|equipped|hardpoints?|slots?|how many|fits?|mount)\b/i;
 const WEAPON_WORDS = /무기|무장|기총|화력|\b(weapons?|guns?|armament)\b/i;
 
 function typeFromQuery(q) {
-  const term = q.of('term').map((entity) => TERM_TYPE[entity.id]).find(Boolean);
-  if (term) return term;
+  const terms = [...new Set(q.of('term').map(entity => TERM_TYPE[entity.id]).filter(Boolean))];
+  if (terms.length > 1) return terms.every(type => GROUPS.systems.includes(type)) ? 'systems' : 'all';
+  if (terms.length) return terms[0];
   if (q.of('term').some((entity) => entity.id.startsWith('gun.'))) return 'WeaponGun';
   if (q.test(WEAPON_WORDS)) return 'weapons';
   return null;
@@ -60,7 +61,7 @@ export const shipLoadout = defineTool({
     if (ships.length === 1) {
       if (type && (asks || q.rest.length <= 4)) return { args: { ship: ships[0].id, type }, score: 0.9 };
       if (type) return { args: { ship: ships[0].id, type }, score: 0.8 };
-      if (asks && !q.test(/scu|상자|박스|box|crew|승무원|화물/i)) return { args: { ship: ships[0].id, type: 'all' }, score: 0.8 };
+      if (asks && !q.test(/scu|상자|박스|box|crew|승무원|화물/i)) return { args: { ship: ships[0].id, type: 'all' }, score: 0.86 };
       return null;
     }
     // "그럼 실드는?" right after a ship answer.
@@ -122,7 +123,7 @@ export const shipLoadout = defineTool({
         slots: slots.map((slot) => ({ accepts: slot.accepts.join('+'), minSize: slot.minSize, maxSize: slot.maxSize, count: slot.count }))
       },
       ...stamp,
-      links: [openLoadout, { label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships') }],
+      links: [openLoadout, { label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships', { id: args.ship }) }],
       suggestions: [
         topName ? tr(`${topName} 스펙 알려줘`, `Show the stats of the ${topName}`) : null,
         topName ? tr(`${topName} 어디서 팔아?`, `Where is the ${topName} sold?`) : null,

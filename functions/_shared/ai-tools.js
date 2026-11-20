@@ -1,5 +1,5 @@
 import { isExcludedShip } from './ship-catalog-policy.js';
-import { parseDataLayerJs } from './erkul-sync.js';
+import { parseDataLayerJs } from './data-layer.js';
 import { mapLocalization } from './cms-localization.js';
 import { requireDb } from './http.js';
 import { koreanDate } from './cms.js';

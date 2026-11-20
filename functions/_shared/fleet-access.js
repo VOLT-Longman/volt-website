@@ -10,6 +10,10 @@ export function publicHelperTools(env = {}) {
   return String(env.FLEET_TOOLS_REQUIRE_MEMBERSHIP ?? 'false').trim().toLowerCase() === 'false';
 }
 
+export function isAiIndex(path) {
+  return /^\/data\/ai(?:\/|$)/i.test(path);
+}
+
 export function isStarmapResource(path) {
   return /^\/(?:data|assets\/models)\/starmap(?:\/|$)/i.test(path);
 }
@@ -24,6 +28,6 @@ export function isFleetResource(rawPath) {
     || path === '/assets/models/gear' || path.startsWith('/assets/models/gear/')
     || path === '/data/gear/models.json' || path === '/data/gear/attachments.json'
     // VOLT AI lookup files are built from the fleet-gated files above (scripts/ai/build-ai-indexes.mjs).
-    || path === '/data/ai' || path.startsWith('/data/ai/')
+    || isAiIndex(path)
     || isStarmapResource(path);
 }

@@ -9,6 +9,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { aiEnv, chat, stubModel, MEMBER } from './ai-fixtures.mjs';
+import { buildUexFixture, memoryCaches } from '../ai-eval/uex-fixture.mjs';
 import { registry } from '../../functions/_shared/ai/tools/index.js';
 import { validateArgs, normalizeResult } from '../../functions/_shared/ai/tools/registry.js';
 import { loadIndex, resolve } from '../../functions/_shared/ai/resolver.js';
@@ -20,6 +21,13 @@ import { readSize, readBudget, readMaxCrew, readMinCargo, readBoxSize } from '..
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const UEX = JSON.parse(fs.readFileSync(path.join(REPO, 'tests/functions/ai-tools-ships-gear.uex.json'), 'utf8'));
+const originalUex = { fetch: globalThis.fetch, caches: globalThis.caches };
+test.before(() => {
+  const fixture = buildUexFixture(REPO);
+  globalThis.caches = memoryCaches();
+  globalThis.fetch = async input => fixture.respond(input) || new Response(null, { status: 503 });
+});
+test.after(() => { globalThis.fetch = originalUex.fetch; globalThis.caches = originalUex.caches; });
 const RECORDED_AT = Date.parse('2026-11-20T03:20:00Z'); // when the UEX fixture was fetched
 
 // ASSETS that serves this repository's own files, like the deployed site does.
@@ -59,7 +67,7 @@ async function run(env, name, rawArgs, { lang = 'ko', session = { sub: 'u1' }, n
   const ctx = { lang, session, index, meter, alternatives, now, config: {}, context: { request, env, waitUntil: (promise) => pending.push(promise) } };
   const result = normalizeResult(tool, await tool.run(env, request, checked.args, ctx), lang);
   await Promise.all(pending);
-  return { ...result, args: checked.args, parses: meter.parses, text: blocksToText(result.blocks, { maxChars: 8000, lang }).replace(/(\d),(?=\d)/g, '$1') };
+  return { ...result, modelText: result.text, args: checked.args, parses: meter.parses, text: blocksToText(result.blocks, { maxChars: 8000, lang }).replace(/(\d),(?=\d)/g, '$1') };
 }
 
 async function best(env, text, previous = null) {
@@ -153,7 +161,20 @@ test('compare_ships: slang names, numbers side by side, cheapest seller, English
   // C2 and M2 have no rental record on UEX: said in UEX words, never as 0.
   const noRent = await run(env, 'compare_ships', { ships: ['c2-hercules', 'm2-hercules'] });
   assert.match(noRent.text, /최저 대여가: UEX 기록 없음 \| UEX 기록 없음/);
-  assert.match(noRent.text, /가장 싸게 살 수 있는 함선[\s\S]*18900000 aUEC[\s\S]*Orison[\s\S]*Area 18/);
+  assert.match(noRent.text, /가장 싸게 살 수 있는 함선[\s\S]*18900000 aUEC/);
+  const cheapest = noRent.blocks.find(block => block.type === 'facts' && block.title.includes('가장 싸게'));
+  for (const place of ['오리슨', '에어리어 18']) assert.ok(cheapest.items[0].note.includes(place));
+});
+
+test('expired ship prices remain references and never qualify a ship for a budget', async () => {
+  const env = realEnv();
+  const options = { now: Date.now() + 4 * 86400000 };
+  const reference = await run(env, 'find_ship', { ship: 'cutlass-black', focus: 'buy' }, options);
+  assert.match(JSON.stringify(reference.blocks), /참고용[\s\S]*2,010,960/);
+  assert.doesNotMatch(reference.modelText + JSON.stringify(reference.facts), /2,010,960|2010960/);
+  const budget = await run(env, 'ships_for_budget', { budget: 5000000 }, options);
+  assert.doesNotMatch(budget.text, /aUEC로 살 수 있는|2,010,960/);
+  assert.match(budget.text, /최근 3일/);
 });
 
 test('ship_cargo: grids from the game files and a calculated box count', async () => {
@@ -272,16 +293,16 @@ test('part_info: UEX shops with the report day; the 3-day window; nothing invent
   assert.equal(uex.calls.length, 2);
   assert.equal(second.status, 'ok');
   assert.match(second.text, /램파트 · 판매처 \(3일 안 보고, 싼 순\)/);
-  assert.match(second.text, /Platinum Bay - HUR-L2 \| .*Stanton \| 396000 aUEC \| 2026-11-19/);
-  assert.match(second.text, /3일이 넘은 보고 7곳은 뺐습니다/);
-  assert.doesNotMatch(second.text, /2026-09-/, 'old reports are not mixed into the fresh table');
+  assert.match(second.text, /플래티넘 베이 - .* \| .*스탠턴 \| 396000 aUEC \| 2026-11-19/);
+  assert.match(second.text, /오래된 보고 \(참고용\)/);
+  assert.doesNotMatch(JSON.stringify(second.blocks.find(b => b.type === 'table')), /2026-09-/, 'current offers exclude historical prices');
   assert.ok(second.sources.some((source) => /UEX/.test(source.label)));
   assert.match(second.freshness.label, /UEX/);
   // Only old reports: shown apart, with a warning and the report day.
   const old = await run(env, 'part_info', { parts: ['8c2b0c60-881b-4163-9d72-b6b74806735a'], focus: 'buy' }, { now: RECORDED_AT });
   assert.equal(old.status, 'stale');
   assert.match(old.text, /3일 안에 보고된 가격이 없습니다/);
-  assert.match(old.text, /오래된 보고 \(참고용, 싼 순\)[\s\S]*29992 aUEC \| 2026-09-11/);
+  assert.match(old.text, /오래된 보고 \(참고용\)[\s\S]*aUEC \| 2026-09-/);
   // No row at all: said so, with the blueprint as the other way to get it. No shop is made up.
   const none = await run(env, 'part_info', { parts: ['be9729fb-c973-4c49-93cb-6a6f7c877408'], focus: 'buy' }, { now: RECORDED_AT });
   assert.equal(none.status, 'empty');
@@ -379,8 +400,8 @@ test('gear_item: where it is sold — off by default for the big gear price list
   await run(env, 'gear_item', { items: [{ kind: 'weapon', id: 'behr_rifle_ballistic_01' }], focus: 'buy' }, { now: RECORDED_AT });
   const sold = await run(env, 'gear_item', { items: [{ kind: 'weapon', id: 'behr_rifle_ballistic_01' }], focus: 'buy' }, { now: RECORDED_AT });
   assert.equal(sold.status, 'ok');
-  assert.match(sold.text, /Guns - Dudley & Daughters \| .* \| 4138 aUEC \| 2026-11-19/);
-  assert.match(sold.text, /3일이 넘은 보고 14곳은 뺐습니다/);
+  assert.match(sold.text, /Guns - 두들리 & 도터스 \| .* \| 4138 aUEC \| 2026-11-19/);
+  assert.match(sold.text, /오래된 보고 \(참고용\)/);
   assert.match(sold.text, /스킨·버전 \d+종 가운데 상점마다 가장 싼 가격/);
 });
 
@@ -402,7 +423,7 @@ test('UEX item rows: newest report per terminal, cheapest first, rows without a 
 test('routing: each kind of question reaches its tool without a model', async () => {
   const env = realEnv();
   const expected = [
-    ['c2 어디서 삼? 얼마임', 'find_ship'], ['헐c 화물 몇 scu야', 'find_ship'], ['커블랙이랑 프맥 비교', 'compare_ships'],
+    ['c2 어디서 삼? 얼마임', 'find_ship'], ['헐c 화물 몇 scu야', 'ship_cargo'], ['커블랙이랑 프맥 비교', 'compare_ships'],
     ['C2에 32 scu 상자 몇개 들어가', 'ship_cargo'], ['글라디우스 순정 무기 뭐 달려있음', 'ship_loadout'], ['아스가르드 쉴드 몇개 들어가', 'ship_loadout'],
     ['S2 쉴드 중에 hp 제일 높은거', 'find_parts'], ['fr-76 쉴드 어디서 팔아?', 'part_info'], ['저격총 중에 한방 데미지 제일 쎈게 뭐임', 'find_weapons'],
     ['헤비아머 코어 물리방어 몇퍼임', 'find_armor'], ['p4-ar에 달 수 있는 스코프 뭐뭐 있어', 'gear_item'], ['노비코브 헬멧 스펙', 'gear_item']

@@ -1144,6 +1144,18 @@
     }
 
     // 지연 렌더 대상 섹션. 첫 진입 시 렌더하고, 이후 CMS 로드/언어 변경 때만 갱신한다.
+    let linkedShipRequest = 0;
+    async function openLinkedShip() {
+        const turn = ++linkedShipRequest;
+        const hash = window.location.hash;
+        const id = /^#ships\?id=([a-z0-9-]{1,80})$/.exec(hash)?.[1];
+        if (!id || !canUseCommunityTools()) return;
+        await ensureCanonicalShips();
+        if (turn !== linkedShipRequest || window.location.hash !== hash || !canUseCommunityTools()) return;
+        const ship = shipById.get(id);
+        if (ship) openShipModal(ship);
+    }
+
     function renderShipsSection() {
         renderShipManufacturers();
         renderShips();
@@ -1711,7 +1723,9 @@
             window.VOLT_UEX_PANEL?.setup?.();
         }
         ensureCanonicalShips().then(() => { if (canUseCommunityTools()) scheduleCmsRefresh('canonical-ships'); });
-        renderSectionOnShow(parseRouteFromHash().section);
+        const section = parseRouteFromHash().section;
+        renderSectionOnShow(section);
+        if (section === 'ships') openLinkedShip();
         window.VOLT_LOADOUT?.onLanguageChange?.();
     }
 
@@ -2230,7 +2244,7 @@
     }
 
     function initInner() {
-        nav.init({ trackEvent, observeNewReveals, openNoticeFromQuery, trapFocus, getFocusableElements, onSectionShow: renderSectionOnShow, updateDocumentTitle });
+        nav.init({ openLinkedShip, trackEvent, observeNewReveals, openNoticeFromQuery, trapFocus, getFocusableElements, onSectionShow: renderSectionOnShow, updateDocumentTitle });
         uex.init({ getCargoTarget: () => Math.max(0, Number(document.getElementById('logistics-cargo')?.value) || 0), formatCommodityLabel });
         // nav/uex는 위에서 이미 폴백 stub 처리(D-1) — 항상 안전하게 호출 가능.
         // UEX 패널(DOM 렌더) 계층 — 공용 포매터·로컬라이즈·피커·상수 주입.

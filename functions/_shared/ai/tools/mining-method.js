@@ -4,9 +4,12 @@
 // role is mining, with crew and platform). A question about a mineral needs both files; when the
 // names index was also parsed for this question, the ship table is left out to stay inside the
 // two-parse budget and the answer links to the ship database instead.
-// Ship prices are the UEX snapshot stored with the ship data (one check date for all rows).
+// Ship prices come from UEX offers reported in the last three days.
 // Which mining head or gadget suits a rock is not answered here: only what the files state.
 
+import { loadJsonAsset } from '../assets.js';
+import { loadTrade, engine, MAX_AGE_DAYS, terminalLabel, commodityLabel, systemLabel, ageText, unavailableText, uexSources } from './trade-data.js';
+import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
 import { facts, table, note, buildHash, missingText } from '../blocks.js';
 import { getEntity, entityName } from '../resolver.js';
@@ -19,6 +22,37 @@ const SHIP_WORDS = /함선|우주선|차량|탈것|(^|\s)배(\s|$|[가는를은�
 const ASK_WORDS = /추천|뭐|뭘|어떤|무슨|좋|골라|\b(should|best|which|what|recommend\w*|good|suggest)\b/i;
 const SOLO_WORDS = /솔로|혼자|1\s*인|혼채|\b(solo|alone|single|by myself|one[- ]man)\b/i;
 const MODE_WORDS = [['hand', /손\s*채광|손으로|도보|\b(hand|fps|on foot)\b/i], ['vehicle', /지상|차량|로크|\b(roc|ground)\b/i]];
+
+// Compare like units across minerals documented in hand-mineable rocks in the chosen system.
+async function handMiningPrices(env, ctx, system) {
+  const lang = ctx.lang;
+  const tr = (ko, en) => lang === 'en' ? en : ko;
+  const file = await loadJsonAsset(env, '/data/ai/commodities.json', { meter: ctx.meter });
+  const ids = system ? file.handMined?.[system] || [] : [...new Set(Object.values(file.handMined || {}).flat())];
+  const scope = system ? systemLabel(ctx, system) : tr('전체 항성계', 'All systems');
+  const links = [{ label: tr('채광 장소 보기', 'Open Mining'), hash: buildHash('mining') }, { label: tr('시세 보기', 'Open Prices'), hash: buildHash('market') }];
+  const source = gameSource(file, lang, { ko: '손 채광 장소', en: 'Hand-mining locations' }, 'mining');
+  if (!ids.length) return { status: 'empty', blocks: [note('info', tr(`${scope}에 손으로 캐는 광물의 장소 기록이 없습니다.`, `No hand-mining location is recorded for ${scope}.`))], sources: [source], links };
+  const trade = await loadTrade(env, ctx);
+  if (!trade.ok) return { status: 'unavailable', blocks: [note('warning', unavailableText(lang))], sources: [source], links };
+  const rows = [];
+  for (const id of ids) {
+    const uex = trade.byGame.get(id);
+    if (!uex) continue;
+    const detail = engine.commodityDetail(trade.model, { now: ctx.now, maxAgeDays: MAX_AGE_DAYS }, uex, system ? { system } : null);
+    const best = detail.sells.find(row => row.ageLevel === 'ok' && row.price > 0 && row.at * 1000 <= ctx.now);
+    if (best) rows.push({ name: commodityLabel(ctx, trade.model.commodities.get(uex)), price: best.price, terminal: terminalLabel(trade, ctx, trade.model.terminals.get(best.t)), reported: ageText(best.at, ctx.now, lang), at: best.at });
+  }
+  rows.sort((a, b) => b.price - a.price || a.name.localeCompare(b.name));
+  const title = tr(`${scope} · 손 채광 광물 판매가`, `${scope} · hand-mined mineral sale prices`);
+  const blocks = rows.length ? [table(title, [
+    { key: 'name', label: tr('광물', 'Mineral') }, { key: 'price', label: tr('최고 판매가', 'Best sell price'), unit: 'aUEC/SCU' },
+    { key: 'terminal', label: tr('파는 곳', 'Where to sell') }, { key: 'reported', label: tr('보고', 'Reported') }
+  ], rows, { lang }), note('info', tr('한 조각을 팔 때의 금액은 조각의 부피에 따라 달라집니다.', 'The price for one gem depends on its volume.'))]
+    : [note('info', tr(`${scope}의 손 채광 광물은 최근 3일 안에 확인된 판매가가 없어 순위를 매길 수 없어요.`, `No sale prices from the last 3 days are available to rank hand-mined minerals in ${scope}.`))];
+  const stamp = uexSources(trade, ctx, { newestAt: rows.length ? Math.max(...rows.map(row => row.at)) : null });
+  return { status: rows.length ? 'ok' : 'empty', blocks, links, sources: [source, stamp.sources[0]], freshness: stamp.freshness, facts: { minerals: rows.map(({ name, price }) => ({ name, price })) } };
+}
 
 export const miningMethod = defineTool({
   name: 'mining_method',
@@ -34,9 +68,15 @@ export const miningMethod = defineTool({
   args: {
     mineral: { type: 'id', kind: 'mineral' },
     mode: { type: 'enum', values: ['ship', 'vehicle', 'hand'] },
+    rankHandPrices: { type: 'boolean', description: 'rank hand-mined minerals by recent UEX sale price per SCU' },
+    system: { type: 'enum', values: ['stanton', 'pyro', 'nyx'] },
     solo: { type: 'boolean', description: 'only ships a single player can crew' }
   },
   fast(q) {
+    if (/손(으로)?\s*(?:채광|캐|캘)|핸드\s*마이닝|hand[- ]min/i.test(q.text) && /비싼|비싸|고가|시세|가격|제일\s*돈|expensive|worth|valuable|price|pays?/i.test(q.text)) {
+      const system = q.of('system')[0]?.id;
+      return { args: { rankHandPrices: true, ...(system ? { system } : {}) }, score: 0.94 };
+    }
     const solo = SOLO_WORDS.test(q.lower);
     const mode = MODE_WORDS.find(([, pattern]) => pattern.test(q.lower))?.[0];
     const extra = { ...(solo ? { solo: true } : {}), ...(mode ? { mode } : {}) };
@@ -55,6 +95,7 @@ export const miningMethod = defineTool({
     return null;
   },
   async run(env, _request, args, ctx) {
+    if (args.rankHandPrices) return handMiningPrices(env, ctx, args.system);
     const lang = ctx.lang;
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const blocks = [];
@@ -112,23 +153,24 @@ export const miningMethod = defineTool({
       const rows = all.filter(fits).sort((left, right) => (left[col.crew] ?? 99) - (right[col.crew] ?? 99) || String(left[col.en]).localeCompare(String(right[col.en])));
       const others = all.filter((row) => !rows.includes(row) && (!modes || modes.includes(row[col.platform] === 'ground' ? 'vehicle' : 'ship')));
       if (rows.length) {
+        const quotes = await vehicleQuotes(ctx);
+        const price = row => quotes.forShip({ id: row[col.id], en: row[col.en], gameRef: row[col.gameRef] }).price;
         blocks.push(table(args.solo ? tr('혼자 탈 수 있는 채광 함선·차량', 'Mining ships and vehicles for one player') : tr('채광 함선·차량', 'Mining ships and vehicles'), [
           { key: 'name', label: tr('함선', 'Ship') }, { key: 'kind', label: tr('종류', 'Kind') }, { key: 'role', label: tr('역할', 'Role') },
           { key: 'crew', label: tr('승무원', 'Crew'), unit: tr('명', ''), align: 'right' }, { key: 'price', label: tr('최저 구매가', 'Lowest price'), unit: 'aUEC', align: 'right' }
         ], rows.map((row) => ({
           name: pickName(lang, row[col.ko], row[col.en], row[col.id]), kind: row[col.platform] === 'ground' ? tr('지상 차량 (지상 차량 채광)', 'ground vehicle') : tr('우주선 (함선 채광)', 'spaceship'),
-          role: lang === 'en' ? row[col.role] : row[col.roleKo] || row[col.role], crew: row[col.crew], price: row[col.buy]?.[0]?.[1] ?? null
+          role: lang === 'en' ? row[col.role] : row[col.roleKo] || row[col.role], crew: row[col.crew], price: price(row)
         })), { lang }));
-        numbers.ships = rows.map((row) => [row[col.crew], row[col.buy]?.[0]?.[1] ?? null]);
+        numbers.ships = rows.map((row) => [row[col.crew], price(row)]);
         for (const row of rows.slice(0, 4)) if (getEntity(ctx.index, 'ship', row[col.id])) entities.push({ kind: 'ship', id: row[col.id] });
         if (args.solo && others.length) {
           blocks.push(note('info', tr(`여럿이 타는 채광 함선: ${others.map((row) => `${pickName(lang, row[col.ko], row[col.en])} (승무원 ${row[col.crew] ?? missingText(lang)}명)`).join(', ')}`,
             `Multi-crew mining ships: ${others.map((row) => `${pickName(lang, row[col.ko], row[col.en])} (crew ${row[col.crew] ?? missingText(lang)})`).join(', ')}`)));
           numbers.others = others.map((row) => row[col.crew]);
         }
-        blocks.push(note('limit', tr(`구매가는 ${ships.priceCheckedAt ? `${ships.priceCheckedAt}에 ` : ''}UEX에서 가져와 함선 자료에 저장한 기록입니다. 가격이 비어 있으면 UEX에 게임 안 판매 기록이 없는 것입니다. 승무원 수와 역할은 게임 파일 값입니다.`,
-          `Prices are UEX records stored with the ship data${ships.priceCheckedAt ? `, taken on ${ships.priceCheckedAt}` : ''}. An empty price means UEX has no in-game seller record. Crew and role are game-file values.`)));
-        sources.push({ label: tr('UEX 함선 가격 기록 (함선 자료에 저장)', 'UEX ship price records (stored with the ship data)'), url: buildHash('market', { tab: 'ships' }), at: ships.priceCheckedAt || undefined });
+        blocks.push(note('limit', priceWindowNote(lang)));
+        sources.push({ label: tr('UEX 함선 가격', 'UEX ship prices'), url: buildHash('market', { tab: 'ships' }) });
       } else blocks.push(note('info', tr('조건에 맞는 채광 함선이 함선 자료에 없습니다.', 'No mining ship in the ship data matches.')));
     } else if (wantShips) {
       blocks.push(note('info', tr('채광 함선 목록은 함선 DB에서 역할 ‘채광’으로 볼 수 있습니다. “채광 함선 추천해줘”라고 물어보면 표로 보여 드립니다.', 'Mining ships are listed in ShipDB under the mining role. Ask "recommend a mining ship" for a table.')));

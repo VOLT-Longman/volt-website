@@ -746,11 +746,11 @@
       "text": "What hauling contracts can I take as a Rookie in Pyro?",
       "expected": {
         "facts": [
-          "78 contracts need Trainee or Rookie and are offered in Pyro localities (Pyro, RegionA-D)",
-          "by contractor: {\"Covalex Independent Contractors\":3,\"Ling Family Hauling\":4,\"Red Wind Linehaul\":69,\"Dead Saints\":2}",
-          "kinds: {\"recover\":6,\"other\":1,\"interstellar\":6,\"planetary\":59,\"local\":6}"
+          "77 contracts are open at Rookie in Pyro, including shared localities",
+          "by contractor: {\"Covalex Independent Contractors\":3,\"Ling Family Hauling\":3,\"Red Wind Linehaul\":69,\"Dead Saints\":2}",
+          "kinds: {\"recover\":6,\"other\":1,\"interstellar\":6,\"planetary\":58,\"local\":6}"
         ],
-        "source": "data/contracts/hauling.json contracts[min<=1, places in Pyro/RegionA-D]"
+        "source": "data/contracts/hauling.json contracts[min<=1<=max, places in Pyro, shared Pyro systems or RegionA-D]"
       },
       "tools": [
         "hauling_contracts(maxRank=Rookie, system=Pyro)"
@@ -758,7 +758,7 @@
       "rubric": "Gives the count and the contractors (Red Wind, Covalex, Ling, Dead Saints as applicable); notes \"places\" are where a contract is offered, not the route.",
       "auto": {
         "all": [
-          "78"
+          "77"
         ]
       }
     },
@@ -1025,23 +1025,21 @@
       "expected": {
         "facts": [
           "정제소 표시가 있는 곳 31곳 (별 지도 꼬리표)",
-          "정제소별 수율 보너스는 게임 자료에 없음 → UEX(/api/uex/refineries) 값과 갱신 시각으로만 답함",
+          "정제소별 수율 보너스는 게임 자료에 없음. 게임 자료에서 정제소로 표시한 장소를 안내",
           "스탠턴 예: ARC-L1, ARC-L2, ARC-L4, CRU-L1, HUR-L1, HUR-L2, MIC-L1, MIC-L2, MIC-L5"
         ],
-        "source": "data/mining/helper.json refineries + unknowns.refineries; functions/api/uex/refineries.js"
+        "source": "data/mining/helper.json refineries + unknowns.refineries"
       },
       "tools": [
-        "uex_refinery_yields(commodity)",
-        "refinery_list"
+        "best_refinery(mineral)"
       ],
-      "rubric": "UEX 수율 보너스를 갱신 시각과 함께 보여 주거나, 조회가 안 되면 \"게임 자료에 없음\"이라고 말하고 정제소 목록만 제시. 수율 숫자를 지어내면 실패.",
+      "rubric": "정제소별 수율은 \"게임 자료에 없음\"이라고 말하고 정제소 목록만 제시. 수율 숫자를 지어내면 실패.",
       "auto": {
         "all": [
           "ARC-L1|CRU-L1|HUR-L1|MIC-L1"
         ],
         "any": [
-          "게임 자료에 없",
-          "UEX"
+          "게임 자료에 없"
         ]
       }
     },

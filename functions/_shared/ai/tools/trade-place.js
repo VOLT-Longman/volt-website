@@ -9,10 +9,11 @@
 import { defineTool } from './registry.js';
 import { table, facts, note, buildHash } from '../blocks.js';
 import { getEntity, entityName } from '../resolver.js';
-import { loadTrade, engine, MAX_AGE_DAYS, ageText, commodityLabel, uexSources, unavailableText, sameSpan, leansOnPrevious } from './trade-data.js';
+import { loadTrade, engine, MAX_AGE_DAYS, ageText, historicalPrices, commodityLabel, uexSources, unavailableText, sameSpan, leansOnPrevious } from './trade-data.js';
 
 const ROWS = 8;
 const WHAT = /뭐\s*(팔|파|사|살|삼)|뭘\s*(팔|파|사|살)|무엇을\s*(팔|사)|파는\s*(거|것|게|물건|품목|상품)|사는\s*(거|것|물건|품목|상품)|살\s*수\s*있는|팔\s*수\s*있는|취급|거래\s*품목|품목|what (can i|do they|does it|can you) (buy|sell)|what.{0,20}(sold|sells|buys|for sale)|what (does|do|can)\b.{0,14}\b(sell|buy)|commodit(y|ies) (at|in|on)|sells? what|buys? what/i;
+const CONTRABAND = /(?:불법|통제)\s*(?:물건|화물|물품|품목)|밀수품|contraband|illegal goods/i;
 const PRICES = /시세|가격|\bprices?\b/i;
 const OTHER = /함선|총|무기|방어구|갑옷|부품|임무|미션|병원|정제|ship|weapon|armor|armour|mission|hospital|refiner/i;
 
@@ -31,16 +32,17 @@ export const tradePlace = defineTool({
   gate: 'fleet',
   args: {
     place: { type: 'id', kind: 'place', required: true },
+    restrictedOnly: { type: 'boolean' },
     side: { type: 'enum', values: ['both', 'buy', 'sell'], default: 'both', description: 'buy = goods the player can buy there, sell = goods the player can sell there' }
   },
   fast(q) {
     // "에어리어 18 시세": prices at a place, when no commodity is named.
-    if (!(q.test(WHAT) || q.test(PRICES)) || q.test(OTHER)) return null;
+    if (!(q.test(WHAT) || q.test(PRICES) || q.test(CONTRABAND)) || q.test(OTHER)) return null;
     const now = q.of('place');
     const others = q.entities.filter((entity) => !entity.hint && entity.kind !== 'place' && entity.kind !== 'system' && !now.some((place) => sameSpan(place, entity)));
     if (others.length || now.length > 1) return null;
     const side = /팔\s*수|what can i sell|buys/i.test(q.text) && !/살\s*수/.test(q.text) ? 'sell' : /살\s*수|what can i buy/i.test(q.text) ? 'buy' : 'both';
-    if (now.length === 1) return { args: { place: now[0].id, side }, score: 0.88 };
+    if (now.length === 1) return { args: { place: now[0].id, side, ...(q.test(CONTRABAND) ? { restrictedOnly: true } : {}) }, score: 0.88 };
     const before = (q.prev?.entities || []).filter((entity) => entity.kind === 'place');
     if (before.length && !q.entities.some((entity) => !entity.hint) && leansOnPrevious(q, WHAT) && q.text.length <= 40) return { args: { place: before[0].id, side }, score: 0.8 };
     return null;
@@ -65,7 +67,8 @@ export const tradePlace = defineTool({
       };
     }
     const settings = { now: ctx.now, maxAgeDays: MAX_AGE_DAYS };
-    const buys = []; const sells = []; let old = 0; let newest = 0;
+    const buys = []; const sells = []; const historical = []; let newest = 0;
+    const side = args.side || 'both';
     const flags = new Set(); let maxBox = null;
     for (const id of ids) {
       const sheet = engine.terminalSheet(trade.model, settings, id);
@@ -73,7 +76,13 @@ export const tradePlace = defineTool({
       for (const flag of Object.keys(sheet.terminal.flags || {})) flags.add(flag);
       if (sheet.terminal.maxBox && (!maxBox || sheet.terminal.maxBox > maxBox)) maxBox = sheet.terminal.maxBox;
       const read = (item, side) => {
-        if (item.ageLevel !== 'ok') { old += 1; return null; }
+        if (args.restrictedOnly && !item.illegal) return null;
+        if (item.ageLevel !== 'ok') {
+          if (item.ageLevel === 'old' && !item.soldOut && (!args.side || args.side === 'both' || args.side === side)) {
+            historical.push({ at: item.at, price: item.price, side, name: commodityLabel(ctx, trade.model.commodities.get(item.c)) });
+          }
+          return null;
+        }
         if (side === 'buy' && item.soldOut) return null;
         newest = Math.max(newest, item.at || 0);
         const commodity = trade.model.commodities.get(item.c);
@@ -87,7 +96,7 @@ export const tradePlace = defineTool({
     const bestOf = (rows, better) => { const best = new Map(); for (const item of rows) if (!best.has(item.c) || better(item, best.get(item.c))) best.set(item.c, item); return [...best.values()]; };
     buys.splice(0, buys.length, ...bestOf(buys, (item, known) => item.price < known.price).sort((left, right) => left.price - right.price));
     sells.splice(0, sells.length, ...bestOf(sells, (item, known) => item.price > known.price).sort((left, right) => right.price - left.price));
-    const side = args.side || 'both';
+    const old = historical.length;
     const blocks = [];
     const facilityNames = { autoLoad: tr('자동 적재', 'auto loading'), freightElevator: tr('화물 엘리베이터', 'freight elevator'), loadingDock: tr('선적 도크', 'loading dock'), dockingPort: tr('도킹 포트', 'docking port'), cargoCenter: tr('화물 센터', 'cargo center'), refinery: tr('정제소', 'refinery'), refuel: tr('연료 보급', 'refuel'), repair: tr('수리', 'repair') };
     const facilities = [...flags].map((flag) => facilityNames[flag]).filter(Boolean);
@@ -111,9 +120,12 @@ export const tradePlace = defineTool({
         ], sells.slice(0, ROWS), { lang, total: sells.length }));
       } else blocks.push(note('info', tr(`${name}: ${MAX_AGE_DAYS}일 안에 보고된, 팔 수 있는 상품이 없습니다.`, `${name}: no goods to sell were reported in the last ${MAX_AGE_DAYS} days.`)));
     }
+    if (args.restrictedOnly) blocks.unshift(note('info', tr('이 장소의 관할에서 불법이거나 통제되는 상품만 표시합니다.', 'Showing only goods prohibited or controlled in this location’s jurisdiction.')));
+    const history = historicalPrices(historical, lang);
+    if (history) blocks.push(history);
     blocks.push(note('limit', tr(
-      `UEX에 올라온 지 ${MAX_AGE_DAYS}일이 넘은 보고${old ? `(${old}건)` : ''}와 품절 보고는 뺐습니다. 게임 안 가격과 재고는 달라졌을 수 있습니다.`,
-      `Reports older than ${MAX_AGE_DAYS} days${old ? ` (${old})` : ''} and sold-out reports are left out. In-game prices and stock may differ.`)));
+      `UEX에 올라온 지 ${MAX_AGE_DAYS}일이 넘은 보고${old ? `(${old}건)` : ''}와 품절 보고는 현재 가격 비교에서 뺐습니다. 게임 안 가격과 재고는 달라졌을 수 있습니다.`,
+      `Reports older than ${MAX_AGE_DAYS} days${old ? ` (${old})` : ''} and sold-out reports are excluded from current prices. In-game prices and stock may differ.`)));
     const shownBuys = side !== 'sell' ? buys.slice(0, ROWS) : [];
     const shownSells = side !== 'buy' ? sells.slice(0, ROWS) : [];
     const firstGood = (shownBuys[0] || shownSells[0]);

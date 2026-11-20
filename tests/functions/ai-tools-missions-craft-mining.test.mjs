@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { aiEnv, chat, stubModel, MEMBER } from './ai-fixtures.mjs';
+import { buildUexFixture, memoryCaches } from '../ai-eval/uex-fixture.mjs';
 import { buildIndex } from '../../functions/_shared/ai/resolver.js';
 import { registry } from '../../functions/_shared/ai/tools/index.js';
 import { blocksToText } from '../../functions/_shared/ai/blocks.js';
@@ -256,7 +257,7 @@ test('blueprint: materials keep SCU and pieces apart; English names in an Englis
   assert.match(cannon.text, /프레임: 아그리슘 0\.36 SCU/);
   assert.match(cannon.text, /이미터: 하다나이트 7 개/);
   assert.match(cannon.text, /조리개: 돌리빈 7 개/);
-  assert.match(cannon.text, /제작 시간: 540 초/);
+  assert.match(cannon.text, /제작 시간: 9 분/);
   assert.ok(cannon.links.some((link) => link.hash === '#fabricator?bp=BP_CRAFT_AMRS_LaserCannon_S1'));
   assert.ok(cannon.links.some((link) => /^#mining\?m=/.test(link.hash)));
 
@@ -265,7 +266,7 @@ test('blueprint: materials keep SCU and pieces apart; English names in an Englis
   assert.match(scalpel.text, /Stock: Hephaestanite 0\.02 SCU/);
   assert.match(scalpel.text, /Barrel: Iron 0\.03 SCU/);
   assert.match(scalpel.text, /Precision Parts: Hadanite 1 pcs/);
-  assert.match(scalpel.text, /Craft time: 180 s/);
+  assert.match(scalpel.text, /Craft time: 3 min/);
 });
 
 test('blueprint: how to get it — awarding missions, a default blueprint, an ambiguous name, no source in the data', async () => {
@@ -420,67 +421,36 @@ test('refinery: without UEX the yield is "게임 자료에 없음" and only the 
   assert.match(body.text, /스탠턴 \d+곳: ARC-L1 와이드 포레스트 스테이션, ARC-L2/);
   assert.match(body.text, /정제 창구가 실제로 열려 있다는 보장은 아닙니다/);
   assert.doesNotMatch(body.text, /[+-]\d+(\.\d+)?%/, 'no yield number without a UEX report');
-  assert.equal(body.freshness?.status, 'unavailable');
+  assert.doesNotMatch(body.text, /RR_P|PYAM-FARSTAT/);
+  assert.ok(body.freshness?.at);
 
   const gem = await run('best_refinery', { mineral: 'Hadanite' });
   assert.equal(gem.status, 'empty');
   assert.match(gem.text, /정제 후 상품이 없는 광물/);
 });
 
-test('refinery: with UEX reports the ranking carries each report date, marks old reports and names the source', async () => {
-  const original = { fetch: globalThis.fetch, caches: globalThis.caches };
-  const store = new Map();
-  const now = Math.floor(Date.now() / 1000);
-  const upstream = {
-    refineries_yields: [
-      { id_terminal: 11, id_commodity: 50, value: 7, commodity_name: 'Quantainium (Raw)', date_modified: now - 3600 },
-      { id_terminal: 12, id_commodity: 50, value: -3, commodity_name: 'Quantainium (Raw)', date_modified: now - 40 * 86400 },
-      { id_terminal: 13, id_commodity: 50, value: 2, commodity_name: 'Quantainium (Raw)', date_modified: now - 5 * 86400 },
-      { id_terminal: 11, id_commodity: 51, value: 9, commodity_name: 'Gold (Ore)', date_modified: now - 3600 }
-    ],
-    refineries_methods: [{ id: 1, name: 'Cormack', code: 'CORM', rating_yield: 1, rating_cost: 2, rating_speed: 3 }],
-    terminals: [
-      { id: 11, type: 'refinery', name: 'Refinement Center - ARC-L1', nickname: 'ARC-L1', space_station_name: 'ARC-L1 Wide Forest Station', id_space_station: 5, star_system_name: 'Stanton', id_star_system: 68 },
-      { id: 12, type: 'refinery', name: 'Refinement Center - CRU-L1', nickname: 'CRU-L1', space_station_name: 'CRU-L1 Ambitious Dream Station', id_space_station: 6, star_system_name: 'Stanton', id_star_system: 68 },
-      { id: 13, type: 'refinery', name: 'Refinement Center - Somewhere New', nickname: 'Somewhere New', star_system_name: 'Pyro', id_star_system: 64 }
-    ]
-  };
-  globalThis.caches = { default: { match: async (key) => store.get(key.url)?.clone(), put: async (key, response) => { store.set(key.url, response); } } };
-  globalThis.fetch = async (url) => {
-    const reply = upstream[String(url).replace('https://uex.test/2.0/', '')];
-    return reply ? new Response(JSON.stringify({ status: 'ok', http_code: 200, data: reply })) : new Response('not found', { status: 404 });
-  };
-  try {
-    const body = await ask('퀀터늄 정제 어디가 제일 좋음? 수율 높은데', 'ko', realEnv({ UEX_API_BASE_URL: 'https://uex.test/2.0' }));
-    const day = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 10);
-    const rows = body.blocks.find((block) => block.type === 'table').rows;
-    assert.deepEqual(rows.map((row) => row[2]), ['+7%', '+2%', '-3%'], 'best bonus first; a negative bonus is a real value');
-    assert.equal(rows[0][0], 'ARC-L1 와이드 포레스트 스테이션');
-    assert.equal(rows[0][3], day(now - 3600));
-    assert.equal(rows[0][4], '게임 파일 · UEX 모두');
-    assert.equal(rows[1][3], `${day(now - 5 * 86400)} (오래된 보고)`);
-    assert.equal(rows[1][4], 'UEX에만 있음');
-    assert.match(body.text, /UEX 이용자가 보고한 값\(%\)이며 게임 파일 값이 아닙니다/);
-    assert.match(body.text, /보고 3건 중 2건은 3일보다 오래된 보고입니다/);
-    assert.match(body.text, /실제 정제 수율과 시간: 게임 자료에 없음/);
-    assert.ok(body.sources.some((source) => /^UEX 정제 수율 보고/.test(source.label) && /받아 옴/.test(source.detail)));
-    assert.equal(body.freshness.label, 'UEX 정제 수율 보고 (가장 새 보고)');
-    assert.ok(body.links.some((link) => link.hash === '#mining?ores=50&tab=ref'));
-    assert.doesNotMatch(body.text, /\+9%/, 'another mineral\'s report is not shown');
-  } finally {
-    globalThis.fetch = original.fetch;
-    globalThis.caches = original.caches;
-  }
+test('refinery: system filtering uses game locations, never a third-party yield percentage', async () => {
+  const result = await run('best_refinery', { mineral: 'Raw_Quantainium', system: 'stanton' });
+  assert.match(result.text, /정제소별 수율: 게임 자료에 없음/);
+  assert.match(result.text, /스탠턴/);
+  assert.doesNotMatch(result.text, /- (파이로|닉스) \d+곳|[+-]\d+(\.\d+)?%/);
+  assert.equal(result.sources.length, 1);
+  assert.equal(result.links[0].hash, '#mining?tab=ref');
 });
 
-test('mining method: ships for solo mining (English), a ship mineral, and a hand-mined mineral that needs no ship', async () => {
+test('mining method: ships for solo mining (English), a ship mineral, and a hand-mined mineral that needs no ship', async t => {
+  const original = { fetch: globalThis.fetch, caches: globalThis.caches };
+  const fixture = buildUexFixture(REPO);
+  globalThis.caches = memoryCaches();
+  globalThis.fetch = async input => fixture.respond(input) || new Response(null, { status: 503 });
+  t.after(() => { globalThis.fetch = original.fetch; globalThis.caches = original.caches; });
   const solo = await ask('What ship should I use for solo mining?', 'en');
   assert.equal(solo.intent, 'mining');
   assert.match(solo.text, /Prospector \| spaceship \| Light Mining \| 1 \| 2,783,020 aUEC/);
   assert.match(solo.text, /Golem/);
   assert.match(solo.text, /ROC \| ground vehicle/);
   assert.match(solo.text, /Multi-crew mining ships: MOLE \(crew 4\)/);
-  assert.match(solo.text, /UEX records stored with the ship data/);
+  assert.match(solo.text, /UEX prices reported in the last 3 days/);
 
   // Asked in a warm isolate (the names index is already parsed): mining.json + ships.json fit the two-parse budget.
   const warm = conversation();

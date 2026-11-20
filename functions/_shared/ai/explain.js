@@ -14,7 +14,6 @@
 
 import { promptData } from './text.js';
 import { unsafeProse } from './safety.js';
-import { MISSING_TEXT } from './blocks.js';
 
 export const EXPLAIN_MAX_CHARS = 700;
 
@@ -25,8 +24,8 @@ export function explainSystem(lang = 'ko') {
     'Rules:',
     lang === 'en' ? '- Write plain, simple English.' : '- Write plain, easy Korean in polite 해요 style, without jargon. Use the Korean names exactly as they appear in the results.',
     '- Use only what is inside <results>. Add no game knowledge of your own and nothing about unreleased content, patches or dates.',
-    '- Every number you write must appear in <results> exactly as it is there, with the same unit. Never round, add, subtract, convert or estimate, and never write a number as a word. If unsure, leave the number out.',
-    `- Write "${MISSING_TEXT.ko}" / "${MISSING_TEXT.en}" ONLY when that exact text is in <results>. If <results> simply does not cover part of the question, say that this lookup did not include it (${lang === 'en' ? '"this lookup did not cover ..."' : '"이번 조회에는 ... 포함되지 않았어요"'}); never say the game or the data lacks it.`,
+    '- Every number you write must appear in <results> exactly as it is there, with the same unit. Never round, add, subtract, convert or estimate, and never write a number as a word. Leave comparisons with several values in the same unit to the cards.',
+    '- Leave missing values to the data cards. If this lookup covered only part of the question, describe its scope without claiming that the game lacks information.',
     '- <results> may show only part of a longer list ("전체 21개 중 8개 표시" / "8 of 21 shown"). Never call the rows shown the total.',
     '- Keep words such as 편도 / 왕복 / one way / round trip exactly as in <results>. Do not call anything the best, cheapest, strongest or fastest unless <results> ranks it that way.',
     '- No sources, site names, dates, links, tables, bullet lists, numbered lists, headings or markdown. The page adds sources itself.',
@@ -152,6 +151,8 @@ export function collectAllowed({ results = [], args = [], counts = [] }) {
   const units = new Map();
   let haystack = '';
   let plain = '';
+  const measurements = new Map();
+  const tableSubjects = new Map();
   const partial = []; // tables that show only part of a longer list: [shown, total]
   const addText = (value) => {
     const text = String(value ?? '');
@@ -170,8 +171,32 @@ export function collectAllowed({ results = [], args = [], counts = [] }) {
   for (const result of results) {
     addValue(result.facts);
     addText(result.text);
-    for (const block of result.blocks || []) {
+    for (const block of result.explanationBlocks || result.blocks || []) {
       addValue(block);
+      if (block?.type === 'table') {
+        for (const row of block.rows || []) {
+          const subject = plainPunctuation(row[0] || '').toLowerCase().split(' (')[0];
+          if (!subject) continue;
+          for (const cell of row.slice(1)) {
+            for (const [number, seen] of unitsByNumber(cell)) {
+              if (![...seen].some(unit => STRONG_UNITS.has(unit))) continue;
+              if (!tableSubjects.has(number)) tableSubjects.set(number, new Set());
+              tableSubjects.get(number).add(subject);
+            }
+          }
+        }
+      }
+      const cells = block?.type === 'table' ? block.rows.flat() : block?.type === 'comparison'
+        ? block.rows.flatMap(row => row.values) : block?.type === 'facts' ? block.items.map(item => item.value) : [];
+      for (const value of cells) {
+        for (const [number, seen] of unitsByNumber(value)) {
+          for (const unit of seen) {
+            if (!STRONG_UNITS.has(unit)) continue;
+            if (!measurements.has(unit)) measurements.set(unit, new Set());
+            measurements.get(unit).add(number);
+          }
+        }
+      }
       if (block?.type === 'table' && Number.isFinite(block.total) && Number.isFinite(block.shown) && block.total > block.shown) partial.push([block.shown, block.total]);
     }
   }
@@ -185,7 +210,10 @@ export function collectAllowed({ results = [], args = [], counts = [] }) {
   addNumbers(args);
   for (const count of counts) if (Number.isFinite(count)) numbers.add(canonical(count));
   // A name or code the member typed is not allowed back by itself ("코드 ZX-99"): it has to be in the results.
-  return { numbers, units, haystack, plain, partial };
+  // A comparison may use the same unit for different ships or different fields.
+  // Let the server-rendered rows carry those values instead of letting prose reassign them.
+  const ambiguousValues = new Set([...measurements.values()].filter(set => set.size > 1).flatMap(set => [...set]));
+  return { numbers, units, haystack, plain, partial, ambiguousValues, tableSubjects };
 }
 
 // ---- text checks ---------------------------------------------------------------------------
@@ -236,7 +264,6 @@ const GUARDED = [
 const RANKING_WORD = /제일|최고|최저|최대|최소|\b(best|strongest|cheapest|fastest|highest|lowest|top|most)\b|[가-힣] 순[)\]\s]|[가-힣] 순$|first\)/im;
 // "the game data does not have it"
 const MISSING_CLAIM = /(자료|정보|데이터|기록|수치|값)(가|이|는|은|도|에|에는|에도)?\s?[^.\n]{0,14}(없|않)|나와\s?있지\s?않|확인되지\s?않|not in the (game )?(data|files)|no (data|information|record|info)|(isn't|is not|aren't|are not|not) (listed|available|included|recorded|in the)|does(n't| not) (have|hold|include|list)|missing from/i;
-const MISSING_IN_RESULTS = /없음|없습니다|없어요|없는|않습니다|않음|not in the game data|\bno\b|not (listed|available|included|recorded)|unavailable|missing/i;
 // "이번 조회에는 포함되지 않았어요": says what the lookup covered, not what the game has. Always fine.
 const LOOKUP_SCOPE = /(이번|이)\s?(조회|검색|결과|답|자료 조회)[^.\n]{0,30}(없|않)|this (lookup|search|result|answer)[^.\n]{0,40}(not|n't|no)\b/gi;
 
@@ -247,7 +274,7 @@ function openSyllable(char) {
 }
 function rankedWords(plain) {
   const out = new Set();
-  for (const match of plain.matchAll(/(?:가장|제일)s?([가-힣])/g)) out.add(openSyllable(match[1]));
+  for (const match of plain.matchAll(/(?:가장|제일)\s?([가-힣])/g)) out.add(openSyllable(match[1]));
   return out;
 }
 
@@ -267,7 +294,7 @@ export function validateProse(raw, allowed, { lang = 'ko' } = {}) {
 
   const plain = allowed.plain || '';
   // Claims the results have to back.
-  if (MISSING_CLAIM.test(text.replace(LOOKUP_SCOPE, ' ')) && !MISSING_IN_RESULTS.test(plain)) return { ok: false, reason: 'missing-claim' };
+  if (MISSING_CLAIM.test(text.replace(LOOKUP_SCOPE, ' '))) return { ok: false, reason: 'missing-claim' };
   for (const [pattern, reason] of GUARDED) {
     for (const match of text.matchAll(pattern)) {
       const word = match[0].toLowerCase().trim();
@@ -299,6 +326,12 @@ export function validateProse(raw, allowed, { lang = 'ko' } = {}) {
 
   const found = readNumbers(text);
   for (const readings of found.numbers) {
+    for (const value of readings) {
+      const key = canonical(value);
+      if (!allowed.ambiguousValues?.has(key)) continue;
+      const subjects = allowed.tableSubjects.get(key);
+      if (!subjects || ![...subjects].some(subject => text.toLowerCase().includes(subject))) return { ok: false, reason: 'ambiguous-value' };
+    }
     if (!readings.some((reading) => allowed.numbers.has(canonical(reading)))) return { ok: false, reason: 'number' };
   }
   for (const identifier of found.identifiers) {
@@ -308,7 +341,7 @@ export function validateProse(raw, allowed, { lang = 'ko' } = {}) {
   // A real number on the wrong thing: "화물은 18,900,000 SCU" when the results say 18,900,000 aUEC.
   for (const [value, used] of unitsByNumber(text)) {
     const known = allowed.units?.get(value);
-    if (!known || known.has('')) continue;
+    if (!known) continue;
     for (const unit of used) {
       if (!unit || known.has(unit)) continue;
       if (STRONG_UNITS.has(unit) || [...known].some((other) => STRONG_UNITS.has(other))) return { ok: false, reason: 'unit' };

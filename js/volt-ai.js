@@ -171,7 +171,9 @@
         for (const row of Array.isArray(block.rows) ? block.rows : []) {
             const line = el('tr');
             (Array.isArray(row) ? row : []).forEach((value, position) => {
-                line.append(el('td', columns[position]?.align === 'right' ? 'is-right' : '', strings(value)));
+                const cell = el('td', columns[position]?.align === 'right' ? 'is-right' : '', strings(value));
+                cell.dataset.label = strings(columns[position]?.label);
+                line.append(cell);
             });
             body.append(line);
         }
@@ -196,9 +198,10 @@
         for (const row of Array.isArray(block.rows) ? block.rows : []) {
             const line = el('tr');
             const label = el('th', '', strings(row.label)); label.scope = 'row'; line.append(label);
-            subjects.forEach((_subject, position) => {
+            subjects.forEach((subject, position) => {
                 const best = row.best === position;
                 const cell = el('td', `is-right${best ? ' is-best' : ''}`, strings(row.values?.[position]));
+                cell.dataset.label = strings(subject);
                 if (best) cell.append(el('span', 'volt-ai-best', t('ai.compare.best')));
                 line.append(cell);
             });

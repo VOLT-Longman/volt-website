@@ -132,7 +132,8 @@ export const blueprintInfo = defineTool({
           ...(slot.options.length > 1 ? { note: tr('이 중 하나를 고름 (합치지 않음)', 'pick one of these (not a sum)') }
             : slot.options[0]?.minQuality > 1 ? { note: tr(`재료 품질 ${slot.options[0].minQuality} 이상`, `material quality ${slot.options[0].minQuality} or higher`) } : {})
         }));
-        items.push({ label: tr('제작 시간', 'Craft time'), value: recipe.seconds, unit: tr('초', 's') });
+        const minutes = recipe.seconds >= 60 && recipe.seconds % 60 === 0;
+        items.push({ label: tr('제작 시간', 'Craft time'), value: minutes ? recipe.seconds / 60 : recipe.seconds, unit: minutes ? tr('분', 'min') : tr('초', 's') });
         blocks.push(facts(tr(`${name} · 제작 재료`, `${name} · materials`), items, lang));
         blocks.push(note('info', tr('SCU와 개(낱개)는 다른 단위입니다. 양은 게임 파일 값입니다.', 'SCU and pieces are different units. Amounts are game-file values.')));
         numbers.seconds = recipe.seconds;

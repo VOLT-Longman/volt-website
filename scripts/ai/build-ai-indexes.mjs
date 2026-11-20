@@ -163,7 +163,7 @@ const SLANG = {
         'starfarer-gemini': ['스파제미니'],
         'reclaimer': ['리클'],
         'prospector': ['프로스', '프스펙터'],
-        'mole': ['아르고몰', '몰채광선'],
+        'mole': ['몰', '아르고몰', '몰채광선'],
         'carrack': ['캐락', '카락'],
         'caterpillar': ['캣필러', '캐터'],
         'vulture': ['벌쳐'],
@@ -177,7 +177,7 @@ const SLANG = {
         Widow: ['위도우', '위도'],
     },
     mineral: {
-        Raw_Quantainium: ['퀀타', '콴타', '퀀텀늄', '퀀타니엄'],
+        Raw_Quantainium: ['quantanium', 'quantainium', '퀀타', '콴타', '퀀텀늄', '퀀타니엄'],
     },
     place: {
         Stanton3_Area18: ['에어리어18', '에리어18', 'a18'],
@@ -317,7 +317,8 @@ function makeNameIndex() {
         const key = normalizeName(raw);
         if (!key) return;
         // A one-syllable Korean word is a name only for goods and ores (금, 철): elsewhere it is far more often an ordinary word (본, 뮬, 팔).
-        if (key.length === 1 && !['commodity', 'mineral', 'material'].includes(entity.kind)) return;
+        const moleAlias = key === '몰' && rank === 1 && entity.kind === 'ship' && entity.id === 'mole';
+        if (key.length === 1 && !moleAlias && !['commodity', 'mineral', 'material'].includes(entity.kind)) return;
         if (rank >= 2) {
             if (ALIAS_STOP.has(key)) return;
             if (/^\d+$/.test(key)) return;                          // a bare number is a number, not a name
@@ -407,9 +408,10 @@ export function scanText(text) {
  */
 export function matchNames(index, text) {
     const keys = index.k;
-    const { norm, starts, gaps, at } = scanText(text);
+    const { source, norm, starts, gaps, at } = scanText(text);
     const wordEnd = (i) => { let j = i; while (j < norm.length && !starts[j]) j += 1; return j; };
     const endOk = (from, to) => {
+        if (to - from === 1 && norm[from] === '몰' && /^\s+수(?:\s|$)/u.test(source.slice(at[from] + 1))) return false;
         if (to === norm.length || starts[to]) return true;
         const last = norm[to - 1];
         if (last < '가' || last > '힣') return norm[to] >= '가' && norm[to] <= '힣';   // Latin/digit names end at a word end or where Hangul follows (c2로, 에어리어18에서)
@@ -543,14 +545,14 @@ function buildShips(R, names) {
             known(ship.fuel?.hydrogenScu), known(ship.fuel?.quantumScu),
             ship.catalogStatus === 'flight-ready' && ship.implemented ? 1 : 0,
             hold.g ? Math.max(...hold.g.map((grid) => grid.box)) : null, hold.g ? hold.g.map((grid) => [...grid.c, grid.box, grid.n || 1, grid.minBox ?? null]) : null, hold.qd || '',
-            offers(ship.market?.purchase), offers(ship.market?.rentals), lo?.cls || '',
+            offers(ship.market?.purchase), offers(ship.market?.rentals), lo?.cls || '', ship.gameRef || '',
         ];
     });
     return {
         note: 'Game-file values. null = not in game data (never 0). buy / rent prices are a UEX snapshot taken on priceCheckedAt, without a per-row report age: prefer the live UEX vehicle price endpoint and show its report age.',
-        priceSource: 'UEX', priceCheckedAt: canon.checkedAt,
+        priceSource: 'UEX', priceCheckedAt: R.json('data/external/uex/ship-market.json').checkedAt,
         cols: ['id', 'ko', 'en', 'maker', 'role', 'roleKo', 'career', 'size', 'platform', 'crew', 'scu', 'hullHp', 'massKg', 'scm', 'boost', 'navMax', 'length', 'beam', 'height', 'hydrogenScu', 'quantumScu',
-            'flightReady', 'maxBoxScu', 'grids', 'qd', 'buy', 'rent', 'cls'],
+            'flightReady', 'maxBoxScu', 'grids', 'qd', 'buy', 'rent', 'cls', 'gameRef'],
         gridCols: ['cellsX', 'cellsY', 'cellsZ', 'maxBoxScu', 'count', 'minBoxScu'],
         offerCols: ['shop', 'price'],
         shopCols: ['shop', 'location'],
@@ -1141,6 +1143,16 @@ function buildCommodities(R, names) {
     const world = R.json('data/trade/world.json');
     const loc = loadLocalization(R);
     const locByKey = new Map(Object.entries(loc.commodities).map(([key, value]) => [normalizeName(key), value]));
+    const handBySystem = {};
+    for (const location of R.json('data/mining/helper.json').locations) {
+        const system = location.system?.toLowerCase();
+        if (!system) continue;
+        handBySystem[system] ||= new Set();
+        const ids = handBySystem[system];
+        for (const group of location.groups.filter(group => group.mode === 'hand')) {
+            for (const rock of group.rocks) for (const mineral of rock.minerals) ids.add(mineral.id);
+        }
+    }
     const rows = world.commodities.map((commodity) => {
         const [ko, en] = pairOf(commodity.name);
         const entity = names.add('commodity', commodity.id, ko, en);
@@ -1156,6 +1168,8 @@ function buildCommodities(R, names) {
     return {
         note: 'Game-file values. illegal = { jurisdiction: "p" (prohibited) | "c<n>" (controlled substance class n) }; absent = not listed as illegal anywhere. A jurisdiction with a parent inherits the parent\'s list (jurisdictions[id][2]). boxes = container sizes in SCU the commodity ships in. Prices, stock and shops are NOT here: ask UEX and show the report age (default window 3 days).',
         cols: ['id', 'ko', 'en', 'group', 'boxes', 'illegal', 'refinesTo'],
+        world, cargo: R.json('data/trade/cargo.json'),
+        handMined: Object.fromEntries(Object.entries(handBySystem).map(([key, ids]) => [key, [...ids].sort()])),
         illegalKinds: world.illegalKinds, controlledMaxScu: world.controlledMaxScu,
         groups: label(world.groups), jurisdictions: label(world.jurisdictions),
         boxCols: ['scu', 'loadSeconds', 'unloadSeconds', 'fee'], boxes: world.boxes.map((box) => [box.scu, box.load, box.unload, box.fee]),

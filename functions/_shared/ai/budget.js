@@ -132,7 +132,7 @@ export function createNeuronBudget(env, config, day = dateKeys().day) {
     // After the call: replace the estimate with what the provider reported. A failed call keeps its estimate.
     async settle(estimate, actual) {
       state.spent += actual;
-      const delta = Math.round((actual - estimate) * 1000);
+      const delta = toMilli(actual) - toMilli(estimate);
       if (!delta) return;
       try {
         const db = await securityDb(env);

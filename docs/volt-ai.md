@@ -158,11 +158,9 @@ most 8), the lookups that ran (tool name + checked arguments, at most 3), the la
 minutes ahead.
 
 - Signed: `s.<payload>.<HMAC-SHA256>`, keyed with `VOLT_AI_STATE_SECRET`, or `DISCORD_SESSION_SECRET` when
-  that is not set, and bound to the member's Discord id (another member cannot replay it).
-- If neither secret exists the token is unsigned (`u.<payload>`). It is still shape-checked.
-- Signed or not, the content is checked again before use: every entity must exist in the names index and
-  every call must pass the same argument checks as a model's plan. A forged token can only name things a
-  member could have asked about anyway.
+  the override is missing or too short, and bound to the member's Discord id (another member cannot replay it).
+- Without a usable signing key no token is issued or accepted. The conversation can still use the supplied history.
+- Every entity is checked against the index on each request. A model can use only the ids explicitly shown in its candidate list.
 - A missing, expired or invalid token is ignored. The pipeline then rebuilds the previous turn from
   `history` with the fast rules only (no model, no lookups).
 
@@ -310,7 +308,7 @@ personal gear lists, `off` never (cached tables are still used). Every row shows
 left out, or shown apart with a warning when there is nothing newer. Whether the background build fits the Free plan's CPU limit has
 not been measured inside Cloudflare.
 
-Ship prices in these tools are still the UEX snapshot stored with the ship data (one check date for all rows).
+Ship comparisons and budget checks use the freighter picker’s UEX cache and each offer’s own report time. A direct ship lookup can also show the stored catalog prices with their collection date as historical reference.
 
 ## 8. The model
 
@@ -425,18 +423,12 @@ through a text argument. Text arguments no longer count (test: "a number the mem
 So a fast-path answer with an explanation costs about 20 neurons and a planned one about 50.
 Twelve calls are a smoke test, not a measurement.
 
-## 12. Not done here
+## 12. Data coverage and deployment checks
 
-- Domain tools (missions, blueprints, mining, parts, gear, places, trade routes, commodity prices with
-  report ages) are to be built on this contract. Until then such questions get the site guide: when the
-  question holds a topic word with a screen of its own (trade route, crafting, reputation, scanner signal,
-  distance), `site_help` points to that screen with a link; otherwise it lists example questions.
-- The five ported tools keep their old data path (`ai-tools.js`, including its cookieless self-fetch of
-  `/api/uex/...`) and old sorting. They are meant to be replaced, not extended.
-- `find_ship` shows ship prices from the snapshot stored with the ship data (one date for all rows). A
-  price tool on the live UEX vehicle endpoint, with a report age per row, should replace that part.
-- CPU inside Cloudflare has not been measured. On the build PC a warm request takes under 1 ms and a cold
-  one adds the parse of `names.json` (about 1.1 ms) and one topic file.
+- The registered tools in `functions/_shared/ai/tools/index.js` cover ships, parts, gear, trade, places, mining, missions, reputation, crafting and fleet information. Questions without a suitable lookup can open the relevant site guide.
+- The older event, notice and market adapters still use `ai-tools.js`. The current ship tools use their indexed readers and retain legacy fallbacks for missing ship data.
+- Vehicle prices use each offer's report time. The tool may show an older dated offer, or a historical record with its collection date, in a separate reference table. Only reports from the last three days enter budget comparisons.
+- Verify cold and warm CPU use on a Cloudflare preview. Local wall-clock and process CPU measurements do not establish compliance with the Workers Free CPU limit.
 
 ## 13. The screen (`js/volt-ai.js`)
 
@@ -461,3 +453,7 @@ Twelve calls are a smoke test, not a measurement.
   were each asked through the real handler with no model and all return a data answer. Re-check them
   when tools change.
 - Tests: `tests/smoke/volt-ai.spec.js` (mocked endpoint).
+
+### Local verification and price history
+
+Use `node tests/ai-eval/run-eval.mjs --live-uex --category trade` to evaluate against a single real snapshot. The default suite stays offline. Current offers and profit estimates use dated prices within three days. Older dated offers appear separately for reference. Their amounts do not enter route calculations or the model's explanation. AI data files require the fleet role even when other help screens are public.

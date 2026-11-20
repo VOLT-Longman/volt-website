@@ -1,17 +1,15 @@
 // VOLT AI tool — which ships a given amount of aUEC can buy (or rent) in game.
 //
-// Data: /data/ai/ships.json only (one small parse). Its buy and rent rows are a UEX snapshot stored
-// with the ship data: one check date for all rows (priceCheckedAt), no report time per row. The
-// answer says that date and links to the Prices screen's freighter picker, which shows the live UEX
-// rows with their own report times. Specs (cargo, crew, role) are game-file values; a gap is shown
-// as "게임 자료에 없음".
+// The game-file index supplies cargo, crew and roles. Budget comparisons use dated UEX vehicle offers.
 // Not done here: the trade engine's shipsForBudget (pay-back time per ship, about 300 ms).
 
+import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
 import { table, note, buildHash } from '../blocks.js';
 import { loadJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
 import { isExcludedShip } from '../../ship-catalog-policy.js';
+import { readMaxCrew } from './words.js';
 import { parseMoney, leansOnPrevious } from './trade-data.js';
 
 const FILE = '/data/ai/ships.json';
@@ -63,19 +61,22 @@ export const shipsForBudget = defineTool({
     budget: { type: 'number', min: 1, max: 1e12, required: true, description: 'aUEC the member has' },
     role: { type: 'enum', values: ROLES },
     mode: { type: 'enum', values: ['buy', 'rent'], default: 'buy' },
+    maxCrew: { type: 'number', min: 1, max: 99, integer: true, description: 'maximum listed crew size' },
     minCargo: { type: 'number', min: 1, max: 99999, integer: true, description: 'SCU' }
   },
   fast(q) {
     const budget = parseMoney(q.text);
+    const maxCrew = readMaxCrew(q.text);
+    const crewLimit = maxCrew ? { maxCrew } : {};
     const role = roleOf(q);
     const before = q.prevCall('ships_for_budget');
     if (before && !q.entities.some((entity) => !entity.hint) && (budget || role || q.test(RENT)) && !q.test(ROUTE) && leansOnPrevious(q, FOLLOW_WORDS)) {
-      return { args: { ...before, ...(budget ? { budget } : {}), ...(role ? { role } : {}), ...(q.test(RENT) ? { mode: 'rent' } : {}) }, score: 0.9 };
+      return { args: { ...before, ...crewLimit, ...(budget ? { budget } : {}), ...(role ? { role } : {}), ...(q.test(RENT) ? { mode: 'rent' } : {}) }, score: 0.9 };
     }
     if (!budget || q.of('ship').length || q.of('commodity').length || q.test(ROUTE)) return null;
     if (!q.test(WANT) && !role) return null;
     const cargo = /(\d{1,5})\s*scu/i.exec(q.text);
-    return { args: { budget, ...(role ? { role } : {}), ...(q.test(RENT) ? { mode: 'rent' } : {}), ...(cargo ? { minCargo: Number(cargo[1]) } : {}) }, score: 0.9 };
+    return { args: { budget, ...crewLimit, ...(role ? { role } : {}), ...(q.test(RENT) ? { mode: 'rent' } : {}), ...(cargo ? { minCargo: Number(cargo[1]) } : {}) }, score: 0.9 };
   },
   async run(env, _request, args, ctx) {
     const lang = ctx.lang;
@@ -84,35 +85,41 @@ export const shipsForBudget = defineTool({
     const { col, groups } = view(file);
     const mode = args.mode === 'rent' ? 'rent' : 'buy';
     const members = args.role ? groups[args.role] : null;
+    const quotes = await vehicleQuotes(ctx);
     const found = [];
     let priced = 0;
     for (const [position, row] of file.rows.entries()) {
       if (members && !members.has(position)) continue;
       if (isExcludedShip({ id: row[col.id], name: row[col.en] }) || row[col.flightReady] === 0) continue;
+      if (args.maxCrew && !(row[col.crew] > 0 && row[col.crew] <= args.maxCrew)) continue;
       if (args.minCargo && !(row[col.scu] >= args.minCargo)) continue;
-      const offer = (row[col[mode]] || []).find((entry) => typeof entry[1] === 'number' && entry[1] > 0); // cheapest first
+      const offer = quotes.forShip({ id: row[col.id], en: row[col.en], gameRef: row[col.gameRef] })[mode][0];
       if (!offer) continue;
       priced += 1;
-      if (offer[1] > args.budget) continue;
+      if (offer.price > args.budget) continue;
       const entity = getEntity(ctx.index, 'ship', row[col.id]);
       found.push({
         id: row[col.id], name: entity ? entityName(entity, lang) : (lang === 'en' ? row[col.en] : row[col.ko] || row[col.en]),
-        role: lang === 'en' ? row[col.role] : row[col.roleKo] || row[col.role], scu: row[col.scu], crew: row[col.crew], price: offer[1],
-        shop: file.shops?.[offer[0]]?.[1] || file.shops?.[offer[0]]?.[0] || null
+        role: lang === 'en' ? row[col.role] : row[col.roleKo] || row[col.role], scu: row[col.scu], crew: row[col.crew], price: offer.price,
+        shop: offer.location || offer.shop || null, reported: offer.at.slice(0, 10)
       });
     }
     // Cargo ships: the biggest hold first. Otherwise the dearest first, the most ship the money buys.
     found.sort(args.role === 'cargo' || args.minCargo ? (left, right) => (right.scu ?? -1) - (left.scu ?? -1) || left.price - right.price : (left, right) => right.price - left.price);
     const roleWord = args.role ? tr(ROLE_WORD[args.role][0], ROLE_WORD[args.role][1]) : tr('함선', 'ships');
     const money = args.budget.toLocaleString(lang === 'en' ? 'en-US' : 'ko-KR');
-    const day = file.priceCheckedAt || null;
+    const day = found.map(ship => ship.reported).sort().at(-1) || null;
     const sources = [
       { label: tr('함선 사양 · 게임 파일', 'Ship specs · game files'), detail: file.gameVersion ? tr(`게임 버전 ${file.gameVersion}`, `Game version ${file.gameVersion}`) : '', url: buildHash('ships'), at: file.builtAt },
-      { label: tr('UEX 함선 가격 기록 (함선 자료에 저장한 것)', 'UEX ship price records (stored with the ship data)'), url: buildHash('market', { tab: 'ships' }), at: day }
+      { label: tr('UEX 함선 구매·대여 보고', 'UEX vehicle purchase and rental reports'), url: buildHash('market', { tab: 'ships' }), at: day }
     ];
-    const freshness = { label: tr('함선 가격을 확인한 날', 'Ship prices checked on'), at: day };
+    const freshness = { label: tr('표에 포함된 최근 보고', 'Newest matching report'), at: day };
     const pickerLink = { label: tr('시세 화면의 화물선 고르기 열기', 'Open the freighter picker on Prices'), hash: buildHash('market', { tab: 'ships', ...(mode === 'rent' ? { mode: 'rent' } : {}) }) };
     const dbLink = { label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') };
+    if (!quotes.available || !priced) {
+      return { status: quotes.available ? 'empty' : 'unavailable', facts: {}, sources, freshness, links: [pickerLink, dbLink],
+        blocks: [note('info', tr(`최근 3일 안에 보고된 ${roleWord} 가격을 확인하지 못해 예산을 비교할 수 없어요.`, `No verified price from the last 3 days is available to check the budget for ${roleWord}.`))] };
+    }
     if (!found.length) {
       return {
         status: 'empty', facts: { budget: args.budget, count: 0, priced }, sources, freshness, links: [pickerLink, dbLink],
@@ -127,11 +134,9 @@ export const shipsForBudget = defineTool({
       table(tr(`${money} aUEC로 ${mode === 'rent' ? '빌릴' : '살'} 수 있는 ${roleWord}`, `${roleWord[0].toUpperCase()}${roleWord.slice(1)} you can ${mode} with ${money} aUEC`), [
         { key: 'name', label: tr('함선', 'Ship') }, { key: 'role', label: tr('역할', 'Role') }, { key: 'scu', label: tr('화물', 'Cargo'), unit: 'SCU', align: 'right' },
         { key: 'crew', label: tr('승무원', 'Crew'), align: 'right' }, { key: 'price', label: mode === 'rent' ? tr('최저 대여가', 'Lowest rental') : tr('최저 구매가', 'Lowest price'), unit: 'aUEC', align: 'right' },
-        { key: 'shop', label: tr('파는 곳', 'Where') }
+        { key: 'shop', label: tr('파는 곳', 'Where') }, { key: 'reported', label: tr('보고 날짜', 'Reported') }
       ], shown, { lang, total: found.length }),
-      note('limit', tr(
-        `가격은 ${day ? `${day}에 ` : ''}UEX에서 가져와 함선 자료에 저장한 기록입니다. 지금 가격과 보고 시각은 시세 화면의 화물선 고르기에서 확인하세요.${mode === 'rent' ? ' 대여 기간은 자료에 없습니다.' : ''}`,
-        `Prices are UEX records stored with the ship data${day ? `, taken on ${day}` : ''}. See the freighter picker on the Prices screen for current prices and report times.${mode === 'rent' ? ' The rental period is not in the data.' : ''}`))
+      note('limit', priceWindowNote(lang) + (mode === 'rent' ? tr(' 대여 기간은 자료에 없습니다.', ' The rental period is not in the data.') : ''))
     ];
     return {
       status: 'ok', blocks, sources, freshness, links: [pickerLink, dbLink],

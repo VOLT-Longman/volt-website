@@ -13,7 +13,7 @@ import { defineTool } from './registry.js';
 import { table, facts, note, buildHash } from '../blocks.js';
 import { loadJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
-import { loadTrade, engine, MAX_AGE_DAYS, ageText, terminalLabel, systemLabel, uexSources, unavailableText, leansOnPrevious } from './trade-data.js';
+import { loadTrade, engine, MAX_AGE_DAYS, ageText, historicalPrices, terminalLabel, systemLabel, uexSources, unavailableText, leansOnPrevious } from './trade-data.js';
 
 const FILE = '/data/ai/commodities.json';
 const views = new WeakMap();
@@ -169,7 +169,15 @@ export const commodityPrice = defineTool({
     const fresh = (rows) => rows.filter((item) => item.ageLevel === 'ok');
     const buys = fresh(detail.buys).filter((item) => !item.soldOut);
     const sells = fresh(detail.sells);
-    const old = detail.buys.length + detail.sells.length - fresh(detail.buys).length - sells.length;
+    const historical = [];
+    for (const [side, items] of [['buy', detail.buys], ['sell', detail.sells]]) {
+      if (focus !== 'price' && focus !== side) continue;
+      for (const item of items) {
+        if (item.ageLevel !== 'old' || item.soldOut) continue;
+        historical.push({ at: item.at, price: item.price, side, name: terminalLabel(trade, ctx, trade.model.terminals.get(item.t)) });
+      }
+    }
+    const old = historical.length;
     const describe = (item) => {
       const terminal = trade.model.terminals.get(item.t);
       return { terminal: terminalLabel(trade, ctx, terminal), system: systemLabel(ctx, terminal?.system), price: item.price, stock: item.stock ?? null, reported: ageText(item.at, ctx.now, lang), t: item.t, place: terminal?.locationId || null, at: item.at };
@@ -181,7 +189,7 @@ export const commodityPrice = defineTool({
     const where = args.system ? tr(` (${systemLabel(ctx, SYSTEM_NAME[args.system])}만)`, ` (${SYSTEM_NAME[args.system]} only)`) : '';
     if (nothingFresh) {
       blocks.push(note(old ? 'warning' : 'info', old
-        ? tr(`${name}: ${MAX_AGE_DAYS}일 안에 보고된 가격이 없습니다${where}. 더 오래된 보고 ${old}건은 믿기 어려워서 보여 드리지 않습니다. 시세 화면에서 보고 시각과 함께 확인할 수 있어요.`, `${name}: no price was reported in the last ${MAX_AGE_DAYS} days${where}. The ${old} older reports are not shown here; the Prices screen lists them with their report times.`)
+        ? tr(`${name}: ${MAX_AGE_DAYS}일 안에 보고된 가격이 없습니다${where}. 이전 가격은 참고용입니다.`, `${name}: no price was reported in the last ${MAX_AGE_DAYS} days${where}. Older prices are shown for reference only.`)
         : tr(`${name}: UEX에 쓸 수 있는 가격 보고가 없습니다${where}.`, `${name}: UEX has no usable price report${where}.`)));
     } else if (focus !== 'sell') {
       if (buyRows.length) {
@@ -206,8 +214,10 @@ export const commodityPrice = defineTool({
       blocks.push(facts('', [{ label: tr('상자 크기 (게임 파일)', 'Box sizes (game files)'), value: boxes.join(' · '), unit: 'SCU' }], lang));
     }
     if (!nothingFresh) blocks.push(note('limit', tr(
-      `UEX에 올라온 지 ${MAX_AGE_DAYS}일이 넘은 보고${old ? `(${old}건)` : ''}와 품절 보고는 뺐습니다. 게임 안 가격과 재고는 그 사이 달라졌을 수 있고, 파는 곳이 얼마나 받아 주는지는 자료에 없습니다.`,
-      `Reports older than ${MAX_AGE_DAYS} days${old ? ` (${old})` : ''} and sold-out reports are left out. In-game prices and stock may have changed since, and how much a shop will take is not in the data.`)));
+      `UEX에 올라온 지 ${MAX_AGE_DAYS}일이 넘은 보고${old ? `(${old}건)` : ''}와 품절 보고는 현재 가격 비교에서 뺐습니다. 게임 안 가격과 재고는 그 사이 달라졌을 수 있고, 파는 곳이 얼마나 받아 주는지는 자료에 없습니다.`,
+      `Reports older than ${MAX_AGE_DAYS} days${old ? ` (${old})` : ''} and sold-out reports are excluded from current prices. In-game prices and stock may have changed since, and how much a shop will take is not in the data.`)));
+    const history = historicalPrices(historical, lang);
+    if (history) blocks.push(history);
     blocks.push(...legalBlocks);
 
     const newest = shown.reduce((latest, item) => Math.max(latest, item.at || 0), 0);

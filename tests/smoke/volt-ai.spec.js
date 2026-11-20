@@ -388,6 +388,19 @@ test.describe('오류', () => {
 });
 
 test.describe('사이트 화면 바로가기', () => {
+    test('답변에서 고른 함선과 장비의 상세 화면으로 바로 간다', async ({ page }) => {
+        await openAi(page, { answers: [{ ...SIMPLE, links: [
+            { label: '커틀러스 블랙 보기', hash: '#ships?id=cutlass-black' },
+            { label: '아크라이트 보기', hash: '#gear?item=klwe_pistol_energy_01&view=weapon' }
+        ] }] });
+        await say(page, '자세히 보기'); await idle(page);
+        await page.getByRole('link', { name: '커틀러스 블랙 보기' }).click();
+        await expect(page.locator('.ship-reader-header')).toContainText(/커틀러스|Cutlass/i);
+        await page.goBack();
+        await page.getByRole('link', { name: '아크라이트 보기' }).click();
+        await expect(page.locator('#gear-detail-title')).toHaveText(/아크라이트|Arclight/i);
+    });
+
     test('바로가기로 다른 화면을 열고, 뒤로 가면 대화가 그대로 있다', async ({ page }) => {
         const requests = await openAi(page, { answers: [ANSWER, ANSWER, SIMPLE] });
         await say(page, '커블랙 알려줘'); await idle(page);
@@ -440,7 +453,7 @@ test.describe('사이트 화면 바로가기', () => {
 test.describe('390px 휴대폰', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test('페이지가 옆으로 밀리지 않고, 넓은 표만 자기 상자 안에서 밀린다', async ({ page }) => {
+    test('넓은 표와 비교표도 항목 이름과 값을 화면 안에서 함께 보여 준다', async ({ page }) => {
         const errors = trackConsoleErrors(page);
         await openAi(page);
         const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -453,10 +466,11 @@ test.describe('390px 휴대폰', () => {
         expect(await overflow()).toBeLessThanOrEqual(0);
         const box = page.locator('.volt-ai-table-block .volt-ai-table-scroll');
         const size = await box.evaluate((node) => ({ scroll: node.scrollWidth, client: node.clientWidth, right: node.getBoundingClientRect().right }));
-        expect(size.scroll).toBeGreaterThan(size.client);
+        expect(size.scroll).toBeLessThanOrEqual(size.client);
         expect(size.right).toBeLessThanOrEqual(390);
-        await box.evaluate((node) => { node.scrollLeft = 120; });
-        expect(await box.evaluate((node) => node.scrollLeft)).toBe(120);
+        const priceCell = box.getByRole('cell', { name: /2,116,500/ }).first();
+        await expect(priceCell).toHaveAttribute('data-label', '가격');
+        expect((await priceCell.boundingBox()).width).toBeLessThanOrEqual(size.client);
         expect(await page.evaluate(() => window.scrollX)).toBe(0);
         // 비교표(대상 2개)는 밀지 않고도 다 보인다.
         const comparison = await page.locator('.volt-ai-comparison .volt-ai-table-scroll').evaluate((node) => node.scrollWidth - node.clientWidth);

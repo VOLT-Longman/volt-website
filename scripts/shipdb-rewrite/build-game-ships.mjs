@@ -106,6 +106,24 @@ function equipment(root) {
     return result;
 }
 
+// These game records store their declared envelope in X/Z/Y order. The forward
+// axis was checked against each ship's exterior geometry in Data.p4k. Limit
+// the correction to the verified record and values so an upstream fix wins.
+const rotatedBounds = {
+    drak_caterpillar: [39.5, 13.4, 111.5],
+    cnou_hoverquad: [1.32, 1.45, 5.15],
+    xian_nox: [1.32, 1.45, 5.15],
+    xian_nox_kue: [1.32, 1.45, 5.15]
+};
+function shipDimensions(cls, bounds) {
+    const [x, y, z] = ['x', 'y', 'z'].map(axis => n(bounds?.[axis]));
+    const verified = rotatedBounds[cls];
+    if (verified && verified[0] === x && verified[1] === y && verified[2] === z) {
+        return { length: z, beam: x, height: y };
+    }
+    return { length: y, beam: x, height: z };
+}
+
 const ships = []; const names = []; const localization = []; const operational = []; const roles = {};
 for (const identity of identities) {
     const { id, cls } = identity;
@@ -122,7 +140,6 @@ for (const identity of identities) {
     const status = release.ships.find((r) => norm(r.name) === norm(releaseName));
     const manufacturer = localize(follow(vehicle.manufacturer)?.Localization?.Name);
     const role = localize(vehicle.vehicleRole);
-    const dim = vehicle.maxBoundingBoxSize;
     const shop = markets.ships.find((r) => r.uuid === record.id) || markets.ships.find((r) => norm(r.name) === norm(gameName));
     const description = descriptionBody(localize(vehicle.vehicleDescription));
     if (!gameName || !manufacturer || !xml) throw Error(`Incomplete ship definition: ${cls}`);
@@ -132,7 +149,7 @@ for (const identity of identities) {
         ...(xml ? chassis(xml) : { hp: null, massKg: null }),
         speeds: { scm: n(flight?.scmSpeed), scmBoostForward: n(flight?.boostSpeedForward), scmBoostBackward: n(flight?.boostSpeedBackward), navMax: n(flight?.maxSpeed) },
         rotation: { pitch: n(flight?.maxAngularVelocity?.x), yaw: n(flight?.maxAngularVelocity?.z), roll: n(flight?.maxAngularVelocity?.y) },
-        dimensions: { length: n(dim?.y), beam: n(dim?.x), height: n(dim?.z) },
+        dimensions: shipDimensions(cls, vehicle.maxBoundingBoxSize),
         fuel: { hydrogenScu: n(equipmentValues.fuel.hydrogenScu), quantumScu: n(equipmentValues.fuel.quantumScu) },
         damageReduction: { physical: n(armor?.damageMultiplier?.DamagePhysical), energy: n(armor?.damageMultiplier?.DamageEnergy), distortion: n(armor?.damageMultiplier?.DamageDistortion), fuse: n(vehicle.fusePenetrationDamageMultiplier), component: n(vehicle.componentPenetrationDamageMultiplier) },
         catalogStatus: status?.status === 'flight-ready' ? 'flight-ready' : status ? 'concept' : 'unconfirmed', implemented: status?.status === 'flight-ready', releaseSource: status ? release.source : null,

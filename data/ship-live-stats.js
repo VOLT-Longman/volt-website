@@ -2451,9 +2451,9 @@ window.VOLT_SHIP_LIVE_STATS = {
       "roll": 25
     },
     "dimensions": {
-      "length": 13.4,
+      "length": 111.5,
       "beam": 39.5,
-      "height": 111.5
+      "height": 13.4
     },
     "fuel": {
       "hydrogenScu": 45.3,
@@ -5916,9 +5916,9 @@ window.VOLT_SHIP_LIVE_STATS = {
       "roll": 130
     },
     "dimensions": {
-      "length": 1.45,
+      "length": 5.15,
       "beam": 1.32,
-      "height": 5.15
+      "height": 1.45
     },
     "fuel": {
       "hydrogenScu": 1.6,
@@ -8006,9 +8006,9 @@ window.VOLT_SHIP_LIVE_STATS = {
       "roll": 138
     },
     "dimensions": {
-      "length": 1.45,
+      "length": 5.15,
       "beam": 1.32,
-      "height": 5.15
+      "height": 1.45
     },
     "fuel": {
       "hydrogenScu": 1.5,
@@ -8061,9 +8061,9 @@ window.VOLT_SHIP_LIVE_STATS = {
       "roll": 138
     },
     "dimensions": {
-      "length": 1.45,
+      "length": 5.15,
       "beam": 1.32,
-      "height": 5.15
+      "height": 1.45
     },
     "fuel": {
       "hydrogenScu": 1.5,

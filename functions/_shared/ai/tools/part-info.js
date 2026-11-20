@@ -30,9 +30,12 @@ export function offerBlocks(offers, lang, { what, screen }) {
   if (offers.status !== 'ok') {
     return { status: 'unavailable', blocks: [note('warning', tr(`UEX 판매처·가격을 지금 불러올 수 없습니다. ${screen}에서 확인해 주세요.`, `UEX shops and prices cannot be loaded right now. Check the ${screen}.`))], rows: [] };
   }
+  const history = offers.old.length ? {
+    ...table(tr(`${what} · 오래된 보고 (참고용)`, `${what} · historical prices (reference only)`), columns, offers.old.slice(0, 4), { lang, total: offers.old.length }), referenceOnly: true
+  } : null;
   if (offers.fresh.length) {
     const blocks = [table(tr(`${what} · 판매처 (${PRICE_WINDOW_DAYS}일 안 보고, 싼 순)`, `${what} · shops (reported within ${PRICE_WINDOW_DAYS} days, cheapest first)`), columns, offers.fresh, { lang })];
-    if (offers.old.length) blocks.push(note('limit', tr(`${PRICE_WINDOW_DAYS}일이 넘은 보고 ${offers.old.length}곳은 뺐습니다. ${screen}에서 모두 볼 수 있습니다.`, `${offers.old.length} reports older than ${PRICE_WINDOW_DAYS} days are left out. The ${screen} shows all of them.`)));
+    if (history) blocks.push(history);
     return { status: 'ok', blocks, rows: offers.fresh.slice(0, 12) };
   }
   if (offers.old.length) {
@@ -40,7 +43,7 @@ export function offerBlocks(offers, lang, { what, screen }) {
       status: 'stale', rows: offers.old.slice(0, 12),
       blocks: [
         note('warning', tr(`${PRICE_WINDOW_DAYS}일 안에 보고된 가격이 없습니다. 아래는 더 오래된 UEX 보고이니 보고된 날을 꼭 확인하세요.`, `No price was reported within ${PRICE_WINDOW_DAYS} days. The rows below are older UEX reports: check the report day.`)),
-        table(tr(`${what} · 오래된 보고 (참고용, 싼 순)`, `${what} · older reports (for reference, cheapest first)`), columns, offers.old, { lang })
+        history
       ]
     };
   }

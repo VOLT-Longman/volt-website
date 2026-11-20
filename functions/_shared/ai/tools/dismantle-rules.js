@@ -4,6 +4,7 @@
 // How the efficiency turns into returned amounts (rounding, quality) is not stated in the files:
 // the answer gives the value and says that.
 
+import { getEntity, entityName } from '../resolver.js';
 import { defineTool } from './registry.js';
 import { facts, note, buildHash, missingText } from '../blocks.js';
 import { loadTopic, pickName, gameSource, gameFreshness } from './game-data.js';
@@ -32,7 +33,13 @@ export const dismantleRules = defineTool({
     const file = await loadTopic(env, ctx, 'blueprints.json');
     const rule = file.dismantle || {};
     const materialName = (id) => { const row = (file.materials || []).find((entry) => entry[0] === id); return row ? pickName(lang, row[1], row[2], id) : id; };
-    const itemName = (id) => { const tail = String(id).split('_').pop().replace(/Ore$/, ''); const row = (file.materials || []).find((entry) => entry[0] === tail); return row ? pickName(lang, row[1], row[2], tail) : id; };
+    const itemName = id => {
+      const tail = String(id).split('_').pop().replace(/Ore$/, '');
+      const row = file.materials?.find(entry => entry[0] === tail);
+      if (row) return pickName(lang, row[1], row[2], tail);
+      const ore = getEntity(ctx.index, 'mineral', 'Ore_' + tail) || getEntity(ctx.index, 'commodity', 'Ore_' + tail);
+      return ore ? entityName(ore, lang) : tr('이름 미확인 광물', 'Unnamed mineral');
+    };
     const lost = (rule.noReturn?.resources || []).map(materialName);
     const lostItems = (rule.noReturn?.items || []).map(itemName);
     const percent = typeof rule.efficiency === 'number' ? Math.round(rule.efficiency * 1000) / 10 : null;

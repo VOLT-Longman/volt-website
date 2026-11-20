@@ -132,11 +132,16 @@ function entityAt(index, number) {
 
 export function getEntity(index, kind, id) {
   if (!index) return null;
-  if (!index.ids) {
-    index.ids = new Map();
-    for (const { kind: entryKind, from, to } of index.offsets) for (let number = from; number < to; number += 1) index.ids.set(`${entryKind}\u0000${index.e[number][0]}`, number);
+  index.ids ??= new Map();
+  let byId = index.ids.get(kind);
+  if (!byId) {
+    const group = index.offsets.find(entry => entry.kind === kind);
+    if (!group) return null;
+    byId = new Map();
+    for (let i = group.from; i < group.to; i += 1) byId.set(index.e[i][0], i);
+    index.ids.set(kind, byId);
   }
-  const number = index.ids.get(`${kind}\u0000${id}`);
+  const number = byId.get(id);
   return number === undefined ? null : entityAt(index, number);
 }
 
@@ -181,6 +186,7 @@ function matchNames(index, text) {
   const { source, norm, starts, gaps, at } = scanText(text);
   const wordEnd = (i) => { let j = i; while (j < norm.length && !starts[j]) j += 1; return j; };
   const endOk = (from, to) => {
+    if (to - from === 1 && norm[from] === '몰' && /^\s+수(?:\s|$)/u.test(source.slice(at[from] + 1))) return false;
     if (to === norm.length || starts[to]) return true;
     const last = norm[to - 1];
     if (last < '가' || last > '힣') return norm[to] >= '가' && norm[to] <= '힣'; // c2로, 에어리어18에서

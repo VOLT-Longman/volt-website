@@ -627,11 +627,21 @@
         modSeenHash = hash;
         if (hash !== window.location.hash) { try { window.history.replaceState(window.history.state, '', hash); } catch (_error) { /* 주소를 못 바꿔도 화면은 동작한다 */ } }
     }
-    function readModHash() {
+    function readGearHash() {
+        if (!window.location.hash.startsWith('#gear?')) { modSeenHash = ''; return false; }
         if (window.location.hash === '#gear?view=mod') { state.view = 'mod'; return false; }
         const match = /^#gear\?(.+)$/.exec(window.location.hash); if (!match || window.location.hash === modSeenHash) return false;
         modSeenHash = window.location.hash;
-        const query = new URLSearchParams(match[1]); const id = query.get('mod') || '';
+        const query = new URLSearchParams(match[1]);
+        const view = query.get('view'); const item = query.get('item');
+        if ((view === 'weapon' || view === 'armor') && /^[\w~-]{1,120}$/.test(item || '')) {
+            state.view = view;
+            Object.assign(state, FILTER_DEFAULTS);
+            state.selected[view] = item;
+            state.detailOpen = true;
+            return true;
+        }
+        const id = query.get('mod') || '';
         if (!/^[\w~.-]{1,80}$/.test(id)) return false;
         const build = {};
         for (const [key, value] of query) if (key !== 'mod' && /^[a-z]{1,30}$/.test(key) && /^(?:-|[\w~.-]{1,80})$/.test(value)) build[`${key}_attach`] = value === '-' ? null : value;
@@ -956,12 +966,12 @@
             }
             state.mod.builds = builds; state.mod.weapon = /^[\w~.-]{1,80}$/.test(String(savedMod.weapon || '')) ? String(savedMod.weapon) : '';
         }
-        readModHash();
+        readGearHash();
         // 받은 주소(#gear?mod=…)로 들어오거나, 화면 크기·섹션이 바뀌면 개조 화면과 3D를 다시 맞춘다. 섹션을 떠나면 3D를 놓아 준다.
-        window.addEventListener('hashchange', () => { if (readModHash()) { draw(); load('mod'); } });
+        window.addEventListener('hashchange', () => { if (readGearHash()) { draw(); load(state.view); } });
         modQuery?.addEventListener?.('change', () => { if (state.view === 'mod') draw(); });
         const section = document.getElementById('gear');
-        if (section && typeof MutationObserver === 'function') new MutationObserver(() => { if (readModHash()) { draw(); load('mod'); } else if (state.view === 'mod') { if (gearActive()) draw(); else syncMod3d(); } }).observe(section, { attributes: true, attributeFilter: ['class'] });
+        if (section && typeof MutationObserver === 'function') new MutationObserver(() => { if (readGearHash()) { draw(); load(state.view); } else if (state.view === 'mod') { if (gearActive()) draw(); else syncMod3d(); } }).observe(section, { attributes: true, attributeFilter: ['class'] });
         // 아이콘은 없어도 화면이 동작한다.
         fetch(DATA.images, { cache: 'no-cache' }).then((response) => (response.ok ? response.json() : null)).then((images) => { if (images) { state.data.images = images; draw(); } }).catch(() => {});
         fetch(DATA.icons, { cache: 'no-cache' }).then((response) => (response.ok ? response.json() : null)).then((icons) => { if (icons) { state.data.icons = icons; draw(); } }).catch(() => {});

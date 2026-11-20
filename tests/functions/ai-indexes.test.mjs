@@ -110,6 +110,7 @@ test('Matching rule: longest match, word boundaries, short names need a clean en
     assert.deepEqual(idsOf('금속 가격', 'commodity'), []);
     assert.deepEqual(idsOf('금은 어디서 팔아', 'commodity'), ['Gold']);
     assert.deepEqual(resolve('c2로 500만 들고 돌만한 무역루트').map((hit) => hit.key), ['c2', '무역루트']);
+    assert.deepEqual(idsOf('몰이랑 프로스펙터 비교', 'ship'), ['mole', 'prospector']);
     assert.deepEqual(resolve('혼자 몰 수 있는 배').map((hit) => hit.key), []);
     // A name several entities share comes back with every candidate, the curated owner first.
     assert.deepEqual(idsOf('허큘리스 얼마', 'ship'), ['c2-hercules', 'a2-hercules', 'm2-hercules']);
@@ -309,12 +310,12 @@ test('Site knowledge: join, policy and FAQ text with links; tools carry their ga
     assert.ok(!/erkul|sc-trade|scmdb|cargodeck/i.test(JSON.stringify(site)));
 });
 
-test('data/ai is fleet-gated like the other helper data', async () => {
+test('data/ai stays fleet-gated when helper tools are public', async () => {
     for (const path of ['/data/ai', '/data/ai/names.json', '/data/ai/missions/d00.json', '/DATA/AI/names.json']) assert.equal(isFleetResource(path), true, path);
     for (const path of ['/data/ai.json', '/data/aix/names.json', '/js/volt-ai.js', '/api/ai/chat']) assert.equal(isFleetResource(path), false, path);
     const FLEET = '1120508650520330310';
     const COMMUNITY = '1150059971887771718';
-    const env = { ...TEST_ENV, DB: createSqliteDb(), FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true', COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false' };
+    const env = { ...TEST_ENV, DB: createSqliteDb(), FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'false', COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false' };
     const call = async (path, cookie = '') => {
         let calls = 0;
         const response = await onRequest({ env, request: new Request(`https://www.volt.ceo${path}`, { headers: { Cookie: cookie } }), next: async () => { calls += 1; return new Response('{}', { headers: { 'Cache-Control': 'public, max-age=600' } }); } });

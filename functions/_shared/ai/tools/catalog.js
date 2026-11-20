@@ -9,6 +9,7 @@
 // loadUexDerived keeps in the edge cache (one hour) and keeps the report time of every row, so an
 // answer can always show the age.
 
+import { shopName } from './shop-names.js';
 import { loadJsonAsset, tryJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
 import { normalizeKey } from '../text.js';
@@ -125,7 +126,7 @@ export function priceCell(value, lang) {
 export function shipSources(view, lang, { prices = false } = {}) {
   const tr = wording(lang);
   const out = gameSource(view, lang, tr('VOLT 함선DB · 게임 파일 사양', 'VOLT ShipDB · specs from game files'), 'ships');
-  if (prices) out.sources.push({ label: tr('UEX 함선 가격 기록 (함선 자료에 저장)', 'UEX ship price records (stored with the ship data)'), url: buildHash('market', { tab: 'ships' }), at: view.meta.priceCheckedAt });
+  if (prices) out.sources.push({ label: tr('UEX 함선 구매·대여 보고', 'UEX vehicle purchase and rental reports'), url: buildHash('market', { tab: 'ships' }) });
   return out;
 }
 
@@ -284,17 +285,19 @@ export async function itemOffers(ctx, category, uuids, { now = Date.now(), windo
     } catch (_error) { /* no state: treat as not failed */ }
     return { status: mayFetch && !failed ? 'pending' : 'unavailable' };
   }
+  const limit = now / 1000 - windowDays * 86400;
   const perShop = new Map();
   for (const uuid of uuids) for (const row of payload.data[String(uuid).toLowerCase()] || []) {
-    const key = `${row[0]}|${row[1]}`;
+    if (!row[4] || row[4] > now / 1000) continue;
+    const fresh = row[4] >= limit;
+    const key = `${fresh}|${row[0]}|${row[1]}`;
     const known = perShop.get(key);
-    if (!known || row[3] < known.price) perShop.set(key, { shop: row[0], place: [row[1], row[2]].filter(Boolean).join(' · '), price: row[3], at: row[4] || null });
+    if (!known || (fresh || row[4] === known.at ? row[3] < known.price : row[4] > known.at)) perShop.set(key, { shop: shopName(ctx, row[0]), place: [row[1], row[2]].filter(Boolean).map(name => shopName(ctx, name)).join(' · '), price: row[3], at: row[4] || null });
   }
   const all = [...perShop.values()].sort((left, right) => left.price - right.price);
-  const limit = now / 1000 - windowDays * 86400;
   for (const row of all) row.reported = row.at ? new Date(row.at * 1000).toISOString().slice(0, 10) : null;
   return {
-    status: 'ok', fresh: all.filter((row) => row.at && row.at >= limit), old: all.filter((row) => !row.at || row.at < limit),
+    status: 'ok', fresh: all.filter((row) => row.at && row.at >= limit), old: all.filter((row) => row.at < limit).sort((a, b) => b.at - a.at),
     fetchedAt: payload.meta?.fetchedAt || null, stale
   };
 }

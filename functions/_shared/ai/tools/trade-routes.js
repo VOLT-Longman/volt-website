@@ -289,12 +289,12 @@ export const tradeRoutes = defineTool({
           : engine.rankRoutes(model, settings, { ...filters, ...(shortlist ? { commodity: shortlist } : {}), maxGoods: 1, returnTrip: false, limit: 3, sort: 'perHour' });
         const rows = result.routes.map((route) => ({
           from: label(route.from), to: label(route.to), commodity: commodityLabel(ctx, model.commodities.get(route.goods[0]?.c)),
-          quantity: route.quantity, investment: route.investment, profit: route.profit
+          quantity: route.quantity, investment: route.investment, profit: route.profit, hourly: route.profitPerHour
         }));
         if (rows.length) {
           blocks.push(table(tr(`돌 만한 무역 경로 · ${scope} (시간당 이익 순)`, `Trade routes · ${scope} (best profit per hour first)`), [
             { key: 'from', label: tr('사는 곳', 'Buy at') }, { key: 'to', label: tr('파는 곳', 'Sell at') }, { key: 'commodity', label: tr('상품', 'Commodity') },
-            { key: 'quantity', label: tr('실을 양', 'Quantity'), unit: 'SCU', align: 'right' }, { key: 'investment', label: tr('드는 돈', 'Money needed'), unit: 'aUEC', digits: 0, align: 'right' },
+            { key: 'quantity', label: tr('실을 양', 'Quantity'), unit: 'SCU', align: 'right' }, { key: 'hourly', label: tr('시간당 이익 (추정)', 'Profit per hour (estimate)'), unit: 'aUEC/h', digits: 0, align: 'right' },
             { key: 'profit', label: tr('예상 이익', 'Profit'), unit: 'aUEC', digits: 0, align: 'right' }
           ], rows, { lang, total: shortlist ? null : result.total }));
           if (shortlist) blocks.push(note('limit', tr(`${scope} 전체를 다 견주지는 않았습니다. 가격 차이가 큰 상품 ${shortlist.length}가지만 놓고 계산한 결과라서, 전체 순위는 아래 무역 경로 화면에서 확인해 주세요.`, `Not every pair in ${scope} was compared: only the ${shortlist.length} goods with the largest price differences were ranked. The full ranking is on the Trade Routes screen below.`)));

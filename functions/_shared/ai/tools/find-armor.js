@@ -37,7 +37,7 @@ const OTHER_TOPIC = /설계도|제작|재료|만들|임무|미션|파는|팔아|
 
 function statFromText(text) {
   if (/추위|추운|저온|최저\s*온도|영하|\b(cold|coldest|freezing|lowest temp)/i.test(text)) return 'tempMin';
-  if (/더위|더운|고온|최고\s*온도|\b(hot|hottest|heat resist|highest temp)/i.test(text)) return 'tempMax';
+  if (/더위|더운|고온|최고\s*온도|\b(hot|hottest|heat resist|survive[s]? (?:the )?heat|highest temp)/i.test(text)) return 'tempMax';
   if (/방사선|radiation|\brad\b/i.test(text)) return 'radiation';
   if (/수납|인벤|저장|용량|storage|inventory|capacity/i.test(text)) return 'storage';
   if (/가벼운|무게|lightest|weight|\bmass\b/i.test(text)) return 'mass';

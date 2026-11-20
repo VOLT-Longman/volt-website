@@ -55,9 +55,26 @@ const uexList = world.commodities.map((commodity, position) => ({ id: position +
 // The trade tools read UEX in-process (loadUexDerived): the UEX API itself and the Cache API are replaced
 // by the same kind of synthetic fixture (tests/ai-eval/uex-fixture.mjs: real names and joins, made-up prices).
 const { buildUexFixture, memoryCaches } = await load('tests/ai-eval/uex-fixture.mjs');
-const uexUpstream = buildUexFixture(REPO);
+const liveUex = option('live-uex') === true;
+const uexUpstream = liveUex ? null : buildUexFixture(REPO);
+const liveInputs = new Map();
+if (liveUex) {
+  for (const resource of ['commodities_prices_all', 'terminals', 'commodities', 'vehicles', 'vehicles_purchases_prices_all', 'vehicles_rentals_prices_all']) {
+    const url = 'https://api.uexcorp.space/2.0/' + resource;
+    const response = await realFetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw Error(`UEX ${resource}: HTTP ${response.status}`);
+    const value = await response.json();
+    if (!Array.isArray(value.data) || !value.data.length) throw Error(`UEX ${resource}: no data`);
+    liveInputs.set(url, JSON.stringify(value));
+    console.log(`UEX ${resource}: ${value.data.length} records`);
+  }
+}
 if (!globalThis.caches) globalThis.caches = memoryCaches();
 globalThis.fetch = async (input) => {
+  if (liveUex) {
+    const url = typeof input === 'string' ? input : input.url;
+    return liveInputs.has(url) ? new Response(liveInputs.get(url)) : new Response('outside supplied UEX snapshot', { status: 503 });
+  }
   const upstream = uexUpstream.respond(input);
   if (upstream) return upstream;
   const url = new URL(typeof input === 'string' ? input : input.url);
@@ -174,10 +191,11 @@ const tally = (rows) => ({ pass: rows.filter((row) => row.autoPass).length, tota
 const group = (key) => Object.fromEntries([...new Set(results.map((row) => row[key]))].map((value) => [value, tally(results.filter((row) => row[key] === value))]));
 const summary = {
   mode: model ? `model via ${endpoint} (${modelCalls} calls)` : 'data-only (no model)',
+  marketData: liveUex ? 'live UEX snapshot' : 'synthetic UEX fixture',
   overall: tally(results), byCategory: group('category'), byLanguage: group('language'), byKind: group('kind'),
   intents: results.reduce((count, row) => { count[row.intent] = (count[row.intent] || 0) + 1; return count; }, {}),
   assisted: results.filter((row) => row.mode === 'assisted').length
 };
 console.log('\n' + JSON.stringify(summary, null, 1));
-console.log('\nNote: verdicts are regex first-pass checks; UEX prices are a synthetic fixture. The rubric is the real criterion.');
+console.log(`\nFirst-pass checks only. Price source: ${summary.marketData}. Review answers against the rubric.`);
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify({ ranAt: new Date().toISOString(), set: path.basename(setPath), dataVersion: set.dataVersion, summary, results }, null, 2));

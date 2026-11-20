@@ -50,7 +50,7 @@ export const mineralWhere = defineTool({
     const score = about.fresh ? 0.9 : 0.84;
     if (TRAIT_WORDS.test(q.restText)) return { args: { ...args, focus: 'traits' }, score };
     if (place && about.fresh && (HERE_WORDS.test(q.restText) || WHERE_WORDS.test(q.restText))) return { args: { ...args, at: { kind: place.kind, id: place.id } }, score };
-    if (WHERE_WORDS.test(q.restText)) return { args, score };
+    if (WHERE_WORDS.test(q.restText) || /\b(can i mine|mine .+ in)\b/i.test(q.text)) return { args, score };
     if (about.fresh && LOOSE_WHERE.test(q.restText)) return { args, score: 0.7 };
     // "하다나이트 관련해서 알려줘": where it is mined plus its traits. A bare name is left to the price lookup.
     if (about.fresh && q.rest.length >= 1 && q.rest.length <= 5 && ABOUT_WORDS.test(q.restText) && !/시세|가격|얼마|\b(price|cost|sell|buy)\b/i.test(q.lower)) return { args: { ...args, focus: 'all' }, score: 0.8 };

@@ -84,8 +84,8 @@ export function placeSources(view, lang) {
 }
 
 export const snapshotNote = (lang) => (lang === 'en'
-  ? 'Positions are a fixed snapshot from the game files. In game, planets and moons move, so the real distance changes over time.'
-  : '위치는 게임 파일에 있는 고정된 값입니다. 게임 안에서는 행성과 위성이 움직이기 때문에 실제 거리는 그때그때 달라집니다.');
+  ? 'Distances use the fixed positions in the game files. This lookup does not measure the current in-game distance.'
+  : '거리는 게임 파일에 있는 고정된 좌표로 계산했습니다. 게임 안에서 실시간으로 잰 거리는 아닙니다.');
 
 // Amenity codes the names index knows as words ("병원", "정제소", ...). A shop that both sells and
 // rents vehicles carries the code vboth.

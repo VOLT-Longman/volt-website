@@ -33,6 +33,10 @@ const SCREENS = [
 ];
 
 const ASK = /어떻게\s*(써|쓰|사용|해|하|함|되|됨|돼)|사용법|쓰는\s*법|하는\s*법|방법|어디\s*(있|서\s*봐|서\s*볼)|뭐\s*(할\s*수|해\s*줄|도와)|무엇을|도움말|기능|\bhow (do|can|to)\b|\bwhere (is|can i find)\b|what can you|\bhelp\b/i;
+function strandedWithoutFuel(text) {
+  return /연료|fuel/i.test(text) && /바닥|떨어(?:지|졌)|다\s*(?:썼|쓰면)|고갈|out of|run(?:ning)? out|ran out|empty tank/i.test(text);
+}
+
 const HELLO = /^\s*(안녕|하이|ㅎㅇ|반가|hello\b|hi\b|hey\b)/i;
 
 const COMMON = new Set(['what', 'when', 'where', 'which', 'does', 'have', 'with', 'from', 'that', 'this', 'there', 'your', 'about', 'many', 'much', 'come', 'most', 'need', 'make', 'into', 'then', 'them', 'they', 'will', 'would', 'could', 'should', 'want',
@@ -98,6 +102,7 @@ export const siteHelp = defineTool({
   fast(q) {
     const named = q.entities.some((entity) => !entity.hint);
     const sites = q.of('site');
+    if (strandedWithoutFuel(q.text)) return { args: { query: q.text }, score: 0.94 };
     if (HELLO.test(q.text) && q.text.length <= 20) return { args: { query: q.text }, score: 0.8 };
     if (!sites.length) {
       // A topic word with a screen of its own ("무역루트", "평판"): point to that screen when nothing better answers.
@@ -115,6 +120,15 @@ export const siteHelp = defineTool({
   async run(env, _request, args, ctx) {
     const lang = ctx.lang;
     const tr = (ko, en) => (lang === 'en' ? en : ko);
+    if (strandedWithoutFuel(args.query || '')) {
+      return {
+        status: 'empty', blocks: [note('limit', tr(
+          '연료가 떨어졌을 때의 구조 절차와 지금 급유할 수 있는 곳은 이 자료로 확인할 수 없어요. 현재 위치에서 가까운 정거장은 성계지도에서 찾을 수 있어요.',
+          'The site has no verified instructions for a fuel emergency or live refuelling availability. The star map can help locate a station near your position.'
+        ))],
+        facts: {}, links: [{ label: tr('성계지도에서 정거장 찾기', 'Find a station on the star map'), hash: buildHash('starmap') }]
+      };
+    }
     const file = await tryJsonAsset(env, SITE_PATH, { meter: ctx.meter });
     const site = file ? view(file) : null;
     const query = String(args.query || '');

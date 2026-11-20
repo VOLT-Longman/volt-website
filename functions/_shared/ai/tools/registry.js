@@ -93,14 +93,14 @@ function idKinds(spec) {
 // resolver found in this conversation may be used, so a model cannot steer the answer to something
 // the member never named. Fast rules and the state token pass no set and keep the index-wide check.
 function checkId(spec, raw, index, candidates) {
-  const found = lookUpId(spec, raw, index);
+  const found = lookUpId(spec, raw, index, !candidates);
   if (found === undefined || !candidates) return found;
   const kinds = idKinds(spec);
   const key = typeof found === 'object' ? `${found.kind}:${found.id}` : `${kinds[0]}:${found}`;
   return candidates.has(key) ? found : undefined;
 }
 
-function lookUpId(spec, raw, index) {
+function lookUpId(spec, raw, index, allowName) {
   const kinds = idKinds(spec);
   if (raw && typeof raw === 'object' && typeof raw.id === 'string') {
     return kinds.includes(raw.kind) && getEntity(index, raw.kind, raw.id) ? (kinds.length > 1 ? { kind: raw.kind, id: raw.id } : raw.id) : undefined;
@@ -113,6 +113,7 @@ function lookUpId(spec, raw, index) {
     const id = prefixed && prefixed[1] === kind ? prefixed[2] : value;
     if (getEntity(index, kind, id)) return kinds.length > 1 ? { kind, id } : id;
   }
+  if (!allowName) return undefined;
   const found = resolveOne(index, value, kinds);
   if (found) return kinds.length > 1 ? { kind: found.kind, id: found.id } : found.id;
   return undefined;
@@ -224,7 +225,10 @@ export function normalizeResult(tool, result, lang = 'ko') {
     answer: typeof result?.answer === 'string' && result.answer.trim() ? result.answer.trim() : null
   };
   if (result?.review) { out.review = result.review; out.actions = result.actions; }
-  out.text = clip(out.answer && !blocks.length ? out.answer : blocksToText(blocks, { maxChars: TOOL_TEXT_LIMIT, lang }), TOOL_TEXT_LIMIT);
+  const currentBlocks = result?.blocks?.some(block => block?.referenceOnly)
+    ? sanitizeBlocks(result.blocks.filter(block => !block?.referenceOnly)) : blocks;
+  out.explanationBlocks = currentBlocks;
+  out.text = clip(out.answer && !blocks.length ? out.answer : blocksToText(currentBlocks, { maxChars: TOOL_TEXT_LIMIT, lang }), TOOL_TEXT_LIMIT);
   return out;
 }
 

@@ -70,9 +70,27 @@ export function buildUexFixture(repo, { now = Date.now() } = {}) {
   // A commodity with no report at all (empty answer).
   for (let position = rows.length - 1; position >= 0; position -= 1) if (rows[position].id_commodity === idOf('Zip')) rows.splice(position, 1);
 
+  // Ship offers use recorded catalog prices and synthetic report times. The interaction
+  // under test is eligibility by report age, not a live price forecast.
+  const catalog = JSON.parse(fs.readFileSync(path.join(repo, 'data/canonical/ships-canonical.json'), 'utf8'));
+  const vehicleRows = [], purchases = [], rentals = [], shops = new Map();
+  for (const [position, ship] of catalog.ships.entries()) {
+    const id = position + 1;
+    vehicleRows.push({ id, uuid: ship.gameRef, name_full: ship.id });
+    for (const [source, target, field] of [['purchase', purchases, 'price_buy'], ['rentals', rentals, 'price_rent']]) {
+      for (const offer of ship.market?.[source] || []) {
+        if (!shops.has(offer.shop)) {
+          const terminal = { id: 100000 + shops.size, name: offer.shop, city_name: offer.location, is_available: 1, is_available_live: 1 };
+          shops.set(offer.shop, terminal);
+        }
+        target.push({ id_vehicle: id, id_terminal: shops.get(offer.shop).id, [field]: offer.price, date_modified: seconds - hour });
+      }
+    }
+  }
   const payload = (data) => JSON.stringify({ status: 'ok', data });
   const bodies = {
-    commodities_prices_all: payload(rows), terminals: payload(terminals),
+    vehicles: payload(vehicleRows), vehicles_purchases_prices_all: payload(purchases), vehicles_rentals_prices_all: payload(rentals),
+    commodities_prices_all: payload(rows), terminals: payload([...terminals, ...shops.values()]),
     commodities: payload(commodities.map(({ id, name, code, is_illegal }) => ({ id, name, code, is_illegal })))
   };
   return {

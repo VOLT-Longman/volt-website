@@ -44,7 +44,7 @@ export const placeRoute = defineTool({
     if (targets.length >= 2) {
       // Travel order: the place followed by "에서" (or after "from") is where the trip starts.
       const pair = targets.slice(0, 2);
-      const startsAt = (target) => typeof target.to === 'number' && (/^\s?에서/.test(q.lower.slice(target.to, target.to + 3)) || /\bfrom\s+(the\s+)?$/.test(q.lower.slice(0, target.from)));
+      const startsAt = ({ entity: target }) => typeof target.to === 'number' && (/^\s?에서/.test(q.lower.slice(target.to, target.to + 3)) || /\bfrom\s+(the\s+)?$/.test(q.lower.slice(0, target.from)));
       if (!startsAt(pair[0]) && startsAt(pair[1])) pair.reverse();
       return { args: { places: pair.map(({ kind, id }) => ({ kind, id })) }, score: 0.9 };
     }

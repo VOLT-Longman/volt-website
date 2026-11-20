@@ -4,12 +4,14 @@
 // one small parse, kept per isolate). If that file is missing the tool reads the ship database file
 // itself (/data/canonical/ships-canonical.json), so it keeps working.
 // A value the game files do not hold is shown as "게임 자료에 없음", never as 0 or "?".
-// Buy and rent rows are a UEX snapshot stored with the ship data: they carry the day the snapshot
-// was taken, not a report time per row. A price tool on the live UEX endpoint should replace them.
+// Current purchase and rental prices come from individual dated UEX reports. Older offers and
+// historical ship records have a separate, date-labelled reference table.
 //
 // This is the worked example for tool authors: resolver ids in; blocks, facts, sources, freshness,
 // links, suggestions and entities out.
 
+import { shopName } from './shop-names.js';
+import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
 import { facts, table, note, missing, buildHash } from '../blocks.js';
 import { loadJsonAsset, tryJsonAsset } from '../assets.js';
@@ -36,7 +38,7 @@ function indexView(file) {
       if (!row || isExcludedShip({ id, name: row[col.en] })) return null;
       const drive = file.drives?.[row[col.qd]];
       return {
-        id, ko: row[col.ko], en: row[col.en], maker: row[col.maker], role: row[col.role], roleKo: row[col.roleKo],
+        id, gameRef: row[col.gameRef], ko: row[col.ko], en: row[col.en], maker: row[col.maker], role: row[col.role], roleKo: row[col.roleKo],
         crew: row[col.crew], scu: row[col.scu], hullHp: row[col.hullHp], massKg: row[col.massKg],
         scm: row[col.scm], navMax: row[col.navMax], length: row[col.length], beam: row[col.beam], height: row[col.height],
         hydrogenScu: row[col.hydrogenScu], quantumScu: row[col.quantumScu], maxBoxScu: row[col.maxBoxScu],
@@ -56,7 +58,7 @@ function canonicalView(file) {
       const ship = byId.get(id);
       if (!ship) return null;
       return {
-        id, ko: ship.nameKo || '', en: '', maker: ship.manufacturer, role: ship.role, roleKo: null,
+        id, gameRef: ship.gameRef, ko: ship.nameKo || '', en: '', maker: ship.manufacturer, role: ship.role, roleKo: null,
         crew: ship.crewSize, scu: ship.cargoScu, hullHp: ship.hp, massKg: ship.massKg,
         scm: ship.speeds?.scm, navMax: ship.speeds?.navMax, length: ship.dimensions?.length, beam: ship.dimensions?.beam, height: ship.dimensions?.height,
         hydrogenScu: ship.fuel?.hydrogenScu, quantumScu: ship.fuel?.quantumScu, maxBoxScu: undefined,
@@ -124,7 +126,13 @@ export const findShip = defineTool({
     const lang = ctx.lang;
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const view = await loadShips(env, ctx);
-    const ship = view.get(args.ship);
+    const stored = view.get(args.ship);
+    const focus = args.focus || 'overview';
+    let ship = stored;
+    if (stored && ['overview', 'buy', 'rent'].includes(focus)) {
+      const quotes = await vehicleQuotes(ctx);
+      ship = { ...stored, ...quotes.forShip(stored, focus !== 'overview') };
+    }
     const entity = getEntity(ctx.index, 'ship', args.ship);
     const name = entity ? entityName(entity, lang) : (lang === 'en' ? ship?.en || args.ship : ship?.ko || args.ship);
     const sources = [{
@@ -140,13 +148,12 @@ export const findShip = defineTool({
         facts: {}, links: [{ label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') }]
       };
     }
-    const focus = args.focus || 'overview';
     const blocks = [];
     const shopColumns = [{ key: 'shop', label: tr('상점', 'Shop') }, { key: 'location', label: tr('위치', 'Location') }, { key: 'price', label: tr('가격', 'Price'), unit: 'aUEC', align: 'right' }];
     const priceDay = view.meta.priceCheckedAt;
-    const priceNote = note('limit', tr(
-      `가격은 ${priceDay ? `${priceDay}에 ` : ''}UEX에서 가져와 함선 자료에 저장한 기록입니다. 기록마다 보고된 시각은 시세 화면의 화물선 고르기에서 확인하세요.`,
-      `Prices are UEX records stored with the ship data${priceDay ? `, taken on ${priceDay}` : ''}. See the freighter picker on the Prices screen for the report time of each row.`));
+    const priceNote = note('limit', priceWindowNote(lang));
+    const currentShopCols = [...shopColumns, { key: 'reported', label: tr('보고 시각', 'Reported at') }];
+    const dateLabel = row => ({ ...row, reported: `${row.at.slice(0, 16).replace('T', ' ')} UTC` });
 
     const summary = [
       { label: tr('제조사', 'Maker'), value: ship.maker },
@@ -190,15 +197,24 @@ export const findShip = defineTool({
         blocks.push(note('limit', tr('게임 파일 값입니다. 실제 이동 시간은 거리와 가속에 따라 달라지며 여기서는 계산하지 않습니다.', 'Game-file values. Real travel time depends on distance and acceleration and is not calculated here.')));
       }
     }
-    if (focus === 'buy') {
-      if (ship.buy.length) blocks.push(table(tr(`${name} · 게임 안 구매처`, `${name} · in-game sellers`), shopColumns, ship.buy, { lang }), priceNote);
-      else blocks.push(note('missing', tr(`${name}: 게임 안 상점 판매 기록이 UEX에 없습니다.`, `${name}: UEX has no in-game seller record.`)));
+    if (focus === 'buy' || focus === 'rent') {
+      const current = ship[focus];
+      const title = focus === 'buy' ? tr('게임 안 구매처', 'in-game sellers') : tr('대여처 (싼 순)', 'rentals (cheapest first)');
+      if (current.length) blocks.push(table(`${name} · ${title}`, currentShopCols, current.map(dateLabel), { lang }), priceNote);
+      else {
+        blocks.push(note('info', tr(`${name} · ${title}: 최근 3일 안에 보고된 가격을 확인할 수 없어요.`, `${name} · ${title}: no verified price from the last 3 days.`)));
+      }
+      const history = ship.history?.[focus] || [];
+      if (history.length) {
+        const ordered = history.sort((a, b) => b.at.localeCompare(a.at));
+        blocks.push({ referenceOnly: true, ...table(tr('이전 UEX 가격 · 참고용', 'Earlier UEX prices · reference only'), currentShopCols, ordered.map(dateLabel), { lang }) });
+      } else if (!current.length && priceDay && stored[focus].length) {
+        const heading = tr(`이전 구매·대여 기록 · 참고용 (수집일 ${priceDay.slice(0, 10)})`, `Earlier ship offers · reference only (collected ${priceDay.slice(0, 10)})`);
+        const earlier = stored[focus].map(row => ({ ...row, shop: shopName(ctx, row.shop), location: shopName(ctx, row.location) }));
+        blocks.push({ referenceOnly: true, ...table(heading, shopColumns, earlier, { lang }) });
+      }
     }
-    if (focus === 'rent') {
-      if (ship.rent.length) blocks.push(table(tr(`${name} · 대여처 (싼 순)`, `${name} · rentals (cheapest first)`), shopColumns, ship.rent, { lang }), priceNote);
-      else blocks.push(note('missing', tr(`${name}: 대여 기록이 UEX에 없습니다.`, `${name}: UEX has no rental record.`)));
-    }
-    if (ship.buy.length || ship.rent.length) sources.push({ label: tr('UEX 함선 가격 기록 (함선 자료에 저장)', 'UEX ship price records (stored with the ship data)'), url: buildHash('market', { tab: 'ships' }), at: priceDay });
+    if (['overview', 'buy', 'rent'].includes(focus)) sources.push({ label: tr('UEX 함선 가격', 'UEX ship prices'), url: buildHash('market', { tab: 'ships' }) });
     const others = (ctx.alternatives?.ship || []).filter((item) => item.id !== ship.id).slice(0, 2);
 
     return {
@@ -206,12 +222,12 @@ export const findShip = defineTool({
       facts: {
         name, id: ship.id, crew: ship.crew, scu: ship.scu, hullHp: ship.hullHp, massKg: ship.massKg, scm: ship.scm, navMax: ship.navMax,
         size: [ship.length, ship.beam, ship.height], fuel: [ship.hydrogenScu, ship.quantumScu], maxBoxScu: ship.maxBoxScu ?? null,
-        buy: focus === 'rent' ? ship.buy.slice(0, 1) : ship.buy, rent: focus === 'buy' ? ship.rent.slice(0, 1) : ship.rent,
-        places: (focus === 'rent' ? ship.rent : ship.buy).length,
+        buy: ['buy', 'overview'].includes(focus) ? ship.buy : [], rent: ['rent', 'overview'].includes(focus) ? ship.rent : [],
+        places: ['buy', 'rent'].includes(focus) ? ship[focus].length : null,
         drive: focus === 'drive' && ship.drive ? [ship.drive.ko, ship.drive.en, ship.drive.size, ship.drive.speed, ship.drive.spool, ship.drive.cool] : null
       },
       links: [
-        { label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') },
+        { label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships', { id: ship.id }) },
         { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }
       ],
       suggestions: [

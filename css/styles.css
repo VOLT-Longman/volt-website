@@ -5509,8 +5509,8 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .volt-ai-chat-panel {
     display: flex;
     flex-direction: column;
-    height: clamp(520px, calc(100vh - 290px), 860px);
-    height: clamp(520px, calc(100dvh - 290px), 860px);
+    height: clamp(520px, calc(100vh - 155px), 1000px);
+    height: clamp(520px, calc(100dvh - 155px), 1000px);
     border: 1px solid #424854;
     border-radius: 14px;
     background: #16191e;
@@ -5835,6 +5835,17 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .volt-ai-table tbody th { color: #c6cbd5; font-weight: 500; }
 .volt-ai-table tbody tr:last-child :is(td, th) { border-bottom: 0; }
 .volt-ai-table .is-right { text-align: right; }
+@media (max-width: 600px) {
+    .volt-ai-table-scroll .volt-ai-table { width: 100%; min-width: 0; }
+    .volt-ai-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .volt-ai-table tbody { display: block; }
+    .volt-ai-table tbody tr { display: block; border-bottom: 1px solid var(--border); padding-block: 6px; }
+    .volt-ai-table tbody td { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .volt-ai-table tbody :is(td, th, .is-right) { white-space: normal; overflow-wrap: anywhere; border: 0; }
+    .volt-ai-table td::before { content: attr(data-label); text-align: start; color: #b7bbc4; flex: 1 1 44%; }
+    .volt-ai-table tbody th { display: block; text-align: start; }
+}
+
 .volt-ai-table td.is-best { color: #b9e6c1; font-weight: 650; }
 
 .volt-ai-best {

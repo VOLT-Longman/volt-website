@@ -1,15 +1,16 @@
 // VOLT AI tool — find ships by role, cargo hold, crew and budget ("화물 100 SCU 넘고 혼자 모는 배",
 // "200만으로 살 수 있는 첫 배").
 //
-// Data: /data/ai/ships.json (game-file specs + the UEX price snapshot stored with the ship data).
+// Data: game-file specifications from /data/ai/ships.json and recent UEX vehicle offers.
 // Ships the game files do not mark as flyable are left out. A ship with no seller record is never
 // counted as "inside the budget". When nothing matches, the nearest wider search is shown and
 // labelled as such, so the answer never invents a ship.
 // If the index file is missing the older lookup (tools/legacy.js) answers instead.
 
+import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
 import { table, note, buildHash } from '../blocks.js';
-import { loadShips, shipSources, shortShipName, priceCell, nameOf, wording, day } from './catalog.js';
+import { loadShips, shipSources, shortShipName, priceCell, nameOf, wording } from './catalog.js';
 import { readMaxCrew, readMinCargo } from './words.js';
 import { recommendShips as legacyRecommend } from './legacy.js';
 
@@ -60,7 +61,7 @@ function search(view, args) {
   if (args.minCargo) pool = pool.filter((ship) => typeof ship.scu === 'number' && ship.scu >= args.minCargo);
   if (args.maxCrew) pool = pool.filter((ship) => typeof ship.crew === 'number' && ship.crew <= args.maxCrew);
   if (args.maxPrice) pool = pool.filter((ship) => typeof ship.price === 'number' && ship.price <= args.maxPrice);
-  const sort = args.sort || (args.role === 'cargo' || args.minCargo ? 'cargo' : 'price');
+  const sort = args.sort || (args.role === 'cargo' || args.minCargo ? 'cargo' : pool.some(ship => ship.price !== null) ? 'price' : 'crew');
   const value = { cargo: (ship) => ship.scu, price: (ship) => ship.price, crew: (ship) => ship.crew, speed: (ship) => ship.scm, hull: (ship) => ship.hullHp }[sort];
   const ascending = sort === 'price' || sort === 'crew';
   // Ships without the sorted value go last; they are still listed, with "게임 자료에 없음".
@@ -87,13 +88,16 @@ export const recommendShips = defineTool({
   gate: 'community',
   args: {
     role: { type: 'enum', values: Object.keys(GROUP) },
+    fromShip: { type: 'id', kind: 'ship', description: 'compare alternatives to this ship in the same role' },
     minCargo: { type: 'number', min: 1, max: 99999, integer: true, description: 'SCU' },
     maxCrew: { type: 'number', min: 1, max: 99, integer: true },
     maxPrice: { type: 'number', min: 1000, max: 2000000000, integer: true, description: 'budget in aUEC' },
     sort: { type: 'enum', values: SORTS, description: 'default: cargo for cargo searches, else price' }
   },
   fast(q) {
-    if (q.of('ship').length || OTHER_TOPIC.test(q.text)) return null;
+    const named = q.of('ship');
+    if (named.length === 1 && /갈아타|갈아탈|기종을?\s*바꾸|upgrade\s+from|replace\s+my/i.test(q.text)) return { args: { ...argsFromText(q), fromShip: named[0].id }, score: 0.93 };
+    if (named.length || OTHER_TOPIC.test(q.text)) return null;
     const args = argsFromText(q);
     const asks = ASKS.test(q.text);
     const shipWord = SHIP_WORD.test(q.text);
@@ -112,7 +116,23 @@ export const recommendShips = defineTool({
     }
     const lang = ctx.lang;
     const tr = wording(lang);
-    const { pool, sort } = search(view, args);
+    const current = args.fromShip && view.get(args.fromShip);
+    if (current && !args.role) {
+      const roles = Object.entries(GROUP).filter(([role, group]) => role !== 'starter' && current.groups.includes(group));
+      if (roles.length !== 1) {
+        return { status: 'empty', facts: {}, ...shipSources(view, lang),
+          blocks: [note('info', tr('다음 함선으로 무엇을 하고 싶으세요? 원하는 역할과 예산을 알려 주세요.', 'What do you want to do with the next ship? Tell me its role and your budget.'))] };
+      }
+      args = { ...args, role: roles[0][0] };
+    }
+    const quotes = await vehicleQuotes(ctx);
+    const pricedView = { list: view.list.filter(ship => ship.id !== args.fromShip).map(ship => ({ ...ship, ...quotes.forShip(ship) })) };
+    if ((args.maxPrice || args.sort === 'price') && !pricedView.list.some(ship => ship.price !== null)) {
+      return { status: quotes.available ? 'empty' : 'unavailable', ...shipSources(view, lang, { prices: true }), facts: {},
+        blocks: [note('info', tr('최근 3일 안에 보고된 구매가가 없어 예산이나 최저가를 비교할 수 없어요.', 'No purchase price was reported in the last 3 days to compare budgets or find the cheapest ship.'))],
+        links: [{ label: tr('화물선 가격 확인', 'Check ship prices'), hash: buildHash('market', { tab: 'ships' }) }] };
+    }
+    const { pool, sort } = search(pricedView, args);
     const conditions = [
       args.role && !(args.role === 'cargo' && args.minCargo) ? tr(ROLE_NAME[args.role][0], ROLE_NAME[args.role][1]) : null,
       args.minCargo ? tr(`화물 ${args.minCargo.toLocaleString('ko-KR')} SCU 이상`, `cargo ${args.minCargo.toLocaleString('en-US')} SCU or more`) : null,
@@ -138,23 +158,18 @@ export const recommendShips = defineTool({
       blocks.push(note('info', tr(`조건(${conditions.join(' · ') || '없음'})에 맞는 함선이 자료에 없습니다.`, `No ship in the data matches (${conditions.join(' · ') || 'no condition'}).`)));
       // The nearest wider search, labelled as such.
       if (args.maxCrew) {
-        const wider = search(view, { ...args, maxCrew: args.maxCrew + 1 }).pool;
+        const wider = search(pricedView, { ...args, maxCrew: args.maxCrew + 1 }).pool;
         if (wider.length) alternative = { title: tr(`대신 승무원 ${args.maxCrew + 1}명까지 넓히면`, `Widened to a crew of ${args.maxCrew + 1}`), pool: wider };
       }
       if (!alternative && args.maxPrice) {
-        const wider = search(view, { ...args, maxPrice: undefined, sort: 'price' }).pool.filter((ship) => typeof ship.price === 'number');
+        const wider = search(pricedView, { ...args, maxPrice: undefined, sort: 'price' }).pool.filter((ship) => typeof ship.price === 'number');
         if (wider.length) alternative = { title: tr('예산을 넘지만 가장 싼 함선', 'Over the budget, cheapest first'), pool: wider };
       }
       if (alternative) blocks.push(table(alternative.title, cols, alternative.pool.slice(0, 8).map(rowOf), { lang, total: alternative.pool.length }));
     }
     if (rows.length && conditions.length) blocks.unshift(note('info', tr(`조건: ${conditions.join(' · ')}`, `Conditions: ${conditions.join(' · ')}`)));
     const shown = rows.length ? rows : (alternative ? alternative.pool.slice(0, 8).map(rowOf) : []);
-    const priceDay = day(view.meta.priceCheckedAt) || view.meta.priceCheckedAt;
-    if (shown.length) {
-      blocks.push(note('limit', tr(
-        `구매가는 ${priceDay ? `${priceDay}에 ` : ''}UEX에서 가져와 함선 자료에 저장한 기록입니다. 판매 기록이 없는 함선은 예산 조건에서 빠집니다.`,
-        `Prices are UEX records stored with the ship data${priceDay ? `, taken on ${priceDay}` : ''}. Ships with no seller record are left out of budget searches.`)));
-    }
+    blocks.push(note('limit', priceWindowNote(lang)));
     const first = shown[0]?.short || '';
     const second = shown[1]?.short || '';
     return {

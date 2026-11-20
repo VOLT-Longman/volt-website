@@ -223,9 +223,7 @@ makers = [[en, ko], …]
 - `flightReady` 1 = flight ready and in the game files. Ships that are not in the data do not exist here:
   never state facts about them.
 - `cls` = file name in `data/loadout/ships/` (not needed by a Function; `ship-loadouts.json` is keyed by `id`).
-- `buy` / `rent` are a **UEX snapshot** (`priceSource`, `priceCheckedAt`) with no per-row report age. For a
-  price answer prefer the live UEX vehicle prices in-process and show the report age; use the snapshot only
-  as "where it is sold" or when UEX is unavailable, and say the check date.
+- `buy` / `rent` are historical UEX records with a collection date (`priceCheckedAt`). The vehicle-price feed supplies per-offer report times for current comparisons. The stored rows are a reference fallback labelled with the collection date.
 - Box packing (how many 32 SCU boxes fit) is not stored: `ship_cargo` computes it from `grids` and `boxes` the way
   `js/trade-engine.js` `packGrid` does, and labels it as calculated.
 
@@ -507,3 +505,13 @@ The scratch check is `C:/VOLT/ai-research/build/indexes/verify/screens.spec.js` 
 - Variant (colour) names of weapons and armour are not in `names.json`; only the group names are.
 - Fan sites are not a source for anything here. `data/external/erkul` is not read.
 - Parse times are from a desktop PC. Measure inside Cloudflare before trusting the 10 ms budget.
+
+The game records for Caterpillar, HoverQuad and both Nox entries store their declared length along the third bounding-box field. The axis order was checked against the exterior geometry in Data.p4k. ShipDB keeps the declared envelope sizes, including HoverQuad's recorded envelope, rather than substituting a mesh measurement.
+
+### Price checks in AI answers
+
+The ship rows include the game record ID (`gameRef`) for matching current vehicle offers. The saved prices have a collection date only. Direct ship lookups may show these in a historical reference table. Current comparisons use the individual report times from the same UEX cache as the freighter picker.
+
+The commodity index also contains the game-file world and cargo inputs for the trade engine. A cold price or route lookup reads the names index and the commodity index. The browser trade engine and the AI use the same game values and calculations.
+
+`commodities.json` also carries `handMined`, game commodity IDs observed in hand-mining rock compositions grouped by system. The assistant joins these IDs to dated UEX sale records and shows comparable per-SCU prices.

@@ -6,7 +6,6 @@
 // works. Nothing is stored on the server.
 //
 // Signed form:   "s.<payload>.<signature>"   HMAC-SHA256 over "volt-ai-state:v1:<user>:<payload>"
-// Unsigned form: "u.<payload>"               only issued and accepted when no secret is configured
 // Secret: VOLT_AI_STATE_SECRET, else DISCORD_SESSION_SECRET (already required for sign-in).
 // Either way the content is checked again against the names index and the tool registry before
 // use (pipeline.js), so a forged token can only name things a member could have asked about anyway.
@@ -78,6 +77,8 @@ function compact(state) {
 }
 
 export async function createState(env, userId, state, now = Date.now()) {
+  const secret = stateSecret(env);
+  if (!secret || !userId) return null;
   const { entities, calls } = compact(state);
   const body = { v: 1, x: Math.floor(now / 1000) + STATE_TTL_SECONDS, l: state?.lang === 'en' ? 'en' : 'ko', e: entities, c: calls };
   let payload = toBase64Url(encoder.encode(JSON.stringify(body)));
@@ -86,8 +87,7 @@ export async function createState(env, userId, state, now = Date.now()) {
     payload = toBase64Url(encoder.encode(JSON.stringify({ ...body, c: [] })));
     if (payload.length > MAX_TOKEN_CHARS - 60) return null;
   }
-  const secret = stateSecret(env);
-  return secret ? `s.${payload}.${await sign(secret, String(userId ?? ''), payload)}` : `u.${payload}`;
+  return `s.${payload}.${await sign(secret, String(userId), payload)}`;
 }
 
 // Returns { lang, entities: [{kind,id}], calls: [{tool,args}] } or null (missing, forged, expired, malformed).
@@ -95,16 +95,10 @@ export async function readState(env, userId, token, now = Date.now()) {
   if (typeof token !== 'string' || !token || token.length > MAX_TOKEN_CHARS) return null;
   const parts = token.split('.');
   const secret = stateSecret(env);
-  let payload;
-  if (secret) {
-    if (parts.length !== 3 || parts[0] !== 's') return null;
-    const expected = await sign(secret, String(userId ?? ''), parts[1]);
-    if (!sameText(expected, parts[2])) return null;
-    payload = parts[1];
-  } else {
-    if (parts.length !== 2 || parts[0] !== 'u') return null;
-    payload = parts[1];
-  }
+  if (!secret || !userId || parts.length !== 3 || parts[0] !== 's') return null;
+  const payload = parts[1];
+  const expected = await sign(secret, String(userId), payload);
+  if (!sameText(expected, parts[2])) return null;
   const bytes = fromBase64Url(payload);
   if (!bytes) return null;
   let body;

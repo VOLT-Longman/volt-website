@@ -3,17 +3,9 @@
 //
 // Prices, stock and shops come from UEX only, read in-process with loadUexDerived (the same Cache API
 // copies the site's own /api/uex/market and /api/uex/terminals endpoints fill; no request to the
-// site's own API). Everything else comes from game-file data: data/trade/world.json (places, law,
-// box sizes) and data/trade/cargo.json (ship holds and default quantum drives).
-// The calculations are js/trade-engine.js, the module the trade screens use, so the assistant and
-// the screens show the same numbers.
-//
-// CPU (measured on the build PC with a UEX table of real size, 2,600 rows): a cold isolate parses the UEX market copy (about 190 KB), the terminal list (about 60 KB),
-// world.json (130 KB) and cargo.json (30 KB) and builds the engine model once: about 2 to 3 ms.
-// The model is then kept per isolate (re-checked against the Cache API once a minute), so a warm
-// request parses nothing here. If the Cache API copies are missing too, the raw UEX answers (about
-// 1 MB) are parsed and trimmed as well: about 9 ms in total, once per 30 minutes per data centre. Whole-market route ranking and multi-stop tours are never run
-// (16 to 150 ms): trade_routes always narrows the search and links to the browser screen.
+// site's own API). The AI commodity index bundles the game-file world and cargo tables for one read.
+// js/trade-engine.js supplies the calculations shared by the trade screens.
+// An isolate reuses the engine model between refreshes. Route searches are narrowed before ranking.
 
 import engine from '../../../../js/trade-engine.js';
 import { loadUexDerived, uexId, uexIsOne } from '../../uex-proxy.js';
@@ -21,7 +13,7 @@ import { MARKET_SOURCE } from '../../../api/uex/market.js';
 import { buildTerminals } from '../../../api/uex/terminals.js';
 import { loadJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
-import { buildHash } from '../blocks.js';
+import { buildHash, table } from '../blocks.js';
 
 export { engine };
 export const MAX_AGE_DAYS = 3; // owner rule: reports older than this are left out by default
@@ -60,9 +52,8 @@ export async function loadTrade(env, ctx) {
   const namesData = names && !names.error ? names.payload.data : null;
   let world; let cargo;
   try {
-    [world, cargo] = await Promise.all([
-      loadJsonAsset(env, '/data/trade/world.json', { meter: ctx.meter }), loadJsonAsset(env, '/data/trade/cargo.json', { meter: ctx.meter })
-    ]);
+    ({ world, cargo } = await loadJsonAsset(env, '/data/ai/commodities.json', { meter: ctx.meter }));
+    if (!world || !cargo) return { ok: false, reason: 'game-data-unavailable' };
   } catch (_error) {
     return { ok: false, reason: 'game-data-unavailable' };
   }
@@ -100,6 +91,22 @@ export function ageText(at, now, lang = 'ko') {
 }
 
 export const isoOf = (at) => (at > 0 ? new Date(at * 1000).toISOString() : null);
+
+// Only explicitly dated historical reports enter this display-only table.
+export function historicalPrices(rows, lang) {
+  if (!rows.length) return null;
+  const en = lang === 'en';
+  const sorted = rows.sort((a, b) => b.at - a.at);
+  const shown = sorted.slice(0, 4).map(row => ({
+    name: row.name, side: row.side === 'buy' ? (en ? 'Buy' : '매수') : (en ? 'Sell' : '매도'),
+    price: row.price, date: isoOf(row.at).slice(0, 16).replace('T', ' ') + ' UTC'
+  }));
+  return { referenceOnly: true, ...table(en ? 'Older UEX reports · reference only' : '이전 UEX 가격 · 참고용', [
+    { key: 'name', label: en ? 'Market' : '거래 정보' }, { key: 'side', label: en ? 'Trade' : '거래' },
+    { key: 'price', label: en ? 'Last price' : '당시 가격', unit: 'aUEC/SCU', align: 'right' },
+    { key: 'date', label: en ? 'Reported' : '보고 시각' }
+  ], shown, { lang, total: rows.length }) };
+}
 
 // Name of a trading terminal: the Korean-patch (or English) name of the game place it sits at;
 // the UEX terminal name is added when one place has several terminals, or when the place is unknown.
