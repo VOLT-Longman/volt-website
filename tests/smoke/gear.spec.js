@@ -261,10 +261,14 @@ test('개인 장비: 위키 이미지는 만든 사람·이용 조건·원본 �
     await openGear(page);
     await page.locator('#gear-search').fill('P4-AR');
     const row = page.locator('.gear-list tbody tr').first();
-    await expect(row.locator('img.gear-thumb')).toHaveAttribute('src', /^\/assets\/images\/gear\/wiki\/.+\.webp$/);
+    // 목록은 128px 안에 드는 작은 사본을, 상세는 큰 그림을 쓴다.
+    await expect(row.locator('img.gear-thumb')).toHaveAttribute('src', /^\/assets\/images\/gear\/wiki\/thumb\/.+\.webp$/);
+    await expect.poll(() => row.locator('img.gear-thumb').evaluate((img) => img.complete && img.naturalWidth > 0 && Math.max(img.naturalWidth, img.naturalHeight))).toBe(128);
     await row.locator('button').first().click();
     const figure = page.locator('.gear-detail .gear-figure');
     await expect(figure.locator('img')).toHaveAttribute('alt', /P4-AR/);
+    await expect(figure.locator('img')).toHaveAttribute('src', /^\/assets\/images\/gear\/wiki\/[^/]+\.webp$/);
+    await expect.poll(() => figure.locator('img').evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThanOrEqual(319);
     await expect(figure.locator('figcaption')).toContainText('Star Citizen Wiki');
     await expect(figure.locator('figcaption')).toContainText(/CC|Cloud Imperium/);
     await expect(figure.getByRole('link', { name: '원본 보기' })).toHaveAttribute('href', /^https:\/\/starcitizen\.tools\//);

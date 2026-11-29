@@ -9,6 +9,8 @@
  *
  * 사용: node scripts/gear/fetch-wiki-images.mjs [--width 400]
  * 출력: assets/images/gear/wiki/<묶음>.webp, data/gear/images.json
+ * 받은 뒤: node scripts/optimize-images.mjs (무손실 WebP 를 손실 WebP 로, 목록용 128px 사본과 images.json 의 thumb 를 만든다.
+ *          돌리지 않으면 npm run check 의 optimize-images --verify 가 실패한다)
  */
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';

@@ -61,7 +61,7 @@
             byShop: '상점별로 살 것', unknownPrice: '가격 미확인 {count}종은 합계에 넣지 않았습니다.', cartNote: '가격은 UEX 기준 최저가입니다. 장바구니는 이 브라우저에만 저장됩니다.', decrease: '수량 줄이기', increase: '수량 늘리기',
             iconCredit: '무기 아이콘 © Cloud Imperium Games', imageBy: '이미지: {author}', imageWiki: 'Star Citizen Wiki', imageCig: '© Cloud Imperium Games', imageSource: '원본 보기',
             imageCredit: '장비 이미지: Star Citizen Wiki 기여자들 (이미지마다 만든 사람과 이용 조건 표시)', imageAlt: '{name} 게임 화면',
-            imageExample: '이미지 예시: {name} · 선택한 스킨·버전과 색상이 다를 수 있습니다.', imageResize: '위키가 제공한 축소 사본', backList: '목록으로 돌아가기', pricePartial: '일부 분류의 가격을 불러오지 못했습니다.', excluded: '계산 제외',
+            imageExample: '이미지 예시: {name} · 선택한 스킨·버전과 색상이 다를 수 있습니다.', imageResize: '위키가 제공한 축소 사본', imageRecompressed: '위키가 제공한 축소 사본을 다시 압축', backList: '목록으로 돌아가기', pricePartial: '일부 분류의 가격을 불러오지 못했습니다.', excluded: '계산 제외',
             toolNote: '도구의 기본 탄약 참조는 실제 기능의 성능으로 검증되지 않아 공격 수치를 표시하지 않습니다.', specialMode: '별도 게임 모드 설정',
             scrollHint: '표를 좌우로 밀어 나머지 수치와 가격을 비교하세요.',
         },
@@ -101,7 +101,7 @@
             byShop: 'What to buy at each shop', unknownPrice: '{count} items without a known price are left out of the total.', cartNote: 'Prices are the lowest known on UEX. The cart is stored in this browser only.', decrease: 'Decrease quantity', increase: 'Increase quantity',
             iconCredit: 'Weapon icons © Cloud Imperium Games', imageBy: 'Image: {author}', imageWiki: 'Star Citizen Wiki', imageCig: '© Cloud Imperium Games', imageSource: 'View original',
             imageCredit: 'Gear images: Star Citizen Wiki contributors (author and licence shown with each image)', imageAlt: 'In-game view of {name}',
-            imageExample: 'Example image: {name}. Colour may differ from the selected variant.', imageResize: 'Thumbnail provided by the wiki', backList: 'Back to list', pricePartial: 'Prices for some categories could not be loaded.', excluded: 'Not modeled',
+            imageExample: 'Example image: {name}. Colour may differ from the selected variant.', imageResize: 'Thumbnail provided by the wiki', imageRecompressed: 'Wiki thumbnail, recompressed', backList: 'Back to list', pricePartial: 'Prices for some categories could not be loaded.', excluded: 'Not modeled',
             toolNote: 'The default ammo references on tools are not verified as functional performance, so combat stats are not shown.', specialMode: 'Separate game-mode configuration',
             scrollHint: 'Swipe the table sideways to compare the remaining stats and prices.',
         },
@@ -209,14 +209,15 @@
     }
     const cartTotal = () => Object.values(state.cart).reduce((sum, count) => sum + count, 0);
     const photoOf = (group) => state.data.images?.images?.[group.id] || null;
-    const thumbOf = (group) => { const photo = photoOf(group); return photo ? `<img class="gear-thumb" src="/${esc(photo.file)}" width="${esc(photo.width)}" height="${esc(photo.height)}" alt="" loading="lazy" decoding="async">` : (state.view === 'weapon' ? iconOf(group) : ''); };
+    // 목록의 작은 그림은 128px 사본(photo.thumb, scripts/optimize-images.mjs)을 쓴다. 사본이 없는 항목은 큰 그림을 그대로 쓴다.
+    const thumbOf = (group) => { const photo = photoOf(group); const small = photo?.thumb?.file ? photo.thumb : photo; return photo ? `<img class="gear-thumb" src="/${esc(small.file)}" width="${esc(small.width)}" height="${esc(small.height)}" alt="" loading="lazy" decoding="async">` : (state.view === 'weapon' ? iconOf(group) : ''); };
     // 상세의 큰 그림과 출처: 만든 사람 · 이용 조건 · 원본 주소를 함께 보여 준다.
     function figureOf(group) {
         const photo = photoOf(group); if (!photo) return '';
         const cig = /Cloud Imperium/i.test(photo.license);
         const licenseUrl = /^https:\/\/creativecommons\.org\/(licenses|publicdomain)\//.test(photo.licenseUrl || '') ? photo.licenseUrl : '';
         const license = licenseUrl ? `<a href="${esc(licenseUrl)}" target="_blank" rel="noopener noreferrer">${esc(photo.license)}</a>` : esc(photo.license);
-        const credit = [cig ? text('imageCig') : (photo.author ? text('imageBy', { author: photo.author }) : ''), text('imageWiki'), text('imageResize')].filter(Boolean).map(esc).join(' · ');
+        const credit = [cig ? text('imageCig') : (photo.author ? text('imageBy', { author: photo.author }) : ''), text('imageWiki'), text(/reencoded/.test(photo.modification || '') ? 'imageRecompressed' : 'imageResize')].filter(Boolean).map(esc).join(' · ');
         const safe = /^https:\/\/starcitizen\.tools\//.test(photo.source || '') ? photo.source : '';
         return `<figure class="gear-figure"><img src="/${esc(photo.file)}" width="${esc(photo.width)}" height="${esc(photo.height)}" alt="${esc(text('imageAlt', { name: label(group.name) }))}" loading="lazy" decoding="async">
             <figcaption>${esc(text('imageExample', { name: photo.page || group.name.en }))}<br>${credit}${cig ? '' : ` · ${license}`}${safe ? ` · <a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(text('imageSource'))}</a>` : ''}</figcaption></figure>`;

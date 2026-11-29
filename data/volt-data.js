@@ -171,7 +171,7 @@ const VOLT_DATA = {
             platform_en: "Chzzk",
             description: "순수함·청순함·순백함의 상징",
             description_en: "A symbol of purity, innocence, and pure white",
-            image: "assets/images/streamers/perma.png",
+            image: "assets/images/streamers/perma.webp",
             iconBg: "linear-gradient(135deg, #ffffff 0%, #e0e0e0 100%)",
             channelUrl: "https://chzzk.naver.com/420728e601f2f4bbcb9cad159f071cec",
             sections: [
@@ -202,7 +202,7 @@ const VOLT_DATA = {
             platform_en: "Chzzk",
             description: "탐험과 전투를 사랑하는 우주 개척자",
             description_en: "A space pioneer who loves exploration and combat",
-            image: "assets/images/streamers/kookbap.png",
+            image: "assets/images/streamers/kookbap.webp",
             iconBg: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
             channelUrl: "https://chzzk.naver.com/b61999886b91fb3fa362cf17fef0fd31",
             sections: [

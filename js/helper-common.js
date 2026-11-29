@@ -14,7 +14,7 @@
     // 섹션 id → 마운트 요소 id, 화면 모듈 전역 이름, 탭 제목용 i18n 키.
     const SECTIONS = Object.freeze({
         hauling: { mount: 'hauling-app', global: 'VOLT_HAULING', titleKey: 'nav.hauling' },
-        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes', styles: ['routes'], needs: ['trade-engine'] },
+        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes', styles: ['routes'], needs: ['trade-engine', 'journey'] },
         market: { mount: 'market-app', global: 'VOLT_MARKET', titleKey: 'nav.market', styles: ['market'], needs: ['trade-engine'] },
         tours: { mount: 'tours-app', global: 'VOLT_TOURS', titleKey: 'nav.tours', styles: ['tours'], needs: ['trade-engine'] },
         missions: { mount: 'missions-app', global: 'VOLT_MISSIONS', titleKey: 'nav.missions', styles: ['missions'] },
@@ -29,18 +29,20 @@
     // needs: 이 화면 파일보다 먼저 받아 실행해야 하는 다른 항목(SHARED·TABS·SECTIONS 의 이름). loadTool 이 먼저 받는다.
     // mount 가 없는 탭(함선DB·무역플래너)은 본문이 index.html 에 있다. 받는 동안의 안내 자리는 main.js 가 만든다.
     const TABS = Object.freeze({
-        ai: { global: 'VOLT_AI', files: ['volt-ai'] },
-        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery'] },
-        mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine'] },
+        ai: { global: 'VOLT_AI', files: ['volt-ai'], needs: ['journey'] },
+        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey'] },
+        mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine', 'journey'] },
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
-        'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine'] },
+        'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine', 'journey'] },
     });
     // 화면이 아닌 공용 파일. 여러 화면이 needs 로 함께 쓴다. optional: 받지 못해도 이것을 needs 로 적은 화면은 열린다
     // (함선 사진 목록이 없으면 사진 없이 그린다).
     const SHARED = Object.freeze({
         'trade-engine': { global: 'VOLT_TRADE_ENGINE', files: ['trade-engine'] },
         'ship-imagery': { global: 'VOLT_SHIP_IMAGERY', files: ['ship-imagery'], optional: true },
+        // "이어서 보기" 화면. 선택 상태(js/journey.js)는 첫 화면에 있고 같은 전역을 쓰므로, 화면 메서드(renderTrade)가 있어야 받은 것이다.
+        journey: { global: 'VOLT_JOURNEY', files: ['journey-calc', 'journey-ui'], contract: 'renderTrade' },
     });
 
     // 소유자 결정(2026-11-19): 기본으로 3일 이내 가격 보고만 쓴다. 이용자가 바꿀 수 있고 나이는 항상 보여 준다.
@@ -574,7 +576,7 @@
     }
 
     // 화면 모듈. 아직 받지 않았으면 null. 도우미 도구는 init 이 있어야 받은 것이다
-    // (성계지도는 첫 화면의 js/starmap-links.js 가 같은 전역에 링크 API 만 먼저 둔다).
+    // (성계지도는 첫 화면의 js/starmap-links.js 가 같은 전역에 링크 API 만 먼저 둔다). 다른 항목은 contract 를 적은 것만 확인한다.
     function moduleOf(section) {
         const entry = toolEntry(section);
         const module = entry ? window[entry.global] : null;

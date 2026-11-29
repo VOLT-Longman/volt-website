@@ -133,7 +133,7 @@ volt-website/
 ├── sitemap.xml                 검색 엔진용 사이트맵
 ├── sw.js                       서비스 워커 / 캐시 제어
 ├── css/                        13개: styles.css(공통 디자인·반응형) + 화면별 CSS(loadout·gear·routes·market·tours·missions·mining-extra·fabricator·starmap, 처음 열 때 받음)·motion 등
-├── js/                         44개 — 아래는 주요 파일만 표시(도구 화면별 파일: loadout*·gear*·starmap*·routes·market·tours·missions·hauling·mining·fabricator·journey 등)
+├── js/                         46개 — 아래는 주요 파일만 표시(도구 화면별 파일: loadout*·gear*·starmap*·routes·market·tours·missions·hauling·mining·fabricator·journey* 등)
 │   ├── theme-init.js           다크 테마 고정(렌더 전 실행)
 │   ├── main.js                 오케스트레이터: 섹션 렌더, 모달, CMS fetch, 모듈 init(deps) 주입
 │   ├── i18n.js                 KO/EN 번역 테이블·언어 전환
@@ -272,7 +272,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
     name: "이름",
     platform: "치지직",
     description: "짧은 소개",
-    image: "assets/images/streamers/example.png",
+    image: "assets/images/streamers/example.webp",
     imagePosition: "center center",
     channelUrl: "https://...",
     sections: [
@@ -281,7 +281,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
 }
 ```
 
-- 이미지는 `assets/images/streamers/`에 넣습니다.
+- 이미지는 `assets/images/streamers/`에 넣습니다. 확장자는 실제 형식과 같아야 합니다(`npm run check`가 검사). 형식이 다른 파일은 `npm run images:optimize`가 WebP로 바꿔 줍니다.
 - `imagePosition`은 얼굴이나 주요 피사체 위치가 잘 보이도록 조정할 때 사용합니다.
 - 푸터 스트리머 링크는 자동 갱신됩니다.
 
@@ -449,6 +449,8 @@ GitHub Actions(`.github/workflows/smoke.yml`)에서 자동 실행됩니다.
 npm install                      # 최초 1회
 npx playwright install chromium  # 최초 1회 (브라우저)
 npm run check                    # 문법 검증 + 링크 검증 + Biome 린트 (CI에서도 자동 실행)
+npm run three:vendor             # three.js 를 node_modules 에서 줄여(esbuild) assets/vendor/three-<버전>/ 에 다시 쓴다 (check 가 바이트 비교)
+npm run images:optimize          # 개인 장비 사진 재압축·목록용 작은 사본, 스트리머 사진 형식 맞추기 (sharp, check 가 검사)
 npm run lint                     # Biome 린트만 단독 실행
 npm run check:links              # 로컬 에셋/앵커 링크 검증만 단독 실행
 npm run test:functions           # 백엔드 Functions 단위 테스트 (CI에서도 자동 실행)

@@ -5,9 +5,9 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 // 바로 들어온 주소, 다른 화면에서 넘어오는 이동, 파일을 못 받은 뒤 "다시 시도", 홈 스크립트 수 상한을 고정한다.
 
 // 홈이 받는 스크립트 수 상한. 탭 화면 파일을 다시 첫 화면에 올리면 이 수가 늘어 실패한다.
-const HOME_SCRIPT_BUDGET = 27;
+const HOME_SCRIPT_BUDGET = 26;
 const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'mining.js', 'gear.js',
-    'ships.js', 'ship-imagery.js', 'trade-engine.js', 'uex.js', 'uex-panel.js', 'trade-planner.js'];
+    'ships.js', 'ship-imagery.js', 'trade-engine.js', 'uex.js', 'uex-panel.js', 'trade-planner.js', 'journey-ui.js', 'journey-calc.js'];
 
 function scriptLog(page) {
     const scripts = [];
@@ -285,7 +285,9 @@ test('함선DB 파일을 받는 동안에는 조작 요소를 가리고 "불러�
     let release;
     const held = new Promise((resolve) => { release = resolve; });
     await page.route(/\/js\/ships\.js\?/, async (route) => { await held; await route.fallback(); });
-    await gotoSection(page, '#ships');
+    // The held script would keep the window `load` event from firing, so do not wait for it.
+    await page.goto('/#ships', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Boolean(window.VOLT_APP));
     await expect(page.locator('#ships .tool-load-notice [role="status"]')).toHaveText('불러오는 중…');
     await expect(page.locator('#ships .section-header')).toBeVisible();
     await expect(page.locator('#ships .ships-controls')).toBeHidden();
@@ -397,6 +399,8 @@ for (const [name, hash, file, ready] of [
     ['무역플래너', '#trade-planner', 'uex-panel.js', '#logistics-ship-search'],
     ['무역플래너(계산 파일)', '#trade-planner', 'trade-engine.js', '#logistics-ship-search'],
     ['무역 경로(계산 파일)', '#routes', 'trade-engine.js', '#routes-app [class^="routes-"]'],
+    ['로드아웃(이어서 보기 화면 파일)', '#loadout', 'journey-ui.js', '#loadout-ship-search'],
+    ['채광(운송 계획 계산 파일)', '#mining', 'journey-calc.js', '#mining-app .mining-table'],
 ]) {
     test(`${name}: ${file} 을 받지 못하면 실패 안내와 "다시 시도"가 나오고, 다시 시도하면 열린다`, async ({ page }) => {
         await mockApi(page, { fleet: true });
@@ -427,6 +431,72 @@ test('다른 화면에서 함선 상세를 열 때 함선DB 파일을 받지 못
     await open.click();
     await expect(page.locator('#global-modal')).toHaveClass(/active/, { timeout: 20000 });
     await expect(page.locator('#global-modal')).toContainText('Caterpillar');
+});
+
+// ── 4단계: "이어서 보기"(js/journey.js 상태 + js/journey-ui.js 화면) ─────────────────────────────────────────
+test('이어서 보기: 화면 파일을 받기 전에 적은 선택이 남고 저장되며, 화면을 열면 그 값으로 그린다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const scripts = scriptLog(page);
+    await mockApi(page, { fleet: true });
+    await page.route('**/api/uex/commodities', (route) => route.fulfill({ json: { status: 'ok', data: [] } }));
+    await gotoSection(page, '');
+    await page.waitForLoadState('load');
+    const before = await page.evaluate(() => {
+        const journey = window.VOLT_JOURNEY;
+        journey.ship('lazy-test-ship', 'Lazy Test Ship', { slot: 2 });
+        journey.transport('other-ship', 'Other Ship');
+        return { ui: typeof journey.renderTrade, selection: journey.getSelection(), context: journey.currentContext('test'), stored: JSON.parse(sessionStorage.getItem('volt-journey-v1')) };
+    });
+    expect(before.ui).toBe('undefined');
+    expect(scripts).not.toContain('/js/journey-ui.js');
+    expect(before.selection).toMatchObject({ shipId: 'lazy-test-ship', shipLabel: 'Lazy Test Ship', loadout: { slot: 2 }, mode: 'buy', crafts: [] });
+    expect(before.stored).toEqual(before.selection);
+    expect(before.context).toMatchObject({ kind: 'journey', origin: 'test', maxAgeDays: 3, shipId: 'lazy-test-ship', loadout: { slot: 2 }, cargoScu: null, crafts: [] });
+
+    await page.evaluate(() => { window.location.hash = '#mining'; });
+    await expect(page.locator('#mining-app .mining-table').first()).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#journey-mining .journey-selection')).toContainText('Lazy Test Ship');
+    await expect(page.locator('#journey-mining .journey-selection')).toContainText('장착 구성 2 유지');
+    expect(scripts.filter((url) => /\/js\/journey/.test(url)).sort()).toEqual(['/js/journey-calc.js', '/js/journey-ui.js', '/js/journey.js']);
+    const after = await page.evaluate(() => ({ ui: typeof window.VOLT_JOURNEY.renderTrade, selection: window.VOLT_JOURNEY.getSelection(), context: window.VOLT_JOURNEY.currentContext('test') }));
+    expect(after.ui).toBe('function');
+    expect(after.selection).toMatchObject({ shipId: 'lazy-test-ship', shipLabel: 'Lazy Test Ship', loadout: { slot: 2 } });
+    // 계산 파일을 받기 전과 받은 뒤의 AI 검토 입력이 같다(같은 수 규칙).
+    expect(after.context).toEqual({ ...before.context, mineralId: after.context.mineralId, locationId: after.context.locationId });
+
+    // 새로 고쳐도(같은 탭 세션) 선택이 돌아온다.
+    await page.reload();
+    await page.waitForFunction(() => Boolean(window.VOLT_APP));
+    expect(await page.evaluate(() => window.VOLT_JOURNEY.getSelection())).toMatchObject({ shipId: 'lazy-test-ship', shipLabel: 'Lazy Test Ship', loadout: { slot: 2 } });
+    expect(errors).toEqual([]);
+});
+
+test('이어서 보기: 화면 파일을 받기 전에 부른 화면 메서드는 받은 뒤에 실행된다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await mockApi(page, { fleet: true });
+    await page.route('**/api/uex/commodities', (route) => route.fulfill({ json: { status: 'ok', data: [] } }));
+    await gotoSection(page, '');
+    await page.waitForLoadState('load');
+    expect(await page.evaluate(() => typeof window.VOLT_JOURNEY.renderTrade)).toBe('undefined');
+    await page.evaluate(() => { window.VOLT_JOURNEY.open('craft'); });
+    await expect(page.locator('#mining')).toHaveClass(/active/, { timeout: 20000 });
+    await expect(page.locator('#journey-crafts h3')).toBeVisible({ timeout: 20000 });
+    expect(errors).toEqual([]);
+});
+
+test('이어서 보기: 화면 파일을 받지 못해도 선택은 적히고, 다시 시도해 열면 그 값으로 그린다', async ({ page }) => {
+    await mockApi(page, { fleet: true });
+    await page.route('**/api/uex/commodities', (route) => route.fulfill({ json: { status: 'ok', data: [] } }));
+    let fail = true;
+    await page.route(/\/js\/journey-ui\.js\?/, (route) => (fail ? route.abort() : route.fallback()));
+    await gotoSection(page, '#mining');
+    await expect(page.locator('#mining [role="alert"]')).toContainText('화면을 불러오지 못했습니다', { timeout: 20000 });
+    await page.evaluate(() => { window.VOLT_JOURNEY.ship('lazy-test-ship', 'Lazy Test Ship'); });
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('volt-journey-v1')).shipId)).toBe('lazy-test-ship');
+    fail = false;
+    await page.locator('#mining button', { hasText: '다시 시도' }).click();
+    await expect(page.locator('#mining-app .mining-table').first()).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#journey-mining .journey-selection')).toContainText('Lazy Test Ship');
 });
 
 test('로드아웃 · 개인 장비 CSS 는 홈에서 받지 않고, 화면을 처음 그리기 전에 styles.css 와 motion.css 사이에 실린다', async ({ page }) => {
