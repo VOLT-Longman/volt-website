@@ -56,9 +56,17 @@
         return manifest;
     }
 
+    // 응답이 멈춘 요청이 '불러오는 중'에 영원히 머물지 않게 시간 제한을 둔다(지원하지 않는 브라우저는 제한 없음).
+    var FETCH_TIMEOUT_MS = 30000;
+    function requestOptions() {
+        var options = { cache: 'no-store', headers: { Accept: 'application/json' } };
+        if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') options.signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+        return options;
+    }
+
     function fetchManifest() {
         if (manifestPromise) return manifestPromise;
-        manifestPromise = fetch(rootUrl(MANIFEST_URL), { cache: 'no-store', headers: { Accept: 'application/json' } })
+        manifestPromise = fetch(rootUrl(MANIFEST_URL), requestOptions())
             .then(function (response) {
                 if (!response.ok) throw makeError('manifest를 불러오지 못했습니다 (' + response.status + ').');
                 return response.json();
@@ -95,7 +103,7 @@
     function fetchVerifiedFile(key, manifest) {
         var entry = manifest.files[key];
         var url = rootUrl(entry.path) + '?v=' + encodeURIComponent(manifest.version);
-        return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } })
+        return fetch(url, requestOptions())
             .then(function (response) {
                 if (!response.ok) throw makeError(key + ' 데이터를 불러오지 못했습니다 (' + response.status + ').');
                 return response.text();
@@ -139,6 +147,8 @@
             state = 'loaded';
             return data;
         }).catch(function (error) {
+            // 실패 뒤 다시 load()할 때 이전 매니페스트를 재사용하지 않는다(배포가 바뀌었을 수 있다).
+            manifestPromise = null;
             state = 'failed';
             lastError = error instanceof Error ? error : makeError('알 수 없는 오류');
             throw lastError;

@@ -1958,6 +1958,8 @@
         root.replaceChildren(shell.context, shell.filters, shell.detail, shell.list, shell.time, shell.sources);
     }
 
+    const isShown = () => { const section = document.getElementById(SECTION); return !section || section.classList.contains('active'); };
+
     function inView(node) {
         const box = node.getBoundingClientRect();
         return box.top >= 0 && box.bottom <= window.innerHeight;
@@ -2303,6 +2305,8 @@
             root.addEventListener('toggle', onToggle, true);
             E.state.subscribe(() => {
                 ui.budgetError = false;
+                // 가려진 화면(다른 섹션·다른 탭의 storage 변경)은 다시 계산하지 않는다. 다시 열리면 onRoute 가 다시 그린다.
+                if (!isShown()) return;
                 requestDraw();
             });
             draw();

@@ -165,7 +165,8 @@ html {
 
 html, body {
     width: 100%;
-    overflow-x: hidden;
+    overflow-x: hidden; /* clip 미지원 브라우저용 */
+    overflow-x: clip; /* hidden 과 달리 body 를 스크롤 컨테이너로 만들지 않아 position: sticky 가 동작한다 */
 }
 
 body {
@@ -555,8 +556,8 @@ body.nav-trade-open::before {
 
 .mobile-menu-close-secondary {
     color: #fff;
-    background: var(--volt-orange);
-    border-color: var(--volt-orange);
+    background: var(--action-primary);
+    border-color: var(--action-primary);
     font-weight: 700;
 }
 
@@ -744,13 +745,13 @@ body.nav-trade-open::before {
 }
 
 .btn-primary {
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
     box-shadow: 0 4px 20px rgba(232, 72, 47, 0.3);
 }
 
 .btn-primary:hover {
-    background: var(--volt-orange-light);
+    background: var(--action-primary-hover);
     transform: translateY(-2px);
     box-shadow: 0 6px 24px rgba(232, 72, 47, 0.45);
 }
@@ -765,6 +766,15 @@ body.nav-trade-open::before {
     background: var(--color-bg-card-hover);
     border-color: var(--color-border-accent);
     transform: translateY(-2px);
+}
+
+/* 비활성 버튼은 활성과 구분되게: 흐리게, 금지 커서, hover 강조 없음 */
+.btn:is(:disabled, [aria-disabled="true"]),
+.btn:is(:disabled, [aria-disabled="true"]):hover {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .btn:focus-visible {
@@ -2331,7 +2341,7 @@ body.nav-trade-open::before {
 #loading-splash[hidden], #search-more[hidden] { display: none; }
 #loading-splash:not([hidden]) { position: relative; inset: auto; padding: 16px; text-align: center; }
 #loading-splash:not([hidden]) > :not(.startup-recovery) { display: none; }
-#search-count { color: var(--text-secondary); font-size: .875rem; }
+#search-count { color: var(--color-text-secondary); font-size: .875rem; }
 #return-to-filters { display: none; }
 @media (max-width: 760px) {
     #return-to-filters:not([hidden]) { display: block; position: fixed; bottom: calc(1.25rem + env(safe-area-inset-bottom)); left: 1rem; z-index: 90; padding: .65rem 1rem; border-radius: 1rem; background: #202126; color: #fff; border: 1px solid #86868b; }
@@ -2423,7 +2433,7 @@ body.nav-trade-open::before {
     flex-direction: column;
     cursor: pointer;
     content-visibility: auto;
-    contain-intrinsic-size: 340px;
+    contain-intrinsic-size: auto 340px auto 390px; /* 너비는 그대로, 높이는 실제 카드 높이(약 390px)로 — 스크롤 튐 감소 */
 
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
@@ -2439,12 +2449,14 @@ body.nav-trade-open::before {
     margin-bottom: 12px;
 }
 
+/* 인코딩이 깨진 옛 역할별 색 규칙(셀렉터가 유효하지 않아 적용된 적 없음). 여는 중괄호가 빠진 줄이 다음 규칙까지 삼키지 않도록 주석으로 막아 둔다.
 .ship-role-?붾Ъ  { background: rgba(255,179,0,0.12);  color: #ffb300; }
 .ship-role-?꾪닾  { background: rgba(232,72,47,0.12);  color: var(--volt-orange); }
 .ship-role-?ㅻぉ?? background: rgba(102,126,234,0.12); color: #667eea; }
 .ship-role-?먰뿕  { background: rgba(132,250,176,0.12); color: #84fab0; }
 .ship-role-吏?? { background: rgba(79,172,254,0.12);  color: #4facfe; }
 .ship-role-罹먰뵾?? background: rgba(240,147,251,0.12); color: #f093fb; }
+*/
 
 .ship-status {
     font-family: var(--font-family);
@@ -2610,7 +2622,7 @@ body.nav-trade-open::before {
 #scroll-to-top {
     position: fixed; bottom: 32px; right: 24px; z-index: 900;
     width: 44px; height: 44px; border-radius: 50%;
-    background: var(--volt-orange); color: #fff;
+    background: var(--action-primary); color: #fff;
     border: none; font-size: 20px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 2px 8px rgba(0,0,0,0.28);
@@ -2619,7 +2631,7 @@ body.nav-trade-open::before {
     pointer-events: none;
 }
 #scroll-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
-#scroll-to-top:hover { background: var(--volt-orange-light); transform: translateY(-2px); }
+#scroll-to-top:hover { background: var(--action-primary-hover); transform: translateY(-2px); }
 
 /* ?? ?뚮쭏 ?좉? 踰꾪듉 ?? */
 
@@ -2931,7 +2943,7 @@ body.nav-trade-open::before {
     height: 20px;
     padding: 0 6px;
     border-radius: 10px;
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
     font-size: 12px;
     font-weight: 700;
@@ -3703,7 +3715,7 @@ body.nav-trade-open::before {
 }
 
 .uex-candidate-selected {
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
 }
 
@@ -4467,7 +4479,7 @@ body.nav-trade-open::before {
     left: 0;
     z-index: 9999;
     padding: 8px 16px;
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
     transform: translateY(-100%);
     transition: transform var(--transition-fast);
@@ -4612,9 +4624,9 @@ body.nav-trade-open::before {
 
 .cargo-filter-btn:hover,
 .cargo-filter-btn.active {
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
-    border-color: var(--volt-orange);
+    border-color: var(--action-primary);
 }
 
 .hangar-toggle-btn {
@@ -4968,7 +4980,7 @@ body.nav-trade-open::before {
     padding: 16px;
     border: 1px solid var(--color-border);
     border-radius: 20px;
-    background: var(--color-bg-card);
+    background: var(--surface-card);
     box-shadow: var(--shadow-xl);
     color: var(--color-text-primary);
 }
@@ -4980,6 +4992,8 @@ body.nav-trade-open::before {
 }
 
 body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none; }
+/* 설치 안내가 떠 있는 동안 '맨 위로' 버튼을 안내 위로 올려 '닫기'를 덮지 않게 한다. */
+body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .pwa-install-prompt strong {
     font-size: 15px;
@@ -5324,6 +5338,11 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     opacity: 0.62;
 }
 
+/* 비로그인 마이페이지처럼 섹션 전체가 잠긴 경우 흐리게 하지 않는다 — 안의 Discord 로그인 버튼이 비활성처럼 보이지 않도록. */
+.section.is-auth-locked {
+    opacity: 1;
+}
+
 .schedule-rsvp {
     margin-top: 16px;
     padding-top: 14px;
@@ -5344,15 +5363,22 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     border-radius: var(--radius-full);
     background: var(--color-bg-card-hover);
     color: var(--color-text-primary);
+    font-family: inherit;
     font-weight: 600;
     cursor: pointer;
 }
 
+/* hover 는 선택과 다른 모양, 비활성일 때는 강조하지 않는다. 선택 글자색은 AA(4.5:1) 이상. */
+.schedule-rsvp-btn:not(:disabled):hover {
+    border-color: var(--color-border-hover);
+    background: var(--surface-hover);
+}
+
 .schedule-rsvp-btn.is-selected,
-.schedule-rsvp-btn:hover,
-.schedule-rsvp-btn:focus-visible {
+.schedule-rsvp-btn.is-selected:hover {
     border-color: var(--volt-orange);
-    color: var(--volt-orange);
+    background: rgba(232, 72, 47, 0.12);
+    color: var(--volt-orange-light);
 }
 
 .schedule-rsvp-btn:disabled {
@@ -5611,6 +5637,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     display: flex;
     flex-direction: column;
     min-height: 620px;
+    max-height: min(760px, calc(100dvh - 160px)); /* 대화가 길어지면 로그(.volt-ai-chat-log)가 안에서 스크롤 */
     overflow: hidden;
 }
 
@@ -5692,11 +5719,12 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     color: var(--color-text-primary);
     font-size: 15px;
     line-height: 1.75;
+    overflow-wrap: anywhere;
 }
 
 .volt-ai-message.is-user .volt-ai-message-bubble {
-    border-color: var(--volt-orange);
-    background: var(--volt-orange);
+    border-color: var(--action-primary);
+    background: var(--action-primary);
     color: #fff;
 }
 
@@ -6076,7 +6104,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     width: 36px;
     height: 36px;
     border-radius: var(--radius-full);
-    background: var(--volt-orange);
+    background: var(--action-primary);
     color: #fff;
     font-weight: 700;
 }
@@ -6699,25 +6727,25 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     white-space: nowrap;
 }
 
-.uex-loc-badge-station {
+.uex-loc-badge.uex-loc-badge-station { /* .uex-live-results span 보다 높은 특이도 */
     color: var(--volt-orange-light);
     background: rgba(232, 72, 47, 0.12);
     border-color: rgba(232, 72, 47, 0.3);
 }
 
-.uex-loc-badge-city {
+.uex-loc-badge.uex-loc-badge-city {
     color: #63b3ed;
     background: rgba(99, 179, 237, 0.12);
     border-color: rgba(99, 179, 237, 0.3);
 }
 
-.uex-loc-badge-ground {
+.uex-loc-badge.uex-loc-badge-ground {
     color: #68d391;
     background: rgba(104, 211, 145, 0.12);
     border-color: rgba(104, 211, 145, 0.3);
 }
 
-.uex-loc-badge-unclassified {
+.uex-loc-badge.uex-loc-badge-unclassified {
     color: var(--color-text-tertiary);
     background: rgba(255, 255, 255, 0.05);
     border-color: var(--color-border);
@@ -6765,7 +6793,6 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     .trade-planner-form { grid-template-columns: 1fr; gap: 12px; }
     .uex-summary-grid { grid-template-columns: 1fr; }       /* 요약 4칸 세로 스택 */
     .uex-candidate-layout { grid-template-columns: 1fr; }   /* 매수/매도 1열 카드 */
-    .planner-mobile-hint { display: block; }
 }
 
 /* 무역플래너 모바일 안내(데스크톱 숨김) */
@@ -6780,6 +6807,10 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     border: 1px solid var(--color-border);
     border-left: 3px solid var(--volt-orange);
     border-radius: var(--radius-sm);
+}
+/* 기본 규칙(display:none) 뒤에 두어야 작은 화면에서 실제로 보인다. */
+@media (max-width: 768px) {
+    .planner-mobile-hint { display: block; }
 }
 
 /* ===== 무역플래너 수익표 ===== */
@@ -6813,20 +6844,20 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
     font-weight: 700;
 }
 .ledger-qty-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
-.ledger-qty-field input { width: 140px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text-primary); }
+.ledger-qty-field input { width: 140px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-secondary); color: var(--color-text-primary); }
 .ledger-add-hint { flex: 1 1 240px; margin: 0; font-size: 12px; color: var(--color-text-tertiary); }
 .ledger-list { margin-top: 8px; }
 .ledger-empty { padding: 28px 16px; text-align: center; color: var(--color-text-tertiary); border: 1px dashed var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-card); }
 .ledger-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .ledger-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 720px; }
 .ledger-table th, .ledger-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; background: var(--color-bg-card); }
-.ledger-table thead th { color: var(--color-text-tertiary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ledger-table thead th { color: var(--color-text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 .ledger-table td small { display: block; color: var(--color-text-tertiary); font-size: 11px; margin-top: 2px; }
 .ledger-commodity { font-weight: 700; color: var(--color-text-primary); }
 .ledger-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ledger-profit { font-weight: 700; }
-.ledger-profit-pos { color: #38a169; }
-.ledger-profit-neg { color: #e53e3e; }
+.ledger-profit-pos { color: #68d391; }
+.ledger-profit-neg { color: #fc8181; }
 .ledger-total-row th, .ledger-total-row td { border-top: 2px solid var(--color-border-accent); border-bottom: none; font-weight: 700; color: var(--color-text-primary); background: rgba(232, 72, 47, 0.07); }
 .ledger-remove {
     width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--color-border);
@@ -7213,7 +7244,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 }
 
 .ledger-mobile-card dt {
-    color: var(--color-text-tertiary);
+    color: var(--color-text-secondary);
     font-size: 12px;
 }
 
@@ -8467,6 +8498,8 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
         font-size: 12px;
     }
 
+    body:has(.pwa-install-prompt) #scroll-to-top { bottom: 84px; }
+
     .hero {
         --hero-inline-padding: 28px;
         --hero-top-padding: 64px;
@@ -9366,7 +9399,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 #home .landing-card:last-child .landing-card-metric { position: static; margin: 0; }
 #home .landing-card:last-child .landing-card-photo { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 46%; height: auto; aspect-ratio: 3840 / 1646; object-fit: contain; margin: 0; }
 #home .landing-card:last-child .landing-card-arrow { z-index: 1; }
-.footer-fan-disclaimer, .footer-image-credit { max-width: 760px; margin: 12px auto 0; font-size: 12px; line-height: 1.7; color: var(--text-secondary); }
+.footer-fan-disclaimer, .footer-image-credit { max-width: 760px; margin: 12px auto 0; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
 .footer-image-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 700px) {
     #home .landing-card-photo { width: calc(100% + 48px); margin: 8px -24px -28px; }
@@ -9402,7 +9435,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .ship-photo-card img { aspect-ratio: 16 / 9; object-fit: cover; }
 .ship-reader-body .ship-photo-detail { grid-column: 1 / -1; }
 .ship-photo-detail img { max-height: 460px; object-fit: contain; }
-.ship-photo-detail figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 14px; color: var(--text-secondary); font-size: 11px; }
+.ship-photo-detail figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 14px; color: var(--color-text-secondary); font-size: 11px; }
 .ship-photo-detail a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 640px) {
     .ship-photo-card { margin-bottom: 20px; }
@@ -9444,6 +9477,9 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 #loadout .section-content { max-width: 1360px; }
 .loadout-app { display: grid; gap: 20px; --lo-card: rgba(255, 255, 255, 0.035); --lo-line: rgba(255, 255, 255, 0.1); --lo-up: #7fd88a; --lo-down: #ff8f7a; }
 .loadout-note { color: var(--color-text-secondary); font-size: 13px; margin: 0; }
+/* 공유 로드아웃 링크로 열었을 때의 안내: 문구 + 저장/버리기 버튼 한 줄(좁으면 줄바꿈). */
+.loadout-shared-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--color-border-accent); border-radius: 10px; background: var(--color-bg-elevated); }
+.loadout-shared-notice .loadout-note { flex: 1 1 260px; min-width: 0; color: var(--color-text-primary); }
 .loadout-link { border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; padding: 0 4px; }
 
 /* 함선 고르기 */
@@ -9525,6 +9561,9 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .loadout-stat .loadout-change { margin-left: 0; }
 .loadout-change.is-good { color: var(--lo-up); }
 .loadout-change.is-bad { color: var(--lo-down); }
+/* 유리/불리를 색 말고도 구분: ▲/▼ (빈 대체 텍스트로 화면낭독기에는 읽히지 않음 — 낭독용 문구는 마크업에 있음) */
+.loadout-change.is-good::before, .loadout-delta.is-good::before { content: "\25B2\00A0"; content: "\25B2\00A0" / ""; font-size: 0.8em; }
+.loadout-change.is-bad::before, .loadout-delta.is-bad::before { content: "\25BC\00A0"; content: "\25BC\00A0" / ""; font-size: 0.8em; }
 .loadout-dmgbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--color-border); }
 .loadout-dmgbar i { display: block; height: 100%; }
 .loadout-dmgbar .is-energy, .loadout-legend.is-energy::before { background: #ff8a5c; }
@@ -9593,7 +9632,8 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .loadout-more { justify-self: center; min-height: 44px; padding: 0 22px; }
 .loadout-weapontable td, .loadout-weapontable th { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .loadout-weapontable td:first-child { white-space: normal; min-width: 180px; }
-.loadout-slot.is-off .loadout-slot-main { opacity: 0.5; }
+/* 꺼진 부품은 이름·수치만 흐리게 — "전원 꺼짐" 표시가 있는 슬롯 이름 줄은 읽을 수 있게 둔다(대비 AA). */
+.loadout-slot.is-off .loadout-slot-main > :not(.loadout-slot-label) { opacity: 0.5; }
 .loadout-offmark { color: var(--color-text-secondary); }
 .loadout-powerbtn[aria-pressed="true"] { color: var(--color-text-primary); font-weight: 600; }
 .loadout-offnote { margin-top: 6px; }
@@ -9922,6 +9962,9 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-abbtn { min-width: 44px; min-height: 40px; padding: 0 14px; border: 0; background: transparent; color: var(--color-text-secondary); font-weight: 800; font-size: 14px; cursor: pointer; }
 .loadout-abbtn + .loadout-abbtn { border-left: 1px solid var(--lo-line); }
 .loadout-abbtn.is-active { background: var(--volt-orange); color: #fff; }
+/* .loadout-ab 와 .loadout-group 은 overflow:hidden 이라 바깥 포커스 링이 잘린다 → 안쪽으로 그린다. */
+.loadout-ab .loadout-abbtn:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: -4px; }
+.loadout-ab .loadout-abbtn.is-active:focus-visible { outline-color: #fff; }
 .loadout-abbtn:focus-visible { outline: 2px solid var(--volt-orange); outline-offset: -2px; }
 .loadout-abcompare { display: grid; gap: 10px; margin-bottom: 22px; justify-items: start; }
 .loadout-abcompare > .loadout-viewhead, .loadout-abcompare > .loadout-table-wrap { justify-self: stretch; }
@@ -9953,6 +9996,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-app .loadout-super { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; gap: 12px; }
 .loadout-super > h3 { grid-column: 1 / -1; margin: 8px 0 0; font-size: 14px; }
 .loadout-app .loadout-group { border: 1px solid var(--lo-line); border-radius: 10px; background: var(--lo-card); overflow: hidden; }
+.loadout-app .loadout-group :is(button, a, input, select, summary, [tabindex]):focus-visible { outline-offset: -2px; }
 .loadout-app .loadout-group h4 { padding: 12px 14px; background: var(--lo-card-2); color: var(--color-text-primary); font-size: 13px; }
 .loadout-app .loadout-group h4 > span { color: var(--lo-dim); font-size: 12px; }
 .loadout-app .loadout-slot-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px 14px 12px calc(14px + var(--lo-level, 0) * 14px); }
@@ -10461,7 +10505,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .loadout-app .loadout-swapbtn { min-height: 36px; padding: 6px 12px; border-color: #bb5745; font-size: 12px; }
 .loadout-app .loadout-swapbtn.is-rack { color: #fff; background: #853d32; border-color: #c96550; font-weight: 650; }
 .loadout-app .loadout-powerbtn:hover, .loadout-app .loadout-swapbtn:hover { filter: brightness(1.2); }
-.loadout-app .loadout-powerbtn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+.loadout-app .loadout-powerbtn:focus-visible { outline: 2px solid var(--volt-orange); outline-offset: 3px; }
 .ship-filter-axis[hidden] { display: none; }
 .ship-activity-details .ship-filter-btn { white-space: nowrap; }
 .ship-filter-axes.has-activity .ship-filter-axis--detail { display: none; }
@@ -10773,6 +10817,8 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 
 /* 개인 장비 안내 (js/gear.js) */
 .gear-app { display: grid; gap: 16px; --ge-card: #1a1b1f; --ge-card-2: #212329; --ge-line: rgba(255, 255, 255, 0.09); }
+/* 열 정의가 없으면 줄바꿈 없는 탭 줄이 트랙을 밀어 좁은 폰에서 화면 밖으로 넘친다(채광·운송과 같은 처리). */
+.loadout-app, .gear-app { grid-template-columns: minmax(0, 1fr); }
 .gear-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .gear-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
 .gear-tabs { display: inline-flex; border: 1px solid var(--ge-line); border-radius: 10px; overflow: hidden; }
@@ -10981,7 +11027,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 
 .gear-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .gear-filter-chips:empty { display: none; }
-.gear-filter-chips .gear-add { border-color: rgba(255, 92, 64, .35); font-size: 12px; }
+.gear-filter-chips .gear-add { border-color: rgba(255, 92, 64, .35); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
 
 @media (max-width: 700px) {
     .gear-body-label { flex-direction: column; align-items: flex-start; gap: 3px; }
@@ -11646,3 +11692,51 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
 .trade-budget-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .trade-budget-actions button { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .trade-budget-actions button:hover:not(:disabled), .trade-budget-actions button:focus-visible { border-color: currentColor; }
+
+/* 공용: 여러 탭(무역·임무·채광·운송·제작·성계지도)이 쓰는 "지도에서 보기" 링크와 임무 요약 대화창.
+   탭 CSS(starmap.css·missions.css)에서 옮겨 옴 — 탭 CSS 를 지연 로드해도 깨지지 않도록 공용 파일 끝에 둔다. */
+.volt-map-link, .helper-app a.volt-map-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04); color: var(--color-text-primary); font-size: 13px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; vertical-align: middle; width: fit-content; max-width: 100%; box-sizing: border-box; justify-self: start; align-self: flex-start; }
+.volt-map-link:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--color-border-hover); }
+.volt-map-link:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
+.volt-map-link-icon { width: 16px; height: 16px; flex: none; fill: var(--volt-orange-light); }
+.volt-map-link small { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
+.volt-map-link .volt-map-link-guess { padding: 1px 6px; border: 1px solid var(--color-warning); border-radius: 999px; color: var(--color-warning); }
+.mission-preview { width: min(34rem, calc(100% - 2rem)); max-height: 80dvh; overflow: auto; box-sizing: border-box; margin: auto; border: 1px solid var(--color-border); border-radius: 16px; padding: clamp(16px, 3vw, 24px); background: var(--color-surface, #202127); color: var(--color-text-primary); }
+.mission-preview::backdrop { background: rgb(0 0 0 / 65%); }
+.mission-preview header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mission-preview h2 { font-size: 1.3rem; }
+.mission-preview h3 { font-size: 1rem; }
+.mission-preview-body { margin: 14px 0; overflow-wrap: anywhere; }
+.mission-preview article { border-top: 1px solid var(--color-border); padding: 10px 0; }
+.mission-preview article p { color: var(--color-text-secondary); margin: 4px 0; }
+.mission-preview article a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; }
+.mission-preview .btn { min-height: 44px; }
+/* 임무 요약 대화창의 링크·버튼: 브라우저 기본 파랑/회색 대신 사이트 색 (btn-secondary 모양) */
+.mission-preview a { color: var(--volt-orange-light); }
+.mission-preview .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 20px; border: 1.5px solid var(--color-border-hover); background: transparent; color: var(--color-text-primary); text-decoration: none; }
+.mission-preview .btn:hover { background: var(--color-bg-card-hover); border-color: var(--color-border-accent); }
+.mission-preview header .btn { flex: none; width: auto; }
+
+/* 로드아웃·운송 휴대폰 보완 (2026-11-29 점검)
+   1) iOS 확대 방지: 위 모바일 16px 규칙보다 특이도가 높은 컨트롤 규칙을 다시 16px 로 덮는다.
+   2) 부품 교체 창: 390px 에서 잘리던 필터 줄은 가로 스크롤, 가로 모드(높이 500px 이하)에서는 전체 화면 + 세로 스크롤.
+   3) 360px 이하 전력 분배 조절기: ≤1000px 대시보드 3열 규칙과 섞이지 않게 2열(입력칸 위, −/+ 아래)로 통일. */
+@media (max-width: 768px) {
+    .loadout-sort select,
+    .loadout-app .loadout-shop-select, .loadout-cart-drawer .loadout-shop-select,
+    .loadout-dashboard .loadout-power-adjust input,
+    .hauling-filters select { font-size: 16px; }
+    .loadout-swap > .loadout-filters { flex-wrap: nowrap; max-height: none; overflow-x: auto; overflow-y: hidden; padding: 3px 2px 6px; }
+    .loadout-swap > .loadout-filters > * { flex: none; }
+}
+@media (max-height: 500px) {
+    .loadout-app .loadout-picker.loadout-swap { top: 0; height: 100dvh; max-height: 100dvh; overflow-y: auto; }
+    /* 목록이 안에서 따로 스크롤되지 않게 내용 높이 그대로 두고, 창 전체를 한 번에 스크롤한다. */
+    .loadout-app .loadout-swap .loadout-optwrap { flex: none; }
+}
+@media (max-width: 360px) {
+    .loadout-dashboard .loadout-power-adjust { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .loadout-dashboard .loadout-power-adjust input { grid-column: 1 / -1; grid-row: 1; }
+    .loadout-dashboard .loadout-power-adjust button { grid-row: 2; }
+}

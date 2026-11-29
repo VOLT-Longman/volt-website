@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 공지 CMS 다국어(EN) 표시 + KO fallback 회귀 가드.
 const NOTICES = [
@@ -34,7 +34,7 @@ test.describe('공지 다국어 (KO/EN)', () => {
     });
 
     test('EN 모드: title_en/content_en/tag_en 표시', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await routeNotices(page);
@@ -49,7 +49,7 @@ test.describe('공지 다국어 (KO/EN)', () => {
     });
 
     test('EN 모드: EN 비어 있는 공지는 KO fallback', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await routeNotices(page);
@@ -62,7 +62,7 @@ test.describe('공지 다국어 (KO/EN)', () => {
     });
 
     test('EN 모드: 모달도 영어 본문 표시', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await routeNotices(page);

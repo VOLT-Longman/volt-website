@@ -31,6 +31,8 @@
     // 화면 문구(이 구역 전용). 정적 제목·설명은 js/i18n.js의 loadout.* 키를 쓴다.
     const TEXT = {
         ko: {
+            sharedNotice: '받은 주소의 구성을 보여 주고 있습니다. 이 함선에 저장해 둔 내 구성(A/B)은 그대로 있고, 「내 구성으로 저장」을 누르기 전에는 여기서 바꾼 내용도 저장되지 않습니다.', sharedSave: '내 구성으로 저장', sharedDiscard: '내 구성 열기', sharedSaved: '받은 구성을 내 구성으로 저장했습니다.',
+            systemsMissing: '전력 분배·채광 모듈 효과 자료를 불러오지 못해 이 항목은 계산에서 빠집니다.', storeFail: '이 브라우저에 저장하지 못했습니다. 바꾼 내용은 지금 화면에서만 유지됩니다. 브라우저 저장 공간을 확인해 주세요.',
             allMetrics: '상세 수치·변화량', sameRacks: '같은 구성의 랙 {count}개', otherRacks: '나머지 {count}개 랙 편집', hideRacks: '첫 번째 랙만 보기',
             powerDeviceHelp: '번호가 있는 큰 칸으로 장비를 하나씩 켜고 끕니다. 켜려면 최소 전력이 필요합니다. 위의 작은 칸은 추가 전력입니다. 성능은 부품 기본 수치로 표시합니다.', powerNeed: '전력을 {count}칸 더 비워야 이 장비를 켤 수 있습니다.', powerParentOff: '상위 장비의 전원이 꺼져 있습니다.', powerDeviceOn: '켜짐', powerDeviceOff: '꺼짐', openShipDb: '함선 DB', openPlanner: '무역플래너', askLoadoutAi: 'AI로 구성 검토',
             shipMarketTitle: '함선 판매처', shipMarketLoading: '함선 판매처 확인 중…', shipMarketEmpty: 'UEX에서 확인된 인게임 판매처가 없습니다.', shipMarketUnmatched: 'UEX에서 같은 함선을 확인하지 못했습니다.', shipMarketError: '함선 판매처를 불러오지 못했습니다.', shipMarketMore: '다른 판매처 {count}곳', shipMarketSource: 'UEX 커뮤니티 제보 · 실시간 재고가 아닙니다.', shipMarketNameMatch: '영문 이름 일치 기준 · UEX 고유번호 없음', shipMarketDate: '가격 제보', shipMarketFetched: '자료 조회', signatures: '시그니처', powerSummary: '전력·냉각 성능',
@@ -103,6 +105,8 @@
             tokens: { left: '왼쪽', right: '오른쪽', top: '위', bottom: '아래', front: '앞', rear: '뒤', back: '뒤', nose: '기수', wing: '날개', wingtip: '날개 끝', pilot: '파일럿', tail: '꼬리', center: '중앙', upper: '상부', lower: '하부', side: '측면', chin: '턱', remote: '원격', copilot: '부조종사', door: '문' },
         },
         en: {
+            sharedNotice: 'Showing the build from the address you opened. Your own saved build (A/B) for this ship is untouched, and changes made here are not saved until you press "Save as my build".', sharedSave: 'Save as my build', sharedDiscard: 'Open my build', sharedSaved: 'Saved the received build as your build.',
+            systemsMissing: 'Power allocation and mining module effect data could not be loaded, so they are left out.', storeFail: 'Couldn\'t save in this browser. Your changes stay only on this screen. Check your browser storage.',
             allMetrics: 'All stats & differences', sameRacks: '{count} identical rack configurations', otherRacks: 'Edit the other {count} racks', hideRacks: 'Show first rack only',
             powerDeviceHelp: 'Numbered blocks switch individual devices on or off. Switching on reserves minimum power. Small blocks add allocation; performance values remain rated.', powerNeed: 'Free {count} more power pips to switch this device on.', powerParentOff: 'The parent device is switched off.', powerDeviceOn: 'On', powerDeviceOff: 'Off', openShipDb: 'ShipDB', openPlanner: 'Trade Planner', askLoadoutAi: 'Review with AI',
             shipMarketTitle: 'Ship purchase locations', shipMarketLoading: 'Checking ship sellers…', shipMarketEmpty: 'No in-game sellers reported by UEX.', shipMarketUnmatched: 'No matching ship could be verified in UEX.', shipMarketError: 'Could not load ship sellers.', shipMarketMore: '{count} more sellers', shipMarketSource: 'UEX community reports · not live stock.', shipMarketNameMatch: 'Exact English name match · UEX UUID missing', shipMarketDate: 'Price reported', shipMarketFetched: 'Data fetched', signatures: 'Signatures', powerSummary: 'Rated power & cooling',
@@ -230,16 +234,28 @@
         return `<button type="button" class="loadout-powerbtn${off ? ' is-off' : ''}" data-loadout-power="${esc(path)}" aria-pressed="${!off}" aria-label="${esc(itemName('', item))} · ${esc(label)}" title="${esc(label)}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10M6.3 5.3a9 9 0 1 0 11.4 0"/></svg><span>${esc(lang() === 'ko' ? (off ? '꺼짐' : '켜짐') : (off ? 'Off' : 'On'))}</span></button>`;
     }
 
+    // 응답이 멈춘 요청이 화면을 '불러오는 중'에 영원히 묶지 않게 시간 제한을 둔다(지원하지 않는 브라우저는 제한 없이).
+    const FETCH_TIMEOUT_MS = 30000;
+    const timeoutSignal = () => (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(FETCH_TIMEOUT_MS) : undefined);
     async function fetchJson(path, options) {
-        const response = await fetch(path, { ...options, cache: 'no-store', headers: { Accept: 'application/json' } });
+        const response = await fetch(path, { ...options, cache: 'no-store', headers: { Accept: 'application/json' }, signal: timeoutSignal() });
         if (!response.ok) throw new Error(`LOADOUT ${response.status} ${path}`);
         return response.json();
     }
 
     function readStored() {
-        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_error) { return {}; }
+        try { const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}; } catch (_error) { return {}; }
+    }
+    // 저장 실패는 한 번만 알린다(편집할 때마다 같은 안내가 쌓이지 않게). 다시 성공하면 초기화한다.
+    let storeFailNotified = false;
+    function noteStoreResult(ok, error) {
+        if (ok) { storeFailNotified = false; return; }
+        console.warn('Loadout save failed', error);
+        if (!storeFailNotified) { storeFailNotified = true; deps.showToast?.(text('storeFail')); }
     }
     function writeStored() {
+        // 받은 주소의 구성을 보는 동안에는 저장소의 내 구성을 건드리지 않는다(「내 구성으로 저장」에서만 저장).
+        if (state.visiting) return;
         try {
             const stored = readStored();
             stored.ship = state.shipCls;
@@ -252,16 +268,23 @@
             stored.alt = { ...(stored.alt || {}) };
             if (state.alt) stored.alt[state.shipCls] = { slot: state.slot, overrides: state.alt.overrides, off: state.alt.off, operation: state.alt.operation }; else delete stored.alt[state.shipCls];
             localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
-        } catch (_error) { /* 저장 공간을 쓸 수 없어도 편집은 계속된다 */ }
+            noteStoreResult(true);
+        } catch (error) { noteStoreResult(false, error); /* 저장 공간을 쓸 수 없어도 편집은 계속된다 */ }
     }
 
-    async function ensureBase() {
-        if (state.items && state.index) return;
+    // 첫 로드 중에 다시 불려도(언어 전환 등) 같은 요청을 함께 기다린다 — 큰 자료를 두 번 받지 않게.
+    let basePromise = null;
+    function ensureBase() {
+        if (state.items && state.index) return Promise.resolve();
+        if (!basePromise) basePromise = loadBase().finally(() => { basePromise = null; });
+        return basePromise;
+    }
+    async function loadBase() {
         try { const ui = JSON.parse(localStorage.getItem('volt-loadout-ui-v1') || '{}'); if (typeof ui.compact === 'boolean') state.compact = ui.compact; state.keepPicker = Boolean(ui.keepPicker); } catch (_error) { /* optional preference */ }
         state.cart = readCart();
         state.plan = readPlan();
         // meta는 항상 새로 확인하고, 나머지는 자료 버전을 주소에 붙여 패치 후 옛 캐시가 섞이지 않게 한다.
-        const meta = await fetchJson(`${DATA_BASE}/meta.json`, { cache: 'no-cache' });
+        const meta = await fetchJson(`${DATA_BASE}/meta.json`);
         // 같은 게임 버전에서 자료만 다시 뽑아도 새로 받도록 만든 시각까지 붙인다.
         const stamp = encodeURIComponent(`${meta.version || ''}-${meta.builtAt || ''}`);
         meta.stamp = stamp;
@@ -269,10 +292,12 @@
             fetchJson(`${DATA_BASE}/index.json?v=${stamp}`), fetchJson(`${DATA_BASE}/items.json?v=${stamp}`),
             // 한국어 표기(게임 한국어 패치 기준)는 없어도 화면이 동작한다 — 원문으로 표시.
             fetchJson(`${DATA_BASE}/ko.json?v=${stamp}`).catch(() => null),
-            fetchJson(`${DATA_BASE}/availability.json`, { cache: 'no-cache' }),
+            fetchJson(`${DATA_BASE}/availability.json`),
             fetchJson(`${DATA_BASE}/comparison.json?v=${stamp}`).catch(() => null),
         ]);
         state.systems = comparison?.gameVersion === meta.gameVersion ? comparison.ships || {} : {};
+        // 전력 분배·채광 모듈 효과 자료가 없으면 조용히 빼지 않고 화면에 알린다.
+        state.systemsMissing = comparison?.gameVersion !== meta.gameVersion;
         state.meta = meta; state.index = index.ships.filter((ship) => availability.released.includes(ship.cls)); state.shipAliases = index.aliases || {}; state.items = items.items; state.ko = ko;
         // Never apply research from another game build to this catalog.
         if (comparison?.gameVersion === meta.gameVersion) for (const [id, values] of Object.entries(comparison.items)) {
@@ -298,8 +323,9 @@
 
     let shipRequest = 0;
 
-    async function selectShip(requested, overrides, off, operation) {
-        if (!/^[a-z0-9_]+$/i.test(requested || '')) return;
+    // shared: 받은 주소의 구성. 보여 주기만 하고 저장소의 내 구성(A/B)은 바꾸지 않는다.
+    async function selectShip(requested, overrides, off, operation, shared = false) {
+        if (!/^[a-z0-9_]+$/i.test(requested || '')) return false;
         const request = ++shipRequest;
         let cls = requested;
         state.loading = true; state.error = ''; state.openPath = ''; draw();
@@ -318,20 +344,23 @@
             state.off = cleanOff(off ?? (overrides === undefined ? readStored().off?.[cls] : {}) ?? {});
             state.operation = calc.sanitizeOperation(ship, state.items, state.overrides, operation ?? (overrides === undefined ? readStored().operation?.[cls] : {}), { off: state.off });
             // A/B: 저장해 둔 것을 되살리고, 같은 함선에 구성을 불러올 때는 다른 쪽을 그대로 둔다.
-            if (overrides === undefined) {
+            // 받은 구성을 볼 때도 저장해 둔 다른 쪽(A/B)을 그대로 꺼내 둔다.
+            if (overrides === undefined || (shared && !sameShip)) {
                 const alt = readStored().alt?.[cls];
                 state.slot = alt?.slot === 'B' ? 'B' : 'A';
                 state.alt = alt ? { overrides: calc.sanitizeOverrides(ship, state.items, Object.fromEntries(Object.entries(alt.overrides || {}).map(([path, id]) => [path, canonicalItem(id)]))), off: alt.off || {}, operation: calc.sanitizeOperation(ship, state.items, alt.overrides || {}, alt.operation, { off: alt.off }) } : null;
             } else if (!sameShip) { state.slot = 'A'; state.alt = null; }
+            state.visiting = Boolean(shared);
             writeStored();
         } catch (error) {
-            if (request !== shipRequest) return;
+            if (request !== shipRequest) return false;
             console.warn('Loadout load failed', error);
             state.error = text('loadFail');
         }
         state.loading = false; draw();
         loadPricesForChanged();
         loadShipMarket();
+        return !state.error;
     }
 
     async function loadShipMarket(retry = false) {
@@ -373,6 +402,16 @@
     const copyOperation = () => ({ power: Object.fromEntries(calc.powerPlan(state.ship, state.items, state.overrides, { off: state.off, operation: state.operation }).groups.map((group) => [group.key, group.allocated])), activeModules: { ...state.operation.activeModules } });
     const cleanOperation = (value) => calc.sanitizeOperation(state.ship, state.items, state.overrides, value, { off: state.off });
 
+    const SHARE_PARAMS = ['loadout', 'set', 'off', 'op'];
+    function clearShareParams() {
+        try {
+            const url = new URL(window.location.href);
+            if (!SHARE_PARAMS.some((key) => url.searchParams.has(key))) return;
+            for (const key of SHARE_PARAMS) url.searchParams.delete(key);
+            window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        } catch (_error) { /* 주소를 못 바꿔도 화면은 동작한다 */ }
+    }
+
     async function render() {
         if (!root() || !calc || !deps.canUse?.()) return;
         state.loading = true; draw();
@@ -383,7 +422,13 @@
             const stored = readStored();
             const known = (cls) => state.index.some((ship) => ship.cls === canonicalShip(cls));
             // 공유 링크는 처음 한 번만 적용한다(언어 전환 등으로 다시 그릴 때 편집 내용을 덮어쓰지 않게).
-            if (shared && known(shared) && !state.sharedApplied) { state.sharedApplied = true; return selectShip(shared, calc.decodeOverrides(params.get('set') || ''), Object.fromEntries((params.get('off') || '').split(',').filter(Boolean).map((key) => [key, true])), readOperation(params.get('op'))); }
+            // 성공한 뒤에만 적용 완료로 표시하고 주소에서 공유 값을 지운다 — 새로고침해도 다시 덮지 않고,
+            // 첫 시도가 실패하면 '다시 시도'가 같은 받은 구성을 다시 불러온다.
+            if (shared && known(shared) && !state.sharedApplied) {
+                const ok = await selectShip(shared, calc.decodeOverrides(params.get('set') || ''), Object.fromEntries((params.get('off') || '').split(',').filter(Boolean).map((key) => [key, true])), readOperation(params.get('op')), true);
+                if (ok && state.shipCls === canonicalShip(shared)) { state.sharedApplied = true; clearShareParams(); }
+                return undefined;
+            }
             if (state.shipCls && known(state.shipCls)) { state.loading = false; draw(); return undefined; }
             if (stored.ship && known(stored.ship)) return selectShip(stored.ship);
         } catch (error) {
@@ -1294,14 +1339,14 @@ ${section(text('cost'), `
         } catch (_error) { return { mode: 'cheapest', shops: {}, order: [] }; }
     }
     function savePlan() {
-        try { localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); } catch (_error) { /* Keep the current plan in memory. */ }
+        try { localStorage.setItem(PLAN_KEY, JSON.stringify(state.plan)); noteStoreResult(true); } catch (error) { noteStoreResult(false, error); /* Keep the current plan in memory. */ }
     }
 
     function readCart() {
         try { const cart = JSON.parse(localStorage.getItem(CART_KEY) || '{}'); return cart && typeof cart === 'object' && !Array.isArray(cart) ? cart : {}; } catch (_error) { return {}; }
     }
     function writeCart(cart) {
-        try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_error) { /* 저장 공간을 쓸 수 없으면 이번 화면에서만 유지 */ }
+        try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); noteStoreResult(true); } catch (error) { noteStoreResult(false, error); /* 저장 공간을 쓸 수 없으면 이번 화면에서만 유지 */ }
         state.cart = cart;
     }
     function addToCart(id, quantity = 1) {
@@ -1425,7 +1470,16 @@ ${section(text('cost'), `
     }
 
     // 무기 상세: 지금 달린 무기를 같은 것끼리 묶어 한 표로 견준다.
-    function drawWeapons(nodes) {
+    // 전원을 꺼 둔 자리(와 그 아래 자리). 무기·미사일 표 합계도 KPI(calc.summarize)처럼 꺼진 부품을 뺀다.
+    function poweredOff(path) {
+        return Object.keys(state.off).some((key) => state.off[key] && (path === key || path.startsWith(`${key}/`)));
+    }
+    function offNote(nodes) {
+        const count = nodes.filter((node) => (calc.isGun(node.item) || node.item?.ms) && poweredOff(node.path)).length;
+        return count ? `<p class="loadout-note">${esc(text('offCount', { count }))}</p>` : '';
+    }
+    function drawWeapons(allWeaponNodes) {
+        const nodes = allWeaponNodes.filter((node) => !poweredOff(node.path));
         const groups = new Map();
         for (const node of nodes) {
             if (!calc.isGun(node.item)) continue;
@@ -1436,7 +1490,7 @@ ${section(text('cost'), `
             group.count += 1; groups.set(key, group);
         }
         const rows = [...groups.values()].sort((a, b) => Number(a.turret) - Number(b.turret) || b.stats.dps * b.count - a.stats.dps * a.count);
-        if (!rows.length) return `<div class="loadout-view"><p class="loadout-note">${esc(text('weaponsNone'))}</p></div>`;
+        if (!rows.length) return `<div class="loadout-view"><p class="loadout-note">${esc(text('weaponsNone'))}</p>${offNote(allWeaponNodes)}</div>`;
         const kind = (item) => Object.keys(item.w.dmg || item.w.beamDps || {}).map((type) => table('damage')[type] || type).join('·');
         const total = rows.reduce((sum, row) => sum + row.stats.dps * row.count, 0);
         const sustainTotal = rows.reduce((sum, row) => sum + row.sustain.dps * row.count, 0);
@@ -1454,7 +1508,7 @@ ${section(text('cost'), `
                 <td>${esc(limitText(row))}</td>
             </tr>`).join('')}</tbody>
             <tfoot><tr><th colspan="4">${esc(text('total'))}</th><th>${esc(num(total))}</th><th colspan="9">${esc(text('sustainDps'))} ${esc(num(sustainTotal))}</th></tr></tfoot>
-        </table></div>${drawMissiles(nodes)}</div>`;
+        </table></div>${offNote(allWeaponNodes)}${drawMissiles(nodes)}</div>`;
     }
 
     function drawMissiles(nodes) {
@@ -1496,19 +1550,22 @@ ${section(text('cost'), `
     async function startCompare(index) {
         const build = readBuilds()[index];
         if (!build) return;
-        state.compare = { name: build.name, cls: build.ship, overrides: build.overrides || {}, off: build.off || {}, operation: build.operation || {}, ship: null, failed: false };
+        // 늦게 온 응답은 같은 비교 요청일 때만 쓴다(이름이 같은 다른 함선 빌드가 섞이지 않게).
+        const compare = { name: build.name, cls: build.ship, overrides: build.overrides || {}, off: build.off || {}, operation: build.operation || {}, ship: null, failed: false };
+        state.compare = compare;
         state.tab = 'compare'; draw();
         try {
             const buildShip = canonicalShip(build.ship);
             const ship = buildShip === state.shipCls ? state.ship : await fetchJson(`${DATA_BASE}/ships/${buildShip}.json?v=${state.meta?.stamp || ''}`);
-            if (state.compare?.name !== build.name) return;
+            if (state.compare !== compare) return;
             ship.systems = state.systems[buildShip];
             state.compare.ship = ship;
             state.compare.overrides = calc.sanitizeOverrides(ship, state.items, Object.fromEntries(Object.entries(build.overrides || {}).map(([path, id]) => [path, canonicalItem(id)])));
             state.compare.operation = calc.sanitizeOperation(ship, state.items, state.compare.overrides, state.compare.operation, { off: state.compare.off });
         } catch (error) {
             console.warn('Loadout compare load failed', error);
-            if (state.compare) state.compare.failed = true;
+            if (state.compare !== compare) return;
+            compare.failed = true;
         }
         draw();
     }
@@ -1599,7 +1656,9 @@ ${section(text('cost'), `
                 const slots = state.tab === 'slots' ? drawSlots(nodes) : null;
                 const summary = drawSummary(totals, cost, stock, slots?.controls);
                 const main = state.tab === 'weapons' ? drawWeapons(nodes) : state.tab === 'compare' ? drawCompare(totals) : state.tab === 'finder' ? drawFinder() : state.tab === 'cart' ? (state.cartOpen ? '' : drawCart()) : slots.primary;
-                const shopping = slots && cost.rows.length ? `<section class="loadout-shopping"><div class="loadout-viewhead"><h3>${esc(text('shopping'))}</h3><button type="button" class="btn btn-secondary" data-loadout-cart-changed>${esc(text('cartAddChanged'))}</button></div>${drawShopping(cost)}</section>` : '';
+                if (state.visiting) body += `<div class="loadout-shared-notice"><p class="loadout-note">${esc(text('sharedNotice'))}</p><button type="button" class="btn btn-primary" data-loadout-shared-save>${esc(text('sharedSave'))}</button> <button type="button" class="btn btn-secondary" data-loadout-shared-discard>${esc(text('sharedDiscard'))}</button></div>`;
+                if (state.systemsMissing) body += `<p class="loadout-note loadout-systems-missing">${esc(text('systemsMissing'))}</p>`;
+                const shopping = slots && cost.rows.length ?`<section class="loadout-shopping"><div class="loadout-viewhead"><h3>${esc(text('shopping'))}</h3><button type="button" class="btn btn-secondary" data-loadout-cart-changed>${esc(text('cartAddChanged'))}</button></div>${drawShopping(cost)}</section>` : '';
                 body += `<div class="loadout-dashboard${slots ? '' : ' is-secondary'}${state.tab === 'cart' ? ' is-cart' : ''}">
                     <div class="loadout-build-column">
                     <div class="loadout-main-column">
@@ -1680,6 +1739,11 @@ ${section(text('cost'), `
     function focusSlotControl(path, attribute = 'data-loadout-open') {
         const safe = CSS.escape(path);
         (root()?.querySelector(`[${attribute}="${safe}"]`) || root()?.querySelector(`[data-loadout-open="${safe}"], [data-loadout-component-open="${safe}"], [data-loadout-rack-open="${safe}"]`))?.focus({ preventScroll: true });
+    }
+    // 되돌리기/다시 실행 뒤 다시 그려도 초점을 같은 버튼(쓸 수 없으면 반대쪽)에 둔다.
+    function focusHistoryButton(kind) {
+        const other = kind === 'undo' ? 'redo' : 'undo';
+        (root()?.querySelector(`[data-loadout-${kind}]:not([disabled])`) || root()?.querySelector(`[data-loadout-${other}]:not([disabled])`))?.focus({ preventScroll: true });
     }
     function remember() {
         state.redo = [];
@@ -1779,7 +1843,7 @@ ${section(text('cost'), `
         if (target.hasAttribute('data-loadout-picker-more')) { state.pickerLimit += 80; draw(); return; }
         if (target.hasAttribute('data-loadout-redo')) {
             const next = state.redo.pop();
-            if (next) { state.history.push({ overrides: { ...state.overrides }, off: { ...state.off }, operation: copyOperation() }); state.overrides = calc.sanitizeOverrides(state.ship, state.items, next.overrides); state.off = cleanOff(next.off); state.operation = cleanOperation(next.operation); closePicker(); writeStored(); draw(); loadPricesForChanged(); }
+            if (next) { state.history.push({ overrides: { ...state.overrides }, off: { ...state.off }, operation: copyOperation() }); state.overrides = calc.sanitizeOverrides(state.ship, state.items, next.overrides); state.off = cleanOff(next.off); state.operation = cleanOperation(next.operation); closePicker(); writeStored(); draw(); loadPricesForChanged(); focusHistoryButton('redo'); }
             return;
         }
         const family = target.getAttribute('data-loadout-family');
@@ -1810,6 +1874,8 @@ ${section(text('cost'), `
             draw(); document.getElementById('loadout-picker-search')?.focus({ preventScroll: true }); return;
         }
         if (target.hasAttribute('data-loadout-retry')) { state.error = ''; render(); return; }
+        if (target.hasAttribute('data-loadout-shared-save')) { state.visiting = false; writeStored(); if (!storeFailNotified) deps.showToast?.(text('sharedSaved')); draw(); root()?.querySelector('[data-loadout-share]')?.focus({ preventScroll: true }); return; }
+        if (target.hasAttribute('data-loadout-shared-discard')) { state.visiting = false; closePicker(); selectShip(state.shipCls); return; }
         if (target.hasAttribute('data-loadout-browse')) { state.browsing = !state.browsing; state.query = ''; draw(); if (state.browsing) document.getElementById('loadout-ship-search')?.focus({ preventScroll: true }); return; }
         const shipKind = target.getAttribute('data-loadout-ship-kind');
         if (shipKind !== null) { state.shipKind = shipKind; draw(); return; }
@@ -1901,7 +1967,7 @@ ${section(text('cost'), `
         if (target.hasAttribute('data-loadout-undo')) {
             const last = state.history.pop();
             if (last) state.redo.push({ overrides: { ...state.overrides }, off: { ...state.off }, operation: copyOperation() });
-            if (last) { state.overrides = calc.sanitizeOverrides(state.ship, state.items, last.overrides); state.off = cleanOff(last.off); state.operation = cleanOperation(last.operation); closePicker(); writeStored(); draw(); loadPricesForChanged(); deps.showToast?.(text('undone')); }
+            if (last) { state.overrides = calc.sanitizeOverrides(state.ship, state.items, last.overrides); state.off = cleanOff(last.off); state.operation = cleanOperation(last.operation); closePicker(); writeStored(); draw(); loadPricesForChanged(); deps.showToast?.(text('undone')); focusHistoryButton('undo'); }
             return;
         }
         if (target.hasAttribute('data-loadout-reset-all')) { remember(); state.overrides = {}; state.off = {}; state.operation = cleanOperation({}); closePicker(); writeStored(); draw(); deps.showToast?.(text('resetOk')); return; }
@@ -1927,8 +1993,9 @@ ${section(text('cost'), `
         if (target.hasAttribute('data-loadout-finder-buyable')) { state.finderBuyable = !state.finderBuyable; draw(); return; }
         if (target.hasAttribute('data-loadout-finder-more')) { state.finderLimit += 40; draw(); return; }
         if (target.hasAttribute('data-loadout-build-save')) {
-            const name = (document.getElementById('loadout-build-name')?.value || '').trim() || `${shipName(state.ship)} ${new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'ko-KR')}`;
-            const saved = writeBuilds([{ name: name.slice(0, 40), ship: state.shipCls, overrides: state.overrides, off: state.off, operation: copyOperation(), at: Date.now() }, ...readBuilds().filter((build) => !(build.name === name && build.ship === state.shipCls))]);
+            // 저장되는 이름(40자)으로 중복을 견준다 — 긴 이름이 저장할 때마다 새 항목으로 쌓이지 않게.
+            const name = ((document.getElementById('loadout-build-name')?.value || '').trim() || `${shipName(state.ship)} ${new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'ko-KR')}`).slice(0, 40);
+            const saved = writeBuilds([{ name, ship: state.shipCls, overrides: state.overrides, off: state.off, operation: copyOperation(), at: Date.now() }, ...readBuilds().filter((build) => !(build.name === name && build.ship === state.shipCls))]);
             // 실패하면 입력한 이름과 편집 내용을 그대로 두고 알린다.
             if (!saved) { deps.showToast?.(text('buildSaveFail')); return; }
             state.buildName = ''; state.buildsOpen = true; deps.showToast?.(text('buildSaved')); draw(); return;
@@ -1948,11 +2015,29 @@ ${section(text('cost'), `
         }
     }
 
+    // 첫 입력은 바로 그리고, 이어지는 입력은 150ms 동안 모아 마지막에 한 번 그린다(한 글자마다 앱 전체를 다시 그리지 않게).
+    let searchDrawTimer = 0;
+    let searchDrawPending = false;
+    function searchDrawWindow() {
+        searchDrawTimer = setTimeout(() => {
+            searchDrawTimer = 0;
+            if (!searchDrawPending) return;
+            searchDrawPending = false;
+            draw();
+            searchDrawWindow();
+        }, 150);
+    }
+    function scheduleSearchDraw() {
+        if (searchDrawTimer) { searchDrawPending = true; return; }
+        draw();
+        searchDrawWindow();
+    }
     function handleInput(event) {
         if (event.isComposing || composingInput?.isConnected) return;
-        if (event.target.id === 'loadout-ship-search') { state.query = event.target.value; draw(); }
-        if (event.target.id === 'loadout-picker-search') { state.pickerQuery = event.target.value; draw(); }
-        if (event.target.id === 'loadout-finder-search') { state.finderQuery = event.target.value; state.finderLimit = 40; draw(); }
+        // 검색어는 바로 상태에 넣고, 화면은 입력이 잠시 멈췄을 때 한 번만 다시 그린다.
+        if (event.target.id === 'loadout-ship-search') { state.query = event.target.value; scheduleSearchDraw(); }
+        if (event.target.id === 'loadout-picker-search') { state.pickerQuery = event.target.value; scheduleSearchDraw(); }
+        if (event.target.id === 'loadout-finder-search') { state.finderQuery = event.target.value; state.finderLimit = 40; scheduleSearchDraw(); }
         if (event.target.id === 'loadout-build-name') { state.buildName = event.target.value; }
         if (event.target.id === 'loadout-qt-distance') {
             // 입력 중에는 화면 전체를 다시 그리지 않고 결과 글자만 바꾼다(숫자 입력이 끊기지 않게).
@@ -2005,6 +2090,14 @@ ${section(text('cost'), `
     }
     function handleKeydown(event) {
         if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || composingInput?.isConnected) return;
+        // 다른 화면에 있을 때(로드아웃이 숨겨져 있을 때)는 키 입력에 반응하지 않는다.
+        if (!document.getElementById('loadout')?.classList.contains('active')) return;
+        // 전체를 다시 그린 뒤 초점이 body로 빠져도 Ctrl+Z / Ctrl+Shift+Z(Ctrl+Y)는 로드아웃 화면에서 동작한다.
+        const undoKey = (event.ctrlKey || event.metaKey) && !event.altKey && (event.key.toLowerCase() === 'z' || (event.key.toLowerCase() === 'y' && !event.shiftKey));
+        if (undoKey && root() && (event.target === document.body || root().contains(event.target)) && !state.openPath && !state.detailId && !state.cartOpen && !event.target.closest('input, textarea, select, [contenteditable="true"]')) {
+            const action = root().querySelector(event.shiftKey || event.key.toLowerCase() === 'y' ? '[data-loadout-redo]' : '[data-loadout-undo]');
+            if (action && !action.disabled) { event.preventDefault(); action.click(); } return;
+        }
         if (root()?.contains(event.target) && event.target.hasAttribute('data-loadout-power-value') && event.key === 'Enter') {
             event.preventDefault(); setPowerAllocation(event.target.dataset.loadoutPowerValue, Number(event.target.value)); return;
         }

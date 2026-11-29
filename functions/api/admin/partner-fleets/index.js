@@ -2,7 +2,7 @@ import { adminDb } from '../../../_shared/admin-db.js';
 import { adminList } from '../../../_shared/admin-collections.js';
 import { requireAdmin } from '../../../_shared/auth.js';
 import { error, json, methodNotAllowed, readJson } from '../../../_shared/http.js';
-import { mapPartnerFleet, partnerFleetInput } from '../../../_shared/cms.js';
+import { insertOrConflict, mapPartnerFleet, partnerFleetInput } from '../../../_shared/cms.js';
 import { tableHasColumn } from '../../../_shared/schema.js';
 
 export async function onRequest({ request, env }) {
@@ -26,11 +26,9 @@ async function createItem(request, env) {
   }
   if (!item.name) return error('Missing required fields', 422);
   const db = adminDb(request, env);
-  if (await tableHasColumn(db, 'partner_fleets', 'photo_url')) {
-    await createPartnerFleetWithPhoto(db, item);
-  } else {
-    await createPartnerFleetLegacy(db, item);
-  }
+  const withPhoto = await tableHasColumn(db, 'partner_fleets', 'photo_url');
+  const conflict = await insertOrConflict(() => (withPhoto ? createPartnerFleetWithPhoto(db, item) : createPartnerFleetLegacy(db, item)));
+  if (conflict) return conflict;
   return json({ item: mapPartnerFleet(item) }, { status: 201 });
 }
 

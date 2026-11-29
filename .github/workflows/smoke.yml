@@ -1,5 +1,9 @@
 name: Smoke Tests
 
+# Cloudflare Pages waits for this workflow's run (by path, branch and event) to succeed on the exact
+# main commit before publishing (scripts/check-release-gate.mjs). Keep the file name and the
+# workflow name: Deploy Verify triggers on "Smoke Tests".
+
 on:
   push:
     branches: [main, preview]
@@ -7,22 +11,25 @@ on:
     branches: [main]
   workflow_dispatch:
 
-jobs:
-  smoke:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    # 화면 검사가 늘어 한 번에 돌리면 14분이 넘는다. Cloudflare Pages 배포는 이 검사 통과를
-    # 최대 20분 기다리며(scripts/check-release-gate.mjs), 넷으로 나눠 동시에 돌려 여유를 둔다.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    steps:
-      - uses: actions/checkout@v4
+permissions:
+  contents: read
 
-      - uses: actions/setup-node@v4
+jobs:
+  # Static checks and function tests run once, in parallel with the browser shards.
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
+          # Full history: the cache-version check diffs against the previous main tip or the PR merge base,
+          # and the private-asset checks scan history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -33,6 +40,45 @@ jobs:
 
       - name: Run backend function tests
         run: npm run test:functions
+
+      - name: Require a cache version bump for cached files
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_NAME" = "main" ]; then
+            # An all-zero "before" (new branch) is handled by the script.
+            node scripts/check-cache-version.mjs --base "$PUSH_BEFORE"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            node scripts/check-cache-version.mjs --base "$(git merge-base "$PR_BASE" "$PR_HEAD")" --head "$PR_HEAD"
+          else
+            node scripts/check-cache-version.mjs
+          fi
+
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    # 화면 검사가 늘어 한 번에 돌리면 14분이 넘는다. Cloudflare Pages 배포는 이 검사 통과를
+    # 최대 20분 기다리며(scripts/check-release-gate.mjs), 넷으로 나눠 동시에 돌려 여유를 둔다.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - uses: actions/cache@v4
         with:

@@ -77,7 +77,8 @@
     }
 
     function updateHistory(id) {
-        const hash = id === 'home' ? '' : window.VOLT_HELPER.buildHash(id);
+        // helper-common 이 로드되지 않아도 메뉴 이동은 동작해야 한다(D-1).
+        const hash = id === 'home' ? '' : (window.VOLT_HELPER?.buildHash?.(id) ?? `#${id}`);
         if (window.location.hash === hash || (id === 'home' && window.location.hash === '#home')) return;
         history.pushState({ section: id }, '', hash || window.location.pathname);
     }

@@ -31,5 +31,6 @@ for (const { cls, volt } of read('index.json').ships) {
 const target = new URL('stock-comparison.json', base);
 const output = JSON.stringify({ ships, parts }) + '\n';
 if (process.argv.includes('--check')) {
-    if (readFileSync(target, 'utf8') !== output) throw Error('Run node scripts/loadout/build-stock-comparison.mjs');
+    // A Windows checkout may hold CRLF; the committed bytes are LF (.gitattributes).
+    if (readFileSync(target, 'utf8').replace(/\r\n/g, '\n') !== output) throw Error('Run node scripts/loadout/build-stock-comparison.mjs');
 } else writeFileSync(target, output);

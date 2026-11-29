@@ -141,7 +141,7 @@ still do it one timer tick later, because the router's scroll runs after `onRout
 
 The navigation groups use `#routes` (round trip, tour, mixed cargo), `#market`, `#missions` (including hauling), `#mining` and `#fabricator`. Old `#tours` and `#hauling` links keep their parameters and open the corresponding tab. Links inside a result carry the commodity, terminal, ship, blueprint or mineral to its destination. The trade planner remains a separate screen.
 
-The helper screens use the server-verified Discord fleet role, independent of the community tools switch. The middleware protects the helper datasets and their five UEX endpoints before the cache lookup. The service worker bypasses those paths. The legacy mining dataset used by the trade planner remains at `data/mining/mining.json`. The expanded mining records are generated at `data/mining/helper.json`.
+The helper screens use the server-verified Discord fleet role, independent of the community tools switch. The middleware protects the helper datasets and their five UEX endpoints before the cache lookup. The service worker bypasses those paths. The legacy mining dataset used by the trade planner remains at `data/mining/mining.json`; it is a field subset of `data/mining/helper.json`, and `scripts/mining/build-mining-data.mjs` writes both (`--compat-only` rebuilds `mining.json` from a stored `helper.json`).
 
 ## 4. `window.VOLT_HELPER` (js/helper-common.js)
 

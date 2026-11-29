@@ -10,6 +10,8 @@
  *
  * 사용: node scripts/loadout/build-loadout-data.mjs [--p4k <Data.p4k 경로>] [--cache-dir <폴더>]
  *   --cache-dir: 꺼낸 Game2.dcb 등을 그 폴더에 저장·재사용한다(개발용. 148GB 묶음을 매번 읽지 않게).
+ *     캐시의 build.json 이 설치본 build_manifest.id(Branch·Version·RequestedP4ChangeNum)와 다르면 다시 꺼낸다.
+ *   --offline-cache: 설치본 없이 캐시만 쓴다(대조 생략, 경고 출력).
  * 외부 서비스에 접근하지 않는다(네트워크 호출 없음). 구매처·가격은 화면이 UEX 프록시로 따로 조회한다.
  */
 import { createRequire } from 'node:module';
@@ -28,12 +30,34 @@ const P4K_PATH = arg('--p4k', 'C:/Program Files/Roberts Space Industries/StarCit
 const CACHE = arg('--cache-dir', null);
 
 // ---- 게임 파일 읽기 ---------------------------------------------------------
+// 설치본의 build_manifest.id. 읽지 못하면 멈춘다(예전에는 삼켜서 옛 캐시·빈 버전으로 조용히 만들어졌다).
+function readInstalledBuild() {
+    const file = resolve(dirname(P4K_PATH), 'build_manifest.id');
+    let data;
+    try { data = JSON.parse(readFileSync(file, 'utf8')).Data; } catch (error) {
+        throw new Error(`${file} 을 읽지 못했습니다(${error.message}). --p4k 경로를 확인하세요. 설치본 없이 캐시만 쓰려면 --offline-cache 를 붙입니다.`);
+    }
+    if (!data?.Version || !data?.RequestedP4ChangeNum) throw new Error(`${file} 에 Version/RequestedP4ChangeNum 이 없습니다.`);
+    return data;
+}
+const BUILD_KEYS = ['Branch', 'Version', 'RequestedP4ChangeNum'];
+const sameBuild = (a, b) => BUILD_KEYS.every((key) => String(a?.[key] ?? '') === String(b?.[key] ?? ''));
+
 function loadGameFiles() {
     const cached = (name) => (CACHE ? resolve(CACHE, name) : null);
     const vehicleDir = cached('vehicles');
+    const offline = process.argv.includes('--offline-cache');
+    const installed = offline ? null : readInstalledBuild();
     if (CACHE && existsSync(cached('Game2.dcb')) && existsSync(cached('global.ini')) && existsSync(vehicleDir) && existsSync(cached('build.json'))) {
-        const xml = new Map(readdirSync(vehicleDir).map((file) => [file.toLowerCase(), readFileSync(resolve(vehicleDir, file))]));
-        return { dcb: readFileSync(cached('Game2.dcb')), ini: readFileSync(cached('global.ini'), 'utf8'), xml, build: JSON.parse(readFileSync(cached('build.json'), 'utf8')) };
+        const build = JSON.parse(readFileSync(cached('build.json'), 'utf8'));
+        if (offline || sameBuild(build, installed)) {
+            if (offline) console.warn(`--offline-cache: 설치본과 대조하지 않고 캐시(${build.Version || '버전 없음'} / ${build.RequestedP4ChangeNum || '?'})를 씁니다.`);
+            const xml = new Map(readdirSync(vehicleDir).map((file) => [file.toLowerCase(), readFileSync(resolve(vehicleDir, file))]));
+            return { dcb: readFileSync(cached('Game2.dcb')), ini: readFileSync(cached('global.ini'), 'utf8'), xml, build };
+        }
+        console.log(`캐시 빌드(${build.Version} / ${build.RequestedP4ChangeNum})가 설치본(${installed.Version} / ${installed.RequestedP4ChangeNum})과 달라 Data.p4k 에서 다시 꺼냅니다.`);
+    } else if (offline) {
+        throw new Error('--offline-cache 에는 Game2.dcb·global.ini·vehicles/·build.json 이 든 --cache-dir 가 필요합니다.');
     }
     const p4k = new P4k(P4K_PATH);
     const wanted = p4k.find((name) => /^Data\\Game2\.dcb$/i.test(name) || /^Data\\Localization\\english\\global\.ini$/i.test(name)
@@ -44,8 +68,7 @@ function loadGameFiles() {
     const xml = new Map();
     for (const entry of wanted) if (/\.xml$/i.test(entry.name)) xml.set(entry.name.split('\\').pop().toLowerCase(), p4k.extract(entry));
     p4k.close();
-    let build = {};
-    try { build = JSON.parse(readFileSync(resolve(dirname(P4K_PATH), 'build_manifest.id'), 'utf8')).Data || {}; } catch (_error) { /* 버전 표기만 비운다 */ }
+    const build = installed;
     if (CACHE) {
         mkdirSync(vehicleDir, { recursive: true });
         writeFileSync(cached('Game2.dcb'), dcb); writeFileSync(cached('global.ini'), ini); writeFileSync(cached('build.json'), JSON.stringify(build));

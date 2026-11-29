@@ -340,7 +340,7 @@
             let sys = SYSTEMS.includes(p.sys) ? p.sys : null;
             const areas = list(p.area);
             if (!sys && !tokens.length) {
-                const hint = areas.length ? db.index.regionSystems?.[areas[0]] : (p.site ? db.index.siteSystems?.[p.site] : null);
+                const hint = areas.length ? ownValue(db.index.regionSystems, areas[0]) : (p.site ? ownValue(db.index.siteSystems, p.site) : null);
                 const mine = String(window.VOLT_TRADE_ENGINE?.state?.get?.().system || '').toLowerCase();
                 sys = hint?.[0] || (SYSTEMS.includes(mine) ? mine : 'stanton');
             }
@@ -490,7 +490,11 @@
         }
         return paths;
     }
-    function siteHere() { return st.site ? cur()?.data.sites?.[st.site] || null : null; }
+    // 주소에서 온 키(#starmap?site=constructor 등)가 객체의 상속 속성을 집지 않게 자기 속성만 읽는다.
+    function ownValue(object, key) { return object && typeof object === 'object' && Object.hasOwn(object, String(key)) ? object[String(key)] : undefined; }
+    // 주소에서 온 값을 안내문에 되풀이할 때는 길이를 줄인다(아주 긴 주소가 경고 상자를 늘리지 않게).
+    function shortToken(value) { const chars = [...String(value ?? '')]; return chars.length > 40 ? `${chars.slice(0, 40).join('')}…` : chars.join(''); }
+    function siteHere() { return st.site ? ownValue(cur()?.data.sites, st.site) || null : null; }
     function viewerState() {
         const system = cur();
         const here = (token) => {
@@ -945,7 +949,7 @@
             const unknown = [];
             for (const id of st.area) {
                 const region = system.regions.get(id);
-                const others = (db.index.regionSystems?.[id] || []).filter((sys) => sys !== st.sys);
+                const others = (ownValue(db.index.regionSystems, id) || []).filter((sys) => sys !== st.sys);
                 if (region) here.push({ id, region, others });
                 else if (others.length) for (const sys of others) { if (!elsewhere.has(sys)) elsewhere.set(sys, []); elsewhere.get(sys).push(id); }
                 else unknown.push(id);
@@ -972,17 +976,17 @@
             }).join('');
             blocks.push(`<section class="starmap-card is-area" data-over="area"><h3 class="starmap-h">${esc(st.area.length > 1 ? t('areasTitle', { n: H.num(st.area.length) }) : t('areaTitle'))}</h3>${blocks2.join('')}
                 ${elseHtml ? `<div class="starmap-area-else">${elseHtml}</div>` : ''}
-                ${unknown.map((id) => `<p class="starmap-warn">${esc(t('areaUnknown', { id }))}</p>`).join('')}
+                ${unknown.map((id) => `<p class="starmap-warn">${esc(t('areaUnknown', { id: shortToken(id) }))}</p>`).join('')}
                 <button type="button" class="starmap-tool" data-act="area-clear">${esc(t('areaClear'))}</button></section>`);
         }
 
         if (st.site) {
             const site = siteHere();
-            const elsewhere = (db.index.siteSystems?.[st.site] || []).filter((sys) => sys !== st.sys);
+            const elsewhere = (ownValue(db.index.siteSystems, st.site) || []).filter((sys) => sys !== st.sys);
             let body;
             if (!site) {
                 body = elsewhere.length ? `<p>${elsewhere.map((sys) => `<button type="button" class="starmap-tool" data-act="sys" data-id="${esc(sys)}">${esc(t('showThere', { name: systemName(sys) }))}</button>`).join('')}</p>`
-                    : `<p class="starmap-warn">${esc(t('siteUnknown', { id: st.site }))}</p>`;
+                    : `<p class="starmap-warn">${esc(t('siteUnknown', { id: shortToken(st.site) }))}</p>`;
             } else {
                 const at = (site.at || []).map((objectId) => system.byId.get(objectId)).filter(Boolean);
                 body = `${at.length ? `<p class="starmap-note">${esc(tn('siteAt', at.length))}</p><ul class="starmap-marks">${placeItems(at, st.sys, 12)}</ul>` : ''}
@@ -1162,6 +1166,8 @@
     }
     function onInput(event) {
         if (event.target !== ui.parts?.search || ui.phase !== 'ready') return;
+        // 한글 조합 중(자모만 있는 상태)에는 '결과 없음'이 깜빡이지 않게 기다리고, 조합이 끝나면(compositionend) 찾는다.
+        if (event.isComposing) return;
         st.q = event.target.value;
         window.clearTimeout(ui.searchTimer);
         // 검색어를 지우면 결과 칸을 바로 비운다: 조금 뒤에 비우면 그 사이에 고른 장소의 지도가 위로 밀려 올라간다.
@@ -1182,6 +1188,7 @@
         mount.addEventListener('click', onClick);
         mount.addEventListener('change', onChange);
         mount.addEventListener('input', onInput);
+        mount.addEventListener('compositionend', onInput);
         mount.addEventListener('toggle', onToggle, true);
         mount.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || !ui.labelsOpen) return;

@@ -41,9 +41,16 @@ export async function proxyUexJson({ request, env, waitUntil }, upstreamPathWith
   // 캐시 키는 검증된 업스트림 경로로만 만든다. 요청 URL을 그대로 쓰면 임의 쿼리
   // (?x=1, ?x=2 …)마다 캐시가 빗나가 UEX 업스트림을 무제한 호출시킬 수 있다.
   const cacheKey = new Request(new URL(`/__uex-cache/${encodeURIComponent(upstreamPathWithQuery)}`, url.origin));
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    const payload = await cached.clone().json();
+  const failureKey = new Request(new URL(`/__uex-cache/failed/${encodeURIComponent(upstreamPathWithQuery)}`, url.origin));
+  let payload;
+  try {
+    const cached = await cache.match(cacheKey);
+    payload = cached ? await cached.clone().json() : null;
+  } catch (_error) {
+    // 깨진 캐시 항목은 없는 것으로 보고 새로 받는다.
+    payload = null;
+  }
+  if (payload) {
     const age = Date.now() - Date.parse(payload.meta?.fetchedAt);
     // A shared one-minute floor prevents repeated clicks from hammering UEX.
     if (!refresh || (Number.isFinite(age) && age >= 0 && age < 60000)) {
@@ -51,13 +58,25 @@ export async function proxyUexJson({ request, env, waitUntil }, upstreamPathWith
     }
   }
 
-  const upstreamResult = await fetchUex(getUpstreamUrl(env, upstreamPathWithQuery));
-  if (upstreamResult.error) return error(upstreamResult.error, 503);
-  const { response: upstream } = upstreamResult;
-  if (!upstream.ok) return error('UEX API request failed', 503);
+  // 최근 60초 안에 실패·거절된 요청은 UEX를 다시 부르지 않고 같은 오류를 돌려준다.
+  const held = await readCacheJson(cache, failureKey);
+  const heldAge = Date.now() - Number(held?.at);
+  if (held && Number.isFinite(heldAge) && heldAge >= 0 && heldAge < FAILURE_HOLD_MS
+      && typeof held.error === 'string' && (held.status === 502 || held.status === 503)) {
+    return error(held.error, held.status);
+  }
+  const fail = (message, status) => {
+    waitUntil(putCacheJson(cache, failureKey, { at: Date.now(), error: message, status }, Math.ceil(FAILURE_HOLD_MS / 1000)));
+    return error(message, status);
+  };
 
-  const payload = await readUexPayload(upstream);
-  if (!payload) return error('Invalid UEX API payload', 502);
+  const upstreamResult = await fetchUex(getUpstreamUrl(env, upstreamPathWithQuery));
+  if (upstreamResult.error) return fail(upstreamResult.error, 503);
+  const { response: upstream } = upstreamResult;
+  if (!upstream.ok) return fail('UEX API request failed', 503);
+
+  payload = await readUexPayload(upstream);
+  if (!payload) return fail('Invalid UEX API payload', 502);
 
   const response = json({ status: 'ok', data: payload.data, meta: { source: 'uex', cached: false, ttlSeconds, fetchedAt: new Date().toISOString() } }, {
     cacheControl: `public, max-age=${ttlSeconds}`
@@ -148,7 +167,11 @@ export async function loadUexDerived({ request, env, waitUntil }, { cacheName, u
   }
 
   pendingHere.set(cacheName, Date.now());
+  let keepPending = false;
   try {
+    // 처음 읽은 뒤 다른 요청이 방금 새로 받아 두었으면 그 사본을 쓴다(동시 새로고침의 꼬리 요청).
+    const latest = await readEntry();
+    if (latest?.fresh && (!refresh || latest.ageMs < 60000)) return hit(latest);
     await putCacheJson(cache, stateKey, { kind: 'pending', at: Date.now() }, Math.ceil(PENDING_HOLD_MS / 1000));
     const results = await Promise.all(upstreamPaths.map(async (path) => {
       const result = await fetchUex(getUpstreamUrl(env, path));
@@ -172,10 +195,15 @@ export async function loadUexDerived({ request, env, waitUntil }, { cacheName, u
       return entry ? hit(entry) : failed;
     }
     const payload = { status: 'ok', data, meta: { source: 'uex', cached: false, ttlSeconds, fetchedAt: new Date().toISOString() } };
-    waitUntil(putCacheJson(cache, dataKey, payload, ttlSeconds + STALE_SECONDS).then(() => putCacheJson(cache, stateKey, { kind: 'done', at: Date.now() }, 1)));
+    // 새 사본이 캐시에 들어갈 때까지 '받는 중'을 유지한다 — 그 사이 요청이 UEX를 다시 부르지 않게.
+    const marker = pendingHere.get(cacheName);
+    keepPending = true;
+    waitUntil(putCacheJson(cache, dataKey, payload, ttlSeconds + STALE_SECONDS)
+      .then(() => putCacheJson(cache, stateKey, { kind: 'done', at: Date.now() }, 1))
+      .finally(() => { if (pendingHere.get(cacheName) === marker) pendingHere.delete(cacheName); }));
     return { payload, cached: false, ageMs: 0 };
   } finally {
-    pendingHere.delete(cacheName);
+    if (!keepPending) pendingHere.delete(cacheName);
   }
 }
 

@@ -18,7 +18,7 @@ function startServer() {
     const ready = new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error('dev server did not report readiness')), 10000);
         child.stdout.on('data', (chunk) => {
-            const port = String(chunk).match(/VOLT dev server: http:\/\/localhost:(\d+)/)?.[1];
+            const port = String(chunk).match(/VOLT dev server: http:\/\/(?:localhost|127\.0\.0\.1):(\d+)/)?.[1];
             if (port) {
                 clearTimeout(timer);
                 resolve(Number(port));

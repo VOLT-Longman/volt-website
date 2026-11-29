@@ -762,8 +762,11 @@ test('performance: all routes for one ship from a market-sized snapshot in under
     assert.ok(median(times) < 300, `median ${median(times).toFixed(1)} ms (runs: ${times.map((ms) => ms.toFixed(0)).join(', ')})`);
 });
 
-const SAVED = 'C:/VOLT/helper-research/probes/uex-api/data/';
-test('performance and sanity on the saved UEX responses, trimmed the way the proxy trims them', { skip: existsSync(`${SAVED}commodities_prices_all.json`) ? false : 'saved UEX responses are not on this machine' }, () => {
+// Owner-PC only: full UEX API responses are not committed (size/licence), so CI reports this as SKIPPED
+// with the reason below; the synthetic 714/1885-row benchmark above covers the same path everywhere.
+// VOLT_UEX_SAVED_DIR points it at another copy of the saved responses.
+const SAVED = process.env.VOLT_UEX_SAVED_DIR ? process.env.VOLT_UEX_SAVED_DIR.replace(/[\\/]*$/, '/') : 'C:/VOLT/helper-research/probes/uex-api/data/';
+test('performance and sanity on the saved UEX responses, trimmed the way the proxy trims them', { skip: existsSync(`${SAVED}commodities_prices_all.json`) ? false : `saved UEX responses not found at ${SAVED} (owner-PC benchmark; set VOLT_UEX_SAVED_DIR to run it)` }, () => {
     const raw = (name) => JSON.parse(readFileSync(`${SAVED}${name}.json`, 'utf8')).data;
     const market = buildMarket(raw('commodities_prices_all'));
     const terminals = buildTerminals(raw('terminals'));

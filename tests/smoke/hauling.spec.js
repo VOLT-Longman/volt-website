@@ -10,7 +10,7 @@ async function openHauling(page) {
 
 test('운송 계약: 확인된 화물을 먼저 보여 주고 숨긴 계약 수와 지역 상세를 제공한다', async ({ page }) => {
     await openHauling(page);
-    await expect(page.locator('.hauling-count')).toHaveText('36건 · 화물 내역 미확인 254건 숨김');
+    await expect(page.locator('.hauling-count')).toHaveText('237건 · 화물 내역 미확인 53건 숨김');
     const first = page.locator('.hauling-table tbody tr').first();
     await expect(first.locator('.hauling-cargo')).toContainText('6 SCU');
     await expect(first).toContainText('1 SCU 상자');
@@ -21,11 +21,13 @@ test('운송 계약: 확인된 화물을 먼저 보여 주고 숨긴 계약 수�
     await expect(first.locator('.hauling-places')).toContainText('닉스');
     await expect(first.locator('.hauling-places')).toContainText('계약 발급 가능 지역');
     await page.locator('#hauling-missing').check();
-    await expect(page.locator('.hauling-count')).toHaveText('290건 · 화물 내역 미확인 254건 포함');
+    await expect(page.locator('.hauling-count')).toHaveText('290건 · 화물 내역 미확인 53건 포함');
     await expect(page.locator('.hauling-table tbody tr').first().locator('.hauling-cargo')).toBeVisible();
-    await page.locator('[data-hauling-more]').click();
-    await expect(page.locator('.hauling-table')).toContainText('자료에 화물 내역 없음');
+    // Cargo merged from the same build's mission flow (missions.json, cargoFrom: 'missions').
+    await page.locator('#hauling-kind').selectOption('solar');
+    await expect(page.locator('.hauling-cargo').first()).toContainText('6–32 SCU');
     await page.locator('#hauling-kind').selectOption('recover');
+    await expect(page.locator('.hauling-table')).toContainText('자료에 화물 내역 없음');
     await page.locator('#hauling-missing').uncheck();
     await expect(page.locator('.hauling-empty')).toBeVisible();
     await expect(page.locator('.hauling-count')).toContainText('51건 숨김');

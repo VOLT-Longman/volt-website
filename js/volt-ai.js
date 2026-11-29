@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const state = { enabled: false, assisted: false, loggedIn: false, sending: false, history: [], context: null, contextLabel: '', contextVersion: 0 };
+    const state = { enabled: false, assisted: false, loggedIn: false, authKnown: false, sending: false, history: [], context: null, contextLabel: '', contextVersion: 0 };
     const CONTEXT_KEY = 'volt-ai-selected-context';
 
     const english = () => window.VOLT_I18N?.getLang() === 'en';
@@ -21,6 +21,15 @@
     }
 
     function messagesContainer() { return document.getElementById('volt-ai-messages'); }
+
+    // AbortSignal.timeout 이 없는 브라우저(iOS 15.0~15.3)용 대체.
+    function timeoutSignal(ms) {
+        if (window.VOLT_HELPER?.timeoutSignal) return window.VOLT_HELPER.timeoutSignal(ms);
+        if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+        const controller = new AbortController();
+        window.setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+    }
 
     function clearContext() {
         state.context = null; state.contextLabel = ''; state.contextVersion += 1; state.history = [];
@@ -61,8 +70,8 @@
         if (journey) {
             const summary = [];
             if (state.context.loadout) summary.push(tr(`장착 구성 ${state.context.loadout.slot}`, `Equipment build ${state.context.loadout.slot}`));
-            if (state.context.budget !== null) summary.push(`${Number(state.context.budget).toLocaleString()} aUEC`);
-            if (state.context.quantity !== null) summary.push(`${Number(state.context.quantity).toLocaleString()} SCU`);
+            if (state.context.budget !== null) summary.push(`${Number(state.context.budget).toLocaleString(english() ? 'en-US' : 'ko-KR')} aUEC`);
+            if (state.context.quantity !== null) summary.push(`${Number(state.context.quantity).toLocaleString(english() ? 'en-US' : 'ko-KR')} SCU`);
             if (state.context.crafts?.length) summary.push(tr(`제작 부품 ${state.context.crafts.length}종`, `${state.context.crafts.length} craft items`));
             panel.append(el('p', '', summary.join(' · ')));
         }
@@ -184,7 +193,7 @@
     }
 
     async function fetchJson(url, options) {
-        const response = await fetch(url, { ...options, signal: AbortSignal.timeout(30000) });
+        const response = await fetch(url, { ...options, signal: timeoutSignal(30000) });
         const data = await response.json().catch(() => ({}));
         return { status: response.status, ok: response.ok, data };
     }
@@ -291,25 +300,69 @@
         ['volt-ai-image-button', 'volt-ai-voice-button', 'volt-ai-file', 'volt-ai-history-button', 'volt-ai-settings-button']
             .forEach((id) => { const control = document.getElementById(id); if (control) { control.disabled = true; control.hidden = true; } });
 
+        // 비활성일 때도 제출은 막는다(2차 방어). 활성화되면 setupForm 이 실제 제출을 처리한다.
+        document.getElementById('volt-ai-form')?.addEventListener('submit', (event) => { if (!state.enabled) event.preventDefault(); });
+        // 상태 조회(/api/ai/chat)와 로그인 확인은 AI 화면을 처음 열 때 한다 — 첫 화면에서 부르지 않는다.
+        const section = document.getElementById('ai');
+        if (!section) return;
+        const onShow = () => {
+            if (!section.classList.contains('active')) return;
+            if (!activation) activation = activate();
+            else if (state.enabled && !state.authKnown && !authChecking) recheckAuth();
+        };
+        new MutationObserver(onShow).observe(section, { attributes: true, attributeFilter: ['class'] });
+        onShow();
+    }
+
+    let activation = null;
+    let authChecking = false;
+    let formReady = false;
+
+    async function activate() {
         const config = await fetchJson('/api/ai/chat').catch(() => null);
         if (!config || !config.ok || !config.data.enabled) {
-            // 비활성 — 기존 '준비 중' 마크업 그대로 유지 (2차 방어: 제출 차단)
-            document.getElementById('volt-ai-form')?.addEventListener('submit', (event) => event.preventDefault());
+            // 비활성 — 기존 '준비 중' 마크업 그대로 유지. 연결 실패였다면 다음에 화면을 열 때 다시 묻는다.
+            if (!config) activation = null;
             return;
         }
         state.enabled = true;
         state.assisted = config.data.mode === 'assisted';
         document.getElementById('ai')?.classList.add('is-data-beta');
-
-        const auth = await fetchJson('/auth/me').catch(() => null);
-        state.loggedIn = Boolean(auth?.data?.logged_in && auth.data.user?.roles?.length);
-
-        setupForm();
+        await readAuth();
+        if (!formReady) {
+            formReady = true;
+            setupForm();
+            window.VOLT_I18N?.onChange(() => {
+                renderState(false);
+                if (state.loggedIn && !state.history.length && !state.sending) clearLog(intro());
+            });
+        }
         renderState();
-        window.VOLT_I18N?.onChange(() => {
-            renderState(false);
-            if (state.loggedIn && !state.history.length && !state.sending) clearLog(intro());
-        });
+    }
+
+    // 로그인 상태: main.js 가 이미 확인했으면 그 값을 쓰고(두 번째 /auth/me 생략), 아니면 직접 묻는다.
+    // 일시적인 실패(네트워크·5xx)는 "멤버 전용"으로 단정하지 않고 다시 확인할 수 있게 둔다.
+    async function readAuth() {
+        const known = window.VOLT_APP?.getAuth?.();
+        if (known?.status === 'ready') {
+            state.loggedIn = Boolean(known.loggedIn && known.roles?.length);
+            state.authKnown = true;
+            return;
+        }
+        const auth = await fetchJson('/auth/me').catch(() => null);
+        if (auth && (auth.ok || auth.status === 401)) {
+            state.loggedIn = Boolean(auth.data?.logged_in && auth.data.user?.roles?.length);
+            state.authKnown = true;
+        } else {
+            state.loggedIn = false;
+            state.authKnown = false;
+        }
+    }
+
+    async function recheckAuth() {
+        authChecking = true;
+        try { await readAuth(); } finally { authChecking = false; }
+        renderState();
     }
 
     function renderState(reset = true) {
@@ -339,6 +392,16 @@
             sidebar?.append(button);
         }
         setControlsEnabled(state.loggedIn && !state.sending);
+        if (!state.loggedIn && !state.authKnown) {
+            if (input) input.placeholder = tr('로그인 상태를 확인하지 못했습니다.', 'Sign-in status could not be confirmed.');
+            clearLog(tr('로그인 상태를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.', 'Sign-in status could not be confirmed. Check your connection and try again.'));
+            const retry = el('button', 'btn btn-secondary', tr('다시 확인', 'Check again'));
+            retry.type = 'button';
+            retry.disabled = authChecking;
+            retry.addEventListener('click', () => { if (!authChecking) recheckAuth(); });
+            messagesContainer()?.lastElementChild?.querySelector('.volt-ai-message-bubble')?.append(document.createElement('br'), retry);
+            return;
+        }
         if (!state.loggedIn) {
             if (input) input.placeholder = tr('Discord 멤버 로그인 후 이용할 수 있습니다.', 'Sign in as a Discord member to continue.');
             clearLog(tr('VOLT AI는 Discord 멤버 전용입니다. 로그인 후 이용해 주세요.', 'VOLT AI is for Discord members. Please sign in to continue.'));

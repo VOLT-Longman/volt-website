@@ -2,7 +2,7 @@
  * VOLT 런타임 i18n 레이어 (빌드 없는 정적 SPA용)
  *
  * - KO/EN 문자열 테이블 + t(key)
- * - 최초 언어 감지: localStorage > Accept-Language(navigator) > 비한국어면 en
+ * - 최초 언어: URL ?lang(적용 후 주소에서 제거) > localStorage > ko (브라우저 언어는 보지 않는다)
  * - <html lang> 동적 변경 + 메타 태그 갱신
  * - data-i18n / data-i18n-html / data-i18n-aria-label / data-i18n-placeholder 치환
  * - onChange(cb): 언어 변경 시 main.js 등이 동적 콘텐츠를 다시 렌더하도록 통지
@@ -728,7 +728,21 @@
             'footer.content': '콘텐츠',
             'footer.community': '커뮤니티',
             'footer.copyright': '© 2953–2956 VOLT FLEET · ALL RIGHTS RESERVED',
-            'footer.fanDisclaimer': 'VOLT는 Cloud Imperium 그룹과 제휴하지 않은 비공식 Star Citizen 팬 사이트입니다. 운영자·사용자가 제작하지 않은 콘텐츠의 권리는 각 소유자에게 있습니다.'
+            'footer.fanDisclaimer': 'VOLT는 Cloud Imperium 그룹과 제휴하지 않은 비공식 Star Citizen 팬 사이트입니다. 운영자·사용자가 제작하지 않은 콘텐츠의 권리는 각 소유자에게 있습니다.',
+            'footer.rsiPage': 'RSI 공식 페이지',
+            'footer.applyForm': '가입 신청서',
+            'ships.canonicalRetry': '다시 시도',
+            'nav.scrollTopAria': '맨 위로',
+            'landing.proofAria': 'VOLT 핵심 지표',
+            'ai.sidebarAria': 'VOLT AI 도구',
+            'ai.panelAria': 'VOLT AI 대화 패널',
+            'ai.imageAria': '이미지 업로드 (준비 중)',
+            'ai.voiceAria': '음성 입력 (준비 중)',
+            'ai.settings': '설정',
+            'access.unknown': '이용 권한을 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
+            'access.retry': '다시 시도',
+            'planner.uex.errorLogin': '가격을 보려면 로그인이 필요합니다.',
+            'planner.uex.errorMember': '가격은 커뮤니티 멤버만 볼 수 있습니다.'
         },
         en: {
             "community.label": "Community members only",
@@ -1439,10 +1453,26 @@
             'footer.content': 'Content',
             'footer.community': 'Community',
             'footer.copyright': '© 2953–2956 VOLT FLEET · ALL RIGHTS RESERVED',
-            'footer.fanDisclaimer': 'This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.'
+            'footer.fanDisclaimer': 'This is an unofficial Star Citizen fan site, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.',
+            'footer.rsiPage': 'RSI official page',
+            'footer.applyForm': 'Application form',
+            'ships.canonicalRetry': 'Try again',
+            'nav.scrollTopAria': 'Back to top',
+            'landing.proofAria': 'VOLT at a glance',
+            'ai.sidebarAria': 'VOLT AI tools',
+            'ai.panelAria': 'VOLT AI chat panel',
+            'ai.imageAria': 'Upload image (coming soon)',
+            'ai.voiceAria': 'Voice input (coming soon)',
+            'ai.settings': 'Settings',
+            'access.unknown': 'Access could not be confirmed. Check your connection and try again.',
+            'access.retry': 'Try again',
+            'planner.uex.errorLogin': 'Log in to see prices.',
+            'planner.uex.errorMember': 'Prices are available to community members only.'
         }
     };
 
+    // 기본 언어는 한국어로 고정한다(P1-9). 브라우저 언어를 보지 않는다 — 영어 로케일 크롤러가
+    // 한국어 메인 페이지를 영어로 렌더해 색인하지 않게 한다. 순서: URL ?lang → 저장값 → ko.
     function detectInitial() {
         try {
             // URL ?lang= 가 최우선(공유 링크/hreflang 진입). 들어오면 저장한다.
@@ -1454,8 +1484,18 @@
             const saved = localStorage.getItem(STORAGE_KEY);
             if (saved && SUPPORTED.indexOf(saved) !== -1) return saved;
         } catch (_e) { /* localStorage 비활성 환경 무시 */ }
-        const langs = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
-        return langs.some((l) => String(l).toLowerCase().indexOf('ko') === 0) ? 'ko' : 'en';
+        return 'ko';
+    }
+
+    // 적용한 ?lang 은 주소에서 지운다(해시·다른 쿼리는 유지). 남겨 두면 새로고침·공유 때
+    // 사용자가 나중에 고른 언어를 계속 덮어쓴다(2-10).
+    function dropLangFromUrl() {
+        try {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.has('lang')) return;
+            url.searchParams.delete('lang');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (_e) { /* history 를 쓸 수 없는 환경은 그대로 둔다 */ }
     }
 
     function t(key) {
@@ -1519,7 +1559,8 @@
         applyMeta();
         applyStatic(document);
         updateToggle();
-        listeners.forEach((cb) => { try { cb(current); } catch (_e) { /* 리스너 오류 격리 */ } });
+        // 리스너 하나의 오류가 나머지 재렌더를 막지 않게 격리하되, 조용히 삼키지 않고 기록한다.
+        listeners.forEach((cb) => { try { cb(current); } catch (error) { console.error('[i18n] language change listener failed', error); } });
     }
 
     function toggle() { setLang(current === 'ko' ? 'en' : 'ko'); }
@@ -1537,6 +1578,7 @@
 
     function init() {
         current = detectInitial();
+        dropLangFromUrl();
         applyMeta();
         applyStatic(document);
         setupControls();

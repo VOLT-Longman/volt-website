@@ -3,7 +3,7 @@
 ## 로그인
 
 1. `/admin/` 접속
-2. Cloudflare 환경변수 `ADMIN_PASSWORD` 값 입력
+2. Cloudflare 환경변수 `ADMIN_PASSWORD` 값 입력, 또는 Discord 로그인(`ADMIN_DISCORD_ROLES` 에 든 역할만 허용)
 3. 공지, 일정, 갤러리, 협력함대, 임원진, 연혁, 함선DB 관리
 
 ## 콘텐츠 관리
@@ -40,6 +40,7 @@ npx wrangler d1 execute <DB이름> --remote --file=migrations/0006_leadership_ti
 - `DB`: D1 binding
 - `GALLERY_BUCKET`: R2 binding
 - `ADMIN_PASSWORD`: 관리자 로그인 비밀번호
+- `ADMIN_DISCORD_ROLES`: Discord 로그인으로 CMS 관리자 권한(전체 쓰기)을 받을 한글 역할명 JSON 배열. 예: `["대표이사","임원진"]`(최대 16개). 비우면 Discord 관리자 로그인이 꺼진다. 여기에 넣은 역할의 모든 사용자가 관리자가 되므로 넓은 역할은 넣지 않는다(`functions/_shared/auth.js`).
 - `ADMIN_SESSION_SECRET`: 세션 서명 전용 시크릿. `ADMIN_PASSWORD`와 다른 긴 난수 값을 사용해야 하며, 미설정 시 관리자 로그인과 세션 검증이 안전하게 실패합니다.
 - `R2_PUBLIC_BASE_URL`
 
@@ -93,8 +94,8 @@ Discord Developer Portal의 OAuth2 Redirects에는 `DISCORD_REDIRECT_URI`와 동
 5. **표시 이름(EN/KO)과 공개 여부(숨김)만** 입력하고 저장합니다. 빈 필드는 canonical 값을 그대로 씁니다.
 6. `원본으로 되돌리기`를 누르면 해당 함선의 관리자 수정값이 삭제됩니다.
 
-함선의 사양·역할·태그·설명은 **Erkul canonical이 유일 사실원**이며 관리자 화면에서 바꿀 수 없습니다
-(편집 화면에도 그렇게 표시됩니다). 이 값들은 Erkul 동기화로만 갱신됩니다 — `OPERATIONS_RUNBOOK.md` 7-1절 참조.
+함선의 사양·역할·태그·설명은 **canonical 계층이 유일 사실원**이며 관리자 화면에서 바꿀 수 없습니다
+(편집 화면에도 그렇게 표시됩니다). 이 값들은 게임 파일에서 `npm run shipdb:canonical:build` 로만 갱신됩니다 — `OPERATIONS_RUNBOOK.md` 7절 참조(Erkul 동기화는 2026-11-18 폐기).
 관리자 수정값은 D1 `ship_overrides`의 `name`·`name_ko`·`hidden` 3개 컬럼에만 저장되고,
 그 외 필드를 API로 보내면 거부됩니다. 원본 `data/volt-data.js`에는 함선 데이터가 더 이상 없습니다.
 

@@ -262,7 +262,9 @@
         // One category at a time: each server miss already needs two upstream calls.
         for (const category of PRICE_CATEGORIES[view]) {
             try {
-                const response = await fetch(`/api/uex/loadout-prices?category=${category}`, { headers: { Accept: 'application/json' } });
+                // 멈춘 응답이 가격 칸을 '불러오는 중'에 묶어 두지 않게 시간 제한(지원하지 않는 브라우저는 제한 없음).
+                const timeout = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(30000) } : {};
+                const response = await fetch(`/api/uex/loadout-prices?category=${category}`, { headers: { Accept: 'application/json' }, ...timeout });
                 if (!response.ok) throw new Error(String(response.status));
                 const payload = await response.json();
                 for (const [uuid, shops] of Object.entries(payload.data || {})) byUuid.set(uuid.toLowerCase(), shops);
@@ -283,11 +285,13 @@
     const gearColumns = () => state.view === 'weapon' ? weaponColumns : armorColumns;
     const sortId = () => 'gear-' + state.view;
     const defaultDown = (key) => ['dps', 'damage', 'rate', 'mag', 'speed', 'cut', 'store', 'temp'].includes(key);
+    const nonCombat = (group) => /(?:^|_)toy(?:_|$)/i.test(String(group.id || ''));
     const sortValues = {
         name: group => label(group.name), kind: group => text(group.kind), armorClass: group => group.cls ? text(group.cls) : null,
         slot: group => text(group.slot), cut: group => group.cut?.[0], temp: group => group.temp?.[0], store: group => group.store || null,
-        dps: group => dpsOf(group) || null,
-        damage: group => group.combatVerified === false ? null : totalDamage(group.ammo?.dmg) * (bestMode(group)?.pellets || 1) || null,
+        // 장난감 총(게임 자료상 한 발 피해 1,200)은 전투 장비가 아니므로 화력 정렬에서 맨 뒤(값 없음)로 보낸다.
+        dps: group => nonCombat(group) ? null : dpsOf(group) || null,
+        damage: group => group.combatVerified === false || nonCombat(group) ? null : totalDamage(group.ammo?.dmg) * (bestMode(group)?.pellets || 1) || null,
         rate: group => bestMode(group)?.rpm || null, mag: group => group.combatVerified === false ? null : group.mag || null,
         speed: group => group.combatVerified === false ? null : group.ammo?.speed || null, price: group => cheapest(group)?.price,
     };
@@ -318,7 +322,9 @@
     function activeFilters() {
         const labels = {query:'searchLabel',kind:'kinds',slot:'slot',cls:'armorClass',maker:'maker',damageType:'damageType',fireMode:'fireMode',minMag:'minMag',maxMass:'maxMass',minStore:'minStore',environment:'environment',shopOnly:'shopOnly'};
         return '<div class="gear-filter-chips">' + Object.keys(FILTER_DEFAULTS).filter(key => state[key] !== FILTER_DEFAULTS[key]).map(key => {
-            const value = ['kind','slot','cls','damageType','fireMode'].includes(key) ? text(state[key] === 'none' ? 'noClass' : state[key]) : state[key];
+            const raw = ['kind','slot','cls','damageType','fireMode'].includes(key) ? text(state[key] === 'none' ? 'noClass' : state[key]) : String(state[key]);
+            // 아주 긴 검색어가 칩을 화면 밖까지 늘리지 않게 줄여 보인다(검색 자체는 전체 검색어로 한다).
+            const chars = [...raw]; const value = chars.length > 40 ? `${chars.slice(0, 40).join('')}…` : raw;
             const title = text(labels[key]) + (key === 'shopOnly' ? '' : ': ' + value);
             return '<button type="button" class="gear-add" data-gear-clear-filter="' + key + '" aria-label="' + esc(title + ' · ' + text('remove')) + '">' + esc(title) + ' <span aria-hidden="true">×</span></button>';
         }).join('') + '</div>';
@@ -770,8 +776,9 @@
     const gearActive = () => document.getElementById('gear')?.classList.contains('active') === true;
     const modWants3d = () => modAccess.allowed && state.view === 'mod' && gearActive() && modQuery?.matches === true && Boolean(state.data.attach) && Boolean(findGroup('weapon', state.mod.weapon)) && modModelOk(state.mod.weapon);
     function stopMod3d() {
-        mod3d.token += 1; mod3d.viewer?.dispose(); mod3d.canvas?.remove();
-        Object.assign(mod3d, { status: 'off', reason: '', weapon: '', viewer: null, canvas: null }); mod3d.bad.clear();
+        // 아직 만드는 중인 뷰어도 멈춘다(무기를 빠르게 바꿀 때 내려받기·WebGL 컨텍스트가 쌓이지 않게).
+        mod3d.token += 1; mod3d.abort?.abort(); mod3d.viewer?.dispose(); mod3d.canvas?.remove();
+        Object.assign(mod3d, { status: 'off', reason: '', weapon: '', viewer: null, canvas: null, abort: null }); mod3d.bad.clear();
     }
     // 3D에 보낼 조합: 모형이 없는 부품은 비워 둔다(자리 목록에 그 사실을 적는다).
     function modViewerParts(id) { const build = modBuild(id); for (const name of Object.keys(build)) if (!modPartHasModel(build[name]) || mod3d.bad.has(build[name])) build[name] = null; return build; }
@@ -795,7 +802,8 @@
         stopMod3d();
         const token = mod3d.token; const canvas = document.createElement('canvas');
         canvas.className = 'gear-mod-canvas'; canvas.setAttribute('role', 'img'); canvas.tabIndex = 0;
-        Object.assign(mod3d, { status: 'loading', weapon: id, canvas });
+        const abort = typeof AbortController === 'function' ? new AbortController() : null;
+        Object.assign(mod3d, { status: 'loading', weapon: id, canvas, abort });
         mountModCanvas();
         (async () => {
             try {
@@ -809,8 +817,9 @@
                     if (state.view === 'mod') draw();
                 };
                 const version = typeof state.data.models.assetVersion === 'string' ? state.data.models.assetVersion : '';
-                const viewer = await mod3d.module.createGunViewer(canvas, { manifestUrl: `/${state.data.models.weapons[id].manifest}`, partsIndex: state.data.models.parts || {}, parts: modViewerParts(id), view: mod3d.view, version, onContext });
+                const viewer = await mod3d.module.createGunViewer(canvas, { manifestUrl: `/${state.data.models.weapons[id].manifest}`, partsIndex: state.data.models.parts || {}, parts: modViewerParts(id), view: mod3d.view, version, onContext, signal: abort?.signal });
                 if (token !== mod3d.token) { viewer.dispose(); return; }
+                mod3d.abort = null;
                 for (const item of viewer.failed || []) if (item?.cls) mod3d.bad.add(item.cls);
                 Object.assign(mod3d, { status: 'ready', viewer });
             } catch (error) {
@@ -973,7 +982,11 @@
             if (event.target.id === 'gear-fit-distance') { state.fit.distance = Math.min(2000, Math.max(0, Number(event.target.value) || 0)); store(FIT_KEY, state.fit); draw('#gear-fit-distance'); return; }
             const key = { 'gear-kind': 'kind', 'gear-slot': 'slot', 'gear-class': 'cls', 'gear-maker': 'maker', 'gear-damage-type': 'damageType', 'gear-fire-mode': 'fireMode', 'gear-min-mag': 'minMag', 'gear-max-mass': 'maxMass', 'gear-min-store': 'minStore', 'gear-environment': 'environment', 'gear-shop-only': 'shopOnly' }[event.target.id]; if (!key) return;
             state.detailOpen = false;
-            state[key] = key === 'shopOnly' ? event.target.checked : event.target.value; state.limit = PAGE; draw(`#${event.target.id}`);
+            let value = key === 'shopOnly' ? event.target.checked : event.target.value;
+            // 숫자 필터는 범위 밖 값(음수·1e9 등)을 조용히 무시하지 않고 허용 범위로 맞춰 입력칸에 보여 준다.
+            const limits = { minMag: [0, 100000], maxMass: [0, 100000], minStore: [0, 100000], environment: [-300, 300] }[key];
+            if (limits && value !== '') { const number = Number(value); value = Number.isFinite(number) ? String(Math.min(limits[1], Math.max(limits[0], number))) : ''; }
+            state[key] = value; state.limit = PAGE; draw(`#${event.target.id}`);
         });
         window.VOLT_I18N?.onChange?.(() => draw());
         state.cart = Object.fromEntries(Object.entries(readStored(CART_KEY, {})).filter(([key, count]) => /^[a-f0-9-]{36}$/i.test(key) && Number.isSafeInteger(count) && count > 0).map(([key, count]) => [key, Math.min(99, count)]));

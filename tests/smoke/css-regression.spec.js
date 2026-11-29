@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // P2-4 CSS 정리 회귀 가드: 통합한 .gallery-empty 계산값 유지 + 주요 섹션 모바일 overflow 없음.
 test.describe('CSS 회귀 (P2-4)', () => {
@@ -25,7 +25,7 @@ test.describe('CSS 회귀 (P2-4)', () => {
     for (const width of [320, 390, 430, 768]) {
         for (const section of ['trade-planner', 'ships', 'notices', 'leadership', 'gallery', 'mypage']) {
             test(`${width}px EN: #${section} 가로 overflow 없음`, async ({ browser }) => {
-                const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-US' });
+                const ctx = await newEnglishContext(browser, { viewport: { width, height: 900 } });
                 const page = await ctx.newPage();
                 await mockApi(page, { loggedIn: true });
                 await gotoSection(page, `#${section}`);

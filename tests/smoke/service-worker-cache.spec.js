@@ -4,6 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const sw = fs.readFileSync(path.join(__dirname, '../../sw.js'), 'utf8');
 
+// The project blocks workers by default; this spec tests the real one.
+test.use({ serviceWorkers: 'allow' });
+
 test('Real service worker shares offline notice shells and preserves unrelated caches', async ({ page }) => {
     // Stop a dedicated fixture server to make the worker's network truly unavailable.
     // Browser offline emulation alone does not cover worker requests on every platform.

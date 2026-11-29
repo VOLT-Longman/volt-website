@@ -268,14 +268,20 @@ async function build(canvas, options) {
     const stamped = (href) => (version && !href.includes('?') ? `${href}?v=${version}` : href);
 
     // ------------------------------------------------------------ manifest
+    // options.signal: 무기를 빠르게 바꾸면 이전 생성을 멈춘다(내려받기·WebGL 컨텍스트가 쌓이지 않게).
+    const signal = options.signal && typeof options.signal.aborted === 'boolean' ? options.signal : null;
+    const abortedError = () => viewerError('disposed', 'viewer creation was cancelled');
+    if (signal?.aborted) throw abortedError();
     let manifest;
     try {
-        const response = await fetch(stamped(manifestUrl.href), { credentials: 'same-origin' });
+        const response = await fetch(stamped(manifestUrl.href), { credentials: 'same-origin', ...(signal ? { signal } : {}) });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         manifest = await response.json();
     } catch (error) {
+        if (signal?.aborted) throw abortedError();
         throw viewerError('manifest', `Could not load weapon manifest ${manifestUrl.pathname} (${reasonOf(error)})`, error);
     }
+    if (signal?.aborted) throw abortedError();
     const bodies = Array.isArray(manifest?.weapon?.body) ? manifest.weapon.body.filter((entry) => entry && typeof entry.file === 'string') : [];
     if (bodies.length === 0) throw viewerError('bad-manifest', `Weapon manifest ${manifestUrl.pathname} lists no body model`);
     const portDefs = Array.isArray(manifest.ports) ? manifest.ports.filter((def) => def && typeof def.name === 'string') : [];
@@ -665,6 +671,10 @@ async function build(canvas, options) {
         if (!disposeOptions?.keepContext) renderer.forceContextLoss();
     }
 
+    // 생성 도중 취소되면 바로 정리한다. 진행 중인 모형 받기는 disposed 를 보고 스스로 멈춘다.
+    const onAbort = () => dispose();
+    signal?.addEventListener('abort', onAbort, { once: true });
+
     // ------------------------------------------------------------ 시작: 몸체 → 기본 부품 → 첫 화면
     try {
         resize();
@@ -685,7 +695,9 @@ async function build(canvas, options) {
         fitView(currentView);
         renderNow();
         schedule();
+        signal?.removeEventListener('abort', onAbort);
     } catch (error) {
+        signal?.removeEventListener('abort', onAbort);
         dispose();
         throw error;
     }

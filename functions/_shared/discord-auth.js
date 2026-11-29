@@ -142,6 +142,39 @@ export async function createUserSession(env, user, oauth) {
   return createCookie(USER_SESSION_COOKIE, `${payload}.${signature}`, age);
 }
 
+const membershipChecks = new Map();
+
+// Returns the verified role IDs, or null when the session no longer exists.
+// Resolves to plain data only, so another request awaiting it holds no I/O object.
+async function refreshMembership(env, db, session, row) {
+  const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
+  const response = await fetch(`https://discord.com/api/v10/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
+    headers: { Authorization: `Bearer ${await openToken(env, row.token)}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(5000)
+  });
+  if (response.status === 401) {
+    await db.prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
+    return null;
+  }
+  if (response.status !== 404 && !response.ok) {
+    console.warn('Discord membership verification failed', { status: response.status });
+    const failure = new Error('Discord membership verification unavailable');
+    if (response.status === 429) {
+      const delay = Number(response.headers.get('Retry-After'));
+      failure.retryAfter = Number.isFinite(delay) && delay > 0 ? Math.ceil(delay) : 60;
+    }
+    throw failure;
+  }
+  const member = response.status === 404 ? null : await response.json();
+  if (member && !Array.isArray(member.roles)) throw new Error('Invalid Discord membership response');
+  // CAS prevents a slower membership response from overwriting a newer verification.
+  await db.prepare('UPDATE security_sessions SET role_ids = ?, checked_at = ? WHERE id = ? AND checked_at = ?')
+    .bind(JSON.stringify(member?.roles || []), Date.now(), session.sid, row.checked_at).run();
+  const latest = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
+    .bind(session.sid, session.sub).first();
+  return latest ? JSON.parse(latest.role_ids) : null;
+}
+
 export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS } = {}) {
   const value = parseCookies(request)[USER_SESSION_COOKIE];
   if (!value) return null;
@@ -158,34 +191,16 @@ export async function readUserSession(request, env, { membershipTtlMs = MEMBERSH
   if (!row || row.expires_at <= Date.now()) return null;
   let roleIds = JSON.parse(row.role_ids);
   if (Date.now() - row.checked_at >= Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
-    const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
-    const response = await fetch(`https://discord.com/api/v10/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
-      headers: { Authorization: `Bearer ${await openToken(env, row.token)}`, Accept: 'application/json' },
-      signal: AbortSignal.timeout(5000)
-    });
-    if (response.status === 401) {
-      await db.prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
-      return null;
+    // Many protected files (textures) arrive together. Requests in this isolate that
+    // see the same stale row share one Discord call instead of each making their own.
+    const key = `${session.sid}:${row.checked_at}`;
+    let pending = membershipChecks.get(key);
+    if (!pending) {
+      pending = refreshMembership(env, db, session, row).finally(() => membershipChecks.delete(key));
+      membershipChecks.set(key, pending);
     }
-    if (response.status !== 404 && !response.ok) {
-      console.warn('Discord membership verification failed', { status: response.status });
-      const failure = new Error('Discord membership verification unavailable');
-      if (response.status === 429) {
-        const delay = Number(response.headers.get('Retry-After'));
-        failure.retryAfter = Number.isFinite(delay) && delay > 0 ? Math.ceil(delay) : 60;
-      }
-      throw failure;
-    }
-    const member = response.status === 404 ? null : await response.json();
-    if (member && !Array.isArray(member.roles)) throw new Error('Invalid Discord membership response');
-    roleIds = member?.roles || [];
-    // CAS prevents a slower membership response from overwriting a newer verification.
-    await db.prepare('UPDATE security_sessions SET role_ids = ?, checked_at = ? WHERE id = ? AND checked_at = ?')
-      .bind(JSON.stringify(roleIds), Date.now(), session.sid, row.checked_at).run();
-    const latest = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
-      .bind(session.sid, session.sub).first();
-    if (!latest) return null;
-    roleIds = JSON.parse(latest.role_ids);
+    roleIds = await pending;
+    if (!roleIds) return null;
   }
   // Apply current role mapping on every request, including configuration revocations.
   return { ...session, roles: mapRoles(roleIds, env), communityAccess: communityAccess(roleIds, env), fleetAccess: fleetAccess(roleIds, env) };

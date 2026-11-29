@@ -14,12 +14,14 @@
 1. 로컬에서 수정
 2. 푸시 전 게이트 통과 (아래 2절)
 3. GitHub main 브랜치에 반영
-4. Cloudflare Pages 자동 배포 (별도 빌드 명령 없음, functions/ 규칙 배포)
+4. Cloudflare Pages 자동 배포 (빌드 명령 `node scripts/check-release-gate.mjs` 가 같은 커밋의 Smoke Tests 성공을 기다린 뒤 배포, functions/ 규칙 배포)
 5. https://www.volt.ceo 확인 + node scripts/check-deploy-sync.mjs 로 캐시 동기화 점검
 ```
 
 - `wrangler.toml`은 없다. 바인딩·시크릿은 Cloudflare Pages 대시보드에서 설정한다.
-- CSS/JS/HTML을 바꾸면 `node scripts/update-cache-version.js YYYYMMDD-NN`으로 캐시 버전을 올린다.
+- CSS/JS/HTML 또는 `data/`(JSON·JS 데이터)를 바꾸면 `node scripts/update-cache-version.js YYYYMMDD-NN`으로 캐시 버전을 올린다.
+  서비스 워커 캐시와 `/data/*` 1년 immutable 캐시 때문에 올리지 않은 변경은 재방문자에게 반영되지 않는다.
+  CI(`scripts/check-cache-version.mjs`)가 main push·PR 에서 `js/`·`css/`·`data/`·`index.html`·`sw.js`·`guide/`·`admin/` 변경 시 버전 갱신을 강제한다.
   문서/테스트만 바꾼 커밋은 서빙 에셋이 없으므로 캐시 버전을 올리지 않는다.
 
 ### 2. 푸시 전 게이트 (필수)
@@ -191,22 +193,34 @@ ALTER TABLE partner_fleets DROP COLUMN photo_url;
 □ 공개 사이트: 공지 카드/모달(EN 모드에서 EN 표시, 미입력은 KO fallback)
 □ 공개 API 장애 시 정적 데이터 폴백(임원진/연혁/공지 등)
 □ 라이브 ?v= 캐시 버전 == sw.js CACHE_VERSION (check-deploy-sync)
+□ 이전 Pages 배포 삭제 + *.volt-ceo.pages.dev 가 Cloudflare Access 뒤에 있는지 확인 (아래 6-1)
 ```
+
+### 6-1. 이전 배포 정리 · 미리보기 주소 보호 (릴리스마다, 감사 P1-1)
+
+Cloudflare Pages 는 배포마다 고유 주소(`<hash>.volt-ceo.pages.dev`)를 남기고, 그 주소는 **당시 코드 그대로**(이미 고친 취약점 포함) 계속 응답한다.
+미들웨어가 `*.volt-ceo.pages.dev` 에 `X-Robots-Tag: noindex` 를 붙이지만 접근 자체는 막지 못한다.
+
+1. 새 배포가 운영(`https://www.volt.ceo`)에 반영되고 6절 체크리스트를 통과하면, Pages 대시보드 → `volt-ceo` → Deployments 에서
+   **현재 운영 배포를 제외한 이전 배포를 삭제**한다(롤백 대비로 직전 1개만 남기려면 다음 릴리스 때 함께 지운다).
+2. Zero Trust → Access → Applications 에 `*.volt-ceo.pages.dev` (미리보기·배포별 주소)를 보호하는 Self-hosted 애플리케이션이 있는지 확인한다.
+   없으면 만든다(정책: 운영자 계정만 허용). 운영 도메인 `www.volt.ceo` 는 Access 대상이 아니다.
+   `check-deploy-sync`·`check-pages-deployment` 가 확인하는 `volt-ceo.pages.dev/.well-known/volt-release` 는 운영 도메인으로 리다이렉트하는 HEAD 요청이므로,
+   Access 를 켠 뒤에도 Deploy Verify 가 통과하는지 한 번 확인한다.
 
 ---
 
 ## 7. 데이터 파이프라인 (함선 DB / 가격 / EN)
 
-상세는 [`ship-data-pipeline.md`](./ship-data-pipeline.md). 공개 ShipDB의 사실원은 **Erkul canonical 219척 + RSI 공식 30척(249척)** 이며, 재생성은 Erkul 파이프라인만 사용한다:
+공개 ShipDB 는 게임 파일(게임 캐시 + 한국어 패치)에서 재생성한다. 소유자 결정(2026-11-18)으로 Erkul 데이터·API 는 쓰지 않으며, `scripts/erkul/` 의 동기화 스크립트는 실행하면 바로 종료되는 폐기 스텁이다(`shipdb:erkul:*` npm 스크립트도 없다).
 
 ```bash
-npm run shipdb:erkul:apply            # 새 LIVE catalog + prices 수집, dry-run/hash 확인
-npm run shipdb:erkul:apply -- --confirm-preview-hash <hash> # 기존 219개 식별자 보존하여 반영
-npm run shipdb:erkul:verify           # 배포 데이터와 재생성 결과 대조(재현성)
 npm run shipdb:canonical:build        # canonical·localization·taxonomy·manifest 재생성
 ```
 
-2026-10-05부터 Erkul `cdn.erkul.games/LIVE/catalog.bin`(schema 8)과 `prices.bin`(schema 2)을 사용한다. 압축 해제와 SHA-256 검증 후 기존 정규화 형식으로 변환한다. 가격의 LIVE 게임 버전이 함선 catalog와 다르면 중단한다. `catalog-details.json`은 공개 원본의 최소 상세 자료와 파일 해시를 보관하며, CMS는 변하지 않은 파일을 다시 받지 않는다. 무료 Workers 요청 한도를 위해 한 번의 미리보기에서 변경 상세 35건까지 확인하며, 그보다 많으면 로컬 Safe Apply를 안내한다.
+> 아래 Erkul 관련 서술(이 문단과 7-1절)은 2026-11-18 이전 기록이다. 따라 하지 않는다.
+
+(기록) 2026-10-05부터 Erkul `cdn.erkul.games/LIVE/catalog.bin`(schema 8)과 `prices.bin`(schema 2)을 사용한다. 압축 해제와 SHA-256 검증 후 기존 정규화 형식으로 변환한다. 가격의 LIVE 게임 버전이 함선 catalog와 다르면 중단한다. `catalog-details.json`은 공개 원본의 최소 상세 자료와 파일 해시를 보관하며, CMS는 변하지 않은 파일을 다시 받지 않는다. 무료 Workers 요청 한도를 위해 한 번의 미리보기에서 변경 상세 35건까지 확인하며, 그보다 많으면 로컬 Safe Apply를 안내한다.
 
 반영되지 않은 신규 후보는 자동 추가하지 않는다. 원본에서 빠진 변형은 기존 수치와 기존 날짜를 유지하며 과거 자료로 표시한다. 재매칭을 하지 않는 Safe Apply가 현재 운영 갱신 경로다. 공개 화물량은 일반 화물칸 기준이고 광석 저장량을 포함하지 않는다.
 
@@ -224,97 +238,11 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
 
 ---
 
-## 7-1. ShipDB 2.0 — Erkul Live 동기화 런북
+## 7-1. ShipDB 2.0 — Erkul Live 동기화 런북 (폐기)
 
-함선 상세 스펙/구매처 레이어(`data/ship-live-stats.js`, `data/ship-market.js`)를 Erkul live 데이터로
-갱신하는 절차. 배경 문서: [shipdb-live-data-layer.md](./shipdb-live-data-layer.md)(레이어 구조·Safe Apply),
-[shipdb-description-translation.md](./shipdb-description-translation.md)(KO 번역 정책).
-
-### 동기화 절차 (순서 고정)
-
-```bash
-# 1. Admin CMS 함선DB 탭에서 [Erkul Live 동기화 미리보기] 실행
-#    previewHash 확인 (읽기 전용 — 파일/DB를 쓰지 않는다)
-
-# 2. 로컬 dry-run (파일 무변경, 변경 요약 + hash 출력)
-npm run shipdb:erkul:apply
-#    ⚠ 변경 요약이 전부 0이면(스펙/가격/구매처/렌탈/재고/설명 0) 여기서 종료한다.
-#      apply해도 syncedAt 타임스탬프만 바뀌므로 커밋/배포할 가치가 없다.
-#      (재고 항목 포함 — 2026-07-06 첫 정기 동기화에서 재고만 바뀐 케이스 확인됨)
-
-# 3. previewHash 일치 시 적용 (기존 219개 matched key만 갱신)
-npm run shipdb:erkul:apply -- --confirm-preview-hash <previewHash>
-
-# 4. ★ KO 설명 번역 재적용 — 생략 금지 ★
-npm run shipdb:erkul:translate-descriptions
-
-# 5. 캐시 버전 갱신 (data/*.js가 실제로 바뀐 경우에만)
-npm run cache-version -- YYYYMMDD-NN
-
-# 6. 검증
-npm run check
-npm run test:functions
-npm test
-```
-
-> **4번은 필수다.** Safe Apply(A-8)는 live stats entry를 재생성하므로 `descriptions.ko`가 빠진 상태가 된다.
-> A-9 번역 테이블(`data/external/erkul/ship-descriptions-ko.json`)을 재적용하지 않으면
-> KO 모드 설명이 legacy fallback 또는 null로 노출된다.
-> 4+검증을 한 번에: `npm run shipdb:erkul:post-apply`
-> (단, 3번 `--confirm-preview-hash`는 **의도적으로 수동 단계** — hash 확인을 자동화하지 않는다.)
-
-### 동기화 원칙 (요약)
-
-- Admin preview는 **읽기 전용**이다. 파일/DB를 절대 쓰지 않는다.
-- Safe Apply는 **기존 219개 matched key만** 갱신한다. 재매칭하지 않는다.
-- **자동 추가 금지 대상**: Erkul-only 신규 후보 4척(2026-10-05), 기존 market-only 수동 매핑,
-  unreleased VOLT 30척. 신규 함선 추가는 별도 마일스톤이다.
-- `sourceEnHash` 불일치(=번역 후 Erkul 원문 변경) 번역은 **stale로 분류되어 적용되지 않는다.**
-  localization 계층은 `status === 'ok'`인 번역만 방출하므로 stale 함선은 KO가 비고 **영문 원문으로 표시된다**
-  (레거시 VOLT 설명 폴백은 ships 배열 삭제와 함께 없어졌다). 해당 함선만
-  `ship-descriptions-ko.json`의 번역과 `sourceEnHash`를 갱신한 뒤 재적용한다. stale 번역을 임의로 계속 쓰지 않는다.
-- Erkul에 없는 설명을 임의 생성하지 않는다. Admin에 [바로 적용] 버튼을 추가하지 않는다.
-- 동기화 산출물은 `data/ship-live-stats.js`·`ship-market.js`와 canonical 계층뿐이다.
-  `volt-data.js`(임원진·연혁 등 비함선 섹션)에는 어떤 함선 데이터도 되돌려 넣지 않는다.
-
-### 동기화 주기 정책 (2026-07-06 확정)
-
-- **정기: 격주 1회 수동 실행** (자동화하지 않는다 — hash 확인·diff 검토가 수동 안전장치).
-- **비정기: Star Citizen 게임 패치 직후 +1회** (가격/스펙/판매처 변동 가능성이 가장 큰 시점).
-- 실행 기록은 동기화 커밋 자체가 겸한다 (`data: sync Erkul ship live data (YYYY-MM-DD)` 커밋명 권장).
-- Asgard 대표값(A-6 스모크의 HP·최저가)이 바뀌면 기대값을 같은 커밋에서 갱신한다.
-
-### 운영 참고 (2026-07-06 리허설에서 확인)
-
-- 전체 루프(dry-run → hash apply → translate → 게이트 → 롤백)는 리허설로 검증됨.
-- `node scripts/check-deploy-sync.mjs`와 preview API의 curl 확인은 **Cloudflare 봇 챌린지(403)로 CLI에서 막힌다.**
-  라이브 확인은 운영자 브라우저에서 한다 (Admin preview 실행 자체가 배포 확인을 겸함).
-  preview API의 비인증 차단은 Functions 테스트(401)로 보장된다.
-- 변경 0 동기화를 apply한 경우에도 diff는 syncedAt 계열 타임스탬프뿐이며,
-  커밋 전이라면 롤백 절차의 `git restore`로 깨끗하게 원복된다.
-
-### 동기화 후 검증 체크리스트
-
-- [ ] `git diff`에서 변경이 `data/ship-live-stats.js`, `data/ship-market.js`,
-      `data/external/erkul/live-data-build-report.json`, `description-translation-report.json`에 한정되는가
-- [ ] **`data/volt-data.js` diff 0인가 — 함선 데이터가 여기로 되돌아오면 실패로 간주하고 원인 확인**
-- [ ] `description-translation-report.json`의 `staleTranslation`/`missingKoTranslation`이 비어 있는가 (있으면 번역 갱신)
-- [ ] `npm run check` / `npm run test:functions` / `npm test` 전부 통과하는가
-- [ ] A-6 스모크의 Asgard 대표값(HP·최저가 exact assertion)이 가격/스펙 변경으로 깨졌다면 기대값을 함께 갱신했는가
-- [ ] 사이트에서 함선 모달 표본 확인 (Asgard KO/EN 설명, 구매처 가격)
-
-### 롤백 절차
-
-```bash
-# 아직 커밋 전이면 — 동기화 산출물만 원복
-git restore data/ship-live-stats.js data/ship-market.js data/external/erkul/live-data-build-report.json data/external/erkul/description-translation-report.json
-
-# 이미 커밋 후면 — 동기화 커밋을 통째로 되돌림
-git revert <sync-commit-sha>
-```
-
-운영 배포 후 문제 발생 시 이전 정상 커밋으로 revert하고 재배포한다(코드 롤백은 5-3절과 동일한 원리 —
-데이터 레이어는 정적 파일이므로 revert+재배포로 완전히 복원된다).
+소유자 결정(2026-11-18)으로 Erkul Live 동기화는 폐기됐다. 예전 절차(`shipdb:erkul:apply`·`translate-descriptions`·`post-apply` 등)는 실행하지 않는다 —
+실행하면 게임 파일 기준 함선 데이터와 한국어 설명을 옛 Erkul 값으로 되돌린다. `scripts/erkul/` 의 해당 스크립트는 메시지를 출력하고 실패로 끝나는 스텁이며,
+예전 절차 전문은 git 이력(`git log -- docs/OPERATIONS_RUNBOOK.md`)에 남아 있다. 함선 데이터 갱신은 7절의 `npm run shipdb:canonical:build` 를 따른다.
 
 ---
 
@@ -335,6 +263,7 @@ git revert <sync-commit-sha>
 | `VOLT_AI_GENERATIVE_ENABLED` | (없음=비활성) | 생성형 의도 분류·해설의 별도 스위치. 데이터 베타에서는 설정하지 않는다. |
 | 모델 | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | 코드에서 고정. 모델 교체 시 무료 할당량·입출력 상한을 재검토한다. |
 | `VOLT_AI_DAILY_REQUEST_LIMIT` | 200 | 전 멤버 합산 일일 요청 상한 |
+| `VOLT_AI_PER_USER_DAILY_LIMIT` | 30 | 멤버 1명의 일일 요청 상한(UTC 기준). 공용 한도보다 먼저 확인해 한 사람이 공용 한도를 다 쓰지 못하게 한다 |
 | `VOLT_AI_MAX_INPUT_CHARS` | 500 | 입력 길이 상한 |
 | `VOLT_AI_MAX_OUTPUT_TOKENS` | 400 | 문장화 출력 요청값. 어댑터에서 최대 256으로 제한 |
 | `VOLT_AI_COST_CAP` | 3000 | 일 예산 보호 장치(₩, 근사 집계) — 초과 시 자동 429 |
@@ -370,6 +299,18 @@ git revert <sync-commit-sha>
 - **UEX API 장애/지연:** 무역플래너는 타임아웃(10s)·error/stale 상태로 안전 처리(페이지 전체 중단 없음).
 - **관리자 시크릿 미설정:** `ADMIN_SESSION_SECRET`/`DISCORD_*` 미설정 시 로그인은 **안전하게 실패**한다(무단 접근 아님).
 - **배포 미반영 의심:** `node scripts/check-deploy-sync.mjs`로 라이브 캐시 버전과 저장소 `sw.js`를 대조한다.
+
+### 8-1. 서버 보안 동작 (2026-11 감사 반영) — 장애로 오인하지 않을 것
+
+- **저장소 전용 경로는 404:** 빌드 출력이 저장소 루트라서 `functions/_middleware.js` 가 `/docs`·`/tests`·`/scripts`·`/migrations`·`/functions`·`/.github`·`/tools`·`/data/external` 등과
+  `package.json`·루트 `*.md` 같은 파일을 사이트 도메인에서 404 로 막는다. 사이트 자체는 이 경로를 요청하지 않는다. 문서 링크를 공개 페이지에 걸지 않는다.
+- **교차 사이트 상태 변경 요청 거부:** `/api/*`·`/auth/*` 의 POST/PUT/PATCH/DELETE 는 `Sec-Fetch-Site: cross-site` 이거나 `Origin` 이 사이트 origin 과 다르면 403
+  (`Cross-site request rejected`). 다른 사이트 링크로 `/auth/logout` 을 열면 로그아웃하지 않고 `/` 로 보낸다. 두 헤더가 없는 서버 도구 요청은 그대로 통과한다.
+- **JSON 본문은 `Content-Type: application/json` 필수:** `readJson` 은 다른 형식(폼·`text/plain`)의 본문을 읽지 않는다(빈 본문으로 취급해 엔드포인트별 400·401·422 등으로 거절). 스크립트·curl 로 API 를 호출할 때 헤더를 붙인다.
+- **관리자 비밀번호 로그인 잠금:** IP별 잠금(15분 5회, IPv6 는 /64 단위)에 더해, 전체 실패가 **15분에 30회**를 넘으면 모든 IP 의 비밀번호 로그인을 15분간 잠근다(D1 `security_limits`, 키 `login_fail_global`).
+  분산 대입 공격 중에는 운영자도 잠길 수 있으므로, 급하면 Discord 역할 로그인(`/api/admin/discord-login`, 이 잠금과 무관)을 쓰거나 15분 뒤 다시 시도한다.
+- **VOLT AI 사용자별 한도:** 멤버 1명당 하루 `VOLT_AI_PER_USER_DAILY_LIMIT`(기본 30)회. 초과 시 429 — 공용 일일 한도(200)와 별개다.
+- **공지 경량 응답:** `GET /api/notices?fields=summary` 는 같은 목록에서 본문(`content`·`contentEn`)만 뺀다. 본문이 필요한 화면(공지 읽기 창·첫 화면 공지)은 쿼리 없이 전체 목록을 쓴다.
 
 ---
 

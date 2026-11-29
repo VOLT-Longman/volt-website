@@ -1079,6 +1079,9 @@
         const kind = target?.dataset?.in;
         if (!D || !kind) return;
         if (kind === 'q') {
+            // 한글 조합 중(자모만 있는 상태)에는 '결과 없음'이 깜빡이지 않게 기다린다. 조합이 끝나면 compositionend 로 다시 들어온다.
+            // 결과 목록만 다시 그리므로(화면 전체가 아님) 입력마다 바로 갱신한다.
+            if (event.isComposing) return;
             S.q = String(target.value || '').slice(0, 80);
             S.shown = pageSize();
             sync();
@@ -1132,6 +1135,7 @@
             root = mount;
             root.addEventListener('click', onClick);
             root.addEventListener('input', onInput);
+            root.addEventListener('compositionend', (event) => { if (event.target?.dataset?.in === 'q') onInput(event); });
             root.addEventListener('change', onChange);
             root.addEventListener('toggle', onToggle, true);
             applyParams(ctx?.params || {});

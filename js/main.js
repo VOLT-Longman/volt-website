@@ -56,6 +56,23 @@
         return shipLivePromise;
     }
     const staticLeadership = Array.isArray(data.leadership) ? data.leadership.slice() : [];
+    // 사이트 데이터를 막은 브라우저에서는 localStorage 접근 자체가 예외를 던진다(P1-6).
+    // helper-common 의 safeStorage 를 쓰고, 그 파일이 없을 때도 init 이 멈추지 않게 같은 규칙의 대체를 둔다.
+    const appStorage = window.VOLT_HELPER?.safeStorage?.local || (() => {
+        const memory = new Map();
+        return {
+            getItem(key) { try { return window.localStorage.getItem(key); } catch (_error) { return memory.get(key) ?? null; } },
+            setItem(key, value) { try { window.localStorage.setItem(key, value); } catch (_error) { memory.set(key, String(value)); } },
+            removeItem(key) { memory.delete(key); try { window.localStorage.removeItem(key); } catch (_error) { /* memory copy removed */ } },
+        };
+    })();
+    // AbortSignal.timeout 이 없는 iOS 15.0~15.3 에서도 요청 시간 제한이 init 을 멈추지 않게 한다.
+    const timeoutSignal = window.VOLT_HELPER?.timeoutSignal || ((ms) => {
+        if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+        const controller = new AbortController();
+        window.setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+    });
 
     function renderInlineIcon(name, className = 'inline-svg-icon') {
         const icons = {
@@ -167,7 +184,10 @@
     let authCheckedAt = 0;
     let authRecoveryTimer = 0;
     let authRetryAt = 0;
+    // 서버가 공개라고 답하기 전에는 아무것도 열지 않는다. toolPolicyStatus 는 그 답을 받았는지(loading|ready|error).
     let publicTools = { community: false, helpers: false };
+    let toolPolicyStatus = 'loading';
+    let toolPolicyRequest = null;
     let fleetCheckedAt = 0;
     let communityPanelSetup = false;
     let communityAllowed = false;
@@ -263,17 +283,17 @@
 
     function getHangar() {
         try {
-            const parsed = JSON.parse(localStorage.getItem(preferenceKey(HANGAR_KEY)) || '[]');
+            const parsed = JSON.parse(appStorage.getItem(preferenceKey(HANGAR_KEY)) || '[]');
             return Array.isArray(parsed) ? parsed : [];
         } catch (error) {
             console.warn('Invalid hangar state', error);
-            localStorage.removeItem(preferenceKey(HANGAR_KEY));
+            appStorage.removeItem(preferenceKey(HANGAR_KEY));
             return [];
         }
     }
 
     function setHangar(hangar, options = {}) {
-        localStorage.setItem(preferenceKey(HANGAR_KEY), JSON.stringify([...new Set(hangar)]));
+        appStorage.setItem(preferenceKey(HANGAR_KEY), JSON.stringify([...new Set(hangar)]));
         if (options.sync !== false) { markPreferenceEdited('hangar'); schedulePreferenceSave(); }
         renderMyPage();
     }
@@ -298,7 +318,7 @@
             cargoConfig: plannerCargoConfig,
             cargo: document.getElementById('logistics-cargo')?.value || ''
         };
-        localStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(state));
+        appStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(state));
         markPreferenceEdited('planner');
         schedulePreferenceSave();
         renderMyPage();
@@ -312,22 +332,32 @@
     }
 
     function restorePlannerState() {
+        // 저장값이 깨졌을 때만 지운다. 화면 그리기 오류(모듈 로드 실패 등)로 사용자의 저장 상태를 잃지 않게
+        // try 는 읽기·해석만 감싼다.
+        let saved;
         try {
-            const raw = localStorage.getItem(preferenceKey(PLANNER_STORAGE_KEY));
-            const state = { shipId: '', shipSearch: '', cargo: '', ...JSON.parse(raw || '{}') };
-            const set = (id, value) => {
-                const element = document.getElementById(id);
-                if (element && value !== undefined) element.value = value;
-            };
-            plannerCargoConfig = state.cargoConfig || '';
-            set('logistics-ship', state.shipId);
-            set('logistics-ship-search', state.shipSearch);
-            set('logistics-cargo', state.cargo);
+            const parsed = JSON.parse(appStorage.getItem(preferenceKey(PLANNER_STORAGE_KEY)) || '{}');
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Planner state is not an object');
+            saved = parsed;
+        } catch (error) {
+            console.warn('Invalid planner state', error);
+            appStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
+            saved = {};
+        }
+        const state = { shipId: '', shipSearch: '', cargo: '', ...saved };
+        const set = (id, value) => {
+            const element = document.getElementById(id);
+            if (element && value !== undefined) element.value = value;
+        };
+        plannerCargoConfig = state.cargoConfig || '';
+        set('logistics-ship', state.shipId);
+        set('logistics-ship-search', state.shipSearch);
+        set('logistics-cargo', state.cargo);
+        try {
             syncPlannerSelectedShip(state.shipId);
             if (state.shipId && document.getElementById('trade-planner')?.classList.contains('active') && canUseCommunityTools()) loadPlannerCargoOptions();
         } catch (error) {
-            console.warn('Invalid planner state', error);
-            localStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
+            console.error('Planner restore render failed (saved state kept)', error);
         }
     }
 
@@ -440,7 +470,14 @@
         const [field, direction] = shipState.sort.split('-');
         const multiplier = direction === 'desc' ? -1 : 1;
         const comparison = compareShipField(left, right, field);
-        return (comparison || compareText(left.name, right.name)) * multiplier;
+        return (comparison || compareShipNames(left, right)) * multiplier;
+    }
+
+    // 이름순은 화면에 보이는 이름 기준이다. 한국어 화면은 한국어 표시명을 'ko' 규칙으로 비교하고
+    // (같으면 원문 이름으로 순서를 고정), 영어 화면은 원문 이름으로 비교한다.
+    function compareShipNames(left, right) {
+        if (currentLang() !== 'ko') return compareText(left.name, right.name);
+        return compareText(getShipDisplayName(left), getShipDisplayName(right)) || compareText(left.name, right.name);
     }
 
     function compareShipField(left, right, field) {
@@ -454,7 +491,7 @@
         if (field === 'crew') return crewSortValue(left) - crewSortValue(right);
         if (field === 'cargo') return shipCargoValue(left) - shipCargoValue(right);
         if (field === 'price') return 0; // 공개 모델에 USD 가격 없음(레거시 제거)
-        return compareText(left.name, right.name);
+        return compareShipNames(left, right);
     }
 
     function getShipFilterTags() {
@@ -592,6 +629,12 @@
         if (c?.cargoScu != null) return c.cargoScu;
         return getCargoValue(ship.cargo);
     }
+    // 표시용 화물량. canonical 함선에는 문자열 cargo 가 없고 cargoScu 만 있다("Hull C · " 빈칸 방지).
+    function shipCargoLabel(ship) {
+        if (!ship) return '';
+        if (ship.cargo) return String(ship.cargo);
+        return `${shipCargoValue(ship).toLocaleString(currentLang() === 'en' ? 'en-US' : 'ko-KR')} SCU`;
+    }
     // role 이관(PM): ON이면 canonical role(Erkul EN)만 사용. career 조합·VOLT 수기·추론 금지.
     // {en, ko} 반환(ko는 사실 불변 UI 번역, 없으면 en 폴백). canonical role 없으면 null → 배지·필터 제외.
     function shipCanonicalRole(ship) {
@@ -609,7 +652,7 @@
         const cr = shipCanonicalRole(ship);
         const c = canonicalShip(ship);
         return [
-            c?.name || ship.name, shipManufacturerLabel(ship), c?.manufacturer, ship?.manufacturer, ...(cr ? [cr.en, cr.ko] : []), c?.descriptions?.ko, c?.descriptions?.en, ship.description, ship.cargo,
+            c?.name || ship.name, shipManufacturerLabel(ship), c?.manufacturer, ship?.manufacturer, ...(cr ? [cr.en, cr.ko] : []), c?.descriptions?.ko, c?.descriptions?.en, ship.description, shipCargoLabel(ship),
             ...getShipLiveDescriptions(ship),
             ...tags, ...getShipAliases(ship)
         ].filter(Boolean).join(' ').toLowerCase();
@@ -623,8 +666,19 @@
         return ships.map((ship) => ({
             ship,
             title: getShipDisplayName(ship),
-            body: buildShipSearchText(ship)
+            body: buildShipSearchText(ship),
+            summary: buildShipSearchSummary(ship)
         }));
+    }
+
+    // 검색 결과에 보여 줄 요약(현재 언어). 색인 문자열(소문자·KO+EN 혼합)과 분리한다.
+    function buildShipSearchSummary(ship) {
+        const en = currentLang() === 'en';
+        const role = shipCanonicalRole(ship);
+        const canonical = canonicalShip(ship);
+        const description = en ? canonical?.descriptions?.en : (canonical?.descriptions?.ko || ship.description);
+        return [shipManufacturerLabel(ship), role ? (en ? role.en : role.ko) : '', shipCargoValue(ship) > 0 ? shipCargoLabel(ship) : '', description]
+            .filter(Boolean).join(' · ');
     }
 
     // live 레이어의 번역/영문 설명 (없으면 빈 배열 — 미로드/미매칭 함선)
@@ -696,7 +750,7 @@
     function renderRecommendedTradeShipCard(ship) {
         return `<article class="recommended-trade-card">
             <strong>${escapeHtml(ship.name)}</strong>
-            <span>${escapeHtml(ship.cargo)} · ${escapeHtml(shipCanonicalRole(ship) ? (currentLang() === 'en' ? shipCanonicalRole(ship).en : shipCanonicalRole(ship).ko) : '')}</span>
+            <span>${escapeHtml(shipCargoLabel(ship))} · ${escapeHtml(shipCanonicalRole(ship) ? (currentLang() === 'en' ? shipCanonicalRole(ship).en : shipCanonicalRole(ship).ko) : '')}</span>
             <div>
                 <button class="btn btn-secondary" type="button" data-open-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('tradeHub.shipDetail', '함선 상세'))}</button>
                 <button class="btn btn-primary" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('tradeHub.useInPlanner', '무역 플래너에서 사용'))}</button>
@@ -716,7 +770,7 @@
         const previousId = select.value;
         const selectedShipId = previousId || getPlannerStateFromStorage().shipId;
         select.innerHTML = `<option value="">${escapeHtml(i18nT('planner.shipSelectDefault', '보유 함선 선택'))}</option>${getLogisticsShips().map((ship) => (
-            `<option value="${escapeHtml(ship.id)}">${escapeHtml(ship.name)} · ${escapeHtml(ship.cargo)}</option>`
+            `<option value="${escapeHtml(ship.id)}">${escapeHtml(ship.name)} · ${escapeHtml(shipCargoLabel(ship))}</option>`
         )).join('')}`;
         if (selectedShipId) select.value = selectedShipId;
         const input = document.getElementById('logistics-ship-search');
@@ -747,12 +801,12 @@
         const field = document.getElementById('planner-module-field');
         const select = document.getElementById('planner-cargo-module');
         if (!field || !select) return;
-        const options = window.VOLT_TRADE_ENGINE.cargoOptions(plannerCargoShips.get(ship?.id), currentLang());
+        const options = window.VOLT_TRADE_ENGINE?.cargoOptions?.(plannerCargoShips.get(ship?.id), currentLang()) || [];
         field.hidden = !options.length;
         if (!options.length) return;
         document.getElementById('planner-module-label').textContent = currentLang() === 'en' ? 'Cargo module' : '카고 모듈';
         select.replaceChildren(...options.map(c => new Option(c.label, c.key)));
-        const shared = window.VOLT_TRADE_ENGINE.state.get();
+        const shared = window.VOLT_TRADE_ENGINE?.state?.get?.() || {};
         const key = shared.ship === ship.id ? shared.cargoConfig : plannerCargoConfig;
         const config = options.find(c => c.key === key) || options[0];
         select.value = config.key;
@@ -822,7 +876,7 @@
         return `<button class="planner-picker-option" type="button" role="option" aria-selected="${selected}" data-planner-ship-id="${escapeHtml(ship.id)}">
             <strong>${escapeHtml(getShipDisplayName(ship))}</strong>
             ${getShipSecondaryName(ship) ? `<span class="planner-option-en">${escapeHtml(getShipSecondaryName(ship))}</span>` : ''}
-            <span>${escapeHtml(shipManufacturerLabel(ship))} · ${escapeHtml(ship.size)} · ${escapeHtml(ship.cargo)}</span>
+            <span>${escapeHtml(shipManufacturerLabel(ship))} · ${escapeHtml(ship.size)} · ${escapeHtml(shipCargoLabel(ship))}</span>
             <small>${escapeHtml(tags)}</small>
         </button>`;
     }
@@ -837,7 +891,7 @@
         if (input) input.value = getShipDisplayName(ship);
         const shouldUseShipCargo = setCargo || !Number(cargoInput?.value);
         if (shouldUseShipCargo) {
-            const shared = window.VOLT_TRADE_ENGINE.state.get();
+            const shared = window.VOLT_TRADE_ENGINE?.state?.get?.() || {};
             const key = shared.ship === ship.id ? shared.cargoConfig : '';
             const config = plannerCargoShips.get(ship.id)?.configurations?.find(c => c.key === key);
             plannerCargoConfig = config?.key || '';
@@ -857,8 +911,18 @@
         showPlannerCargoOptions(ship);
         const secondary = getShipSecondaryName(ship);
         const module = plannerCargoShips.get(ship.id)?.configurations?.find(c => c.key === plannerCargoConfig);
-        const capacityLabel = module ? module.scu + ' SCU' : ship.cargo;
+        const capacityLabel = module ? module.scu + ' SCU' : shipCargoLabel(ship);
         summary.innerHTML = `<strong>${escapeHtml(getShipDisplayName(ship))}</strong>${secondary ? `<span class="planner-summary-en">${escapeHtml(secondary)}</span>` : ''}<span>${[shipManufacturerLabel(ship), capacityLabel, ship.size].filter(Boolean).map(escapeHtml).join(' · ')}</span><small>${escapeHtml(getPlannerShipRecommendation(ship))}</small><div class="volt-tool-links"><button type="button" data-volt-open="ship" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'ShipDB' : '함선 DB'}</button><button type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Loadout' : '로드아웃'}</button><button type="button" class="is-ai" data-volt-open="ai" data-volt-context="trade" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Review with AI' : 'AI로 운송 준비 검토'}</button></div>`;
+    }
+
+    // 언어를 바꾸면 선택한 함선 요약(이름·추천 문구)과 검색칸 이름을 새 언어로 다시 쓴다.
+    function refreshPlannerShipForLanguage() {
+        const shipId = document.getElementById('logistics-ship')?.value;
+        const ship = shipId ? shipById.get(shipId) : null;
+        if (!ship || !isPlannerEligibleShip(ship)) return;
+        const input = document.getElementById('logistics-ship-search');
+        if (input && input.getAttribute('aria-expanded') !== 'true') input.value = getShipDisplayName(ship);
+        renderPlannerShipSummary(ship);
     }
 
     function getPlannerShipRecommendation(ship) {
@@ -1166,14 +1230,16 @@
     const renderedLazySections = new Set();
 
     // navigation의 showSection 훅. 처음 보이는 순간에 한 번 렌더한다.
-    function renderSectionOnShow(id) {
+    // confirmed: 방금 받은 서버 응답으로 권한을 갱신한 뒤 다시 그리는 경우 — 다시 refresh 확인을 하지 않는다.
+    function renderSectionOnShow(id, { confirmed = false } = {}) {
+        if (id === 'mypage') window.VOLT_MYPAGE?.onShow?.();
         const section = document.getElementById(id);
         if (!publicTools.helpers && section?.hasAttribute('data-fleet-helper')) {
             if (authStatus !== 'ready' || !authState.helperTools) return;
-            if (Date.now() - fleetCheckedAt >= 5000) {
+            if (!confirmed && Date.now() - fleetCheckedAt >= 5000) {
                 // Confirm once before a helper fans out into several protected requests.
                 section.setAttribute('data-helper-checking', '');
-                if (!authRequest) setupAuthStatus({ refresh: true, background: true });
+                if (!authRequest) setupAuthStatus({ refresh: true, background: true, automatic: true });
                 else authRequest.then(() => {
                     if (section.classList.contains('active')) renderSectionOnShow(id);
                 });
@@ -1181,7 +1247,7 @@
             }
         }
         if (['ships', 'trade-planner', 'loadout'].includes(id)) {
-            if (!publicTools.community && Date.now() - authCheckedAt > 60000) setupAuthStatus({ background: true });
+            if (!publicTools.community && Date.now() - authCheckedAt > 60000) setupAuthStatus({ background: true, automatic: true });
             if (!canUseCommunityTools()) return;
         }
         if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
@@ -1253,16 +1319,20 @@
         if (ship && action !== 'ai' && action !== 'planner') window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
         if (action === 'loadout') {
             try {
+                // 자료가 늦게 오면 그사이 사용자가 옮겨 간 화면을 덮어쓰지 않는다.
+                const sectionNow = () => window.location.hash.replace(/^#/, '').split('?')[0] || 'home';
+                const startedOn = sectionNow();
                 const opened = await window.VOLT_LOADOUT?.openShip?.(shipId);
+                if (sectionNow() !== startedOn) return;
                 if (!opened) { showToast(currentLang() === 'en' ? 'No released loadout data for this ship.' : '이 함선의 출시된 로드아웃 자료가 없습니다.'); return; }
                 closeModal(); showSection('loadout');
             } catch (_error) { showToast(currentLang() === 'en' ? 'Could not load this ship.' : '함선 자료를 불러오지 못했습니다.'); }
         } else if (action === 'ship' && ship) { showSection('ships'); openShipModal(ship); }
         else if (action === 'planner' && ship) useShipInPlanner(ship.id);
         else if (action === 'routes' && ship) {
-            window.VOLT_TRADE_ENGINE.state.set({ ship: ship.id });
+            window.VOLT_TRADE_ENGINE?.state?.set?.({ ship: ship.id });
             closeModal();
-            window.VOLT_HELPER.go('routes');
+            if (window.VOLT_HELPER?.go) window.VOLT_HELPER.go('routes'); else window.location.hash = '#routes';
         }
         else if (action === 'ai') {
             if (contextKind === 'trade' && window.VOLT_JOURNEY) { window.VOLT_JOURNEY.ask('trade'); return; }
@@ -1281,7 +1351,9 @@
         event.preventDefault();
         openTool(button.dataset.voltOpen, button.dataset.voltShipId, button.dataset.voltContext);
     });
-    window.VOLT_TOOLS = { open: openTool, canPlan: (id) => Boolean(shipById.has(id) && isPlannerEligibleShip(shipById.get(id))) };
+    window.VOLT_TOOLS = { open: openTool, canPlan: (id) => Boolean(shipById.has(id) && isPlannerEligibleShip(shipById.get(id))),
+        // 현재 언어의 함선 표시명. 목록에 없으면 ''(호출부가 자기 대체값을 쓴다).
+        shipName: (id) => (shipById.has(id) ? getShipDisplayName(shipById.get(id)) : '') };
 
 
 
@@ -1294,10 +1366,10 @@
         document.getElementById('planner-reset')?.addEventListener('click', resetPlannerInputs);
         document.getElementById('planner-cargo-module')?.addEventListener('change', event => {
             const ship = document.getElementById('logistics-ship').value;
-            const choice = window.VOLT_TRADE_ENGINE.cargoOptions(plannerCargoShips.get(ship), currentLang()).find(c => c.key === event.target.value);
+            const choice = (window.VOLT_TRADE_ENGINE?.cargoOptions?.(plannerCargoShips.get(ship), currentLang()) || []).find(c => c.key === event.target.value);
             if (!choice) return;
             plannerCargoConfig = choice.key;
-            window.VOLT_TRADE_ENGINE.state.set({ ship, cargoConfig: choice.key });
+            window.VOLT_TRADE_ENGINE?.state?.set?.({ ship, cargoConfig: choice.key });
             setPlannerControlValue('logistics-cargo', String(choice.scu));
             renderPlannerShipSummary(shipById.get(ship));
             savePlannerState();
@@ -1324,7 +1396,7 @@
             summary.hidden = true;
             summary.innerHTML = '';
         }
-        localStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
+        appStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
         markPreferenceEdited('planner');
         refreshPlannerInputs();
         schedulePreferenceSave();
@@ -1373,8 +1445,10 @@
         return String(value || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
     }
 
+    // 표시용 이름. 영어 화면은 원문만 쓴다(한글 병기는 한국어 화면에서만). 검색 매칭은 getCommodityKoreanName 등을 따로 쓴다.
     function formatLocalizedName(rawName, category) {
         if (!rawName) return '';
+        if (currentLang() === 'en') return rawName;
         const localized = getLocalizationValue(rawName, category);
         if (!localized) return rawName;
         const korean = typeof localized === 'string' ? localized : localized.ko;
@@ -1382,6 +1456,7 @@
     }
 
     function formatCommodityLabel(name) {
+        if (currentLang() === 'en') return name;
         const korean = getCommodityKoreanName(name);
         return korean ? `${name} / ${korean}` : name;
     }
@@ -1475,6 +1550,8 @@
     function closeModal() {
         if (!activeModal) return;
         const modal = document.getElementById('global-modal');
+        // 공지 딥링크(?notice=)는 공지 창을 닫으면 주소에서 지운다 — 남으면 새로고침 때 다시 열린다.
+        if (modal?.querySelector('[data-notice-reader-id]')) dropNoticeQuery();
         modal?.classList.remove('active');
         modal?.setAttribute('aria-hidden', 'true');
         if (modal) modal.innerHTML = '';
@@ -1489,6 +1566,15 @@
 
 
 
+
+    function dropNoticeQuery() {
+        try {
+            const url = new URL(window.location.href);
+            if (!url.searchParams.has('notice')) return;
+            url.searchParams.delete('notice');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (error) { console.warn('Could not clear the notice link', error); }
+    }
 
     function openGalleryLightbox(item) {
         openModal(`<div class="modal-header gallery-modal-header">
@@ -1555,10 +1641,17 @@
         if (!copied) throw new Error('복사 명령 실패');
     }
 
+    const copyFeedbackState = new WeakMap(); // 버튼 → { original, timer }: 연타해도 원래 아이콘으로 돌아오게 한다.
     function showCopyFeedback(button) {
-        const original = button.innerHTML;
+        const previous = copyFeedbackState.get(button);
+        if (previous) window.clearTimeout(previous.timer);
+        const original = previous ? previous.original : button.innerHTML;
         button.innerHTML = renderInlineIcon('check', 'copy-feedback-icon');
-        window.setTimeout(() => { button.innerHTML = original; }, 1200);
+        const timer = window.setTimeout(() => {
+            button.innerHTML = original;
+            copyFeedbackState.delete(button);
+        }, 1200);
+        copyFeedbackState.set(button, { original, timer });
     }
 
     function showToast(message) {
@@ -1649,6 +1742,53 @@
     }
 
 
+    // 공개 도구 정책(/api/tool-access). 한 번의 실패·지연으로 공개 도구가 잠긴 채 남지 않게 백오프로 다시 받는다(P1-11).
+    const TOOL_POLICY_RETRY_DELAYS_MS = [1000, 3000];
+    async function requestToolPolicy() {
+        const response = await fetch('/api/tool-access', { cache: 'no-store', signal: timeoutSignal(5000) });
+        if (!response.ok) throw new Error(`TOOL ACCESS ${response.status}`);
+        const policy = await response.json();
+        if (!policy || typeof policy !== 'object') throw new Error('Invalid tool access policy');
+        return { community: policy.community === true, helpers: policy.helpers === true };
+    }
+
+    function loadToolPolicy({ afterFirstAttempt } = {}) {
+        if (toolPolicyRequest) return toolPolicyRequest;
+        const wasError = toolPolicyStatus === 'error';
+        toolPolicyStatus = 'loading';
+        if (wasError) applyCommunityGates();
+        let notified = false;
+        const notifyFirst = () => { if (!notified) { notified = true; afterFirstAttempt?.(); } };
+        toolPolicyRequest = (async () => {
+            for (let attempt = 0; ; attempt += 1) {
+                try {
+                    publicTools = await requestToolPolicy();
+                    toolPolicyStatus = 'ready';
+                    applyCommunityGates();
+                    break;
+                } catch (error) {
+                    notifyFirst();
+                    const delay = TOOL_POLICY_RETRY_DELAYS_MS[attempt];
+                    if (delay === undefined) {
+                        console.warn('Tool access policy unavailable; protected tools stay closed until confirmed', error);
+                        toolPolicyStatus = 'error';
+                        applyCommunityGates();
+                        break;
+                    }
+                    await new Promise((resolve) => { window.setTimeout(resolve, delay); });
+                }
+            }
+            notifyFirst();
+        })().finally(() => { toolPolicyRequest = null; });
+        return toolPolicyRequest;
+    }
+
+    // '권한 다시 확인'·'다시 시도' 버튼: 정책을 모르면 정책도 다시 받는다.
+    function recheckAccessNow(options) {
+        if (toolPolicyStatus === 'error') loadToolPolicy();
+        return setupAuthStatus(options);
+    }
+
     function canUseCommunityTools() {
         return publicTools.community || (authStatus === 'ready' && authState.communityTools === true);
     }
@@ -1663,16 +1803,19 @@
             const gate = section.querySelector('.helper-access');
             if (allowed) { gate.replaceChildren(); continue; }
             const message = document.createElement('p');
-            if (authStatus === 'loading') message.textContent = en ? 'Opening this screen…' : '화면을 여는 중입니다…';
+            // 공개 정책도 로그인 확인도 답을 못 받았으면 "함대원 전용"이라고 단정하지 않는다(P1-11).
+            const policyUnknown = authStatus === 'error' && toolPolicyStatus === 'error';
+            if (authStatus === 'loading' || (authStatus === 'error' && toolPolicyStatus === 'loading')) message.textContent = en ? 'Opening this screen…' : '화면을 여는 중입니다…';
+            else if (policyUnknown) message.textContent = i18nT('access.unknown', '이용 권한을 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
             else if (authStatus === 'error') message.textContent = en ? 'Could not check access. Try again shortly.' : '권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
             else message.textContent = authState.loggedIn ? (en ? 'The fleet member role is required.' : '함대원 역할이 필요합니다.') : (en ? 'Fleet members only.' : '함대원 전용 기능입니다.');
             gate.replaceChildren(message);
-            if (authStatus === 'error') {
+            if (authStatus === 'error' && toolPolicyStatus !== 'loading') {
                 const retry = document.createElement('button');
                 retry.type = 'button';
                 retry.className = 'btn btn-secondary';
-                retry.textContent = en ? 'Try again' : '권한 다시 확인';
-                retry.addEventListener('click', () => setupAuthStatus({ refresh: true }), { once: true });
+                retry.textContent = policyUnknown ? i18nT('access.retry', '다시 시도') : (en ? 'Try again' : '권한 다시 확인');
+                retry.addEventListener('click', () => recheckAccessNow({ refresh: true }), { once: true });
                 gate.append(retry);
             }
             if (authStatus === 'ready' && !authState.loggedIn) {
@@ -1699,7 +1842,7 @@
         if (allowed) {
             const active = parseRouteFromHash().section;
             if (document.getElementById(active)?.hasAttribute('data-fleet-helper')) {
-                renderSectionOnShow(active);
+                renderSectionOnShow(active, { confirmed: true });
                 window.VOLT_HELPER?.onSectionShow(active);
             }
         }
@@ -1713,7 +1856,9 @@
         const changed = communityAllowed !== allowed;
         communityAllowed = allowed;
         const hadFocus = Boolean(activeModal?.querySelector('.ship-reader-header, .ship-compare-table')) || ['ships', 'trade-planner', 'loadout'].some((id) => document.querySelector(`#${id} [data-community-content]`)?.contains(document.activeElement));
-        window.VOLT_COMMUNITY?.render?.({ status: authStatus, loggedIn: authState.loggedIn, allowed, configured: authState.communityConfigured });
+        // 로그인 확인이 실패했어도 공개 정책을 다시 받는 중이면 '확인 중'으로 둔다.
+        const gateStatus = authStatus === 'error' && toolPolicyStatus === 'loading' ? 'loading' : authStatus;
+        window.VOLT_COMMUNITY?.render?.({ status: gateStatus, loggedIn: authState.loggedIn, allowed, configured: authState.communityConfigured });
         if (!allowed) {
             if (activeModal?.querySelector('.ship-reader-header, .ship-compare-table')) closeModal();
             // A detached/fixed picker must not survive the feature losing access.
@@ -1732,11 +1877,12 @@
         window.VOLT_LOADOUT?.onLanguageChange?.();
     }
 
-    function setupAuthStatus({ refresh = !publicTools.helpers && document.getElementById(parseRouteFromHash().section)?.hasAttribute('data-fleet-helper'), background = false } = {}) {
+    function setupAuthStatus({ refresh = !publicTools.helpers && document.getElementById(parseRouteFromHash().section)?.hasAttribute('data-fleet-helper'), background = false, automatic = false } = {}) {
         if (authRequest) return authRequest;
         if (Date.now() < authRetryAt) return Promise.resolve();
         window.clearTimeout(authRecoveryTimer);
         const wasVerified = authStatus === 'ready' && authState.loggedIn;
+        const wasReady = authStatus === 'ready';
         notifyAuthErrorFromQuery();
         if (!background) {
             authStatus = 'loading';
@@ -1746,10 +1892,11 @@
         const readAuth = refresh ? (window.VOLT_HELPER?.fetchHelperData ?? fetch) : fetch;
         authRequest = readAuth(`/auth/me${refresh ? '?refresh=1' : ''}`, {
             method: 'GET', credentials: 'same-origin', cache: 'no-store',
-            headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(refresh ? 25000 : 10000)
+            headers: { Accept: 'application/json' }, signal: timeoutSignal(refresh ? 25000 : 10000)
         })
             .then((response) => {
                 if (response.status === 401) return { logged_in: false };
+                if (response.status === 403) throw Object.assign(new Error('AUTH 403'), { denied: true });
                 if (!response.ok) {
                     const delay = Number(response.headers.get('Retry-After'));
                     if (delay > 0 && Number.isFinite(delay)) authRetryAt = Date.now() + delay * 1000;
@@ -1786,7 +1933,19 @@
                     setLoggedOutState(payload?.features);
                 }
             })
-            .catch(() => {
+            .catch((failure) => {
+                // 백그라운드 재확인이 일시적으로 실패하면(네트워크·5xx·Discord 지연) 마지막으로 확인된 상태를 유지한다.
+                // 권한은 서버가 401(로그아웃)·403(거부)으로 답할 때만 내린다(2-3 P2).
+                if (automatic && wasReady && !failure?.denied) {
+                    console.warn('Background access re-check failed; keeping the last confirmed state', failure);
+                    // 같은 화면이 곧바로 다시 확인을 요청하며 반복하지 않게, 다음 확인은 복구 타이머에 맡긴다.
+                    if (refresh) fleetCheckedAt = Date.now();
+                    authRecoveryTimer = window.setTimeout(() => {
+                        if (document.visibilityState === 'visible') setupAuthStatus({ background: true, automatic: true });
+                    }, Math.max(30000, authRetryAt - Date.now()));
+                    applyRoleGates();
+                    return;
+                }
                 authStatus = 'error';
                 window.VOLT_SCHEDULE?.clearRsvpCache?.();
                 // An unavailable verifier cannot confirm logout or grant protected access.
@@ -1810,8 +1969,10 @@
         preferencesLoadError = false;
         window.clearTimeout(preferencesSaveTimer);
         window.VOLT_SCHEDULE?.clearRsvpCache?.();
+        // 로그아웃 응답의 기능 값은 서버의 공개 정책과 같다. 정책 API가 실패했을 때도 공개 도구가 잠기지 않게 보관한다(P1-11).
         authState = { loggedIn: false, user: null, roles: [],
-            communityTools: features.communityTools === true, communityConfigured: features.communityConfigured };
+            communityTools: features.communityTools === true, communityConfigured: features.communityConfigured,
+            helperTools: features.helperTools === true, gunModding: features.gunModding === true, fleetConfigured: features.fleetConfigured };
         userPreferencesLoaded = false;
         if (leftAccount) restorePlannerState();
         window.VOLT_AUTH_UI?.render?.({ status: 'loggedOut' });
@@ -1883,7 +2044,7 @@
 
     const PREFERENCE_DRAFT_KEY = 'volt-preferences-pending-v1';
     function readPreferenceDraft() {
-        try { return JSON.parse(localStorage.getItem(preferenceKey(PREFERENCE_DRAFT_KEY)) || '{}'); }
+        try { return JSON.parse(appStorage.getItem(preferenceKey(PREFERENCE_DRAFT_KEY)) || '{}'); }
         catch (_error) { return {}; }
     }
 
@@ -1891,7 +2052,7 @@
         if (!authState.loggedIn) return;
         preferencesRevision += 1;
         if (!userPreferencesLoaded) preferencesEditedWhileLoading[kind] = true;
-        try { localStorage.setItem(preferenceKey(PREFERENCE_DRAFT_KEY), JSON.stringify({ ...readPreferenceDraft(), [kind]: true })); }
+        try { appStorage.setItem(preferenceKey(PREFERENCE_DRAFT_KEY), JSON.stringify({ ...readPreferenceDraft(), [kind]: true })); }
         catch (_error) { /* local persistence may be unavailable */ }
     }
 
@@ -1923,7 +2084,7 @@
     }
 
     async function fetchUserPreferences(account) {
-        const response = await fetch('/api/me/preferences', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+        const response = await fetch('/api/me/preferences', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, signal: timeoutSignal(10000) });
         if (!response.ok) throw new Error(`PREF ${response.status}`);
         const payload = await response.json();
         if (!authState.loggedIn || authState.user?.sub !== account) return;
@@ -1937,7 +2098,7 @@
         if (!edited.hangar) setHangar(Array.isArray(preferences.favorites) ? preferences.favorites.map(String) : [], { sync: false });
         if (!edited.planner) {
             const planner = preferences.planner && typeof preferences.planner === 'object' ? preferences.planner : {};
-            localStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(planner));
+            appStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(planner));
             restorePlannerState();
         }
         userPreferencesLoaded = true;
@@ -1948,11 +2109,11 @@
 
     function getPlannerStateFromStorage() {
         try {
-            const state = JSON.parse(localStorage.getItem(preferenceKey(PLANNER_STORAGE_KEY)) || '{}');
+            const state = JSON.parse(appStorage.getItem(preferenceKey(PLANNER_STORAGE_KEY)) || '{}');
             return state && typeof state === 'object' && !Array.isArray(state) ? state : {};
         } catch (error) {
             console.warn('Invalid planner state', error);
-            localStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
+            appStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
             return {};
         }
     }
@@ -2005,14 +2166,14 @@
         const revision = preferencesRevision;
         const response = await fetch('/api/me/preferences', {
             method: 'PUT',
-            signal: AbortSignal.timeout(10000),
+            signal: timeoutSignal(10000),
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ account: authState.user.sub, favorites: getHangar(), planner: getPlannerStateFromStorage() })
         });
         if (!response.ok) throw Object.assign(new Error(`PREF ${response.status}`), { status: response.status });
         if (authState.user?.sub === account && preferencesRevision === revision) {
-            try { localStorage.removeItem(preferenceKey(PREFERENCE_DRAFT_KEY)); } catch (_error) { /* optional persistence */ }
+            try { appStorage.removeItem(preferenceKey(PREFERENCE_DRAFT_KEY)); } catch (_error) { /* optional persistence */ }
         }
     }
 
@@ -2029,11 +2190,12 @@
         const hangarShips = getHangar()
             .map((shipId) => shipById.get(shipId))
             .filter(Boolean)
-            .map((ship) => ({ id: ship.id, name: getShipDisplayName(ship), cargo: ship.cargo || '0 SCU' }));
+            .map((ship) => ({ id: ship.id, name: getShipDisplayName(ship), cargo: shipCargoLabel(ship) }));
         const planner = getPlannerStateFromStorage();
         const plannerShip = planner.shipId ? shipById.get(planner.shipId) : null;
         return {
             loggedIn: true,
+            account: user.sub || '',
             preferencesLoadError,
             profile: {
                 displayName: getAuthDisplayName(user),
@@ -2165,7 +2327,7 @@
     }
 
     function setupPwaInstallPrompt() {
-        if (localStorage.getItem('volt-pwa-install-dismissed') === 'true') return;
+        if (appStorage.getItem('volt-pwa-install-dismissed') === 'true') return;
         window.addEventListener('beforeinstallprompt', (event) => {
             event.preventDefault();
             deferredInstallPrompt = event;
@@ -2173,7 +2335,7 @@
         });
         window.addEventListener('appinstalled', () => {
             deferredInstallPrompt = null;
-            localStorage.setItem('volt-pwa-install-dismissed', 'true');
+            appStorage.setItem('volt-pwa-install-dismissed', 'true');
             document.getElementById('pwa-install-prompt')?.remove();
             showToast(i18nT('pwa.installed', 'VOLT 앱 설치가 완료되었습니다.'));
         });
@@ -2198,7 +2360,7 @@
 
     async function handlePwaPromptClick(event) {
         if (event.target.closest('[data-pwa-dismiss]')) {
-            localStorage.setItem('volt-pwa-install-dismissed', 'true');
+            appStorage.setItem('volt-pwa-install-dismissed', 'true');
             document.getElementById('pwa-install-prompt')?.remove();
             return;
         }
@@ -2290,7 +2452,9 @@
             escapeHtml, tx, i18nT, formatMultilineText, showToast,
             isLoggedIn: () => authState.loggedIn,
             getAuthSubject: () => authState.user?.sub,
-            applyRoleGates, renderMyPage,
+            applyRoleGates,
+            // 참가 여부를 바꾼 뒤에는 마이페이지의 참가 일정 목록을 다시 받게 한다.
+            renderMyPage: () => { window.VOLT_MYPAGE?.invalidateRsvps?.(); renderMyPage(); },
         });
         // 임원진 UI 계층 — 데이터 접근(CMS 우선 + 정적 폴백)·공용 유틸 주입 (G4).
         window.VOLT_LEADERSHIP?.init?.({
@@ -2329,6 +2493,8 @@
             getShipById: (id) => shipById.get(id),
             RSI_SHIP_MATRIX_URL,
             ensureShipLiveData,
+            // Retry 버튼이 공개 목록(publicShips)까지 다시 채우는 경로를 타게 한다.
+            ensureCanonicalShips,
         });
         // 전역 검색 모달 — 데이터·내비게이션·함선 헬퍼 주입.
         window.VOLT_SEARCH?.init?.({
@@ -2337,10 +2503,10 @@
             resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState,
         });
         // 헤더 인증 UI 렌더 계층 — i18n·escapeHtml 주입(상태 계산은 main.js).
-        window.VOLT_AUTH_UI?.init?.({ t: i18nT, escapeHtml, retry: () => setupAuthStatus({ refresh: true }) });
+        window.VOLT_AUTH_UI?.init?.({ t: i18nT, escapeHtml, retry: () => recheckAccessNow({ refresh: true }) });
         window.VOLT_I18N?.onChange?.(updateHelperAccess);
-        window.VOLT_COMMUNITY?.init?.(() => setupAuthStatus({ refresh: true }));
-        window.VOLT_GEAR?.initAccess?.(() => setupAuthStatus({ refresh: true, background: true }));
+        window.VOLT_COMMUNITY?.init?.(() => recheckAccessNow({ refresh: true }));
+        window.VOLT_GEAR?.initAccess?.(() => recheckAccessNow({ refresh: true, background: true }));
         // 마이페이지 렌더 계층 — 공용 유틸·격납고 제거/함선 상세 콜백 주입.
         window.VOLT_MYPAGE?.init?.({
             retryPreferences: () => { preferencesLoadAttempt = 0; loadUserPreferences(); },
@@ -2350,7 +2516,15 @@
         });
         // 언어 변경 시 데이터 기반 About 카드(부서·핵심가치)를 다시 렌더한다.
         if (i18n && i18n.onChange) {
-            i18n.onChange(() => { renderCmsStatus(); updateDocumentTitle(parseRouteFromHash().section); renderDepartments(); renderCoreValues(); renderPolicy(); renderFaq(); renderSchedule(); renderTimeline(); renderJoinSteps(); renderJoinChecklist(); renderHubFeatures(); renderTradeGuide(); renderLeaders(); renderStreamers(); renderPartnerFleets(); renderAnnouncements(); renderNoticeFilters(); window.VOLT_NOTICES?.onLanguageChange?.(); refreshRenderedLazySections(); window.VOLT_UEX_PANEL?.onLanguageChange?.(); window.VOLT_TRADE_PLANNER?.onLanguageChange?.(); window.VOLT_MYPAGE?.onLanguageChange?.(); window.VOLT_AUTH_UI?.onLanguageChange?.(); applyCommunityGates(); });
+            // 한 단계가 실패해도 나머지 화면은 새 언어로 다시 그린다(두 언어가 섞인 화면 방지). 실패는 기록한다.
+            const languageSteps = [renderCmsStatus, () => updateDocumentTitle(parseRouteFromHash().section), renderDepartments, renderCoreValues, renderPolicy, renderFaq, renderSchedule, renderTimeline, renderJoinSteps, renderJoinChecklist, renderHubFeatures, renderTradeGuide, renderLeaders, renderStreamers, renderPartnerFleets, renderAnnouncements, renderNoticeFilters,
+                () => window.VOLT_NOTICES?.onLanguageChange?.(), refreshRenderedLazySections, refreshPlannerShipForLanguage, () => window.VOLT_UEX_PANEL?.onLanguageChange?.(), () => window.VOLT_TRADE_PLANNER?.onLanguageChange?.(),
+                () => window.VOLT_MYPAGE?.onLanguageChange?.(), () => window.VOLT_AUTH_UI?.onLanguageChange?.(), applyCommunityGates];
+            i18n.onChange(() => {
+                languageSteps.forEach((step) => {
+                    try { step(); } catch (error) { console.error('[main] language re-render step failed', error); }
+                });
+            });
         }
         setupDynamicStyles();
         setupSplash();
@@ -2376,18 +2550,22 @@
         setupGlobalKeyboardShortcuts();
         setupScrollEffect();
         setupScrollTop();
-        fetch('/api/tool-access', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
-            .then(response => response.ok ? response.json() : null)
-            .then(policy => {
-                publicTools = { community: policy?.community === true, helpers: policy?.helpers === true };
-                applyCommunityGates();
-            }).catch(() => {}).finally(() => setupAuthStatus());
+        // 첫 시도가 끝나면(성공·실패 모두) 로그인 확인을 시작한다 — 성공 경로의 순서는 예전과 같다.
+        // 실패하면 뒤에서 백오프로 다시 받는다.
+        loadToolPolicy({ afterFirstAttempt: () => setupAuthStatus() });
         const recheckAccess = () => {
+            // 정책을 모르는 상태면 화면으로 돌아왔을 때 다시 받는다.
+            if (toolPolicyStatus === 'error' && document.visibilityState === 'visible') loadToolPolicy();
             const section = parseRouteFromHash().section;
             const gear = !publicTools.helpers && (section === 'gear' || document.getElementById(section)?.hasAttribute('data-fleet-helper'));
+            // 주기 확인은 refresh=1 없이 한다(매번 Discord 를 부르지 않는다). 역할을 새로 받은 경우는 '권한 다시 확인' 버튼이 refresh 한다.
             if (document.visibilityState === 'visible' && Date.now() - authCheckedAt > (gear ? 15000 : 60000)
-                && (gear || (!publicTools.community && ['ships', 'trade-planner', 'loadout'].includes(section)))) setupAuthStatus({ background: true, refresh: gear });
+                && (gear || (!publicTools.community && ['ships', 'trade-planner', 'loadout'].includes(section)))) setupAuthStatus({ background: true, automatic: true, refresh: false });
         };
+        window.addEventListener('online', () => {
+            if (toolPolicyStatus === 'error') loadToolPolicy();
+            if (authStatus === 'error') setupAuthStatus({ background: true });
+        });
         window.addEventListener('focus', recheckAccess);
         document.addEventListener('visibilitychange', recheckAccess);
         window.addEventListener('pageshow', (event) => { if (event.persisted) setupAuthStatus(); });
@@ -2410,8 +2588,10 @@
 
     // D-1 방어 2단계(defense-in-depth): 개별 모듈 호출은 이미 옵셔널 체이닝으로 보호되지만,
     // 예상 밖의 예외(타이핑 실수·데이터 형태 불일치 등)가 나면 initInner()가 중간에 멈출 수 있다.
-    // 그 경우에도 로딩 스플래시만은 반드시 걷어 "영구 백지"를 만들지 않는다.
-    function forceHideSplash() {
+    // 그 경우 "영구 백지" 대신 복구 안내를 보인다. #loading-splash 는 이제 로딩 화면이 아니라
+    // 복구 안내 상자다(index.html 은 hidden 으로 시작, CSS 는 보일 때 .startup-recovery 문구만 표시).
+    // 예전 이름(forceHideSplash)은 실제 동작(보이기)과 반대라 고쳤다 — 동작은 의도대로 유지한다.
+    function showStartupRecovery() {
         const splash = document.getElementById('loading-splash');
         if (splash) splash.hidden = false;
     }
@@ -2419,13 +2599,15 @@
         try {
             initInner();
         } catch (err) {
-            console.error('init() 실패 — 스플래시만 해제하고 계속 진행', err);
-            forceHideSplash();
+            console.error('init() 실패 — 복구 안내를 표시', err);
+            showStartupRecovery();
         }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 
-    window.VOLT_APP = { showSection, renderAll };
+    window.VOLT_APP = { showSection, renderAll,
+        // 다른 모듈(VOLT AI)이 /auth/me 를 다시 부르지 않도록 마지막 확인 결과를 읽기 전용 사본으로 준다.
+        getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])] }) };
 })();

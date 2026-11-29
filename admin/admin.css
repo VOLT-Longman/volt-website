@@ -1,4 +1,5 @@
 :root {
+	color-scheme: dark; /* 날짜 입력 달력 아이콘 등 브라우저 기본 컨트롤을 어두운 배경에 맞춤 */
 	--bg: #0b0b0d;
 	--panel: #171719;
 	--panel-2: #202024;
@@ -456,8 +457,25 @@ select {
 	white-space: nowrap;
 	cursor: pointer;
 }
+/* display:none 이면 키보드로 닿지 않는다 → 보이지 않게만 숨기고 포커스는 라벨에 표시 */
+.image-upload-button {
+	position: relative;
+}
 .image-upload-button input[type="file"] {
-	display: none;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	opacity: 0;
+}
+.image-upload-button:focus-within {
+	outline: 2px solid var(--orange);
+	outline-offset: 3px;
 }
 .image-field-controls input[type="url"] {
 	margin: 0;
@@ -796,7 +814,9 @@ select {
 	gap: 10px;
 	margin-top: 16px;
 }
-.ship-hidden-badge {
+/* .item-button span(회색 13px)보다 특이도를 높여 배지 대비 유지 */
+.ship-hidden-badge,
+.item-button .ship-hidden-badge {
 	display: inline-block;
 	margin-top: 6px;
 	margin-left: 8px;

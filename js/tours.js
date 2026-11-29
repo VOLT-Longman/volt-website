@@ -463,6 +463,8 @@
     let autoRun = { tour: false, mix: false };
     let muted = false;       // 이 화면이 공용 값을 적는 동안에는 구독 알림을 건너뛴다
     let refreshTimer = 0;
+    let staleWhileHidden = false; // 가려져 있는 동안 공용 조건이 바뀌어 다시 계산을 미뤄 둔 상태
+    const isShown = () => { const section = document.getElementById(SECTION); return !section || section.classList.contains('active'); };
 
     const tourDefaults = () => ({ start: null, end: null, n: 3, rt: false, goal: 'perHour', leg: null, same: false, diff: false, goods: 1, legal: true });
     const mixDefaults = () => ({ mode: 'empty', at: null, fixed: [], fill: true, dest: 'one', to: null, by: 'profit', cargo: [] });
@@ -668,7 +670,8 @@
 
     function legsFor(s, options) {
         if (legStore.s === s && legStore.options === options && legStore.model === data.model) return legStore; // 같은 계산 안에서는 바로
-        const key = JSON.stringify([s.ship, s.system, s.maxAgeDays, s.boxes, s.capacityScu, s.time, Math.floor(s.now / 600000), legalOn(options), options.goods, options.goal]);
+        // 카고 모듈(cargoConfig)마다 화물칸이 달라지므로(예: 64 SCU vs 720 SCU) 키에 넣는다.
+        const key = JSON.stringify([s.ship, s.cargoConfig || '', s.system, s.maxAgeDays, s.boxes, s.capacityScu, s.time, Math.floor(s.now / 600000), legalOn(options), options.goods, options.goal]);
         if (legStore.key !== key || legStore.model !== data.model) {
             legStore = { key, model: data.model, free: E.settings({ ...s, budget: null }), origins: new Map(), exact: new Map(), empty: new Map() };
         }
@@ -2103,6 +2106,8 @@
         if (data.status !== 'ready') return;
         const kept = same && (view.tab === 'tour' ? Boolean(tour.result) || Boolean(view.stops) : Boolean(mixed.result));
         if (kept) autoRun = { tour: false, mix: false };
+        // 가려져 있는 동안 공용 조건이 바뀌었으면 남겨 둔 결과를 새 조건으로 다시 계산한다.
+        if (staleWhileHidden) { staleWhileHidden = false; if (kept) { refresh(); if (!data.priceError) startAuto(); return; } }
         draw();
         if (!data.priceError) startAuto();
     }
@@ -2116,7 +2121,12 @@
             H.bindBudgetButtons(root);
             root.addEventListener('click', onClick);
             root.addEventListener('toggle', onToggle, true);
-            E.state.subscribe(() => { if (!muted && data.status === 'ready') scheduleRefresh(); });
+            // 화면이 가려져 있을 때(다른 섹션·다른 탭의 storage 변경)는 다시 계산하지 않고, 다시 열릴 때(onRoute) 한 번 한다.
+            E.state.subscribe(() => {
+                if (muted || data.status !== 'ready') return;
+                if (!isShown()) { staleWhileHidden = true; return; }
+                scheduleRefresh();
+            });
             load(false);
             window.VOLT_STARMAP?.links?.load?.().then((ready) => { if (ready && data.status === 'ready') draw(); });
         },

@@ -100,3 +100,20 @@ test('RSVP: 조회 응답에 본인의 선택(mine)이 들어가고, 남의 선�
     const none = await (await onRequest({ request: jsonRequest('https://volt.ceo/api/events/evt-1/rsvp', { method: 'GET', cookie: await memberCookie(MEMBER, other) }), env: other, params: { id: 'evt-1' } })).json();
     assert.equal(none.mine, null);
 });
+
+test('RSVP: 조회 응답은 집계와 본인 선택만 담고 다른 참가자의 이름·시각은 내려주지 않는다', async () => {
+    const rows = [
+        { id: 'rsvp-1', event_id: 'evt-1', user_sub: 'someone-else', display_name: '다른 사람', status: '참가', updated_at: '2026-06-10T00:00:00Z' },
+        { id: 'rsvp-2', event_id: 'evt-1', user_sub: MEMBER.sub, display_name: '테스터', status: '대기', updated_at: '2026-06-09T00:00:00Z' },
+    ];
+    const env = { ...TEST_ENV, RATE_LIMIT_KV: createMockKV(), DB: createMockDb(eventDbHandler({ rsvps: rows })) };
+    const cookie = await memberCookie(MEMBER, env);
+    const response = await onRequest({ request: jsonRequest('https://volt.ceo/api/events/evt-1/rsvp', { method: 'GET', cookie }), env, params: { id: 'evt-1' } });
+    const text = await response.text();
+    assert.equal(text.includes('다른 사람'), false);
+    assert.equal(text.includes('2026-06-10'), false);
+    const body = JSON.parse(text);
+    assert.deepEqual(body.counts, { 참가: 1, 대기: 1, 불참: 0 });
+    assert.equal(body.mine, '대기');
+    assert.deepEqual(body.items.map((item) => item.id), ['rsvp-2']);
+});

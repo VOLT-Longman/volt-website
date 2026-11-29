@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 test.describe('무역플래너', () => {
     test('함선 선택 → 요약 카드 표시 (재설계 후 불필요 결과 패널 제거)', async ({ page }) => {
@@ -512,7 +512,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
     });
 
     test('EN 문구: UEX error/stale 영어 표기', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await routeCommodities(page);

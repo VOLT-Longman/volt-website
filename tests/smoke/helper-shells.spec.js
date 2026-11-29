@@ -573,13 +573,15 @@ test('시세 요청이 서버 확인을 거쳐 10초 뒤 도착해도 결과를 
     expect(result).toEqual([{ c: 3, t: 1, buy: 42 }]);
 });
 
-test('함대원 화면을 보는 중 권한 재확인이 실패하면 재로그인 없이 같은 화면으로 복구한다', async ({ page }) => {
+test('함대원 화면을 보는 중 권한 재확인이 일시 실패해도 마지막 확인 상태를 유지하고, 401이면 권한을 내린다', async ({ page }) => {
     await mockApi(page, { fleet: true });
-    let outage = false;
-    let revoked = false;
+    let mode = 'ok';
+    let outageRequests = 0;
+    let okRequests = 0;
     await page.route(/\/auth\/me(?:\?.*)?$/, route => {
-        if (outage) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
-        if (revoked) return route.fulfill({ json: { logged_in: false, features: { helperTools: false } } });
+        if (mode === 'outage') { outageRequests++; return route.fulfill({ status: 503, json: { error: 'unavailable' } }); }
+        if (mode === 'revoked') return route.fulfill({ status: 401, json: { logged_in: false } });
+        okRequests++;
         return route.fallback();
     });
     await gotoSection(page, '#mining');
@@ -587,35 +589,52 @@ test('함대원 화면을 보는 중 권한 재확인이 실패하면 재로그�
     await expect(minerals).toBeVisible();
     let reloads = 0;
     page.on('request', request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) reloads++; });
-    outage = true;
-    await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 31000)));
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(page.locator('#mining .helper-access button')).toBeVisible();
-    await expect(minerals).toBeHidden();
+    const recheck = async () => {
+        await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 31000)));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    };
+    // 일시 장애(503): 화면과 권한을 그대로 둔다 — 재시도 버튼으로 바꾸지 않는다.
+    mode = 'outage';
+    await recheck();
+    await expect.poll(() => outageRequests).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    await expect(minerals).toBeVisible();
+    await expect(page.locator('#mining .helper-access button')).toHaveCount(0);
     expect(reloads).toBe(0);
-    outage = false;
-    await page.locator('#mining .helper-access button').click();
+    // 복구: 다음 재확인이 성공하고 같은 화면이 유지된다.
+    mode = 'ok';
+    const okBefore = okRequests;
+    await recheck();
+    await expect.poll(() => okRequests).toBeGreaterThan(okBefore);
     await expect(minerals).toBeVisible();
     expect(reloads).toBe(0);
-    revoked = true;
-    await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 31000)));
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    // 서버가 401(로그아웃)로 답하면 권한을 내린다.
+    mode = 'revoked';
+    await recheck();
     await expect(page.locator('#mining .helper-access a')).toBeVisible();
     await expect(minerals).toHaveCount(0);
 });
 
-test('임무를 보는 동안 10초보다 늦은 권한 응답을 기다리고 일시 오류 뒤에는 자동 복구한다', async ({ page }) => {
+test('임무를 보는 동안 10초보다 늦은 권한 응답을 기다리고, 일시 오류에는 화면을 유지하며 403이면 접근을 내린다', async ({ page }) => {
     await mockApi(page, { fleet: true });
     let mode = 'ok';
     let pending;
+    let downRequests = 0;
+    let okRequests = 0;
     await page.route(/\/auth\/me(?:\?.*)?$/, async route => {
         if (mode === 'slow') await new Promise(resolve => { pending = resolve; });
-        if (mode === 'down') return route.fulfill({ status: 503, json: {} });
+        if (mode === 'down') { downRequests++; return route.fulfill({ status: 503, json: {} }); }
+        if (mode === 'denied') return route.fulfill({ status: 403, json: { error: 'forbidden' } });
+        okRequests++;
         return route.fallback();
     });
     await gotoSection(page, '#missions');
     const tabs = page.locator('#missions .missions-tabs');
     await expect(tabs).toBeVisible();
+    const recheck = async () => {
+        await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 31000)));
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    };
     await page.clock.setFixedTime(new Date(await page.evaluate(() => Date.now() + 31000)));
     mode = 'slow';
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -624,11 +643,20 @@ test('임무를 보는 동안 10초보다 늦은 권한 응답을 기다리고 �
     await expect(tabs).toBeVisible();
     mode = 'down';
     pending();
-    await expect(page.locator('#missions .helper-access button')).toBeVisible();
-    await expect(tabs).toBeHidden();
+    await expect.poll(() => downRequests).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    await expect(tabs).toBeVisible();
+    await expect(page.locator('#missions .helper-access button')).toHaveCount(0);
     mode = 'ok';
-    await expect(tabs).toBeVisible({ timeout: 8000 });
+    const okBefore = okRequests;
+    await recheck();
+    await expect.poll(() => okRequests).toBeGreaterThan(okBefore);
+    await expect(tabs).toBeVisible();
     await expect(page).toHaveURL(/#missions$/);
+    mode = 'denied';
+    await recheck();
+    await expect(tabs).toBeHidden();
+    await expect(page.locator('#missions .helper-access')).not.toBeEmpty();
 });
 
 test('임시 공개 중에는 디스코드 오류가 나도 임무와 개조 화면을 쓸 수 있다', async ({ page }) => {
@@ -645,4 +673,33 @@ test('임시 공개 중에는 디스코드 오류가 나도 임무와 개조 화
     await expect(page.locator('#gear .gear-mod-gate')).toHaveCount(0);
     await expect(page.locator('#gear-mod-weapon')).toBeVisible();
     expect(refreshes).toBe(0);
+});
+
+test('공개 정책(/api/tool-access)과 로그인 확인이 모두 실패하면 "함대원 전용" 대신 확인 실패와 다시 시도를 보여 주고, 복구 뒤 다시 시도로 연다', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await mockApi(page, { loggedIn: false });
+    let down = true;
+    let policyRequests = 0;
+    await page.route('**/api/tool-access', (route) => {
+        policyRequests++;
+        if (down) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+        return route.fulfill({ json: { community: true, helpers: true } });
+    });
+    await page.route(/\/auth\/me(?:\?.*)?$/, (route) => {
+        if (down) return route.fulfill({ status: 503, json: { error: 'unavailable' } });
+        return route.fallback();
+    });
+    await gotoSection(page, '#missions');
+    const gate = page.locator('#missions .helper-access');
+    // 백오프 재시도(1초·3초)를 다 쓴 뒤에야 확인 실패로 바뀐다.
+    await expect(gate).toContainText('이용 권한을 확인하지 못했습니다', { timeout: 15000 });
+    await expect(gate).not.toContainText('함대원 전용');
+    await expect(page.locator('#missions .missions-tabs')).toHaveCount(0);
+    expect(policyRequests).toBeGreaterThanOrEqual(3);
+    down = false;
+    await gate.locator('button').click();
+    await expect(page.locator('#missions .missions-tabs')).toBeVisible({ timeout: 10000 });
+    await expect(gate).toBeEmpty();
+    expect(errors).toEqual([]);
 });

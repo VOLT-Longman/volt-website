@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // ShipDB 2.0 A-6: Erkul live 스펙/구매처 레이어(data/ship-live-stats.js, ship-market.js) 모달 표시.
 // 기대값 전략(A-7): Erkul 동기화로 가격/수치가 바뀔 수 있으므로, exact 값 검증은
@@ -131,7 +131,7 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
     });
 
     test('EN 모드: Erkul 정제 설명 우선 표시', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#ships');

@@ -12,7 +12,7 @@
 /* 틀: 왼쪽 조건, 오른쪽 결과 */
 .tours-app .tours-layout { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .tours-app .tours-side, .tours-app .tours-main { display: grid; gap: 16px; min-width: 0; }
-.tours-app .tours-panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--to-line); border-radius: 12px; background: var(--to-card); min-width: 0; }
+.tours-app .tours-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid var(--to-line); border-radius: 12px; background: var(--to-card); min-width: 0; }
 .tours-app .tours-panel h3 { font-size: 16px; }
 .tours-app .tours-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 

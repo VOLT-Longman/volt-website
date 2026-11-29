@@ -88,6 +88,10 @@ test.describe('2축 태그 필터 (규모·플랫폼 + 역할, 커밋 C)', () =>
         }).toBe(true);
         // 역할 축 전체 → 역할 태그 해제(세부는 유지되어 여전히 경 전투기)
         await page.locator('[data-axis-clear="role"]').click();
+        // The result set is the same before and after, so prove the click actually cleared the axis.
+        await expect(page.locator('[data-role-tag="combat"]')).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.locator('[data-axis-clear="role"]')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#ship-role-search')).toHaveValue(/\S/);
         await expect.poll(async () => {
             const roles = await visibleCanonicalRoles(page);
             return roles.length > 0 && roles.every((role) => role === 'Light Fighter');

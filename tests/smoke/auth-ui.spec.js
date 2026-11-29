@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 헤더/모바일 auth UI(js/auth-ui.js) i18n + 상태 렌더 회귀 가드.
 test.describe('헤더 인증 UI (KO/EN)', () => {
@@ -11,7 +11,7 @@ test.describe('헤더 인증 UI (KO/EN)', () => {
     });
 
     test('EN 비로그인: 로그인 버튼 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: false });
         await gotoSection(page, '');
@@ -31,7 +31,7 @@ test.describe('헤더 인증 UI (KO/EN)', () => {
     });
 
     test('EN 로그인(mock): 로그아웃/계정 문구 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: true });
         await gotoSection(page, '');
@@ -62,7 +62,7 @@ test.describe('헤더 인증 UI (KO/EN)', () => {
     });
 
     test('EN /auth/me 실패: 재시도 문구 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: false });
         await page.route('**/auth/me', (route) => route.fulfill({ status: 500, json: {} }));

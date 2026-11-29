@@ -37,3 +37,23 @@ test.describe('모듈 로드 회복탄력성 (D-1)', () => {
         });
     }
 });
+
+test('저장소 접근이 막힌 브라우저(SecurityError)에서도 함선DB까지 열린다', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.addInitScript(() => {
+        for (const name of ['localStorage', 'sessionStorage']) {
+            Object.defineProperty(window, name, {
+                configurable: true,
+                get() { throw new DOMException(`${name} is blocked`, 'SecurityError'); },
+            });
+        }
+    });
+    await mockApi(page);
+    await gotoSection(page, '#ships');
+    expect(await page.evaluate(() => { try { return typeof window.localStorage.getItem; } catch (error) { return error.name; } })).toBe('SecurityError');
+    await expect(page.locator('#ships')).toHaveClass(/active/);
+    await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible();
+    expect(await page.locator('#ships-grid [data-compare-ship-id]').count()).toBeGreaterThan(100);
+    expect(errors, errors.join('\n')).toEqual([]);
+});

@@ -87,6 +87,9 @@
         } finally {
             clearTimeout(timer);
         }
+        // 권한 거부는 연결 실패가 아니다: 로그인(401)·멤버 권한(403)을 따로 알려 준다(helper-common 과 같은 분류).
+        if (response.status === 401) throw createUexError('login', 'UEX 401');
+        if (response.status === 403) throw createUexError('member', 'UEX 403');
         if (!response.ok) throw createUexError('network', `UEX ${response.status}`);
 
         let payload;
@@ -196,7 +199,7 @@
             systemFilter: Array.isArray(systemFilter) ? systemFilter.slice() : [],
             availableSystems: listStarSystems(prices),
             lastUpdated,
-            lastUpdatedLabel: lastUpdated ? new Date(lastUpdated * 1000).toLocaleString() : ''
+            lastUpdatedLabel: lastUpdated ? new Date(lastUpdated * 1000).toLocaleString(window.VOLT_I18N?.getLang?.() === 'en' ? 'en-US' : 'ko-KR') : ''
         };
     }
 

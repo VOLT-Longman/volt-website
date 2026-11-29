@@ -9,8 +9,10 @@ const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxB
 const tracked = git('ls-files');
 // anything under the private folder, or a star-map colour map (ui_sm_*) saved anywhere else as an image
 const artName = /(?:^|\/)ui_sm_[a-z0-9_]+\.(?:webp|png|jpe?g|dds|tif|ktx2?|basis|avif)$/im;
-const history = git('log', '--format=', '--name-only', 'HEAD', '--', 'assets/models/starmap');
-if (/^assets\/models\/starmap\//m.test(tracked) || artName.test(tracked) || history.trim()) {
+// --full-history keeps side-branch add/delete commits that default history simplification hides.
+const history = git('log', '--full-history', '--format=', '--name-only', 'HEAD', '--', ':(icase)assets/models/starmap');
+const artHistory = git('log', '--full-history', '--format=', '--name-only', 'HEAD', '--', ':(glob,icase)**/ui_sm_*');
+if (/^assets\/models\/starmap\//im.test(tracked) || artName.test(tracked) || history.trim() || artName.test(artHistory)) {
   throw new Error('Private star-map textures appear in tracked files or reachable branch history. Do not push.');
 }
 if (!/^\/assets\/models\/starmap\/$/m.test(readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8').replace(/\r\n/g, '\n'))) {

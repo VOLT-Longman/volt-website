@@ -101,6 +101,50 @@
         },
     };
 
+    // ── 저장소 · 시간 제한 (막힌 브라우저 대비) ────────────────────────────
+    // 사이트 데이터를 막은 브라우저는 window.localStorage 를 읽기만 해도 SecurityError 를 던진다.
+    // safeStorage.local / .session 은 예외를 던지지 않고, 실패하면 이 탭의 메모리에만 보관한다.
+    function createSafeStorage(kind) {
+        const memory = new Map();
+        const native = () => window[kind]; // getter 자체가 throw 할 수 있으므로 매번 try 안에서 읽는다.
+        return Object.freeze({
+            getItem(key) {
+                const name = String(key);
+                try {
+                    const value = native().getItem(name);
+                    return value === null && memory.has(name) ? memory.get(name) : value;
+                } catch (_error) {
+                    return memory.has(name) ? memory.get(name) : null;
+                }
+            },
+            setItem(key, value) {
+                const name = String(key);
+                try {
+                    native().setItem(name, String(value));
+                    memory.delete(name);
+                    return true;
+                } catch (_error) {
+                    memory.set(name, String(value));
+                    return false;
+                }
+            },
+            removeItem(key) {
+                const name = String(key);
+                memory.delete(name);
+                try { native().removeItem(name); } catch (_error) { /* memory copy already removed */ }
+            },
+        });
+    }
+    const safeStorage = Object.freeze({ local: createSafeStorage('localStorage'), session: createSafeStorage('sessionStorage') });
+
+    // AbortSignal.timeout 이 없는 브라우저(iOS 15.0~15.3 등)용 대체.
+    function timeoutSignal(ms) {
+        if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+        const controller = new AbortController();
+        window.setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+    }
+
     // ── 언어 · 문구 ─────────────────────────────────────────────────────────
     function lang() {
         return window.VOLT_I18N?.getLang?.() === 'en' ? 'en' : 'ko';
@@ -652,13 +696,48 @@
     }
 
     function parseMoney(input, round = Math.round) {
-        const textValue = String(input ?? '').trim().toLowerCase().replace(/auec$/, '').replace(/[\s,_']/g, '');
+        const textValue = String(input ?? '').trim().toLowerCase().replace(/[\s,_']/g, '').replace(/(?:auec|원)$/, '');
         if (!textValue) return null;
         const match = /^(\d+(?:\.\d+)?)(k|m|b|천|만|억)?$/.exec(textValue);
-        if (!match) return undefined;
-        const scale = { k: 1e3, m: 1e6, b: 1e9, 천: 1e3, 만: 1e4, 억: 1e8 }[match[2]] || 1;
-        const amount = round(Number(match[1]) * scale);
+        const raw = match
+            ? Number(match[1]) * ({ k: 1e3, m: 1e6, b: 1e9, 천: 1e3, 만: 1e4, 억: 1e8 }[match[2]] || 1)
+            : parseKoreanAmount(textValue);
+        if (raw === undefined) return undefined;
+        const amount = round(raw);
         return Number.isFinite(amount) && amount >= 0 ? amount : undefined;
+    }
+
+    // 한국식 금액 표기: "1억5천만", "1억 2000만", "3만5천", "2천5백". 읽을 수 없으면 undefined.
+    function parseKoreanAmount(textValue) {
+        if (!/^[\d.천백십만억]+$/.test(textValue) || !/[천백십만억]/.test(textValue)) return undefined;
+        const small = { 천: 1e3, 백: 1e2, 십: 10 };
+        const large = { 만: 1e4, 억: 1e8 };
+        const tokens = /(\d+(?:\.\d+)?)|([천백십])|([만억])/g;
+        let total = 0;
+        let group = 0;
+        let pending = null;
+        let lastLarge = Infinity;
+        let position = 0;
+        for (let token = tokens.exec(textValue); token; token = tokens.exec(textValue)) {
+            if (token.index !== position) return undefined;
+            position = tokens.lastIndex;
+            if (token[1]) {
+                if (pending !== null) return undefined;
+                pending = Number(token[1]);
+            } else if (token[2]) {
+                group += (pending ?? 1) * small[token[2]];
+                pending = null;
+            } else {
+                const unit = large[token[3]];
+                if (unit >= lastLarge) return undefined; // "5만1억"처럼 큰 단위가 거꾸로 오면 거부
+                total += ((group + (pending ?? 0)) || 1) * unit;
+                lastLarge = unit;
+                group = 0;
+                pending = null;
+            }
+        }
+        if (position !== textValue.length) return undefined;
+        return total + group + (pending ?? 0);
     }
 
     function budgetButtons(inputId, disabled = false) {
@@ -702,5 +781,6 @@
         loadJson, uex, errorType, errorText, fetchHelperData,
         el, comingSoon,
         onSectionShow, updateTitle, loadTool,
+        safeStorage, timeoutSignal,
     };
 })();

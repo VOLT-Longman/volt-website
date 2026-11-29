@@ -1,4 +1,5 @@
 import { constantTimeEqual } from '../../_shared/auth.js';
+import { timeoutSignal } from '../../_shared/http.js';
 import {
   clearOAuthStateCookie,
   createUserSession,
@@ -30,8 +31,11 @@ function assertValidState(request, url) {
   return Boolean(expected && received && constantTimeEqual(expected, received));
 }
 
+// Discord가 응답하지 않아도 로그인 요청이 플랫폼 한도까지 매달리지 않게 한다(실패 시 /?auth=error).
+const DISCORD_TIMEOUT_MS = 8000;
+
 async function fetchJson(url, accessToken) {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } });
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, signal: timeoutSignal(DISCORD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Discord API failed: ${response.status}`);
   return response.json();
 }
@@ -44,7 +48,7 @@ async function exchangeCodeForToken(env, code) {
     client_id: getSecretOrThrow(env, 'DISCORD_CLIENT_ID'),
     client_secret: getSecretOrThrow(env, 'DISCORD_CLIENT_SECRET')
   });
-  const response = await fetch(TOKEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  const response = await fetch(TOKEN_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: timeoutSignal(DISCORD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`Discord token exchange failed: ${response.status}`);
   return response.json();
 }
@@ -52,7 +56,8 @@ async function exchangeCodeForToken(env, code) {
 async function fetchGuildMember(env, accessToken) {
   const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
   const response = await fetch(`${API_BASE}/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
-    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' },
+    signal: timeoutSignal(DISCORD_TIMEOUT_MS)
   });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Discord guild member API failed: ${response.status}`);

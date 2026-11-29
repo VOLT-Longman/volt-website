@@ -1162,7 +1162,13 @@
         const table = root?.querySelector('table[data-mining-csv]');
         if (!table) return null;
         const cellText = (cell) => (cell.hasAttribute('data-csv') ? cell.getAttribute('data-csv') : cell.textContent).replace(/\s+/g, ' ').trim();
-        return { name: table.getAttribute('data-mining-csv'), rows: [...table.rows].map((row) => [...row.cells].map(cellText)) };
+        return { name: table.getAttribute('data-mining-csv'), rows: [...table.rows].map((row) => [...row.cells].map((cell) => safeCell(cellText(cell)))) };
+    }
+    // 표 계산기에서 수식으로 실행되지 않게(외부 문자열: UEX 터미널 이름 등) 수식 시작 문자 앞에 '를 붙인다.
+    // 숫자(-12, +3.5, 1,200 등)는 그대로 둔다. CSV·탭 복사 모두 이 값을 쓴다.
+    function safeCell(value) {
+        if (/^[-+]?[\d.,]+%?$/.test(value)) return value;
+        return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
     }
     // CSP 가 blob: 을 허용하지 않으므로 data: 주소로 내려받는다. 안 되는 브라우저를 위해 "표 복사"를 함께 둔다.
     function downloadCsv() {
@@ -1209,7 +1215,8 @@
     }
 
     function draw(focusDetail) {
-        if (!root) return;
+        // 한글 조합 중에 다시 그리면 조합이 끊긴다 — 조합이 끝나면(compositionend) 다시 그린다.
+        if (!root || composingSearch?.isConnected) return;
         // 화면 전체를 이 한 곳에서 다시 그린다. 모든 동적 값은 esc()를 거친다.
         const focused = root.contains(document.activeElement) ? document.activeElement : null;
         const focusId = focused ? focused.id : '';
@@ -1286,15 +1293,38 @@
         if (target.dataset.miningAction === 'csv') { downloadCsv(); return; }
         if (target.dataset.miningAction === 'copy') copyTable();
     }
+    // 입력마다 행렬(약 4,500칸)을 다시 그리고 주소를 바꾸지 않게 150ms 묶는다. 한글 조합 중에는 기다린다(gear.js와 같은 방식).
+    let inputTimer = 0;
+    let inputPending = false;
+    let composingSearch = null;
     function onInput(event) {
         const id = event.target.id;
+        if (id === 'mining-search' && (event.isComposing || composingSearch === event.target)) return;
         if (id === 'mining-search') state.query = event.target.value;
         else if (id === 'mining-sig-value') state.sig.value = event.target.value;
         else if (id === 'mining-sig-tol') state.sig.tol = event.target.value;
         else if (id === 'mining-sig-to') state.sig.to = event.target.value;
         else return;
         state.notice = '';
+        // 첫 입력은 바로 그리고, 이어지는 입력은 150ms 동안 모아 마지막에 한 번 그린다.
+        if (inputTimer) { inputPending = true; return; }
         draw();
+        inputWindow();
+    }
+    function inputWindow() {
+        inputTimer = window.setTimeout(() => {
+            inputTimer = 0;
+            if (!inputPending) return;
+            inputPending = false;
+            draw();
+            inputWindow();
+        }, 150);
+    }
+    function onCompositionStart(event) { if (event.target.id === 'mining-search') composingSearch = event.target; }
+    function onCompositionEnd(event) {
+        if (composingSearch !== event.target) return;
+        composingSearch = null;
+        onInput(event);
     }
     function onChange(event) {
         if (event.target.id !== 'mining-age') return;
@@ -1364,6 +1394,8 @@
         started = true;
         root.addEventListener('click', onClick);
         root.addEventListener('input', onInput);
+        root.addEventListener('compositionstart', onCompositionStart);
+        root.addEventListener('compositionend', onCompositionEnd);
         root.addEventListener('change', onChange);
         root.addEventListener('keydown', onKeydown);
         // 다른 화면에서 가격 보고 기준을 바꾸면 이 화면의 최근 가격도 따라간다.

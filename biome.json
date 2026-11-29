@@ -29,6 +29,7 @@
       },
       "suspicious": {
         "noRedundantUseStrict": "off",
+        "noFocusedTests": "off",
         "useIterableCallbackReturn": "warn"
       },
       "correctness": {
@@ -40,6 +41,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["tests/**"],
+      "linter": { "rules": { "suspicious": { "noFocusedTests": "error" } } }
+    }
+  ],
   "formatter": {
     "enabled": false
   }

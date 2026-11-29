@@ -27,8 +27,11 @@ async function listRsvps(request, env, eventId) {
   const items = result.results || [];
   const counts = countRsvps(items);
   // mine: 요청한 본인의 선택(없으면 null). 화면을 다시 열어도 눌렀던 버튼을 표시하기 위해 내려준다.
-  const mine = items.find((item) => item.user_sub === session.sub)?.status || null;
-  return json({ items: items.map(mapRsvp), counts, mine: VALID_STATUSES.includes(mine) ? mine : null });
+  const own = items.filter((item) => item.user_sub === session.sub);
+  const mine = own[0]?.status || null;
+  // 화면은 집계(counts)와 본인 선택(mine)만 쓴다. 다른 참가자의 Discord 이름·시각은 내려주지 않고,
+  // items에는 본인 행만 남겨 응답 형태를 유지한다.
+  return json({ items: own.map(mapRsvp), counts, mine: VALID_STATUSES.includes(mine) ? mine : null });
 }
 
 function countRsvps(items) {

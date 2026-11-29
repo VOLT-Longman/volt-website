@@ -13,9 +13,15 @@
     min-height: 44px; padding: 0 14px; border: 1px solid var(--sm-line); border-radius: 10px; background: var(--sm-card); color: var(--color-text-primary);
     font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
 .starmap-app .starmap-tool.is-icon { min-width: 44px; padding: 0; font-size: 18px; }
-.starmap-app .starmap-btn:hover, .starmap-app .starmap-tool:hover, .starmap-app .starmap-tab:hover, .starmap-app .starmap-exit:hover, .starmap-app .starmap-chip:hover { background: var(--sm-card-2); border-color: var(--color-border-hover); }
+/* hover 는 마우스가 있는 기기에서만 — 휴대폰에서 탭한 뒤 hover 가 남아 켠 칩이 꺼진 것처럼 보이지 않게 */
+@media (hover: hover) {
+    .starmap-app .starmap-btn:hover, .starmap-app .starmap-tool:hover, .starmap-app .starmap-tab:hover, .starmap-app .starmap-exit:hover, .starmap-app .starmap-chip:hover { background: var(--sm-card-2); border-color: var(--color-border-hover); }
+}
 .starmap-app button:focus-visible, .starmap-app a:focus-visible, .starmap-app input:focus-visible, .starmap-app summary:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
 .starmap-app [aria-pressed="true"] { border-color: var(--volt-orange); background: var(--volt-orange-glow); color: #fff; }
+@media (hover: hover) {
+    .starmap-app [aria-pressed="true"]:hover { border-color: var(--volt-orange-light); background: rgba(232, 72, 47, 0.24); color: #fff; }
+}
 
 .starmap-app .starmap-top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
 .starmap-app .starmap-tabs, .starmap-app .starmap-exits, .starmap-app .starmap-share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
@@ -190,15 +196,6 @@
     .starmap-app .starmap-row, .starmap-app .starmap-tool, .starmap-app .starmap-out { transition: background-color 0.15s ease, border-color 0.15s ease; }
 }
 
-/* "지도에서 보기" 링크 — 무역·임무·채광 화면 안에서 쓰는 공용 모양 (js/starmap.js VOLT_STARMAP.links.button).
-   다른 화면 안에 놓이므로 이 한 묶음만 .starmap-app 으로 시작하지 않는다. */
-.volt-map-link, .helper-app a.volt-map-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04); color: var(--color-text-primary); font-size: 13px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; vertical-align: middle; width: fit-content; max-width: 100%; box-sizing: border-box; justify-self: start; align-self: flex-start; }
-.volt-map-link:hover { background: rgba(255, 255, 255, 0.08); border-color: var(--color-border-hover); }
-.volt-map-link:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
-.volt-map-link-icon { width: 16px; height: 16px; flex: none; fill: var(--volt-orange-light); }
-.volt-map-link small { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
-.volt-map-link .volt-map-link-guess { padding: 1px 6px; border: 1px solid var(--color-warning); border-radius: 999px; color: var(--color-warning); }
 
 .starmap-app .starmap-chevron { width: 7px; height: 7px; margin: -3px 2px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .starmap-app .starmap-tool[aria-expanded="true"] .starmap-chevron { transform: rotate(225deg); margin-top: 3px; }

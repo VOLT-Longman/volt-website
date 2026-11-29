@@ -727,7 +727,8 @@
 
     function startBudget() {
         const state = shared();
-        const key = JSON.stringify([state.budget, view.mode, state.maxAgeDays, state.system, view.sys]);
+        // 시간 설정·상자 크기가 바뀌면 시간당 수익·적재량이 달라지므로 키에 넣는다.
+        const key = JSON.stringify([state.budget, view.mode, state.maxAgeDays, state.system, view.sys, state.time ?? null, state.boxes ? [...state.boxes].sort((a, b) => a - b) : null]);
         if (budget && budget.key === key) return;
         const token = ++runToken;
         const ids = E.listShips(model).filter((ship) => ship.scu === null || ship.scu > 0).sort((a, b) => (b.scu || 0) - (a.scu || 0)).map((ship) => ship.id);

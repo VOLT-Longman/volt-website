@@ -196,9 +196,19 @@ async function loadCommodityKoMap(env) {
   return localizationCache;
 }
 
+// 시세는 사이트 자신의 /api/uex 프록시에서 읽는다. 커뮤니티 게이트가 켜지면 그 경로는 멤버 쿠키를
+// 요구하므로, 요청한 멤버의 Cookie를 그대로 넘긴다(같은 출처로만 보낸다).
+export function selfApiHeaders(request) {
+  const headers = { Accept: 'application/json' };
+  const cookie = request.headers.get('Cookie');
+  if (cookie) headers.Cookie = cookie;
+  return headers;
+}
+
 export async function toolMarketInfo(env, request, query) {
   const origin = new URL(request.url).origin;
-  const listResponse = await fetch(`${origin}/api/uex/commodities`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) }).catch(() => null);
+  const headers = selfApiHeaders(request);
+  const listResponse = await fetch(`${origin}/api/uex/commodities`, { headers, signal: AbortSignal.timeout(12000) }).catch(() => null);
   if (!listResponse || !listResponse.ok) {
     return { data: { status: 'unavailable' }, sources: [{ label: 'UEX Corp API', url: '#trade-planner' }], freshness: { label: 'UEX 시세', at: null, status: 'unavailable' } };
   }
@@ -215,7 +225,7 @@ export async function toolMarketInfo(env, request, query) {
   if (!commodity) {
     return { data: { status: 'not-found', query }, sources: [{ label: 'UEX Corp API', url: '#trade-planner' }], freshness: { label: 'UEX 시세', at: list.meta?.fetchedAt ?? null } };
   }
-  const priceResponse = await fetch(`${origin}/api/uex/commodities/${encodeURIComponent(commodity.id)}/prices`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) }).catch(() => null);
+  const priceResponse = await fetch(`${origin}/api/uex/commodities/${encodeURIComponent(commodity.id)}/prices`, { headers, signal: AbortSignal.timeout(12000) }).catch(() => null);
   const prices = priceResponse && priceResponse.ok ? await priceResponse.json().catch(() => null) : null;
   if (!prices || !Array.isArray(prices.data)) {
     return { data: { status: 'unavailable', commodity: commodity.name }, sources: [{ label: 'UEX Corp API', url: '#trade-planner' }], freshness: { label: 'UEX 시세', at: null, status: 'unavailable' } };

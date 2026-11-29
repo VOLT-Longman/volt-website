@@ -440,3 +440,69 @@ test('Commentary rejects empty-result contradictions and new single-digit or dec
     assert.equal(validateModelNote(data, 'Here are two short sentences explaining VERIFIED_ANSWER: VERIFIED_ANSWER lists the matching ships.', 'en'), 'the lookup results lists the matching ships.');
     assert.equal(validateModelNote(data, 'VERIFIED_ANSWER에 표시된 함선입니다.'), '조회 결과에 표시된 함선입니다.');
 });
+
+test('AI: per-member daily limit is checked before the shared budget and leaves it untouched', async () => {
+    const env = baseEnv({ VOLT_AI_PER_USER_DAILY_LIMIT: '2' });
+    const cookie = await memberCookie(MEMBER, env);
+    const other = await memberCookie({ ...MEMBER, sub: 'discord-8' }, env);
+    const ask = async (who) => {
+        const { context, settle } = makeContext(env, chatRequest('공지', who));
+        const response = await onRequestPost(context);
+        await settle();
+        return response;
+    };
+    assert.equal((await ask(cookie)).status, 200);
+    assert.equal((await ask(cookie)).status, 200);
+    const limited = await ask(cookie);
+    assert.equal(limited.status, 429);
+    assert.match((await limited.json()).error, /오늘 사용할 수 있는/);
+    const shared = await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first();
+    assert.equal(shared.day_count, 2, 'the rejected request reserved nothing from the shared budget');
+    assert.equal((await ask(other)).status, 200, 'another member still has access');
+    assert.equal(baseEnv().VOLT_AI_PER_USER_DAILY_LIMIT, undefined);
+});
+
+test('AI: a full shared budget returns the personal reservation', async () => {
+    const env = baseEnv({ VOLT_AI_DAILY_REQUEST_LIMIT: '1', VOLT_AI_PER_USER_DAILY_LIMIT: '5' });
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    await env.DB.prepare('INSERT INTO security_ai_usage VALUES (1, ?, ?, 1, 0, 0)').bind(day, day.slice(0, 6)).run();
+    const cookie = await memberCookie(MEMBER, env);
+    const { context } = makeContext(env, chatRequest('공지', cookie));
+    assert.equal((await onRequestPost(context)).status, 429);
+    const personal = await env.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_day:${MEMBER.sub}:${day}`).first();
+    assert.equal(personal.count, 0);
+});
+
+test('AI: help answers without a model call do not reserve shared or personal budget', async () => {
+    const env = baseEnv({ VOLT_AI_PER_USER_DAILY_LIMIT: '1' });
+    const cookie = await memberCookie(MEMBER, env);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const { context, settle } = makeContext(env, chatRequest('write a poem', cookie));
+        const response = await onRequestPost(context);
+        await settle();
+        assert.equal(response.status, 200);
+        assert.equal((await response.json()).intent, 'help');
+    }
+    assert.equal(await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first(), null);
+    const { context } = makeContext(env, chatRequest('공지', cookie));
+    assert.equal((await onRequestPost(context)).status, 200, 'the personal allowance is still available');
+});
+
+test('AI market lookup forwards the member cookie to the site UEX proxy', async (t) => {
+    const env = baseEnv();
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const cookies = [];
+    globalThis.fetch = async (url, init) => {
+        cookies.push(new Headers(init?.headers).get('Cookie'));
+        return new URL(url).pathname.endsWith('/prices')
+            ? Response.json({ data: [{ terminal_name: 'T', price_buy: 100, date_modified: Math.floor(Date.now() / 1000) - 60 }] })
+            : Response.json({ data: [{ id: 1, name: 'Gold' }] });
+    };
+    const request = new Request('https://volt.ceo/api/ai/chat', { headers: { Cookie: 'volt_user_session=abc' } });
+    assert.equal((await toolMarketInfo(env, request, 'Gold')).data.commodity, 'Gold');
+    assert.deepEqual(cookies, ['volt_user_session=abc', 'volt_user_session=abc']);
+    cookies.length = 0;
+    await toolMarketInfo(env, new Request('https://volt.ceo/api/ai/chat'), 'Gold');
+    assert.deepEqual(cookies, [null, null]);
+});

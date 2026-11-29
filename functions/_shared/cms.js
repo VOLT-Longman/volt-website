@@ -1,5 +1,19 @@
 import { localizationInput, mapLocalization } from './cms-localization.js';
-import { createId, limitText, sanitizeText, toBooleanInt } from './http.js';
+import { createId, error, limitText, sanitizeText, toBooleanInt } from './http.js';
+
+export const DUPLICATE_ID_MESSAGE = '같은 ID의 항목이 이미 있습니다. 다른 ID를 입력하거나 기존 항목을 수정해 주세요.';
+
+// 관리자가 이미 있는 id로 새 항목을 만들면 D1의 UNIQUE 제약 오류가 처리되지 않은 500이 됐다.
+// 그 경우만 409로 바꾸고, 다른 오류는 그대로 던진다.
+export async function insertOrConflict(insert) {
+  try {
+    await insert();
+    return null;
+  } catch (caught) {
+    if (/UNIQUE constraint failed|SQLITE_CONSTRAINT_PRIMARYKEY/i.test(String(caught?.message ?? caught))) return error(DUPLICATE_ID_MESSAGE, 409);
+    throw caught;
+  }
+}
 
 // 낙관적 잠금: 클라이언트가 수정 시작 시점의 updatedAt(expectedUpdatedAt)을 보내면
 // 현재 행의 updated_at과 비교한다. 다르면 다른 관리자가 먼저 저장한 것 → 409.

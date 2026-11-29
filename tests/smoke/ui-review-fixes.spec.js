@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 화면 평가(2026-11-16)에서 나온 사용성 보완의 회귀 가드.
 test.describe('화면 평가 보완', () => {
@@ -26,7 +26,7 @@ test.describe('화면 평가 보완', () => {
     });
 
     test('무역플래너: 언어를 바꾸면 상품 로드 상태 문구도 그 언어로 바뀐다', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await page.route(/\/api\/uex\/commodities$/, (route) => route.fulfill({

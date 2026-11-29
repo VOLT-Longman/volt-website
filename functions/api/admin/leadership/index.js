@@ -2,7 +2,7 @@ import { adminDb } from '../../../_shared/admin-db.js';
 import { adminList } from '../../../_shared/admin-collections.js';
 import { requireAdmin } from '../../../_shared/auth.js';
 import { error, json, methodNotAllowed, readJson } from '../../../_shared/http.js';
-import { mapLeader, leaderInput } from '../../../_shared/cms.js';
+import { insertOrConflict, mapLeader, leaderInput } from '../../../_shared/cms.js';
 import { tableHasColumn } from '../../../_shared/schema.js';
 
 export async function onRequest({ request, env }) {
@@ -26,11 +26,9 @@ async function createItem(request, env) {
   }
   if (!item.name) return error('Missing required fields', 422);
   const db = adminDb(request, env);
-  if (await tableHasColumn(db, 'leadership_members', 'avatar_url')) {
-    await createLeaderWithAvatarUrl(db, item);
-  } else {
-    await createLeaderLegacy(db, item);
-  }
+  const withAvatarUrl = await tableHasColumn(db, 'leadership_members', 'avatar_url');
+  const conflict = await insertOrConflict(() => (withAvatarUrl ? createLeaderWithAvatarUrl(db, item) : createLeaderLegacy(db, item)));
+  if (conflict) return conflict;
   return json({ item: mapLeader(item) }, { status: 201 });
 }
 

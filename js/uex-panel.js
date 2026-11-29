@@ -27,6 +27,7 @@
     let currentUexSystemFilter = [];
     let availableUexCommodities = [];
     let locationModalTrigger = null;
+    let locationModalRequest = 0;
     let commodityLoad = null;
 
     function init(deps) {
@@ -45,8 +46,16 @@
         ));
     }
 
+    function isEnglish() {
+        return window.VOLT_I18N?.getLang?.() === 'en';
+    }
+
+    function uiLocale() {
+        return isEnglish() ? 'en-US' : 'ko-KR';
+    }
+
     function formatCount(value) {
-        return Number(value).toLocaleString();
+        return Number(value).toLocaleString(uiLocale());
     }
 
     function formatUexLastUpdated(source, mode = 'full') {
@@ -56,7 +65,7 @@
                 ? t('planner.uex.updatedUnknown', '갱신 시각 미확인')
                 : t('planner.uex.updatedMissing', '최근 갱신 시각을 확인할 수 없습니다.');
         }
-        const time = new Date(timestamp * 1000).toLocaleString();
+        const time = new Date(timestamp * 1000).toLocaleString(uiLocale());
         if (mode === 'time') return time;
         if (mode === 'short') return `${t('planner.uex.updatedPrefix', '갱신')} ${time}`;
         return t('planner.uex.updatedFull', '최근 갱신: {time}', { time });
@@ -239,7 +248,8 @@
     }
     function renderCommodityOption(item) {
         const selected = document.getElementById('uex-commodity-select')?.value === String(item.id);
-        const korean = getCommodityKoreanName(item.name);
+        // 영어 화면에는 한글 이름을 붙이지 않는다(검색은 buildCommoditySearchText 가 계속 한글도 맞춘다).
+        const korean = isEnglish() ? '' : getCommodityKoreanName(item.name);
         const meta = [korean, item.code, item.category_name].filter(Boolean).join(' · ');
         return `<button class="planner-picker-option" type="button" role="option" aria-selected="${selected}" data-commodity-id="${escapeHtml(String(item.id))}">
             <strong>${escapeHtml(item.name)}</strong>
@@ -274,12 +284,14 @@
         const summary = document.getElementById('uex-commodity-summary');
         if (!summary) return;
         summary.hidden = false;
-        const meta = [getCommodityKoreanName(item.name), item.code, item.category_name].filter(Boolean).join(' · ');
+        const meta = [isEnglish() ? '' : getCommodityKoreanName(item.name), item.code, item.category_name].filter(Boolean).join(' · ');
         summary.innerHTML = `<strong>${escapeHtml(item.name)}</strong>${meta ? `<span>${escapeHtml(meta)}</span>` : ''}<small>${escapeHtml(t('planner.uex.ready', '후보 조회 준비 완료'))}</small>`;
     }
 
     // 실패 종류(timeout/network/invalid)별 사용자 문구.
     function uexErrorMessage(errorType) {
+        if (errorType === 'login') return t('planner.uex.errorLogin', '가격을 보려면 로그인이 필요합니다.');
+        if (errorType === 'member') return t('planner.uex.errorMember', '가격은 커뮤니티 멤버만 볼 수 있습니다.');
         if (errorType === 'timeout') return t('planner.uex.errorTimeout', 'UEX 응답이 지연되고 있습니다. 잠시 후 다시 조회해 주세요.');
         if (errorType === 'invalid') return t('planner.uex.errorInvalid', 'UEX 응답 형식이 올바르지 않습니다. 잠시 후 다시 조회해 주세요.');
         return t('planner.uex.errorNetwork', 'UEX 연결에 실패했습니다. 네트워크 상태를 확인하고 다시 조회해 주세요.');
@@ -482,20 +494,26 @@
 
     async function openLocationTradeModal(button) {
         locationModalTrigger = button;
+        // 요청 토큰: 창을 닫았거나 다른 거점을 연 뒤 늦게 온 응답은 버린다(닫힌 창이 다시 열리지 않게).
+        const request = ++locationModalRequest;
         const field = button.getAttribute('data-location-field');
         const id = button.getAttribute('data-location-id');
         const label = button.getAttribute('data-location-label') || '';
+        const errorBody = `<div class="uex-location-modal-empty">${escapeHtml(t('planner.uex.locationListError', '거점 무역품 정보를 불러오지 못했습니다.'))}</div>`;
         if (!field || !id) {
-            showToast(t('planner.uex.locationListError', '거점 무역품 정보를 불러오지 못했습니다.'));
+            renderLocationTradeModal(label, errorBody);
             return;
         }
         renderLocationTradeModal(label, `<div class="uex-location-modal-loading">${escapeHtml(t('planner.uex.locationListLoading', '거점 무역품 정보를 불러오는 중입니다.'))}</div>`);
+        const stillWanted = () => request === locationModalRequest && Boolean(document.querySelector('.uex-location-modal-backdrop'));
         try {
             const rows = await uex.fetchUexData(`location-prices?field=${encodeURIComponent(field)}&id=${encodeURIComponent(id)}`, UEX_CACHE_TTL_MS.prices);
+            if (!stillWanted()) return;
             renderLocationTradeModal(label, renderLocationTradeColumns(rows));
         } catch (error) {
             console.warn('UEX location trade list failed', error);
-            renderLocationTradeModal(label, `<div class="uex-location-modal-empty">${escapeHtml(t('planner.uex.locationListError', '거점 무역품 정보를 불러오지 못했습니다.'))}</div>`);
+            if (!stillWanted()) return;
+            renderLocationTradeModal(label, errorBody);
         }
     }
 
@@ -599,6 +617,8 @@
     }
 
     function closeLocationTradeModal(restoreFocus) {
+        // 사용자가 닫은 경우(restoreFocus) 진행 중인 요청을 무효로 한다. 내부 재그리기(false)는 토큰을 유지한다.
+        if (restoreFocus) locationModalRequest += 1;
         document.querySelector('.uex-location-modal-backdrop')?.remove();
         document.body.classList.remove('uex-location-modal-open');
         if (restoreFocus && locationModalTrigger) locationModalTrigger.focus();
@@ -734,6 +754,21 @@
         else if (availableUexCommodities.length) status.textContent = t('planner.uex.loadedCommodities', '상품 {count}종을 불러왔습니다.', { count: availableUexCommodities.length });
     }
 
+    // 언어 전환 시 선택한 상품의 요약·검색칸·선택 목록 이름을 새 언어로 다시 쓴다(2-10).
+    function refreshCommodityLabels() {
+        const select = document.getElementById('uex-commodity-select');
+        if (!select) return;
+        select.querySelectorAll('option[value]:not([value=""])').forEach((option) => {
+            const item = availableUexCommodities.find((commodity) => String(commodity.id) === option.value);
+            if (item) option.textContent = formatCommodityLabel(item.name);
+        });
+        const item = availableUexCommodities.find((commodity) => String(commodity.id) === String(select.value));
+        if (!item) return;
+        const search = document.getElementById('uex-commodity-search');
+        if (search && search.getAttribute('aria-expanded') !== 'true') search.value = formatCommodityLabel(item.name);
+        if (!document.getElementById('uex-commodity-summary')?.hidden) renderCommoditySummary(item);
+    }
+
     window.VOLT_UEX_PANEL = {
         init,
         setup: setupUexLivePanel,
@@ -753,6 +788,6 @@
         formatLocation: formatUexLocation,
         refreshForPlannerInputs: refreshUexModelForPlannerInputs,
         // 언어 토글 시 항성계 칩 라벨 재번역(모델이 있을 때만).
-        onLanguageChange: () => { refreshUexModelForPlannerInputs(); if (currentUexModel) renderUexSystemChips(currentUexModel); refreshProfitSelection(); refreshStatusForLanguage(); },
+        onLanguageChange: () => { refreshUexModelForPlannerInputs(); if (currentUexModel) renderUexSystemChips(currentUexModel); refreshProfitSelection(); refreshStatusForLanguage(); refreshCommodityLabels(); },
     };
 })();

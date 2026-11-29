@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi } = require('./helpers');
+const { mockApi, newEnglishContext } = require('./helpers');
 
 // 런타임 i18n(KO/EN) 회귀 가드.
 async function load(ctx, url = '/') {
@@ -19,8 +19,40 @@ test.describe('i18n (KO/EN)', () => {
         await ctx.close();
     });
 
-    test('비한국어 브라우저: 기본 영어 노출', async ({ browser }) => {
+    test('비한국어 브라우저: 저장된 선택이 없으면 한국어 기본(P1-9)', async ({ browser }) => {
         const ctx = await browser.newContext({ locale: 'en-US' });
+        const page = await load(ctx);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+        await expect(page.locator('.nav-links a[href="#about"]')).toHaveText('소개');
+        expect(await page.evaluate(() => localStorage.getItem('volt-lang'))).toBeNull();
+        await ctx.close();
+    });
+
+    test('?lang=en 진입: 영어 렌더 후 주소에서 lang 제거', async ({ browser }) => {
+        const ctx = await browser.newContext({ locale: 'ko-KR' });
+        const page = await load(ctx, '/?lang=en#about');
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(page.locator('.nav-links a[href="#about"]')).toHaveText('About');
+        await expect(page).not.toHaveURL(/lang=/);
+        await expect(page).toHaveURL(/#about$/);
+        await ctx.close();
+    });
+
+    test('?lang=ko 진입 후 EN 선택 → 새로고침해도 EN 유지', async ({ browser }) => {
+        const ctx = await browser.newContext({ locale: 'ko-KR' });
+        const page = await load(ctx, '/?lang=ko');
+        await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+        await page.locator('.nav-lang [data-set-lang="en"]').click();
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await page.reload();
+        await page.waitForSelector('#loading-splash', { state: 'hidden' });
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+        await expect(page.locator('.nav-links a[href="#about"]')).toHaveText('About');
+        await ctx.close();
+    });
+
+    test('영어 선택 저장: 영어 노출', async ({ browser }) => {
+        const ctx = await newEnglishContext(browser);
         const page = await load(ctx);
         await expect(page.locator('html')).toHaveAttribute('lang', 'en');
         await expect(page.locator('.nav-links a[href="#about"]')).toHaveText('About');
@@ -45,7 +77,7 @@ test.describe('i18n (KO/EN)', () => {
     });
 
     test('정책 영어화: 비한국어 기본 영어(조항/라벨)', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await load(ctx, '/#policy');
         await expect(page.locator('#policy-list')).toContainText('Role of the Staff');
         await expect(page.locator('#policy-list')).toContainText('Last updated:');
@@ -54,7 +86,7 @@ test.describe('i18n (KO/EN)', () => {
     });
 
     test('FAQ 영어화: 비한국어 기본 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await load(ctx, '/#faq');
         await expect(page.locator('#faq-list')).toContainText('How do I join the VOLT fleet?');
         await ctx.close();
@@ -68,21 +100,21 @@ test.describe('i18n (KO/EN)', () => {
     });
 
     test('일정 영어화: 비한국어 기본 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await load(ctx, '/#schedule');
         await expect(page.locator('#schedule-list')).toContainText('User Marketplace Project Restart');
         await ctx.close();
     });
 
     test('연혁 영어화: 비한국어 기본 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await load(ctx, '/#timeline');
         await expect(page.locator('#timeline-list')).toContainText('VOLT Fleet Founded');
         await ctx.close();
     });
 
     test('가입 단계/무역가이드 영어화: 비한국어 기본 영어', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const joinPage = await load(ctx, '/#join');
         await expect(joinPage.locator('#join-steps')).toContainText('Submit Application');
         await expect(joinPage.locator('#join-steps')).not.toContainText('지원서 제출');
@@ -98,7 +130,7 @@ test.describe('i18n (KO/EN)', () => {
     });
 
     test('임원진/스트리머/협력함대 영어화: 비한국어 기본 영어(정적 폴백)', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const leadPage = await load(ctx, '/#leadership');
         await expect(leadPage.locator('#leadership-grid')).toContainText('Fleet Commander');
         await leadPage.locator('#leadership-grid [data-leader-id]').first().click();
@@ -121,7 +153,7 @@ test.describe('i18n (KO/EN)', () => {
     });
 
     test('무역플래너 위치 필터/추천 기준 EN 표기', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await page.route(/\/api\/uex\/commodities$/, (r) => r.fulfill({ json: { status: 'ok', data: [{ id: 1, name: 'Gold', code: 'G', category_name: 'Metal', is_visible: 1, is_available_live: 1 }] } }));

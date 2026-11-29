@@ -57,6 +57,19 @@
                 first.focus();
             }
         });
+        // 결과 목록 안에서 ↑/↓ 로 이동한다(첫 결과에서 멈추지 않게). 첫 결과에서 ↑ 는 검색칸으로 돌아간다.
+        document.getElementById('search-results')?.addEventListener('keydown', (event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            const items = [...overlay.querySelectorAll('.search-result')];
+            const current = items.indexOf(document.activeElement);
+            if (current < 0) return;
+            event.preventDefault();
+            const next = current + (event.key === 'ArrowDown' ? 1 : -1);
+            if (next < 0) input.focus();
+            else items[Math.min(next, items.length - 1)].focus();
+        });
+        // 언어를 바꾸면 색인(제목·요약)을 새 언어로 다시 만든다.
+        window.VOLT_I18N?.onChange?.(() => invalidateSearchCache());
         document.getElementById('search-more')?.addEventListener('click', () => {
             const shown = overlay.querySelectorAll('.search-result').length;
             renderSearchResults(input.value, shown + 12);
@@ -134,7 +147,7 @@
             ...menuShortcuts(),
             ...data.announcements.map((item) => makeSearchItem('search.type.notices', 'notices', localized(item, 'title'), localized(item, 'content'), item.id)),
             // ON에서는 메인 함선DB와 같은 공개 집합(Erkul 219 + RSI 공식 30)만 색인한다.
-            ...shipSearchEntries().map(({ ship, title, body }) => makeSearchItem('search.type.ships', 'ships', title, body, ship.id)),
+            ...shipSearchEntries().map(({ ship, title, body, summary }) => makeSearchItem('search.type.ships', 'ships', title, body, ship.id, summary)),
             ...data.faq.map((item, index) => makeSearchItem('search.type.faq', 'faq', localized(item, 'q'), localized(item, 'a'), String(index))),
             ...data.timeline.map((item) => makeSearchItem('search.type.timeline', 'timeline', localized(item, 'title'), localized(item, 'description'))),
             ...data.leadership.map((item) => makeSearchItem('search.type.leadership', 'leadership', localized(item, 'name'), `${localized(item, 'role')} ${localized(item, 'description')}`)),
@@ -156,19 +169,32 @@
         return typeof getShipSearchEntries === 'function' ? getShipSearchEntries() : [];
     }
 
+    // 색인 키("agricium_ore", "agriculturalGoods")를 읽을 수 있는 이름("Agricium Ore")으로 바꾼다.
+    function readableKey(key) {
+        return String(key || '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim()
+            .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+    }
+
     function getLocalizationSearchItems() {
+        const en = window.VOLT_I18N?.getLang?.() === 'en';
         const commodities = Object.entries(localization.commodities || {}).map(([name, value]) => {
-            const label = typeof value === 'string' ? value : [value.ko, value.desc].filter(Boolean).join(' ');
-            return makeSearchItem('search.type.commodity', 'trade-planner', name, label);
+            const korean = typeof value === 'string' ? value : value.ko || '';
+            const description = typeof value === 'string' ? '' : value.desc || '';
+            const readable = readableKey(name);
+            const title = en ? readable : korean || readable;
+            const summary = en ? '' : [korean ? readable : '', description].filter(Boolean).join(' · ');
+            return makeSearchItem('search.type.commodity', 'trade-planner', title, [name, readable, korean, description].filter(Boolean).join(' '), '', summary);
         });
-        const locations = Object.entries(localization.locations || {}).map(([name, value]) => makeSearchItem('search.type.location', 'trade-planner', name, String(value)));
-        const terminals = Object.entries(localization.terminals || {}).map(([name, value]) => makeSearchItem('search.type.terminal', 'trade-planner', name, String(value)));
+        // 장소 이름은 고유명사라 원문을 제목으로 둔다. 영어 화면에는 한글 병기를 요약에 보이지 않는다.
+        const locations = Object.entries(localization.locations || {}).map(([name, value]) => makeSearchItem('search.type.location', 'trade-planner', name, String(value), '', en ? '' : String(value)));
+        const terminals = Object.entries(localization.terminals || {}).map(([name, value]) => makeSearchItem('search.type.terminal', 'trade-planner', name, String(value), '', en ? '' : String(value)));
         const glossary = Object.entries(localization.glossary || {}).map(([term, label]) => makeSearchItem('search.type.glossary', 'guide', term, String(label)));
         return [...commodities, ...locations, ...terminals, ...glossary];
     }
 
-    function makeSearchItem(typeKey, section, title, body, itemId = '') {
-        return { typeKey, section, title, body, itemId, haystack: `${title} ${body}`.toLowerCase() };
+    // body 는 검색 색인(소문자·KO+EN 혼합일 수 있음), summary 는 결과에 보여 줄 문구. 없으면 body 를 보여 준다.
+    function makeSearchItem(typeKey, section, title, body, itemId = '', summary = body) {
+        return { typeKey, section, title, body, itemId, summary, haystack: `${title} ${body}`.toLowerCase() };
     }
 
     // 본문 전체는 색인에 남기고, 결과에는 검색어 주변의 짧은 문맥만 보여 준다.
@@ -205,7 +231,7 @@
             <button class="search-result" type="button" data-search-section="${escapeHtml(item.section)}" data-search-item-id="${escapeHtml(item.itemId)}">
                 <span class="search-result-type">${escapeHtml(t(item.typeKey, item.typeKey))}</span>
                 <span class="search-result-title">${escapeHtml(item.title)}</span>
-                <span class="search-result-summary">${escapeHtml(searchExcerpt(item.body, normalized))}</span>
+                <span class="search-result-summary">${escapeHtml(searchExcerpt(item.summary, normalized))}</span>
             </button>`).join('');
         container.querySelectorAll('[data-search-section]').forEach((button) => {
             button.addEventListener('click', () => selectSearchResult(button.getAttribute('data-search-section'), button.getAttribute('data-search-item-id')));

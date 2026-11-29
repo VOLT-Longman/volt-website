@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, seedLanguage } = require('./helpers');
 
 // D-①~③ 인터랙티브 랜딩: 하이라이트 카드/공지 티저/동적 수치/카운트업/모션 가드.
 test.describe('인터랙티브 랜딩 (D)', () => {
@@ -42,6 +42,7 @@ test.describe('인터랙티브 랜딩 (D)', () => {
     for (const locale of ['ko-KR', 'en-US']) {
         test(`첫 화면 공지: 최신순·번역·직접 열기·초점 복귀 (${locale})`, async ({ browser }) => {
             const context = await browser.newContext({ locale, viewport: { width: 320, height: 844 } });
+            if (locale === 'en-US') await seedLanguage(context, 'en');
             const page = await context.newPage();
             await mockApi(page);
             const title = locale === 'en-US' ? 'Latest fleet update <safe>' : '최신 함대 업데이트 <안전>';

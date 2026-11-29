@@ -18,8 +18,8 @@ wrangler d1 execute <DB_NAME> --file ./migrations/0005_member_features.sql --rem
 2. Cloudflare Pages 환경변수
 
 - `DISCORD_OPERATION_WEBHOOK_URL` — 작전 브리핑을 보낼 Discord Webhook URL(Secret 권장)
-- `ADMIN_DISCORD_ROLES` — 현재 CMS 인증에는 사용하지 않는 기존 변수. 이 값을 바꿔도 관리자 권한은 부여되지 않는다.
+- `ADMIN_DISCORD_ROLES` — **CMS 관리자 권한을 주는 변수다.** JSON 배열의 한글 역할명(예: `["대표이사","임원진"]`, 최대 16개)을 가진 Discord 로그인 사용자는 `/admin/` 에서 Discord 로그인으로 CMS 전체 쓰기 권한을 얻는다(`functions/_shared/auth.js` `getAdminDiscordRoles`·`getAdminIdentity`, `functions/api/admin/discord-login.js`). 비우거나 형식이 잘못되면 Discord 관리자 로그인은 꺼지고 비밀번호 로그인만 남는다. 넓은 역할(예: 함대원)을 넣으면 그 역할 전원이 관리자가 되므로 넣지 않는다.
 
 ## 주의
 
-관리자 API를 Discord 역할 기반으로 여는 작업은 보안 범위가 넓어 별도 승인 후 적용한다. 현재 비밀번호 기반 관리자 인증은 유지한다.
+관리자 CMS 는 비밀번호(`ADMIN_PASSWORD`) 로그인과, `ADMIN_DISCORD_ROLES` 에 든 역할의 Discord 로그인을 모두 받는다. 이 변수를 바꾸는 것은 관리자 권한을 바꾸는 일이므로 운영 승인 후에만 수정한다.

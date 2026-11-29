@@ -8,9 +8,16 @@ const titan = { uuid: '0079c5d5-1678-4f8c-85ba-18ca8f642af6', name: 'Aegis Aveng
 const asgard = { uuid: '8ffde65b-ee9b-4a50-b386-3111175736b2', name: 'Anvil Asgard', shops: [{ shop: 'Asgard seller', price: 9000000 }] };
 const payload = (data) => ({ status: 'ok', data, meta: { source: 'uex', fetchedAt: '2026-11-18T01:00:00Z' } });
 async function choose(page, query, cls) {
-    if (!await page.locator('#loadout-ship-search').isVisible()) await page.locator('[data-loadout-browse]').click();
-    await page.locator('#loadout-ship-search').fill(query);
+    const search = page.locator('#loadout-ship-search');
+    const browse = page.locator('[data-loadout-browse]');
+    // Wait for either the first-visit picker or the "change ship" button before deciding.
+    await expect(search.or(browse).first()).toBeVisible();
+    if (!await search.isVisible()) await browse.click();
+    await search.fill(query);
     await page.locator(`[data-loadout-ship="${cls}"]`).click();
+    // selectShip() is async: the picker collapses only after the ship has loaded.
+    await expect(search).toBeHidden();
+    await expect(browse).toBeVisible();
 }
 
 for (const width of [1440, 390, 320]) test(`${width}px 관련 성능을 묶고 함선 판매처를 펼쳐 본다`, async ({ page }) => {

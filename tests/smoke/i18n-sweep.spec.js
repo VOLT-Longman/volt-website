@@ -1,10 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // P2-5 최종 EN 스윕: 동적 렌더 문구(필터/검색/테마/모달 크롬)의 KO/EN 회귀 가드.
 test.describe('i18n 스윕 (동적 UI 문구)', () => {
     test('공지 필터 "전체" → EN "All"', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#notices');
@@ -19,7 +19,7 @@ test.describe('i18n 스윕 (동적 UI 문구)', () => {
     });
 
     test('검색: 결과 없음 EN "No results."', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '');
@@ -31,7 +31,7 @@ test.describe('i18n 스윕 (동적 UI 문구)', () => {
     });
 
     test('검색: 카테고리 라벨 EN(함선 → Ship)', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '');
@@ -65,7 +65,7 @@ test.describe('i18n 스윕 (동적 UI 문구)', () => {
     });
 
     test('추천 무역 함선 버튼 EN(Ship details / Use in trade planner)', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#trade-planner');

@@ -14,7 +14,7 @@
         getShipManufacturers, getVisibleShips, shipManufacturerLabel,
         isPlannerEligibleShip, useShipInPlanner, isInHangar, toggleHangar,
         observeNewReveals, openModal, showToast, trackEvent, shipState, getShipById,
-        RSI_SHIP_MATRIX_URL, ensureShipLiveData;
+        RSI_SHIP_MATRIX_URL, ensureShipLiveData, ensureCanonicalShips;
 
     function init(deps) {
         ({
@@ -23,7 +23,7 @@
             getShipManufacturers, getVisibleShips, shipManufacturerLabel,
             isPlannerEligibleShip, useShipInPlanner, isInHangar, toggleHangar,
             observeNewReveals, openModal, showToast, trackEvent, shipState, getShipById,
-            RSI_SHIP_MATRIX_URL, ensureShipLiveData,
+            RSI_SHIP_MATRIX_URL, ensureShipLiveData, ensureCanonicalShips,
         } = deps || {});
         document.addEventListener('error', handleShipImageError, true);
     }
@@ -72,7 +72,9 @@
     function rsiSizeDisplay(ship) {
         const size = canonicalShip(ship)?.size;
         const labels = { small: '소형', medium: '중형', large: '대형', capital: '캐피탈', vehicle: '지상' };
-        return currentLang() === 'en' ? (size || ship.size) : (labels[size] || ship.size);
+        // EN도 원시 enum(capital 등)을 그대로 보이지 않게 표시 이름으로 바꾼다.
+        const labelsEn = { small: 'Small', medium: 'Medium', large: 'Large', capital: 'Capital', vehicle: 'Ground vehicle' };
+        return currentLang() === 'en' ? (labelsEn[size] || size || ship.size) : (labels[size] || ship.size);
     }
     // crew 이관(D3): ON이면 Erkul live.crewSize(단일 숫자)를 공개 기준값으로. OFF는 레거시 수기값.
     function crewDisplay(ship) {
@@ -86,12 +88,13 @@
     }
     function crewMax(ship) {
         const c = canonicalShip(ship);
-        if (c?.source === 'rsi-official') return c.crewMax ?? c.crewMin ?? 0;
+        // 공식 미제공(null)은 0명으로 보지 않는다 — 비교에서 '최소 인원' 1위가 되지 않게 null로 둔다.
+        if (c?.source === 'rsi-official') return c.crewMax ?? c.crewMin ?? null;
         return c && c.crewSize != null ? c.crewSize : parseLargestNumber(ship.crew);
     }
     function crewMin(ship) {
         const c = canonicalShip(ship);
-        if (c?.source === 'rsi-official') return c.crewMin ?? c.crewMax ?? 0;
+        if (c?.source === 'rsi-official') return c.crewMin ?? c.crewMax ?? null;
         return c && c.crewSize != null ? c.crewSize : parseSmallestNumber(ship.crew);
     }
     // cargo 이관: ON이면 Erkul live.cargoScu를 공개 기준값으로(포맷은 레거시와 동일 "N SCU"·콤마 유지).
@@ -541,9 +544,29 @@
         wrapper.append(copy, button);
         container.replaceChildren(wrapper);
         button.addEventListener('click', () => {
-            window.VOLT_SHIPDB_CANONICAL.retry().then(renderShips).catch(renderShips);
+            button.disabled = true;
+            // 공개 목록(main.js publicShips)을 다시 채우는 경로를 타야 0척에서 복구된다.
+            // main.js가 ensureCanonicalShips를 주입하지 않은 경우에만 로더 재시도로 대신한다.
+            const reload = typeof ensureCanonicalShips === 'function' ? ensureCanonicalShips : () => window.VOLT_SHIPDB_CANONICAL.retry();
+            Promise.resolve().then(reload).catch(() => false).then(() => {
+                renderShipManufacturers();
+                renderShips();
+            });
         });
     }
+    // canonical 자료를 아직 받는 중이면(실패 아님) '결과 없음/0척' 대신 불러오는 중으로 보인다.
+    function canonicalLoading() {
+        const loader = window.VOLT_SHIPDB_CANONICAL;
+        return Boolean(loader) && !loader.publicShipIds() && loader.state !== 'failed';
+    }
+    // HTML 문자열을 조각으로 바꾼다(그리드 전체 교체와 '더 보기' 이어 붙이기가 같은 경로를 쓴다).
+    function shipFragment(html) {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        return template.content;
+    }
+    // 첫 그리기만 등장 효과(reveal)를 쓰고, 검색·필터 등으로 다시 그린 카드는 바로 보인다.
+    let shipCardsRevealOnce = true;
     function renderShips() {
         const container = document.getElementById('ships-grid');
         if (!container) return;
@@ -556,10 +579,17 @@
         }
         const ships = getVisibleShips();
         renderShipTagFilters();
+        if (ships.length === 0 && canonicalLoading()) {
+            renderShipResultsSummary(null);
+            renderShipPurposeSummary(0);
+            container.replaceChildren(shipFragment(`<div class="ships-empty" role="status">${escapeHtml(currentLang() === 'en' ? 'Loading ship data…' : '함선 자료를 불러오는 중…')}</div>`));
+            return;
+        }
         renderShipResultsSummary(ships.length);
         renderShipPurposeSummary(ships.length);
         if (ships.length === 0) {
-            container.innerHTML = `<div class="ships-empty">${escapeHtml(i18nT('ships.empty', '검색 결과가 없습니다.'))}</div>`;
+            container.replaceChildren(shipFragment(`<div class="ships-empty">${escapeHtml(i18nT('ships.empty', '검색 결과가 없습니다.'))}</div>`));
+            renderShipCompareBar();
             return;
         }
         // 휴대폰 폭에서는 한 번에 SHIP_PAGE_SIZE척만 그리고 '더 보기'로 이어 붙인다.
@@ -569,11 +599,20 @@
         if (listKey !== shipPaging.key) shipPaging = { key: listKey, count: SHIP_PAGE_SIZE };
         const shownShips = compactShipList.matches ? ships.slice(0, shipPaging.count) : ships;
         const remaining = ships.length - shownShips.length;
-        const moreButton = remaining > 0
+        const reveal = shipCardsRevealOnce;
+        shipCardsRevealOnce = false;
+        container.replaceChildren(shipFragment(shownShips.map((ship) => shipCardHtml(ship, reveal)).join('') + shipMoreButtonHtml(remaining)));
+        renderShipCompareBar();
+        if (reveal) observeNewReveals(container);
+    }
+    function shipMoreButtonHtml(remaining) {
+        return remaining > 0
             ? `<div class="ships-more"><button class="btn btn-secondary" type="button" data-ships-more>${escapeHtml(i18nT('ships.showMore', '더 보기 ({count}척 남음)').replace('{count}', String(remaining)))}</button></div>`
             : '';
-        container.innerHTML = shownShips.map((ship) => `
-            <article class="ship-card reveal${isRsiOfficialShip(ship) ? ' ship-card--rsi-official' : ''}" data-ship-id="${escapeHtml(ship.id)}" data-canonical-role="${escapeHtml(canonicalRole(ship) || '')}"${isRsiOfficialShip(ship) ? ` data-rsi-status="${escapeHtml(canonicalShip(ship).catalogStatus || 'concept')}"` : ''}>
+    }
+    function shipCardHtml(ship, reveal) {
+        return `
+            <article class="ship-card${reveal ? ' reveal' : ''}${isRsiOfficialShip(ship) ? ' ship-card--rsi-official' : ''}" data-ship-id="${escapeHtml(ship.id)}" data-canonical-role="${escapeHtml(canonicalRole(ship) || '')}"${isRsiOfficialShip(ship) ? ` data-rsi-status="${escapeHtml(canonicalShip(ship).catalogStatus || 'concept')}"` : ''}>
                     ${renderShipPhoto(ship)}
                     <div class="ship-card-header">
                     <div class="ship-card-title">
@@ -596,9 +635,7 @@
                         ${escapeHtml(shipCompareState.has(ship.id) ? i18nT('ships.compareRemove', '비교 제거') : i18nT('ships.compareAdd', '비교 추가'))}
                     </button>
                 </div>
-            </article>`).join('') + moreButton;
-        renderShipCompareBar();
-        observeNewReveals(container);
+            </article>`;
     }
     const SHIP_PAGE_SIZE = 24;
     const compactShipList = window.matchMedia('(max-width: 768px)');
@@ -607,7 +644,15 @@
         const container = document.getElementById('ships-grid');
         const previousCount = container ? container.querySelectorAll('.ship-card').length : 0;
         shipPaging.count += SHIP_PAGE_SIZE;
-        renderShips();
+        // 이미 그린 카드는 그대로 두고 새 묶음만 이어 붙인다 — 전체를 다시 그리면 카드 높이 추정이 바뀌어 화면이 튄다.
+        const ships = getVisibleShips();
+        const more = container?.querySelector('.ships-more');
+        const listKey = ships.map((ship) => ship.id).join('|');
+        if (!container || !more || listKey !== shipPaging.key || !compactShipList.matches) { renderShips(); }
+        else {
+            const shown = ships.slice(previousCount, shipPaging.count);
+            more.replaceWith(shipFragment(shown.map((ship) => shipCardHtml(ship, false)).join('') + shipMoreButtonHtml(ships.length - previousCount - shown.length)));
+        }
         // 새로 나타난 첫 함선으로 초점을 옮겨 키보드·화면 낭독기 사용자가 이어서 볼 수 있게 한다.
         container?.querySelectorAll('.ship-card')[previousCount]?.querySelector('.ship-name-btn')?.focus({ preventScroll: true });
     }
@@ -669,7 +714,30 @@
                 if (root && root.dataset.open === 'true' && !event.target.closest('.ship-role-select')) closeRoleListbox();
             });
         }
-        search.addEventListener('input', () => { shipState.query = search.value; renderShips(); });
+        // 한 글자마다 그리드 전체를 다시 그리지 않게 150ms 묶고, 한글 조합 중에는 기다린다(gear.js와 같은 방식).
+        // 첫 입력은 바로 그리고, 이어지는 입력은 150ms 동안 모아 마지막에 한 번 그린다.
+        let searchTimer = 0;
+        let searchPending = false;
+        let searchComposing = false;
+        const searchWindow = () => {
+            searchTimer = window.setTimeout(() => {
+                searchTimer = 0;
+                if (!searchPending) return;
+                searchPending = false;
+                renderShips();
+                searchWindow();
+            }, 150);
+        };
+        const applySearch = () => {
+            // 검색어 상태는 바로 바꿔 둔다(다른 컨트롤이 먼저 다시 그려도 입력이 되돌아가지 않게).
+            shipState.query = search.value;
+            if (searchTimer) { searchPending = true; return; }
+            renderShips();
+            searchWindow();
+        };
+        search.addEventListener('compositionstart', () => { searchComposing = true; });
+        search.addEventListener('compositionend', () => { searchComposing = false; applySearch(); });
+        search.addEventListener('input', (event) => { if (searchComposing || event.isComposing) return; applySearch(); });
         manufacturer.addEventListener('change', () => { shipState.manufacturer = manufacturer.value; renderShips(); });
         hideUnreleased.addEventListener('change', () => { shipState.hideUnreleased = hideUnreleased.checked; syncShipControls(); renderShips(); });
         sort.addEventListener('change', () => { shipState.sort = sort.value; renderShips(); });
@@ -791,7 +859,8 @@
         const container = document.getElementById('ship-results-summary');
         if (!container) return;
         const label = i18nT('ships.resultsLabel', '검색 결과');
-        const count = currentLang() === 'en'
+        // null = 아직 불러오는 중(0척으로 보이지 않게).
+        const count = visibleCount === null ? '…' : currentLang() === 'en'
             ? `${visibleCount} ${i18nT('ships.resultsUnit', 'ships')}`
             : `${visibleCount}${i18nT('ships.resultsUnit', '척')}`;
         const labelElement = document.createElement('span');
@@ -893,11 +962,21 @@
         } else {
             showToast(i18nT('ships.compareMax', '함선 비교는 최대 3척까지 가능합니다.'));
         }
-        renderShips();
+        // 그리드 전체를 다시 그리지 않고 버튼만 바꾼다 — 스크롤 위치와 초점(누른 버튼)이 그대로 남는다.
+        syncCompareButtons();
+    }
+    function syncCompareButtons() {
+        document.querySelectorAll('#ships-grid [data-compare-ship-id]').forEach((button) => {
+            const selected = shipCompareState.has(button.getAttribute('data-compare-ship-id'));
+            button.classList.toggle('active', selected);
+            button.setAttribute('aria-pressed', String(selected));
+            button.textContent = selected ? i18nT('ships.compareRemove', '비교 제거') : i18nT('ships.compareAdd', '비교 추가');
+        });
+        renderShipCompareBar();
     }
     function clearShipComparison() {
         shipCompareState.clear();
-        renderShips();
+        syncCompareButtons();
     }
     const stockAsset = '/data/loadout/stock-comparison.json' + new URL(document.currentScript?.src || location.href).search;
     let stockRequest;
@@ -1047,8 +1126,8 @@
     function renderShipComparisonSummary(ships) {
         const cargoLeader = getShipByMetric(ships, (ship) => cargoValueNum(ship), 'max');
         const crewLeader = getShipByMetric(ships, (ship) => crewMin(ship), 'min');
-        const largeOpsLeader = getShipByMetric(ships, (ship) => cargoValueNum(ship) + crewMax(ship) * 10, 'max');
-        const smallOpsLeader = getShipByMetric(ships, (ship) => crewMin(ship) * 100 - cargoValueNum(ship), 'min');
+        const largeOpsLeader = getShipByMetric(ships, (ship) => (crewMax(ship) == null ? null : cargoValueNum(ship) + crewMax(ship) * 10), 'max');
+        const smallOpsLeader = getShipByMetric(ships, (ship) => (crewMin(ship) == null ? null : crewMin(ship) * 100 - cargoValueNum(ship)), 'min');
         return `<section class="ship-compare-summary">
             <h3>${escapeHtml(i18nT('ships.compareSummary', '비교 요약'))}</h3>
             <div>
@@ -1060,14 +1139,16 @@
             <ul>${ships.map(renderComparisonTagNote).join('')}</ul>
         </section>`;
     }
+    // 값을 모르는 함선(null)은 순위에서 뺀다. 모두 모르면 null → 요약에 '—'.
     function getShipByMetric(ships, getValue, direction) {
-        return [...ships].sort((left, right) => {
-            const delta = getValue(left) - getValue(right);
+        const known = ships.map((ship) => ({ ship, value: getValue(ship) })).filter((entry) => entry.value != null && Number.isFinite(Number(entry.value)));
+        return known.sort((left, right) => {
+            const delta = Number(left.value) - Number(right.value);
             return direction === 'max' ? -delta : delta;
-        })[0];
+        })[0]?.ship || null;
     }
     function renderComparisonSummaryItem(label, ship) {
-        return `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(ship.name)}</strong></article>`;
+        return `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(ship ? ship.name : '—')}</strong></article>`;
     }
     function renderComparisonTagNote(ship) {
         // tags 제거(D7): ON은 VOLT 편집 태그 기반 노트를 표시하지 않는다(함선명만).
@@ -1076,7 +1157,9 @@
     function renderComparisonRow(field, ships) {
         const values = ships.map((ship) => {
             if (!field.numeric) return null;
-            const raw = Number(field.rawValue?.(ship));
+            const value = field.rawValue?.(ship);
+            if (value == null) return null;
+            const raw = Number(value);
             return Number.isFinite(raw) ? raw : null;
         });
         const comparable = values.filter((value) => value !== null);
@@ -1276,7 +1359,9 @@
                 if (liveRefreshShipId !== ship.id) return;
                 if (!getShipLiveStats(ship) && !getShipLiveMarket(ship)) return; // 로드 실패 또는 레이어에 없는 함선(미출시)
                 const modalRoot = document.getElementById('global-modal');
-                if (modalRoot?.classList.contains('active')) openShipModal(ship, true);
+                // 그사이 다른 모달(비교·공지 등)이 열렸으면 덮어쓰지 않는다 — 같은 함선 상세일 때만 갱신.
+                const sameShipModal = modalRoot?.querySelector(`.ship-reader-actions [data-volt-open="loadout"][data-volt-ship-id="${CSS.escape(ship.id)}"]`);
+                if (modalRoot?.classList.contains('active') && sameShipModal) openShipModal(ship, true);
             });
         }
         openModal(`<div class="modal-header ship-reader-header">
@@ -1303,7 +1388,7 @@
                     <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Open loadout' : '로드아웃에서 구성'}</button>
                     <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="ai" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Ask VOLT AI' : 'VOLT AI에 물어보기'}</button>
                     ${renderHangarToggleButton(ship, true)}
-                </div>`, true);
+                </div>`, true, { refresh: isLiveRefresh });
     }
     function renderShipPlannerAction(ship, className) {
         if (!isPlannerEligibleShip(ship)) return '';

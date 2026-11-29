@@ -21,7 +21,8 @@ const DEFAULTS = {
   COST_CAP_DAY_KRW: 3000,         // 일 추정 비용 예산
   COST_CAP_MONTH_KRW: 30000,      // 월 추정 비용 예산
   EST_COST_PER_REQ_KRW: 3,        // 보수적 추정치(모델 2콜 기준) — 실비 아님, 하드캡 근사용
-  PER_USER_PER_MINUTE: 8
+  PER_USER_PER_MINUTE: 8,
+  PER_USER_PER_DAY: 30            // 멤버 1명의 일일 요청 상한(공용 한도보다 먼저 확인)
 };
 
 function intOrDefault(value, fallback) {
@@ -38,7 +39,8 @@ function readConfig(env) {
     maxOutputTokens: intOrDefault(env.VOLT_AI_MAX_OUTPUT_TOKENS, DEFAULTS.MAX_OUTPUT_TOKENS),
     costCapDay: intOrDefault(env.VOLT_AI_COST_CAP, DEFAULTS.COST_CAP_DAY_KRW),
     costCapMonth: intOrDefault(env.VOLT_AI_COST_CAP_MONTHLY, DEFAULTS.COST_CAP_MONTH_KRW),
-    estCostPerReq: env.VOLT_AI_GENERATIVE_ENABLED === 'true' ? intOrDefault(env.VOLT_AI_EST_COST_PER_REQ_KRW, DEFAULTS.EST_COST_PER_REQ_KRW) : 0
+    estCostPerReq: env.VOLT_AI_GENERATIVE_ENABLED === 'true' ? intOrDefault(env.VOLT_AI_EST_COST_PER_REQ_KRW, DEFAULTS.EST_COST_PER_REQ_KRW) : 0,
+    perUserDailyLimit: intOrDefault(env.VOLT_AI_PER_USER_DAILY_LIMIT, DEFAULTS.PER_USER_PER_DAY)
   };
 }
 
@@ -295,25 +297,42 @@ export async function onRequestPost({ request, env, waitUntil }) {
   catch (_error) { return error('Invalid selected tool context.', 400); }
 
   const keys = dateKeys();
-  const reserved = await reserveAiUsage(env, keys, config);
-  if (!reserved) return error('AI 사용 한도에 도달했습니다. 나중에 다시 이용해 주세요.', 429);
-  const usage = { day: { count: reserved.day_count - 1, cost: reserved.day_cost - config.estCostPerReq },
-    month: { cost: reserved.month_cost - config.estCostPerReq } };
+  const helpResponse = (dayCount) => json({
+    ok: true, intent: 'help', answer: lang === 'en' ? HELP_EN : HELP_ANSWER,
+    sources: [], freshness: null,
+    usage: { dayCount, dayLimit: config.dailyLimit }
+  });
 
   let failed = false;
   let route = null;
+  let usage = null;
   try {
     route = selectedContext?.kind === 'journey' && wantsJourneyReview(message) ? { intent: 'journey', context: selectedContext }
       : selectedContext && selectedContext.kind !== 'journey' && wantsLoadoutReview(message) ? { intent: 'loadout', context: selectedContext } : await contextualRoute(env, message, history);
-    if (!route && config.generative) route = await modelIntent(env, message);
+  } catch (caught) {
+    console.error('VOLT AI chat failed', caught);
+    return error('요청 처리 중 문제가 발생했습니다. 잠시 후 다시 시도하세요.', 500);
+  }
+  // 모델 없이 안내만 하는 응답은 공용 예산·개인 한도를 쓰지 않는다.
+  if (!route && !config.generative) return helpResponse(null);
+
+  // 사용자별 일일 한도를 공용 한도보다 먼저 확인한다 — 한 사람이 전 멤버 몫을 소진하지 못하게.
+  const personal = await checkRateLimit(env, `ai_day:${session.sub}:${keys.day}`, { limit: config.perUserDailyLimit, windowSeconds: 60 * 60 * 24 });
+  if (personal.limited) return error('오늘 사용할 수 있는 AI 요청 수를 모두 사용했습니다. 내일 다시 이용해 주세요.', 429);
+  const reserved = await reserveAiUsage(env, keys, config);
+  if (!reserved) {
+    await personal.release();
+    return error('AI 사용 한도에 도달했습니다. 나중에 다시 이용해 주세요.', 429);
+  }
+  usage = { day: { count: reserved.day_count - 1, cost: reserved.day_cost - config.estCostPerReq },
+    month: { cost: reserved.month_cost - config.estCostPerReq } };
+
+  try {
+    if (!route) route = await modelIntent(env, message);
 
     if (!route) {
       commitUsage(env, waitUntil, keys, usage, 'help', config.estCostPerReq, false);
-      return json({
-        ok: true, intent: 'help', answer: lang === 'en' ? HELP_EN : HELP_ANSWER,
-        sources: [], freshness: null,
-        usage: { dayCount: usage.day.count + 1, dayLimit: config.dailyLimit }
-      });
+      return helpResponse(usage.day.count + 1);
     }
 
     const tool = await executeTool(env, request, route, lang);

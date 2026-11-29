@@ -205,7 +205,9 @@ test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임�
     await expect(detail.locator('.fab-missions')).toContainText('게임 자료에 없습니다');
 
     // 게임 내부 낱말(InProgress)을 그대로 보여 주지 않는다
-    await page.goto('/?lang=ko#fabricator?pool=BP_REWARD_CollectorMaterial_002');
+    // i18n.js strips ?lang after applying it, so the current address is '/#fabricator?bp=…'. Navigate by hash
+    // only (same document) — the mission data loaded by the click above stays in memory, as intended here.
+    await page.goto('/#fabricator?pool=BP_REWARD_CollectorMaterial_002');
     await expect(app(page).locator('.fab-detail h3')).toHaveText('메타물질 실험 #152');
     await expect(app(page).locator('.fab-missionlist li').first()).toContainText('결과 구분: 진행 중');
     await expect(app(page).locator('.fab-missionlist')).not.toContainText('InProgress');

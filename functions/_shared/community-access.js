@@ -15,7 +15,10 @@ export function communityAccess(roleIds, env) {
   return { configured: Boolean(id), allowed: Boolean(id) && roleIds.includes(id) };
 }
 
-export function isCommunityResource(path) {
+// Compared in lower case, like isFleetResource: /API/UEX/... must not skip the gate on a
+// host that resolves paths case-insensitively.
+export function isCommunityResource(rawPath) {
+  const path = String(rawPath).toLowerCase();
   return path === '/api/uex' || path.startsWith('/api/uex/')
     || path === '/data/loadout' || path.startsWith('/data/loadout/')
     || path === '/data/canonical' || path.startsWith('/data/canonical/')

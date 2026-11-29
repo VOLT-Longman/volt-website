@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
+const { mockApi, gotoSection, trackConsoleErrors, newEnglishContext } = require('./helpers');
 
 // 로드아웃 편집기: 함선 선택 → 부품 교체 → 요약·구매 목록 → 공유·저장 회귀 가드.
 // 수치 자료는 저장소의 data/loadout(게임 파일에서 추출)을 그대로 쓰고, 가격(UEX)만 모의한다.
@@ -368,7 +368,7 @@ test.describe('로드아웃 편집기', () => {
     });
 
     test('가격을 못 불러와도 편집은 되고, 영어 화면은 원문으로 표시된다', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ status: 503, json: { error: 'down' } }));
@@ -1062,6 +1062,8 @@ test('판매처는 숨긴 alias에서 대표 부품으로 복원되고 채광 �
     await page.locator('[data-loadout-tab="finder"]').click();
     await page.locator('[data-loadout-finder-type="WeaponMining"]').click();
     await page.locator('#loadout-finder-search').fill('Arbor MH1');
+    // The list re-renders after the search; wait for the filtered result before the strict click.
+    await expect(page.locator('.loadout-finderlist [data-loadout-detail]')).toHaveCount(1);
     await page.locator('.loadout-finderlist [data-loadout-detail]').click();
     await page.locator('[data-loadout-detail-tab="shops"]').click();
     await expect(page.locator('.loadout-detail-shops')).toContainText('New Babbage');
@@ -1105,7 +1107,8 @@ test('전원 상태와 변경 필터, 교체창 비교 기준을 표시한다', 
     await expect(page.locator('.loadout-current-metrics')).toContainText('실드');
     await page.locator('.loadout-picker [data-loadout-power]').click();
     await expect(page.locator('.loadout-shipstate')).toContainText('전원 꺼짐 1곳');
-    if (await page.locator('.loadout-picker').isVisible()) await page.keyboard.press('Escape');
+    // Toggling power inside the picker closes it so the result is visible (js/loadout.js togglePower).
+    await expect(page.locator('.loadout-picker')).toBeHidden();
     await page.locator('#loadout-changed-only').check();
     await expect(page.locator('.loadout-group.is-shield')).toBeVisible();
     await expect(page.locator('.loadout-group.is-weapon')).toBeHidden();
@@ -1232,4 +1235,25 @@ test('미사일 교체 목록에서 장착 가능한 추적 방식으로 거르�
     }
     await page.locator('[data-loadout-clear-filters]').click();
     await expect(rows).toHaveCount(all);
+});
+
+test('공유 링크로 연 로드아웃: 저장해 둔 A/B 구성을 지우지 않고 주소를 정리하며 안내를 보여 준다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const seeded = { ship: 'aegs_gladius', alt: { aegs_gladius: { slot: 'B', overrides: {}, off: {}, operation: {} } } };
+    await page.addInitScript((value) => {
+        if (!window.localStorage.getItem('volt-loadout-v1')) window.localStorage.setItem('volt-loadout-v1', value);
+    }, JSON.stringify(seeded));
+    await mockApi(page);
+    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: {} } }));
+    await gotoSection(page, '?loadout=aegs_gladius#loadout');
+    const notice = page.locator('.loadout-shared-notice');
+    await expect(notice).toBeVisible();
+    await expect(notice.locator('[data-loadout-shared-save]')).toBeVisible();
+    await expect(notice.locator('[data-loadout-shared-discard]')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.location.search)).toBe('');
+    await expect(page).toHaveURL(/#loadout$/);
+    const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-loadout-v1') || '{}'));
+    expect(stored.alt?.aegs_gladius).toBeTruthy();
+    expect(stored.alt.aegs_gladius.slot).toBe('B');
+    expect(errors).toEqual([]);
 });

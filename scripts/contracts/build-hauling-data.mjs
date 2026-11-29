@@ -5,6 +5,12 @@
  * 입력(--cache-dir): Game2.dcb, global.ini(영어), build.json.  선택: --ko-ini <한국어 패치 global.ini>
  * 출력: data/contracts/hauling.json
  * 사용: node scripts/contracts/build-hauling-data.mjs --cache-dir <폴더> [--ko-ini <경로>]
+ *       node scripts/contracts/build-hauling-data.mjs --from-missions   (게임 파일 없이 화물 병합만 다시 적용)
+ *
+ * 화물: 계약 레코드 안의 주문만 읽으면 템플릿·missionFlow 에 적힌 화물을 놓친다. 같은 빌드(sourceHash 동일)의
+ * data/contracts/missions.json 이 같은 계약(debugName + 의뢰처)에 대해 템플릿·핸들러·계약·변형 속성과
+ * missionFlow 를 합쳐 둔 haul 이 있으면, 계약 레코드에 화물이 없을 때만 그 자원 주문으로 채운다(cargoFrom: 'missions').
+ * 그래서 missions.json 을 먼저(같은 빌드로) 만든 뒤 이 스크립트를 돌린다.
  *
  * 값은 게임 파일 그대로다. 서버 설정으로 덮어쓰일 수 있어 게임 안 값과 같다는 보장은 없다.
  * 새 방식 계약에는 보상 금액이 적혀 있지 않다(평판 보상만 있다). 옛 방식 임무(legacy)에만 금액이 있다.
@@ -13,10 +19,51 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DataForge } from '../gamedata/dataforge.mjs';
-import { haulingCargo } from '../gamedata/guide-extract.mjs';
+import { cargoFromMissionHaul, haulingCargo } from '../gamedata/guide-extract.mjs';
 import { createHash } from 'node:crypto';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const MERGE_NOTE = 'cargoFrom: missions = 계약 레코드에 주문이 없어 같은 빌드 missions.json 의 haul(템플릿·missionFlow 병합)에서 자원 주문만 가져옴. 이때 단일 수량은 min 만 기록(상한 미확인).';
+
+/** Fill missing cargo from the same build's missions.json. Never overwrites cargo read from the contract record. */
+function mergeMissionCargo(out) {
+    const missionsPath = resolve(ROOT, 'data/contracts/missions.json');
+    if (!existsSync(missionsPath)) { console.warn('data/contracts/missions.json 이 없어 화물 병합을 건너뜁니다.'); return 0; }
+    const missions = JSON.parse(readFileSync(missionsPath, 'utf8'));
+    if (missions.sourceHash !== out.sourceHash) {
+        console.warn(`missions.json(${missions.sourceHash}) 이 다른 빌드라 화물 병합을 건너뜁니다. 같은 빌드로 build-contracts-data 를 먼저 실행하세요.`);
+        return 0;
+    }
+    const byName = new Map();
+    for (const mission of missions.contracts || []) if (mission.n && mission.haul) byName.set(mission.n, [...(byName.get(mission.n) || []), mission]);
+    let added = 0;
+    for (const contract of out.contracts) {
+        if (contract.cargo?.length || contract.kind === 'legacy') continue;
+        // The same debugName exists under several contractors; match the contractor as well.
+        const faction = String(contract.by || '').replace(/^FactionReputation_/, '');
+        const matches = (byName.get(contract.id) || []).filter((mission) => mission.by === faction);
+        if (matches.length !== 1) continue;
+        const cargo = cargoFromMissionHaul(matches[0].haul);
+        if (!cargo.length) continue;
+        contract.cargo = cargo;
+        contract.cargoFrom = 'missions';
+        const boxes = cargo.map((row) => row.box).filter((box) => box > 0);
+        if (boxes.length) contract.maxBox = Math.max(...boxes);
+        added += 1;
+    }
+    if (!String(out.note || '').includes(MERGE_NOTE)) out.note = `${out.note || ''} ${MERGE_NOTE}`.trim();
+    return added;
+}
+
+const HAULING_FILE = resolve(ROOT, 'data/contracts/hauling.json');
+if (process.argv.includes('--from-missions')) {
+    const out = JSON.parse(readFileSync(HAULING_FILE, 'utf8'));
+    const added = mergeMissionCargo(out);
+    writeFileSync(HAULING_FILE, `${JSON.stringify(out)}\n`);
+    console.log(`missions.json 화물 병합 ${added}건 추가 · 화물 있는 계약 ${out.contracts.filter((c) => c.cargo?.length).length}/${out.contracts.length}건`);
+    process.exit(0);
+}
+
 const arg = (name) => { const index = process.argv.indexOf(name); return index > -1 ? process.argv[index + 1] : null; };
 const CACHE = arg('--cache-dir');
 if (!CACHE || !existsSync(resolve(CACHE, 'Game2.dcb'))) { console.error('--cache-dir <Game2.dcb 가 있는 폴더> 가 필요합니다.'); process.exit(2); }
@@ -129,7 +176,9 @@ const out = {
     note: 'cargo = 원본 주문별 resource, order, min/max SCU, box. max 0은 상한 미확인으로 표시. 계약 min/max = 필요 등급(ranks 순번). 중복 주문을 합치거나 총 화물량을 추정하지 않음. localities = MissionLocality.availableLocations가 참조하는 정식 별지도 이름. 계약 발급 가능 지역이며 출발/도착 경로를 뜻하지 않음.',
     scope: names(scope.displayName, 'Hauling'), ranks, contractors, localities, resources, contracts,
 };
+const merged = mergeMissionCargo(out);
 mkdirSync(resolve(ROOT, 'data/contracts'), { recursive: true });
-writeFileSync(resolve(ROOT, 'data/contracts/hauling.json'), `${JSON.stringify(out)}\n`);
+writeFileSync(HAULING_FILE, `${JSON.stringify(out)}\n`);
+console.log(`missions.json 화물 병합: ${merged}건`);
 const kinds = contracts.reduce((count, c) => { count[c.kind] = (count[c.kind] || 0) + 1; return count; }, {});
 console.log(`운송 계약: ${contracts.length}건 ${JSON.stringify(kinds)}, 의뢰처 ${Object.keys(contractors).length}곳, 등급 ${ranks.length}단계, ${Math.round(JSON.stringify(out).length / 1024)}KB`);

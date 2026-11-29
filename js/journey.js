@@ -7,7 +7,9 @@
     let state = { ...initial }, mining = null, crafting = null, items = null, korean = null, pendingCatalog = null, deps = {}, tradeModel = null, initialized = false;
     const tr = (ko, en) => window.VOLT_I18N?.getLang?.() === 'en' ? en : ko;
     const name = value => value?.[window.VOLT_I18N?.getLang?.() === 'en' ? 'en' : 'ko'] || value?.en || '';
-    const number = value => Number.isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: 3 }) : '—';
+    const number = value => Number.isFinite(value) ? value.toLocaleString(window.VOLT_I18N?.getLang?.() === 'en' ? 'en-US' : 'ko-KR', { maximumFractionDigits: 3 }) : '—';
+    // 함선 이름은 저장하지 않고 그릴 때마다 현재 언어로 계산한다(저장된 이름은 목록에 없는 함선의 대체값).
+    const shipLabel = () => (state.shipId && window.VOLT_TOOLS?.shipName?.(state.shipId)) || state.shipLabel;
     function el(tag, text, klass) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (klass) node.className = klass; return node; }
     function button(label, action, klass = '') { const node = el('button', label, klass); node.type = 'button'; node.addEventListener('click', action); return node; }
     function note(ko, en) { return el('p', tr(ko, en), 'journey-note'); }
@@ -30,7 +32,7 @@
             mineralId: state.mineralId || null, locationId: state.locationId || null, crafts: state.crafts.map(({ id, count }) => ({ id, count })) };
     }
     function ask(origin) {
-        window.VOLT_AI?.openContext?.(currentContext(origin), state.shipLabel || tr('현재 선택', 'Current selection'));
+        window.VOLT_AI?.openContext?.(currentContext(origin), shipLabel() || tr('현재 선택', 'Current selection'));
         window.VOLT_APP?.showSection?.('ai');
     }
     function open(section) {
@@ -62,7 +64,7 @@
             bar.hidden = !state.shipId && !state.mineralId && !state.crafts.length;
             if (bar.hidden) continue;
             const summary = el('div', undefined, 'journey-selection');
-            summary.append(el('span', tr('이어서 보기', 'Continue')), el('strong', state.shipLabel || tr('채광·제작 계획', 'Mining and crafting')));
+            summary.append(el('span', tr('이어서 보기', 'Continue')), el('strong', shipLabel() || tr('채광·제작 계획', 'Mining and crafting')));
             if (state.loadout) summary.append(el('small', tr(`장착 구성 ${state.loadout.slot} 유지`, `Equipment build ${state.loadout.slot} retained`)));
             if (section === 'trade' && document.getElementById('logistics-ship')?.value !== state.shipId) summary.append(el('small', tr(`운송 함선: ${document.getElementById('logistics-ship-search')?.value || '선택 필요'}`, `Transport: ${document.getElementById('logistics-ship-search')?.value || 'select a ship'}`)));
             bar.append(summary);
@@ -80,6 +82,8 @@
     async function catalog() {
         if (crafting && mining && items) return;
         if (!pendingCatalog) pendingCatalog = Promise.all(['/data/loadout/crafting.json', '/data/mining/mining.json', '/data/loadout/items.json', '/data/loadout/ko.json', '/data/loadout/meta.json'].map(async url => {
+            // mining.json 은 1년 immutable 로 캐시되므로 캐시 버전(?v=)을 붙이는 공용 로더로 받는다(P1-3).
+            if (url.startsWith('/data/mining/') && window.VOLT_HELPER?.loadJson) return window.VOLT_HELPER.loadJson(url);
             const response = await fetch(url); if (!response.ok) throw new Error('Source unavailable'); return response.json();
         })).then(([c, m, i, k, meta]) => {
             if (c.source !== 'game-files' || m.source !== 'game-files' || c.gameVersion !== m.gameVersion || c.gameVersion !== meta.gameVersion) throw new Error('Source version mismatch');
@@ -204,7 +208,7 @@
         const ageLabel = el('label', tr('가격 기준 (일)', 'Price age (days)'));
         const ageInput = el('input'); ageInput.type = 'number'; ageInput.min = '0.5'; ageInput.step = '0.5'; ageInput.max = '365'; ageInput.value = priceDays();
         ageInput.addEventListener('change', () => {
-            if (ageInput.value && ageInput.validity.valid) window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: Number(ageInput.value) });
+            if (ageInput.value && ageInput.validity.valid) window.VOLT_TRADE_ENGINE?.state?.set?.({ maxAgeDays: Number(ageInput.value) });
             ageInput.value = priceDays(); renderTrade();
         });
         ageLabel.append(ageInput); root.append(ageLabel);
@@ -298,11 +302,11 @@
         window.VOLT_I18N?.onChange?.(() => { renderBars(); renderTradeControls(); renderTrade(); renderCrafts(); });
     }
     async function openRoute({ shipId, budget, quantity, commodityId, buyTerminal, sellTerminal }) {
-        if (shipId && window.VOLT_TOOLS.canPlan(shipId)) window.VOLT_TOOLS.open('planner', shipId);
-        else window.VOLT_APP.showSection('trade-planner');
+        if (shipId && window.VOLT_TOOLS?.canPlan?.(shipId)) window.VOLT_TOOLS.open('planner', shipId);
+        else window.VOLT_APP?.showSection?.('trade-planner');
         update({ budget, quantity, commodityId, buyTerminal, sellTerminal, mode: 'buy' });
         renderTradeControls();
-        const found = await window.VOLT_UEX_PANEL.openCommodity({ id: commodityId, buyTerminal, sellTerminal });
+        const found = await window.VOLT_UEX_PANEL?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });
         if (!found) deps.toast?.(tr('이 상품의 시세를 불러오지 못했습니다.', 'Prices for this commodity could not be loaded.'));
     }
     function restoreTrade() {

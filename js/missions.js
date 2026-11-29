@@ -268,6 +268,8 @@
         return p;
     }
 
+    // 목록에서 눌러 기록을 쌓고 연 상세의 id. '목록으로'가 그 기록을 되돌릴지 정할 때 쓴다.
+    let pushedDetail = '';
     function syncHash(push) {
         H.writeHash(SECTION, currentParams(), { push: Boolean(push) });
     }
@@ -1312,12 +1314,16 @@
             view.tab = 'list';
             view.m = data.msOpen;
             syncHash(true);
+            pushedDetail = view.m;
             draw('detail-title');
             root.scrollIntoView({ block: 'start' });
         } else if (data.msBack !== undefined) {
             const id = view.m;
+            // 목록에서 연 상세면 브라우저 '뒤로'와 같게 되돌린다(onRoute 가 목록을 그리고 보던 줄로 돌아간다).
+            // 주소로 바로 들어온 상세는 기록을 쌓지 않고 바꾼다 — 어느 쪽이든 뒤로 가기가 상세를 다시 열지 않는다.
+            if (pushedDetail && pushedDetail === id) { pushedDetail = ''; window.history.back(); return; }
             view.m = '';
-            syncHash(true);
+            syncHash(false);
             draw(`open:${id}`);
         } else if (data.msChip) {
             view.chips[data.msChip].cycle(data.id);
@@ -1392,6 +1398,8 @@
     function onInput(event) {
         const { id, value } = event.target;
         if (!ix) return;
+        // 한글 조합 중(자모만 있는 상태)에는 '결과 없음'이 깜빡이지 않게 기다린다. 조합이 끝나면 compositionend 로 다시 들어온다.
+        if (event.isComposing && (id === 'missions-q' || id === 'missions-pick')) return;
         setStatus('');
         if (id === 'missions-q') { view.q = value; view.limit = PAGE; later(() => { syncHash(); drawOut(); }); }
         else if (id === 'missions-scu-min' || id === 'missions-scu-max') {
@@ -1431,6 +1439,7 @@
             root.addEventListener('click', onClick);
             root.addEventListener('keydown', onKeydown);
             root.addEventListener('input', onInput);
+            root.addEventListener('compositionend', (event) => { if (event.target.id === 'missions-q' || event.target.id === 'missions-pick') onInput(event); });
             root.addEventListener('change', onChange);
             root.addEventListener('toggle', onToggle, true);
             applyParams(ctx?.params);
@@ -1447,6 +1456,7 @@
         onRoute(params) {
             const before = { tab: view.tab, m: view.m, key: listKey(), limit: view.limit };
             applyParams(params);
+            if (view.m !== pushedDetail) pushedDetail = '';
             statusText = '';
             sanitize();
             // 브라우저의 뒤로 가기로 임무에서 목록으로 돌아오면, 늘려 둔 줄 수와 보던 자리를 그대로 둔다.

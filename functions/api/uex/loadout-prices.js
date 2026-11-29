@@ -1,5 +1,5 @@
 import { json, error } from '../../_shared/http.js';
-import { fetchUex, getUpstreamUrl, readUexPayload } from '../../_shared/uex-proxy.js';
+import { loadUexDerived } from '../../_shared/uex-proxy.js';
 
 // 로드아웃 편집기용 부품 구매처·가격 (출처: UEX).
 // UEX의 품목 목록(items)과 가격표(items_prices)를 분류별로 받아, 게임 고유번호(uuid)로 묶은
@@ -9,14 +9,6 @@ const CACHE_TTL_SECONDS = 60 * 60;
 // 뒤쪽 일곱 개는 개인 장비 안내(js/gear.js)용: 팔 1 · 배낭 2 · 투구 3 · 다리 4 · 몸통 5 · 개인 무기 18 · 언더수트 24.
 const ALLOWED_CATEGORIES = new Set([19, 21, 22, 23, 29, 30, 32, 33, 34, 35, 67, 70, 83, 86, 110, 1, 2, 3, 4, 5, 18, 24]);
 
-
-async function upstream(env, path) {
-  const result = await fetchUex(getUpstreamUrl(env, path));
-  if (result.error) return { error: result.error, status: 503 };
-  if (!result.response.ok) return { error: 'UEX API request failed', status: 503 };
-  const payload = await readUexPayload(result.response);
-  return payload ? { data: payload.data } : { error: 'Invalid UEX API payload', status: 502 };
-}
 
 export function buildPriceTable(items, prices) {
   const uuidById = new Map();
@@ -56,34 +48,27 @@ export function buildNamedPrices(items, prices) {
   })).filter((item) => item.shops.length);
 }
 
-export async function onRequestGet({ request, env, waitUntil }) {
-  const url = new URL(request.url);
+// 캐시·실패 기억(60초)·진행 중 잠금·만료 사본 사용은 loadUexDerived가 맡는다 — 동시에 들어온
+// ?refresh=1 요청들이 각자 UEX를 두 번씩 부르지 않고, 실패한 분류를 매 요청 다시 부르지 않는다.
+export async function onRequestGet(context) {
+  const url = new URL(context.request.url);
   const raw = url.searchParams.get('category') || '';
   if (!/^\d{1,3}$/.test(raw) || !ALLOWED_CATEGORIES.has(Number(raw))) return error('Invalid category', 400);
   const category = Number(raw);
-  const cache = caches.default;
-  // 캐시 키는 검증된 분류 번호로만 만든다 (uex-proxy.js와 같은 이유).
-  const cacheKey = new Request(new URL(`/__uex-cache/loadout-prices/v2/${category}`, url.origin));
-  const cached = await cache.match(cacheKey);
   const refresh = url.searchParams.get('refresh') === '1';
-  if (cached) {
-    const age = Date.now() - Date.parse((await cached.clone().json()).meta?.fetchedAt);
-    if (!refresh) return cached;
-    if (Number.isFinite(age) && age >= 0 && age < 60000) return json(await cached.json(), { cacheControl: 'no-store' });
-  }
-
-  const [items, prices] = await Promise.all([
-    upstream(env, `items?id_category=${category}`),
-    upstream(env, `items_prices?id_category=${category}`),
-  ]);
-  const failed = items.error ? items : prices.error ? prices : null;
-  if (failed) return error(failed.error, failed.status);
-
-  const response = json({
-    status: 'ok', category, data: buildPriceTable(items.data, prices.data),
-    byName: buildNamedPrices(items.data, prices.data),
-    meta: { source: 'uex', ttlSeconds: CACHE_TTL_SECONDS, fetchedAt: new Date().toISOString() },
-  }, { cacheControl: `public, max-age=${CACHE_TTL_SECONDS}` });
-  waitUntil(cache.put(cacheKey, response.clone()));
-  return refresh ? json(await response.json(), { cacheControl: 'no-store' }) : response;
+  // 캐시 이름은 검증된 분류 번호로만 만든다 (uex-proxy.js와 같은 이유).
+  const result = await loadUexDerived(context, {
+    cacheName: `loadout-prices/v3/${category}`,
+    upstreamPaths: [`items?id_category=${category}`, `items_prices?id_category=${category}`],
+    ttlSeconds: CACHE_TTL_SECONDS,
+    build: (items, prices) => ({ table: buildPriceTable(items, prices), byName: buildNamedPrices(items, prices) }),
+    refresh,
+  });
+  if (result.error) return error(result.error, result.status);
+  const { payload, cached, ageMs, stale } = result;
+  const remaining = stale ? 60 : cached ? Math.max(0, CACHE_TTL_SECONDS - Math.floor(ageMs / 1000)) || 0 : CACHE_TTL_SECONDS;
+  return json({
+    status: 'ok', category, data: payload.data.table, byName: payload.data.byName,
+    meta: { ...payload.meta, cached, ...(stale ? { stale: true } : {}) },
+  }, { cacheControl: refresh ? 'no-store' : `public, max-age=${remaining}` });
 }

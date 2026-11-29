@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // ShipDB 2.0 A-9: KO 모드 함선 설명 = Erkul EN 설명의 한국어 번역본 (descriptions.ko).
 // 우선순위 — KO 모드: descriptions.ko → 기존 ship.description / EN 모드: descriptions.en → ship.description_en.
@@ -30,7 +30,7 @@ test.describe('함선 설명 KO 번역 (A-9)', () => {
     });
 
     test('EN 모드 Asgard: Erkul 영어 설명 표시', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#ships');

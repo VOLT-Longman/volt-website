@@ -27,6 +27,9 @@ body {
 }
 h1 { font-size: 28px; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.5px; }
 p { font-size: 16px; color: #a1a1a6; line-height: 1.7; margin-bottom: 40px; }
+/* 본문 링크: 브라우저 기본 파랑(검은 배경 대비 2.23:1) 대신 밝은 주황(대비 AA) */
+p a { color: #FF5F44; text-underline-offset: 3px; }
+p a:hover { color: #ff8a75; }
 .btn {
   display: inline-block; padding: 14px 36px;
   background: #b53624; color: #fff;
@@ -34,7 +37,7 @@ p { font-size: 16px; color: #a1a1a6; line-height: 1.7; margin-bottom: 40px; }
   font-size: 16px; font-weight: 600;
   transition: all 0.3s; box-shadow: 0 4px 20px rgba(232,72,47,0.3);
 }
-.btn:hover { background: #FF5F44; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(232,72,47,0.45); }
+.btn:hover { background: #982e20; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(232,72,47,0.45); }
 .grid-bg {
   position: fixed; inset: 0; pointer-events: none; z-index: -1;
   background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),

@@ -62,3 +62,19 @@ test('deploy checker exits cleanly with distinct match, mismatch and unavailable
     assert.doesNotMatch(result.output, /Assertion failed|UV_HANDLE_CLOSING/);
   }
 });
+
+test('a matching live ?v= is not enough when the production commit differs from VOLT_VERIFY_PAGES_SHA', async () => {
+  const version = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').match(/const CACHE_VERSION = '([^']+)'/)[1];
+  const canonical = 'https://www.volt.ceo/.well-known/volt-release';
+  async function check(commit) {
+    return checkDeploySync({ pagesSha: sha, fetchImpl: async (url, options) => {
+      if (url === 'https://www.volt.ceo/') return new Response(`<script src="main.js?v=${version}"></script>`);
+      assert.equal(url, 'https://volt-ceo.pages.dev/.well-known/volt-release');
+      assert.equal(options.method, 'HEAD');
+      return new Response(null, { status: 308, headers: { location: canonical, 'x-volt-production-commit': commit } });
+    } });
+  }
+  assert.equal(await check('b'.repeat(40)), 1);
+  assert.equal(await check(''), 1);
+  assert.equal(await check(sha), 0);
+});

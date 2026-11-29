@@ -39,7 +39,9 @@ const server = http.createServer(async (req, res) => {
     }
     let filePath = path.normalize(path.join(root, urlPath));
     const relative = path.relative(root, filePath);
-    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+    // Never serve dotfiles or dot-directories (.git, .env, .claude, ...).
+    const dotfile = relative.split(path.sep).some((segment) => segment.startsWith('.'));
+    if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || dotfile) {
         res.writeHead(403);
         res.end('Forbidden');
         return;
@@ -81,6 +83,8 @@ function shutdown() {
 
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, shutdown);
 
-server.listen(port, () => {
-    console.log(`VOLT dev server: http://localhost:${server.address().port}`);
+// Loopback only: this serves the whole working tree and must not be reachable from the LAN.
+const host = process.env.VOLT_DEV_HOST || '127.0.0.1';
+server.listen(port, host, () => {
+    console.log(`VOLT dev server: http://${host}:${server.address().port}`);
 });

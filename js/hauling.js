@@ -13,7 +13,7 @@
             ranksTitle: '운송 평판 등급', rank: '등급', needed: '필요 평판', contractsAt: '이 등급에서 받을 수 있는 계약',
             filters: '계약 걸러 보기', contractor: '의뢰처', allContractors: '의뢰처 전체', kind: '종류', allKinds: '종류 전체', myRank: '내 등급', anyRank: '등급 무관',
             local: '지역 내', planetary: '행성권', solar: '성계 내', interstellar: '성계 간', recover: '화물 회수', other: '입문·기타',
-            place: '지역', rankRange: '필요 등급', minutes: '제한 시간', cargo: '화물', biggestBox: '가장 큰 상자', rep: '평판 보상', combat: '교전 가능',
+            place: '지역', rankRange: '필요 등급', minutes: '예상 소요 시간', cargo: '화물', biggestBox: '가장 큰 상자', rep: '평판 보상', combat: '교전 가능',
             minutesValue: '{count}분', noCargo: '자료에 화물 내역 없음', boxValue: '{size} SCU 상자', count: '{count}건', noResult: '맞는 계약이 없습니다.', more: '{count}건 더 보기',
             showMissing: '화물 내역 미확인 계약도 보기', hiddenCount: '화물 내역 미확인 {count}건 숨김', includedCount: '화물 내역 미확인 {count}건 포함', placesMore: '{name} 외 {count}곳', availability: '계약 발급 가능 지역입니다. 실제 출발·도착 경로와는 다릅니다.', rankHint: '등급을 옆으로 넘겨 선택하세요.',
             sourceNote: '보상 금액은 이 계약 정의에서 확인되지 않았습니다. 화물 내역 미확인은 화물 없음이 아닙니다.', rawRegion: '지역 미확인', cargoOrder: '주문 {n}', atLeast: '최소 {n} SCU (상한 미확인)', unknownAmount: '수량 미확인', cargoNote: '원본 주문별 수량입니다. 같은 재료라도 서로 다른 주문을 합치거나 제거하지 않습니다.',
@@ -23,7 +23,7 @@
             ranksTitle: 'Hauling reputation ranks', rank: 'Rank', needed: 'Reputation needed', contractsAt: 'Contracts available at this rank',
             filters: 'Filter contracts', contractor: 'Contractor', allContractors: 'All contractors', kind: 'Type', allKinds: 'All types', myRank: 'My rank', anyRank: 'Any rank',
             local: 'Local', planetary: 'Planetary', solar: 'In-system', interstellar: 'Interstellar', recover: 'Cargo recovery', other: 'Intro & other',
-            place: 'Region', rankRange: 'Rank needed', minutes: 'Time limit', cargo: 'Cargo', biggestBox: 'Largest box', rep: 'Reputation', combat: 'May involve combat',
+            place: 'Region', rankRange: 'Rank needed', minutes: 'Estimated duration', cargo: 'Cargo', biggestBox: 'Largest box', rep: 'Reputation', combat: 'May involve combat',
             minutesValue: '{count} min', noCargo: 'No cargo listed in the data', boxValue: '{size} SCU box', count: '{count} contracts', noResult: 'No contracts match.', more: 'Show {count} more',
             showMissing: 'Include contracts with unverified cargo', hiddenCount: '{count} contracts with unverified cargo hidden', includedCount: 'Includes {count} contracts with unverified cargo', placesMore: '{name} and {count} more', availability: 'Contract availability areas, not actual pickup and delivery routes.', rankHint: 'Swipe across to choose a rank.',
             sourceNote: 'Payouts are unavailable in these contract definitions. Missing cargo data does not mean no cargo.', rawRegion: 'Region unverified', cargoOrder: 'Order {n}', atLeast: 'At least {n} SCU (upper bound unverified)', unknownAmount: 'Quantity unavailable', cargoNote: 'Quantities are listed per source order. Identical materials in separate orders are not merged or removed.',
@@ -153,9 +153,14 @@
     async function load() {
         draw();
         try {
-            const response = await fetch(DATA_URL, { cache: 'no-cache' });
-            if (!response.ok) throw new Error(String(response.status));
-            state.data = await response.json();
+            // 버전 붙은 공용 로더(?v=)를 쓴다 — 서비스 워커는 버전 없는 /data 요청을 캐시하지 않는다.
+            const helper = window.VOLT_HELPER;
+            if (helper?.loadJson) state.data = await helper.loadJson(DATA_URL);
+            else {
+                const response = await fetch(DATA_URL, { cache: 'no-cache' });
+                if (!response.ok) throw new Error(String(response.status));
+                state.data = await response.json();
+            }
         } catch (_error) { state.error = true; }
         draw();
     }

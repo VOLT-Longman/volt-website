@@ -1,5 +1,6 @@
 import calc from '../../js/journey-calc.js';
 import { validateAiContext, toolReviewLoadout } from './ai-loadout.js';
+import { selfApiHeaders } from './ai-tools.js';
 
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
 const id = (value, pattern = /^[a-zA-Z0-9_-]{1,120}$/) => {
@@ -39,7 +40,7 @@ async function asset(env, path) {
   return response.json();
 }
 async function prices(request, commodityId) {
-  const response = await fetch(`${new URL(request.url).origin}/api/uex/commodities/${commodityId}/prices`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  const response = await fetch(`${new URL(request.url).origin}/api/uex/commodities/${commodityId}/prices`, { headers: selfApiHeaders(request), signal: AbortSignal.timeout(12000) });
   if (!response.ok) return null;
   const payload = await response.json();
   return Array.isArray(payload.data) ? payload : null;

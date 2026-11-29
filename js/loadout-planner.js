@@ -68,12 +68,27 @@
         }
         return parents;
     }
+    // Hidden alias ids grouped by their visible base, computed once per catalog object
+    // (price lookups otherwise scan every item on each draw).
+    const aliasCache = new WeakMap();
+    function hiddenAliases(items) {
+        let map = aliasCache.get(items);
+        if (map) return map;
+        map = new Map();
+        for (const [key, row] of Object.entries(items)) {
+            if (!row?.hidden || !row.alias) continue;
+            if (!map.has(row.alias)) map.set(row.alias, []);
+            map.get(row.alias).push(key);
+        }
+        aliasCache.set(items, map);
+        return map;
+    }
     // Resolve only explicit duplicate aliases, never visible paint/bespoke variants.
     function resolveOffers(id, items, prices, named = []) {
         const item = items[id];
         if (!item) return [];
         const base = item.hidden && item.alias && items[item.alias] ? item.alias : id;
-        const ids = [base, ...Object.keys(items).filter((key) => items[key].hidden && items[key].alias === base && items[key].type === items[base].type)];
+        const ids = [base, ...(hiddenAliases(items).get(base) || []).filter((key) => items[key].type === items[base].type)];
         let offers = ids.flatMap((key) => prices.get(key.toLowerCase()) || []);
         if (!offers.length) {
             const matches = named.filter((row) => nameKey(row.name) === nameKey(item.name) && (row.size === null || Number(row.size) === Number(item.size)));

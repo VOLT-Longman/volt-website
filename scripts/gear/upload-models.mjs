@@ -8,7 +8,8 @@ import { S3Client, GetObjectCommand, HeadObjectCommand, PutObjectCommand } from 
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const folder = resolve(root, 'assets/models/gear');
-const indexBytes = await readFile(resolve(root, 'data/gear/models.json'));
+// Hash the committed LF form so a CRLF Windows checkout produces the same release hash.
+const indexBytes = Buffer.from((await readFile(resolve(root, 'data/gear/models.json'), 'utf8')).replace(/\r\n/g, '\n'));
 const index = JSON.parse(indexBytes);
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const mode = process.argv.includes('--upload') ? 'upload' : process.argv.includes('--verify') ? 'verify' : 'dry-run';

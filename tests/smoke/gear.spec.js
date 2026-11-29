@@ -82,7 +82,11 @@ test('개인 장비: 변종 이름으로 찾아도 그 묶음이 나오고, 순�
     await expect(page.locator('.gear-detail')).toContainText('발사 순서의 대기 시간으로 계산한 값');
     await page.locator('#gear-search').fill('');
     await page.locator('#gear-kind').selectOption('sniper');
-    for (const cell of await page.locator('.gear-list tbody td .gear-tag').allTextContents()) expect(cell).toContain('스나이퍼');
+    // Poll until the filtered list renders; an empty list must not pass.
+    await expect.poll(async () => {
+        const cells = await page.locator('.gear-list tbody td .gear-tag').allTextContents();
+        return cells.length > 0 && cells.every((cell) => cell.includes('스나이퍼'));
+    }).toBe(true);
     await page.locator('#gear-sort').selectOption('dps');
     await expect(page.locator('#gear-sort')).toBeFocused();
 });
@@ -94,7 +98,10 @@ test('개인 장비: 방어구는 부위·등급으로 거르고 피해 감소�
     await expect(page.locator('.gear-list tbody tr').first()).toBeVisible();
     await page.locator('#gear-slot').selectOption('core');
     await page.locator('#gear-class').selectOption('heavy');
-    for (const cell of await page.locator('.gear-list tbody td:nth-child(3)').allTextContents()) expect(cell).toBe('헤비 아머');
+    await expect.poll(async () => {
+        const cells = await page.locator('.gear-list tbody td:nth-child(3)').allTextContents();
+        return cells.length > 0 && cells.every((cell) => cell === '헤비 아머');
+    }).toBe(true);
     await page.locator('#gear-search').fill('ADP-mk4');
     await page.locator('.gear-list [data-gear-pick]').first().click();
     const detail = page.locator('.gear-detail');

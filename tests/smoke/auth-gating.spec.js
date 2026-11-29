@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 test.describe('인증 게이팅', () => {
     test('비로그인: 마이페이지 진입 시 로그인 CTA 노출(KO)', async ({ page }) => {
@@ -12,7 +12,7 @@ test.describe('인증 게이팅', () => {
     });
 
     test('비로그인 EN: 로그인 CTA 영어 + 한국어 잔여 없음', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: false });
         await gotoSection(page, '#mypage');
@@ -46,7 +46,7 @@ test.describe('인증 게이팅', () => {
     });
 
     test('로그인 EN: 프로필 라벨 영어 표기', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: true });
         await gotoSection(page, '#mypage');

@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261127-01';
+const CACHE_VERSION = '20261129-01';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -132,6 +132,12 @@ self.addEventListener('fetch', (event) => {
     // 개조 화면의 3D 모형·그림(.glb, .webp, .png)은 개수가 많고 크다. 런타임 캐시에 넣으면 80개 한도를
     // 금방 채워 다른 항목을 밀어내고 큰 응답을 한 번 더 복사하게 되므로, 브라우저 HTTP 캐시에 맡긴다.
     if (url.pathname.startsWith('/assets/models/')) return;
+    // 함선 이미지도 많고 크다(함선DB 한 번에 수십 장). 런타임 캐시(80개)에 넣으면 지연 로드 스크립트를
+    // 밀어내므로 HTTP 캐시(1년)에만 맡긴다.
+    if (url.pathname.startsWith('/assets/images/ships/')) return;
+    // 캐시 버전(?v=) 없이 받는 자료 파일은 SW 에서 cache-first 로 고정하지 않는다 — 자료가 갱신돼도
+    // 같은 주소라 영원히 옛 사본이 나갈 수 있다. 버전이 붙은 주소만 아래 cache-first 를 탄다.
+    if (url.pathname.startsWith('/data/') && !url.searchParams.has('v')) return;
 
     const isHTML = request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html');
 

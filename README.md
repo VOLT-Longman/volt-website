@@ -9,14 +9,14 @@
 - Discord: https://discord.gg/voltstarcitizen
 - RSI 공식 페이지: https://robertsspaceindustries.com/orgs/VOLT
 
-이 저장소는 **Cloudflare Pages에 배포되는 풀스택 애플리케이션**입니다. 프런트엔드는 빌드 과정 없는 정적 HTML/CSS/Vanilla JS이고, 백엔드는 같은 저장소의 `functions/` 디렉토리에 있는 **Cloudflare Pages Functions**로 동작합니다. `main` 브랜치에 반영하면 프런트엔드와 Functions가 함께 자동 배포됩니다(별도 빌드 명령 없음).
+이 저장소는 **Cloudflare Pages에 배포되는 풀스택 애플리케이션**입니다. 프런트엔드는 빌드 과정 없는 정적 HTML/CSS/Vanilla JS이고, 백엔드는 같은 저장소의 `functions/` 디렉토리에 있는 **Cloudflare Pages Functions**로 동작합니다. `main` 브랜치에 반영하면 프런트엔드와 Functions가 함께 자동 배포됩니다. 프런트엔드 번들 빌드는 없고, Pages 빌드 명령 `node scripts/check-release-gate.mjs` 가 같은 커밋의 Smoke Tests 성공을 기다리는 배포 게이트 역할만 합니다([운영 설정](docs/CLOUDFLARE_CONFIGURATION.md)).
 
 백엔드는 다음 Cloudflare 리소스에 의존합니다.
 
 - **D1**(`DB`) — 공지·일정·갤러리·협력함대·임원진·연혁·함선 보정값 등 CMS 콘텐츠 저장
 - **KV**(`RATE_LIMIT_KV`) — AI 사용량 집계와 기존 집계 이전. 인증 요청의 제한은 D1에서 원자적으로 처리
 - **R2**(`GALLERY_BUCKET`) — 관리자 이미지 업로드 저장소
-- **Discord OAuth** — 소셜 로그인(`/auth/discord/*`)과 회원 기능의 역할 확인. CMS 관리자는 별도의 비밀번호 인증 사용
+- **Discord OAuth** — 소셜 로그인(`/auth/discord/*`)과 회원 기능의 역할 확인. CMS 관리자는 비밀번호 인증 또는 `ADMIN_DISCORD_ROLES` 에 든 Discord 역할 로그인(이 역할 전원이 CMS 관리자 권한을 받음)
 
 바인딩과 환경변수는 Cloudflare Pages 대시보드에서 설정합니다. `ADMIN_SESSION_SECRET`, `ADMIN_PASSWORD`, Discord 인증 비밀값과 `DISCORD_OPERATION_WEBHOOK_URL`은 Secret으로 저장하고, `UEX_API_BASE_URL` 등 공개 주소는 Text로 저장합니다. `functions/` 디렉토리 규칙으로 배포되므로 `wrangler.toml`은 필요하지 않습니다. [2026-10-04 운영 설정 적용 기록](docs/CLOUDFLARE_CONFIGURATION.md)을 참고하세요.
 
@@ -29,11 +29,11 @@
 | [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md) | 배포 파이프라인 · D1 마이그레이션 대장/적용/롤백 · 운영 체크리스트 |
 | [`docs/ADMIN_CMS_RUNBOOK.md`](docs/ADMIN_CMS_RUNBOOK.md) | 관리자 CMS 사용법 · 환경변수 · Discord OAuth · 콘텐츠 입력 기준 |
 | [`docs/ship-data-pipeline.md`](docs/ship-data-pipeline.md) | 함선 데이터 소스(RSI Ship Matrix)·가격·EN 생성 파이프라인 |
-| [`docs/shipdb-live-data-layer.md`](docs/shipdb-live-data-layer.md) | ShipDB 2.0 라이브 데이터 레이어(Erkul stats/market) 구조·Safe Apply |
+| [`docs/shipdb-live-data-layer.md`](docs/shipdb-live-data-layer.md) | (기록용 — Erkul 미사용 결정 2026-11-18) ShipDB 2.0 라이브 데이터 레이어(Erkul stats/market) 구조·Safe Apply |
 | [`docs/shipdb-description-translation.md`](docs/shipdb-description-translation.md) | 함선 설명 KO 번역 정책·stale 처리 |
 | [`docs/shipdb-new-ship-candidates.md`](docs/shipdb-new-ship-candidates.md) | 신규 함선 후보 분류표(보류/제외/수동매핑) |
-| [`docs/shipdb-erkul-rewrite-audit.md`](docs/shipdb-erkul-rewrite-audit.md) | ShipDB Erkul 재작성 v2 — 현행 필드 전수 감사(승인 기록) + PM 9개 결정 |
-| [`docs/shipdb-erkul-rewrite-plan.md`](docs/shipdb-erkul-rewrite-plan.md) | ShipDB Erkul 재작성 v2 — 0~3단계 실행 계획(미착수, 승인 대기) |
+| [`docs/shipdb-erkul-rewrite-audit.md`](docs/shipdb-erkul-rewrite-audit.md) | (기록용) ShipDB Erkul 재작성 v2 — 현행 필드 전수 감사(승인 기록) + PM 9개 결정 |
+| [`docs/shipdb-erkul-rewrite-plan.md`](docs/shipdb-erkul-rewrite-plan.md) | (기록용) ShipDB Erkul 재작성 v2 — 0~3단계 실행 계획(미착수, 승인 대기) |
 | [`docs/shipdb-rewrite-consumer-map.md`](docs/shipdb-rewrite-consumer-map.md) | 재작성 0.1 — 제거/격리 대상 필드의 소비처 전수 맵 + 재주입 위험 |
 | [`docs/shipdb-rewrite-id-mapping.md`](docs/shipdb-rewrite-id-mapping.md) | 재작성 0단계 — 제외 37척 ID 매핑(중복 에디션 별칭·컨셉 카탈로그) |
 | [`docs/shipdb-rsi-official-audit.md`](docs/shipdb-rsi-official-audit.md) | RSI 공식 카탈로그 30척 출처 감사표(concept 28/flight-ready 2, 빈값 보고) |
@@ -115,6 +115,8 @@
 | 무역가이드 | 신규/입문자를 위한 무역 안내 |
 | 가입하기 | 지원 절차, 지원서, Discord 링크 |
 
+위 표는 기본 안내 섹션입니다. 이 밖에 마이페이지·협력함대·통신 규정(comms)과 도구 섹션(로드아웃, 무역플래너, 무역 경로·시장·투어, 임무·운송·채광·제작·개인 장비, 성계 지도, VOLT AI)이 있으며, 전체 목록은 `js/navigation.js` 의 `VALID_SECTIONS`(28개)입니다.
+
 ---
 
 ## 폴더 구조
@@ -130,9 +132,8 @@ volt-website/
 ├── robots.txt                  검색 엔진 크롤링 안내
 ├── sitemap.xml                 검색 엔진용 사이트맵
 ├── sw.js                       서비스 워커 / 캐시 제어
-├── css/
-│   └── styles.css              디자인, 테마, 반응형, 접근성 스타일
-├── js/
+├── css/                        11개: styles.css(공통 디자인·반응형) + 도구 화면별 CSS(routes·market·tours·missions·mining-extra·fabricator·starmap·motion 등)
+├── js/                         44개 — 아래는 주요 파일만 표시(도구 화면별 파일: loadout*·gear*·starmap*·routes·market·tours·missions·hauling·mining·fabricator·journey 등)
 │   ├── theme-init.js           다크 테마 고정(렌더 전 실행)
 │   ├── main.js                 오케스트레이터: 섹션 렌더, 모달, CMS fetch, 모듈 init(deps) 주입
 │   ├── i18n.js                 KO/EN 번역 테이블·언어 전환
@@ -240,7 +241,7 @@ volt-website/
 ### 3. 함선 추가
 
 함선 사양·분류·태그는 `data/volt-data.js`의 `ships` 배열에서 추가하지 않습니다.
-공개 함선 데이터는 Erkul canonical 파이프라인에서 생성합니다. 신규 함선 반영과 데이터 재생성은
+공개 함선 데이터는 게임 파일 기반 canonical 파이프라인(`npm run shipdb:canonical:build`)에서 생성합니다(Erkul 동기화는 2026-11-18 폐기). 신규 함선 반영과 데이터 재생성은
 [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md)의 ShipDB 절차를 따릅니다.
 관리자 CMS의 함선DB 탭에서는 기존 함선의 표시 이름과 숨김 여부만 수정합니다.
 
@@ -353,7 +354,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
 4. https://www.volt.ceo 에서 확인 (node scripts/check-deploy-sync.mjs 로 캐시 버전 동기화 자동 점검)
 ```
 
-별도의 빌드 명령어는 없습니다.
+프런트엔드 빌드는 없습니다. Pages 빌드 명령 `node scripts/check-release-gate.mjs` 는 같은 main 커밋의 Smoke Tests 가 성공해야 통과하는 배포 게이트입니다.
 
 ---
 
@@ -365,7 +366,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
 □ index.html 문법 오류 없음
 □ data/volt-data.js 쉼표, 따옴표, 배열 구조 오류 없음
 □ 새 이미지 경로가 실제 파일 위치와 일치함
-□ CSS/JS 수정 후 캐시 버전 쿼리 갱신
+□ CSS/JS/HTML/data 수정 후 캐시 버전 갱신 (CI 가 검사: scripts/check-cache-version.mjs)
 □ npx playwright test 스모크 테스트 전체 통과
 □ 다크 모드와 라이트 모드 모두 확인
 □ 모바일 480px / 768px 폭 확인
@@ -395,7 +396,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
 최신 파일 반영 여부는 라이브 페이지 소스의 `?v=` 캐시 버전이 **저장소 `sw.js`의 `CACHE_VERSION`과 일치**하는지로 확인합니다(특정 버전 숫자를 외우지 않습니다 — 매 배포마다 갱신됨).
 
 `main` 반영 시 GitHub Actions(`.github/workflows/deploy-verify.yml`)가 이 점검을 자동 실행합니다.
-불일치만 실패로 표시하고, Cloudflare 봇 챌린지로 확인 불가한 경우는 경고로 남깁니다 — 그 경우
+`?v=` 가 일치하더라도 운영 Pages 주소의 `X-VOLT-Production-Commit` 이 그 main 커밋과 같아야 성공으로 봅니다(버전을 올리지 않은 커밋이 이전 배포를 보고 성공하지 않도록). 그 밖에
 라이브에 접근 가능한 환경(운영자 PC 등)에서 아래 한 줄로 직접 점검합니다.
 
 ```powershell
@@ -408,13 +409,13 @@ node scripts/check-deploy-sync.mjs
 
 ## 캐시와 버전 관리
 
-정적 에셋은 강한 캐시가 적용될 수 있으므로 CSS, JS, 데이터 파일을 수정한 경우 캐시 버전을 일괄 갱신합니다.
+정적 에셋은 강한 캐시가 적용될 수 있으므로 CSS, JS, HTML, 데이터 파일(`data/`)을 수정한 경우 캐시 버전을 일괄 갱신합니다. CI(`npm run check:cache-version -- --base <이전 커밋>`)가 main push·PR 에서 누락을 막습니다.
 
 ```powershell
 node scripts/update-cache-version.js YYYYMMDD-NN
 ```
 
-이 스크립트는 `index.html`, `admin/index.html`, `sw.js`의 버전을 함께 갱신하고,
+이 스크립트는 `index.html`, `admin/index.html`, `guide/index.html`, `sw.js`의 버전과 `sitemap.xml`의 lastmod를 함께 갱신하고,
 버전 쿼리가 누락된 에셋 참조나 존재하지 않는 프리캐시 항목이 있으면 실패합니다.
 
 버전 예시는 다음과 같습니다.
@@ -452,7 +453,7 @@ npm run lint                     # Biome 린트만 단독 실행
 npm run check:links              # 로컬 에셋/앵커 링크 검증만 단독 실행
 npm run test:functions           # 백엔드 Functions 단위 테스트 (CI에서도 자동 실행)
 npx playwright test              # 전체 스모크 + 접근성(axe) 실행
-npm run serve                    # 로컬 미리보기 (http://localhost:8787)
+npm run serve                    # 로컬 미리보기 (http://127.0.0.1:8787, 이 PC 에서만 접속)
 ```
 
 ### 품질 자동화
@@ -515,7 +516,7 @@ index.html 수동 beacon 스크립트 없음
 | `Cross-Origin-Opener-Policy: same-origin` | 브라우징 컨텍스트 격리 강화 |
 | `Content-Security-Policy` | CSP 위반 차단 |
 
-현재 enforce CSP는 `script-src`와 `style-src`에 `unsafe-inline`을 유지하지만, 이를 단계적으로 제거하는 작업이 진행 중입니다.
+현재 enforce CSP의 `script-src`와 `style-src`에는 `unsafe-inline`이 없습니다(아래 Stage A·B 완료, `docs/SECURITY_CSP.md`).
 
 **인벤토리 결과**: HTML에는 실행되는 인라인 `<script>`나 인라인 이벤트 핸들러가 0개이며, 모든 로직은 외부 파일(`theme-init.js`, `main.js`, `volt-ai.js`, `admin.js`)에 있습니다. `<script type="application/ld+json">`(JSON-LD)은 실행 가능한 스크립트가 아니라 **데이터**라서 `script-src` 적용 대상이 아닙니다. 따라서 "JSON-LD 때문에 `script-src 'unsafe-inline'`이 필요하다"는 기존 설명은 오해이며, 해시/nonce 없이도 제거할 수 있습니다. Cloudflare Insights는 엣지에서 외부 `static.cloudflareinsights.com` 스크립트로 주입되므로 이미 허용 목록에 있습니다.
 

@@ -66,7 +66,27 @@ function trackConsoleErrors(page) {
 
 async function gotoSection(page, hash) {
     await page.goto(`/${hash || ''}`);
-    await page.waitForSelector('#loading-splash', { state: 'hidden' });
+    // #loading-splash starts hidden, so it is not a readiness signal. main.js assigns window.VOLT_APP
+    // right after init() returns (synchronously, after the first showSection()), and also when init
+    // failed or a module such as navigation.js was blocked — so it holds in degraded mode too.
+    await page.waitForFunction(() => Boolean(window.VOLT_APP));
 }
 
-module.exports = { mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource };
+// The site defaults to Korean regardless of browser locale (js/i18n.js: ?lang -> saved volt-lang -> ko).
+// English specs make that choice explicit by seeding the saved language before the first load.
+// It only seeds when nothing is saved yet, so an in-test language switch survives a reload.
+async function seedLanguage(context, lang) {
+    await context.addInitScript((value) => {
+        try {
+            if (!window.localStorage.getItem('volt-lang')) window.localStorage.setItem('volt-lang', value);
+        } catch (_e) { /* about:blank or storage-blocked pages */ }
+    }, lang);
+}
+
+async function newEnglishContext(browser, options = {}) {
+    const context = await browser.newContext({ locale: 'en-US', ...options });
+    await seedLanguage(context, 'en');
+    return context;
+}
+
+module.exports = { mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource, seedLanguage, newEnglishContext };

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 test.describe('함선 DB', () => {
     test('검색 입력 → 결과 갱신, 카드 모달 열기/닫기(Escape)', async ({ page }) => {
@@ -7,6 +7,8 @@ test.describe('함선 DB', () => {
         await gotoSection(page, '#ships');
 
         const cards = page.locator('#ships-grid .ship-card');
+        // The grid renders after the section opens; count only once cards exist.
+        await expect(cards.first()).toBeVisible();
         const totalCount = await cards.count();
         expect(totalCount).toBeGreaterThan(0);
 
@@ -30,6 +32,8 @@ test.describe('함선 DB', () => {
         await gotoSection(page, '#ships');
 
         const cards = page.locator('#ships-grid .ship-card');
+        // The grid renders after the section opens; count only once cards exist.
+        await expect(cards.first()).toBeVisible();
         const totalCount = await cards.count();
         expect(totalCount).toBeGreaterThan(0);
 
@@ -54,6 +58,7 @@ test.describe('함선 DB', () => {
         await gotoSection(page, '#ships');
 
         await page.locator('#ship-search').fill('어벤저 타이탄');
+        await expect(page.locator('#ships-grid .ship-card').first().locator('.ship-name')).toHaveText(/어벤저 타이탄/);
         await page.locator('#ships-grid .ship-card').first().click();
         const modal = page.locator('#global-modal');
         await expect(modal).toHaveClass(/active/);
@@ -105,7 +110,7 @@ test.describe('함선 DB', () => {
 
     // 영어화: 비한국어 기본 영어 — 헤더/필터 칩/카드/모달 영어 + 영문 검색 동작.
     test('영어 함선DB: 헤더·필터칩·카드·모달 영어 표기', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#ships');

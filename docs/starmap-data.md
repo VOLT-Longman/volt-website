@@ -37,7 +37,7 @@ node --test tests/functions/starmap-data.test.mjs
 ```
 
 - The walk over `Data.p4k` takes about 15 s and is cached as `<cache-dir>/starmap/walk-<build>.json`; `--rewalk` ignores the cache. A cached and a fresh walk gave identical files (`--rewalk --check`: all "same").
-- **Build order:** `data/trade/world.json`, `data/mining/helper.json`, `data/mining/mining.json`, `data/contracts/missions.json` first. This script joins to them, refuses a different game build, and must be re-run after any of them changes.
+- **Build order:** `data/trade/world.json`, `data/mining/helper.json` + `data/mining/mining.json` (both written by `scripts/mining/build-mining-data.mjs`; `--compat-only` rebuilds `mining.json` from a stored `helper.json`), `data/contracts/missions.json` first. This script joins to them, refuses a different game build, and must be re-run after any of them changes.
 - Never edit the JSON by hand. Wrong data is fixed in the script.
 
 ## 2. Rules the screen must keep

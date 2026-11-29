@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 커밋 C: data/ship-en.js 제거. EN 표시는 canonical·presentation·localization이 직접 제공한다.
 // 언어를 전환해도 ship-en.js 요청이 발생하지 않아야 하고, KO/EN 모두 이름·설명·역할이 정상이어야 한다.
@@ -36,7 +36,7 @@ test.describe('ship-en 제거 (커밋 C)', () => {
     });
 
     test('EN 상세·검색·비교: canonical 값으로 동작', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         const hits = trackShipEnRequests(page);
         await mockApi(page);

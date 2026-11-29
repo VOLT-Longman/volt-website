@@ -8,6 +8,8 @@
 //   node scripts/check-deploy-sync.mjs https://staging.example.com
 //
 // 종료 코드: 확인 성공 0 / 버전 불일치 또는 배포 대기 1 / 확인 불가·배포 실패 2.
+// VOLT_VERIFY_PAGES_SHA 가 있으면(Deploy Verify) ?v= 일치만으로 성공하지 않고, 운영 Pages 주소의
+// X-VOLT-Production-Commit 이 그 커밋과 같아야 성공한다.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -86,7 +88,15 @@ export async function checkDeploySync({ targetBase = 'https://www.volt.ceo', pag
 
   const allMatch = liveVersions.size === 1 && liveVersions.has(repoVersion);
   if (allMatch) {
-    console.log(`\n✅ 동기화 일치: 라이브가 ${repoVersion} 을 서빙 중입니다.`);
+    // 같은 ?v= 는 "이 커밋이 배포됐다"는 증거가 아니다: 캐시 버전을 올리지 않은 커밋이면
+    // 이전 배포도 같은 값을 보여 준다(Pages 빌드가 실패·시간 초과해도 녹색이 됨).
+    // 배포 검증(VOLT_VERIFY_PAGES_SHA)에서는 운영 빌드가 알려 주는 커밋까지 정확히 대조한다.
+    const verifyCommit = targetBase === 'https://www.volt.ceo' && Boolean(pagesSha);
+    if (verifyCommit && !(await checkPagesDeployment(pagesSha, fetchImpl))) {
+      console.log(`캐시 버전(${repoVersion})은 같지만 운영 배포 커밋(X-VOLT-Production-Commit)이 아직 ${pagesSha} 가 아닙니다. 배포를 기다립니다.`);
+      return 1;
+    }
+    console.log(`\n✅ 동기화 일치: 라이브가 ${repoVersion} 을 서빙 중입니다.${verifyCommit ? ` 운영 배포 커밋 ${pagesSha} 확인.` : ''}`);
     return 0;
   }
 

@@ -66,7 +66,10 @@ test('채광 안내: 검색과 방식 필터, 영어 전환', async ({ page }) =
     await expect(page.locator('#mining-search')).toBeFocused();
     await page.locator('#mining-search').fill('');
     await page.locator('[data-mining-mode="hand"]').click();
-    for (const tag of await page.locator('.mining-list tbody tr td:nth-child(2)').allTextContents()) expect(tag).toContain('손 채광');
+    await expect.poll(async () => {
+        const tags = await page.locator('.mining-list tbody tr td:nth-child(2)').allTextContents();
+        return tags.length > 0 && tags.every((tag) => tag.includes('손 채광'));
+    }).toBe(true);
     await page.locator('#mining-search').fill('없는광물이름');
     await expect(page.locator('.mining-empty')).toBeVisible();
     await page.locator('#mining-search').fill('');

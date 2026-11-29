@@ -20,10 +20,10 @@ jobs:
             echo "::error::Select a work branch, review the generated artifact, and include it with the code change."
             exit 1
           fi
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright browser

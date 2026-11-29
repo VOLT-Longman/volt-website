@@ -540,7 +540,7 @@ test('갤럭시 카고 모듈을 경로와 플래너에서 장착하고 해제�
     await mockApi(page, { loggedIn: true, fleet: true });
     await gotoSection(page, '#routes');
     const selector = page.locator('#routes-ship');
-    if (!(await selector.isVisible())) await page.locator('#routes-context-title').click();
+    await expandControls(page, 'context');
     await selector.selectOption('galaxy');
     const module = page.locator('#routes-module');
     await module.selectOption('galaxy-cargo');
@@ -553,7 +553,7 @@ test('갤럭시 카고 모듈을 경로와 플래너에서 장착하고 해제�
     await page.locator('#planner-cargo-module').selectOption('');
     await expect(page.locator('#logistics-cargo')).toHaveValue('64');
     await gotoSection(page, '#routes');
-    if (!(await selector.isVisible())) await page.locator('#routes-context-title').click();
+    await expandControls(page, 'context');
     await expect(module).toHaveValue('');
     await expect(page.locator('.routes-hold')).toContainText('64 SCU');
 });

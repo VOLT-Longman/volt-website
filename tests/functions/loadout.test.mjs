@@ -139,6 +139,11 @@ function withUpstream(handler) {
     return { calls, store, run, async restore() { await Promise.all(pending); globalThis.fetch = originalFetch; globalThis.caches = originalCaches; } };
 }
 const ok = (data) => new Response(JSON.stringify({ status: 'ok', data }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+const PRICE_CACHE_32 = 'https://www.volt.ceo/__uex-cache/derived/loadout-prices/v3/32';
+const cachedPrices = (ageMs) => new Response(JSON.stringify({
+    status: 'ok', data: { table: { test: [{ shop: 'A', place: '', system: '', price: 10 }] }, byName: [] },
+    meta: { source: 'uex', ttlSeconds: 3600, fetchedAt: new Date(Date.now() - ageMs).toISOString() },
+}));
 
 test('가격표: 고유번호로 묶고, 살 수 있는 곳만 싼 순서로 남긴다', () => {
     const table = buildPriceTable(
@@ -173,18 +178,34 @@ test('가격 조회: 허용된 분류만 받고, 같은 분류는 캐시로 한 
         assert.deepEqual(upstream.calls.sort(), ['https://uex.test/2.0/items?id_category=32', 'https://uex.test/2.0/items_prices?id_category=32']);
         await upstream.restore();
         const again = withUpstream(() => { throw new Error('캐시가 있으면 업스트림을 부르지 않는다'); });
-        again.store.set('https://www.volt.ceo/__uex-cache/loadout-prices/v2/32', ok({}));
-        assert.equal((await again.run('?category=32&x=1')).status, 200);
+        again.store.set(PRICE_CACHE_32, cachedPrices(0));
+        const hit = await again.run('?category=32&x=1');
+        assert.equal(hit.status, 200);
+        assert.equal((await hit.json()).data.test[0].price, 10);
         assert.equal(again.calls.length, 0);
         await again.restore();
     } finally { await upstream.restore(); }
 });
 
-test('가격 조회: 업스트림 오류는 캐시하지 않고 오류로 돌려준다', async () => {
+test('가격 조회: 업스트림 오류는 가격표로 캐시하지 않고, 60초 동안 기억해 UEX를 다시 부르지 않는다', async () => {
     const upstream = withUpstream((url) => (url.includes('items_prices') ? new Response('down', { status: 500 }) : ok([])));
     try {
         assert.equal((await upstream.run('?category=23')).status, 503);
-        assert.equal(upstream.store.size, 0);
+        assert.equal(upstream.calls.length, 2);
+        assert.equal(upstream.store.has('https://www.volt.ceo/__uex-cache/derived/loadout-prices/v3/23'), false);
+        for (const query of ['?category=23', '?category=23&refresh=1']) assert.equal((await upstream.run(query)).status, 503);
+        assert.equal(upstream.calls.length, 2, '실패 기억 중에는 업스트림을 부르지 않는다');
+    } finally { await upstream.restore(); }
+});
+
+test('가격 새로고침: 동시에 들어온 refresh 요청은 업스트림을 한 번(분류당 2회)만 부른다', async () => {
+    const upstream = withUpstream((url) => ok(url.includes('items?') ? [{ id: 1, uuid: 'test' }] : [{ id_item: 1, price_buy: 12 }]));
+    try {
+        upstream.store.set(PRICE_CACHE_32, cachedPrices(120000));
+        const responses = await Promise.all(Array.from({ length: 25 }, () => upstream.run('?category=32&refresh=1')));
+        assert.ok(responses.every((response) => response.status === 200));
+        assert.equal(upstream.calls.length, 2);
+        for (const response of responses) assert.equal(response.headers.get('cache-control'), 'no-store');
     } finally { await upstream.restore(); }
 });
 
@@ -329,11 +350,15 @@ test('부품 수치 보강: 디스토션·로켓은 폭발 피해를 쓰고, 폭
 test('가격 새로고침: 오래된 캐시는 갱신하고 1분 이내 반복 조회는 공유 캐시를 쓴다', async () => {
     const upstream = withUpstream((url) => ok(url.includes('items?') ? [{ id: 1, uuid: 'test' }] : [{ id_item: 1, price_buy: 10 }]));
     try {
-        upstream.store.set('https://www.volt.ceo/__uex-cache/loadout-prices/v2/32', new Response(JSON.stringify({ data: {}, meta: { fetchedAt: new Date(Date.now() - 120000).toISOString() } })));
+        upstream.store.set(PRICE_CACHE_32, cachedPrices(120000));
         const refreshed = await upstream.run('?category=32&refresh=1');
         assert.equal(refreshed.status, 200);
         assert.equal(refreshed.headers.get('cache-control'), 'no-store');
         assert.equal(upstream.calls.length, 2);
+        const body = await refreshed.json();
+        assert.equal(body.category, 32);
+        assert.deepEqual(body.data, { test: [{ shop: '', place: '', system: '', price: 10 }] });
+        assert.deepEqual(body.byName, []);
         const again = await upstream.run('?category=32&refresh=1');
         assert.equal(again.status, 200); assert.equal(upstream.calls.length, 2);
         assert.equal(again.headers.get('cache-control'), 'no-store');

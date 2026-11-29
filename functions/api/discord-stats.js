@@ -1,4 +1,4 @@
-import { json } from '../_shared/http.js';
+import { json, timeoutSignal } from '../_shared/http.js';
 
 // 주의: vanity(맞춤) 초대코드는 invite API에서 approximate_member_count가 비어 오는 경우가 많다.
 // 실시간 멤버수가 안 나오면 DISCORD_INVITE_CODE를 만료 없는 "일반" 초대코드로 설정할 것.
@@ -28,7 +28,9 @@ async function fetchDiscordInviteStats(inviteCode) {
   const response = await fetch(url, {
     headers: {
       Accept: 'application/json'
-    }
+    },
+    // 느린 Discord 응답 때문에 첫 화면 요청이 매달리지 않게 한다(시간 초과는 memberCount: null).
+    signal: timeoutSignal(5000)
   });
   if (!response.ok) throw new Error(`Discord invite API failed: ${response.status}`);
 

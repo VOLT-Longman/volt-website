@@ -16,6 +16,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 
 import { galleryInput, koreanDate, noticeInput } from '../../functions/_shared/cms.js';
 
@@ -67,12 +68,20 @@ test('noticeInput: 날짜로 해석 불가능한 값은 임의 변형 없이 보
 test('0012가 시드의 점 포맷 공지를 전부 덮는다 (신선한 DB도 최종 상태 동일)', async () => {
   // 0002는 이미 적용된 마이그레이션이라 수정하지 않는다(0009 규약).
   // 신선한 DB는 0002가 점 포맷을 넣은 뒤 0012가 정규화해 같은 최종 상태에 도달해야 한다.
-  const seed = await read('migrations/0002_seed_content.sql');
-  const dotted = [...new Set((seed.match(/'(\d{4}\.\d{2}\.\d{2})'/g) || []).map((s) => s.slice(1, -1)))];
-  assert.ok(dotted.length > 0, '시드에 점 포맷 공지가 있어야 이 계약이 의미가 있다');
-  // 0012의 GLOB 패턴과 같은 판정을 적용했을 때 남는 점 포맷이 없어야 한다.
-  const uncovered = dotted.filter((d) => !/^\d{4}\.\d{2}\.\d{2}$/.test(d));
-  assert.deepEqual(uncovered, [], `0012 패턴이 덮지 못하는 시드 날짜: ${uncovered.join(', ')}`);
+  // 정규식으로 흉내내지 않고 실제 SQL(0001 → 0002 → 0009 → 0012)을 SQLite에서 실행해 확인한다.
+  const db = new DatabaseSync(':memory:');
+  for (const file of ['0001_admin_cms.sql', '0002_seed_content.sql']) db.exec(await read(`migrations/${file}`));
+  const dottedBefore = db.prepare("SELECT id, date FROM notices WHERE date LIKE '%.%'").all();
+  assert.ok(dottedBefore.length > 0, '시드에 점 포맷 공지가 있어야 이 계약이 의미가 있다');
+  for (const file of ['0009_schema_migrations.sql', '0012_notice_date_format.sql']) db.exec(await read(`migrations/${file}`));
+  const rows = db.prepare('SELECT id, date FROM notices').all();
+  const uncovered = rows.filter((row) => !ISO_DATE.test(row.date ?? ''));
+  assert.deepEqual(uncovered.map((row) => `${row.id}=${row.date}`), [], '0012 이후 YYYY-MM-DD가 아닌 시드 날짜');
+  // 정규화는 구분자만 바꾸고 날짜 자체는 바꾸지 않는다.
+  for (const before of dottedBefore) {
+    assert.equal(rows.find((row) => row.id === before.id).date, before.date.replace(/\./g, '-'));
+  }
+  db.close();
 });
 
 test('0012 마이그레이션: 기존 행을 정규화하고 자기 id를 기록한다', async () => {

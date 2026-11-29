@@ -1,4 +1,6 @@
-# 배포 후 검증: main 반영 후 라이브(volt.ceo)가 새 캐시 버전을 서빙하는지 자동 확인한다.
+# 배포 후 검증: main 반영 후 라이브(volt.ceo)가 새 캐시 버전을 서빙하고, 운영 Pages 주소의
+# X-VOLT-Production-Commit 이 이 워크플로의 head_sha 와 같은지 자동 확인한다.
+# (?v= 일치만으로는 성공하지 않는다: 캐시 버전을 올리지 않은 커밋은 이전 배포도 같은 값을 보인다.)
 #
 # check-deploy-sync.mjs 종료 코드 규약:
 #   0 = 확인 성공 / 1 = 버전 불일치 또는 배포 대기 / 2 = 실패 또는 확인 불가
@@ -27,13 +29,13 @@ jobs:
     # Pages can wait up to 20 minutes for the exact push, then publish its assets.
     timeout-minutes: 28
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       # 한 번의 403으로 끝내지 않고 Pages 빌드와 전파에 필요한 시간을 준다.
       - name: Wait for Pages deploy and verify cache version

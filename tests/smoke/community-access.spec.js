@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
-const { mockApi, gotoSection, TEST_USER } = require('./helpers');
+const { mockApi, gotoSection, TEST_USER, newEnglishContext } = require('./helpers');
 
 for (const [section, search] of [['ships', '#ship-search'], ['trade-planner', '#logistics-ship-search'], ['loadout', '#loadout-ship-search']]) {
     test(`Temporary public mode: guest can use ${section} without being signed in`, async ({ page }) => {
@@ -81,7 +81,7 @@ test('Auth failure and missing role configuration both keep content locked with 
 });
 
 test('Mobile English access gate fits the viewport and passes accessibility checks', async ({ browser }) => {
-    const context = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    const context = await newEnglishContext(browser, { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     await mockApi(page, { loggedIn: false });
     await gotoSection(page, '#loadout');

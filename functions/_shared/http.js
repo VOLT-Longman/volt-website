@@ -14,8 +14,24 @@ export function error(message, status = 400) {
   return json({ error: message }, { status });
 }
 
+// Only an explicit JSON body is accepted. A cross-site form or text/plain "simple"
+// request cannot set this type without a CORS preflight, which this site never grants.
+export function isJsonRequest(request) {
+  const type = String(request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  return type === 'application/json';
+}
+
 export async function readJson(request) {
+  if (!isJsonRequest(request)) return null;
   try { return await request.json(); } catch (_error) { return null; }
+}
+
+// Outbound requests must not hang a Function until the platform limit.
+export function timeoutSignal(ms) {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
 }
 
 export function methodNotAllowed() {

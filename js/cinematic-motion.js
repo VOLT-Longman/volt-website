@@ -17,9 +17,21 @@
         home.classList.remove('cinematic-ready');
     }
 
+    // ScrollTrigger 는 활성 상태인 동안 rAF 루프를 계속 돈다. 홈 밖(정적인 화면)에서는 꺼서
+    // 60fps 루프·스크롤 리스너를 멈추고, 홈으로 돌아올 때만 다시 켠다.
+    let triggersEnabled = true;
+    function setTriggersEnabled(next) {
+        if (next === triggersEnabled) return;
+        triggersEnabled = next;
+        if (next) ScrollTrigger.enable();
+        else ScrollTrigger.disable(false);
+    }
+
     function mount() {
         dispose();
+        if (!active) setTriggersEnabled(false);
         if (!ready || !active || document.hidden) return;
+        setTriggersEnabled(true);
         media = gsap.matchMedia();
         media.add({ desktop: '(min-width: 641px)', mobile: '(max-width: 640px)', reduce: '(prefers-reduced-motion: reduce)' }, (context) => {
             if (context.conditions.reduce) {

@@ -32,15 +32,24 @@
     //   - 레거시 배열(v0): items로 승격.
     //   - versioned object(v1): items 사용.
     //   - 알 수 없는 형태: 초기화.
+    // 사이트 데이터가 막힌 브라우저에서도 예외 없이 읽고 쓴다(helper-common safeStorage, 없으면 가드된 직접 접근).
+    function storage() {
+        return window.VOLT_HELPER?.safeStorage?.local || {
+            getItem: (key) => { try { return window.localStorage.getItem(key); } catch (_e) { return null; } },
+            setItem: (key, value) => { window.localStorage.setItem(key, value); },
+            removeItem: (key) => { window.localStorage.removeItem(key); },
+        };
+    }
+
     function load() {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = storage().getItem(STORAGE_KEY);
         if (!raw) return { items: [], changed: false };
         let parsed;
         try {
             parsed = JSON.parse(raw);
         } catch (error) {
             console.warn('Trade profit table storage corrupted, resetting', error);
-            try { localStorage.removeItem(STORAGE_KEY); } catch (_e) { /* localStorage 비활성 무시 */ }
+            try { storage().removeItem(STORAGE_KEY); } catch (_e) { /* localStorage 비활성 무시 */ }
             return { items: [], changed: false };
         }
         const alreadyVersioned = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -78,7 +87,7 @@
 
     function save() {
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, items }));
+            storage().setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, items }));
         } catch (error) {
             console.warn('Trade profit table save failed', error);
         }
@@ -95,8 +104,12 @@
         ));
     }
 
+    function uiLocale() {
+        return window.VOLT_I18N?.getLang?.() === 'en' ? 'en-US' : 'ko-KR';
+    }
+
     function formatCount(value) {
-        return Number(value || 0).toLocaleString();
+        return Number(value || 0).toLocaleString(uiLocale());
     }
 
     function getQuantityValue() {
@@ -414,7 +427,7 @@
                 <td class="ledger-commodity">${escapeHtml(it.commodity)}</td>
                 <td>${escapeHtml(it.buyLoc)}<small>${escapeHtml(formatCredits(it.buyPrice))} / SCU</small></td>
                 <td>${escapeHtml(it.sellLoc)}<small>${escapeHtml(formatCredits(it.sellPrice))} / SCU</small></td>
-                <td class="ledger-num">${escapeHtml(it.qty.toLocaleString())} SCU</td>
+                <td class="ledger-num">${escapeHtml(formatCount(it.qty))} SCU</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(buyTotal))}</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(sellTotal))}</td>
                 <td class="ledger-num ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</td>

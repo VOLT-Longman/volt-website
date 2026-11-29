@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { haulingCargo, miningTraits } from '../../scripts/gamedata/guide-extract.mjs';
+import { cargoFromMissionHaul, haulingCargo, miningCompat, miningTraits } from '../../scripts/gamedata/guide-extract.mjs';
 
 const data = (path) => JSON.parse(readFileSync(new URL(`../../data/${path}`, import.meta.url)));
 
@@ -46,8 +46,55 @@ test('hauling availability regions follow named game starmap references', () => 
         assert.ok(place.name.ko);
     }
     assert.deepEqual(localities.PyroAndNyx.members.map(p => p.name.ko), ['파이로', '닉스']);
-    assert.equal(contracts.filter(c => c.cargo?.length).length, 36);
+    // 36 contracts carry cargo in their own record; 201 more get resource orders from the same build's
+    // missions.json haul (template / missionFlow merge). The remaining 53 are 51 recover contracts and 2 item-only orders.
+    assert.equal(contracts.filter(c => c.cargo?.length).length, 237);
+    assert.equal(contracts.filter(c => c.cargo?.length && !c.cargoFrom).length, 36);
+    assert.equal(contracts.filter(c => c.cargoFrom === 'missions').length, 201);
     assert.ok(contracts.every(c => c.reward === undefined), 'Do not invent missing aUEC payouts');
+});
+
+test('hauling cargo taken from missions.json follows its merge rule for the same contract and contractor', () => {
+    const hauling = data('contracts/hauling.json'), missions = data('contracts/missions.json');
+    assert.equal(missions.sourceHash, hauling.sourceHash);
+    const mission = (contract) => missions.contracts.filter((m) => m.n === contract.id && m.by === contract.by.replace(/^FactionReputation_/, ''));
+    for (const contract of hauling.contracts.filter((c) => c.cargoFrom === 'missions')) {
+        const matches = mission(contract);
+        assert.equal(matches.length, 1, contract.id);
+        assert.deepEqual(contract.cargo, cargoFromMissionHaul(matches[0].haul), contract.id);
+    }
+    // Where both sources have cargo they agree on resources and minimum amounts.
+    for (const contract of hauling.contracts.filter((c) => c.cargo?.length && !c.cargoFrom)) {
+        const [match] = mission(contract);
+        if (!match?.haul) continue;
+        assert.deepEqual(cargoFromMissionHaul(match.haul).map((row) => [row.resource, row.min]), contract.cargo.map((row) => [row.resource, row.min]), contract.id);
+    }
+    // ForPickup repeats the ForDropoff cargo; item rows are not resource orders; a single amount is only a lower bound.
+    assert.deepEqual(cargoFromMissionHaul({ orders: [
+        { p: 'HaulingOrderForPickup1', rows: [{ r: 'Gold', scu: 5 }] },
+        { p: 'HaulingOrderForDropoff1', rows: [{ r: 'Gold', scu: 5, box: -1 }, { e: 'SomeItem', n: 1 }] },
+    ] }), [{ resource: 'Gold', order: 'HaulingOrderForDropoff1', min: 5 }]);
+    assert.deepEqual(cargoFromMissionHaul({ orders: [{ p: 'missionFlow', rows: [{ r: 'Gold', scu: [2, 8], box: 4 }] }] }),
+        [{ resource: 'Gold', order: 'missionFlow', min: 2, max: 8, box: 4 }]);
+});
+
+test('mining.json is the helper.json compatibility view except the 7 known stale fields', () => {
+    const helper = data('mining/helper.json'), stored = data('mining/mining.json');
+    const compat = miningCompat(helper);
+    assert.equal(stored.sourceHash, helper.sourceHash);
+    assert.deepEqual(Object.keys(stored), Object.keys(compat));
+    assert.equal(stored.note, compat.note);
+    assert.deepEqual(stored.minerals, compat.minerals);
+    // Not regenerated yet (owner decision): mining.json still has the older hand labels for these.
+    // `node scripts/mining/build-mining-data.mjs --compat-only` replaces them with the helper.json values; then empty this list.
+    const known = ['AaronHalo.named', 'Lagrange_G.name', 'Lagrange_Occupied.name', 'Nyx_GlaciemRing.name', 'Nyx_GlaciemRing.named', 'Nyx_KeegerBelt.name', 'Nyx_KeegerBelt.named'];
+    const differing = [];
+    for (const location of compat.locations) {
+        const old = stored.locations.find((item) => item.id === location.id);
+        for (const key of new Set([...Object.keys(location), ...Object.keys(old || {})])) if (JSON.stringify(location[key]) !== JSON.stringify(old?.[key])) differing.push(`${location.id}.${key}`);
+    }
+    assert.deepEqual(differing, known);
+    assert.equal(stored.locations.length, compat.locations.length);
 });
 
 // ---- mining guide extension (scripts/mining/build-mining-data.mjs) ----

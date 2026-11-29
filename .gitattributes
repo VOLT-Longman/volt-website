@@ -26,3 +26,6 @@ assets/vendor/three-*/** text eol=lf
 *.woff2 binary
 data/starmap/*.json text eol=lf
 data/contracts/mission-list.json text eol=lf
+# Compared byte-for-byte (build-stock-comparison --check) or hashed (gear:models:verify).
+data/loadout/stock-comparison.json text eol=lf
+data/gear/models.json text eol=lf

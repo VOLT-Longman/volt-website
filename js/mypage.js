@@ -70,7 +70,43 @@
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.plannerTitle'))}</h3>${renderPlanner(lastState.planner)}</article>
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.rsvpTitle'))}</h3><ul class="mypage-list" id="mypage-rsvp-list"><li>${escapeHtml(t('mypage.loading'))}</li></ul></article>
         </div>`;
-        loadMyRsvps();
+        // 화물량 입력처럼 마이페이지가 안 보일 때의 재렌더는 서버에 다시 묻지 않는다(2-3 P2).
+        // 받아 둔 목록이 있으면 그것을 쓰고, 화면이 보일 때만(또는 목록이 없을 때 보이는 경우) 새로 받는다.
+        const cached = cachedRsvps();
+        if (cached) renderRsvpItems(cached.items);
+        if (isShown() && !cached) loadMyRsvps();
+    }
+
+    const RSVP_FRESH_MS = 60000;
+    let rsvpCache = null; // { account, items, at }
+    let rsvpRequest = null; // { account, promise }
+
+    function isShown() {
+        return Boolean(document.getElementById('mypage')?.classList.contains('active'));
+    }
+
+    function cachedRsvps() {
+        return rsvpCache && lastState?.loggedIn && rsvpCache.account === (lastState.account || '') ? rsvpCache : null;
+    }
+
+    function renderRsvpItems(items) {
+        const list = document.getElementById('mypage-rsvp-list');
+        if (!list) return;
+        list.innerHTML = items.length
+            ? items.map((item) => `<li><strong>${escapeHtml(localized(item, 'title'))}</strong><span>${escapeHtml(statusLabel(item.status))} · ${escapeHtml(localized(item, 'dateLabel') || t('mypage.rsvpNoDate'))}</span></li>`).join('')
+            : `<li class="mypage-empty"><strong>${escapeHtml(t('mypage.rsvpEmptyTitle'))}</strong><p>${escapeHtml(t('mypage.rsvpEmptyBody'))}</p></li>`;
+    }
+
+    // 마이페이지가 화면에 나올 때 main.js가 부른다. 오래된 목록만 새로 받는다.
+    function onShow() {
+        if (!lastState?.loggedIn) return;
+        const cached = cachedRsvps();
+        if (!cached || Date.now() - cached.at > RSVP_FRESH_MS) loadMyRsvps();
+    }
+
+    // 일정에서 참가 여부를 바꾸면 다음 표시 때 새로 받는다.
+    function invalidateRsvps() {
+        rsvpCache = null;
     }
 
     function renderLoginRequired() {
@@ -121,20 +157,31 @@
     }
 
     async function loadMyRsvps() {
-        const list = document.getElementById('mypage-rsvp-list');
-        if (!list || !lastState || !lastState.loggedIn) return;
-        try {
-            const response = await fetch('/api/me/rsvps', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-            if (!response.ok) throw new Error(`MYRSVP ${response.status}`);
-            const payload = await response.json();
-            const items = payload.items || [];
-            list.innerHTML = items.length
-                ? items.map((item) => `<li><strong>${escapeHtml(localized(item, 'title'))}</strong><span>${escapeHtml(statusLabel(item.status))} · ${escapeHtml(localized(item, 'dateLabel') || t('mypage.rsvpNoDate'))}</span></li>`).join('')
-                : `<li class="mypage-empty"><strong>${escapeHtml(t('mypage.rsvpEmptyTitle'))}</strong><p>${escapeHtml(t('mypage.rsvpEmptyBody'))}</p></li>`;
-        } catch (error) {
-            console.warn('My RSVP load failed', error);
-            list.innerHTML = `<li class="mypage-error"><span>${escapeHtml(t('mypage.error'))}</span><button type="button" class="mypage-retry" data-mypage-rsvp-retry>${escapeHtml(t('mypage.retry'))}</button></li>`;
-        }
+        if (!document.getElementById('mypage-rsvp-list') || !lastState || !lastState.loggedIn) return;
+        const account = lastState.account || '';
+        // 같은 계정의 요청이 진행 중이면 겹쳐 보내지 않는다.
+        if (rsvpRequest?.account === account) return rsvpRequest.promise;
+        const request = { account, promise: null };
+        rsvpRequest = request;
+        request.promise = (async () => {
+            try {
+                const response = await fetch('/api/me/rsvps', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error(`MYRSVP ${response.status}`);
+                const payload = await response.json();
+                const items = Array.isArray(payload.items) ? payload.items : [];
+                if (!lastState?.loggedIn || (lastState.account || '') !== account) return;
+                rsvpCache = { account, items, at: Date.now() };
+                renderRsvpItems(items);
+            } catch (error) {
+                console.warn('My RSVP load failed', error);
+                if (!lastState?.loggedIn || (lastState.account || '') !== account) return;
+                const list = document.getElementById('mypage-rsvp-list');
+                if (list) list.innerHTML = `<li class="mypage-error"><span>${escapeHtml(t('mypage.error'))}</span><button type="button" class="mypage-retry" data-mypage-rsvp-retry>${escapeHtml(t('mypage.retry'))}</button></li>`;
+            } finally {
+                if (rsvpRequest === request) rsvpRequest = null;
+            }
+        })();
+        return request.promise;
     }
 
     function bindContainer(container) {
@@ -187,5 +234,7 @@
         init,
         renderMyPage,
         onLanguageChange,
+        onShow,
+        invalidateRsvps,
     };
 })();

@@ -3,6 +3,7 @@ import { requireCommunityMember, requireFleetMember } from './_shared/rbac.js';
 import { isFleetResource, publicHelperTools } from './_shared/fleet-access.js';
 import { serveGearModel } from './_shared/gear-models.js';
 import { serveStarmapTexture } from './_shared/starmap-textures.js';
+import { error } from './_shared/http.js';
 
 import { productionCommit } from './_shared/pages-release.js';
 
@@ -29,6 +30,40 @@ export async function onRequest(context) {
   return response;
 }
 
+// The Pages build output is the repository root, so development-only files would
+// otherwise be downloadable. The site itself never requests any of these paths.
+const REPOSITORY_ONLY_DIRECTORIES = ['/docs', '/tests', '/scripts', '/migrations', '/functions', '/.github', '/.git', '/tools', '/node_modules', '/data/external'];
+const REPOSITORY_ONLY_FILES = new Set(['/package.json', '/package-lock.json', '/biome.json', '/playwright.config.js', '/.gitignore', '/.gitattributes', '/.nvmrc', '/.dev.vars']);
+
+export function isRepositoryOnlyPath(rawPath) {
+  const path = String(rawPath).toLowerCase();
+  return REPOSITORY_ONLY_FILES.has(path) || /^\/[^/]+\.md$/.test(path)
+    || REPOSITORY_ONLY_DIRECTORIES.some((directory) => path === directory || path.startsWith(directory + '/'));
+}
+
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+// SameSite=Lax cookies are the only other CSRF barrier. Browsers send Origin on every
+// state-changing request and Sec-Fetch-Site on all modern requests; requests without
+// them (server-side tools, old clients) keep working as before.
+function crossSiteRejection(request, path) {
+  const lower = path.toLowerCase();
+  if (!lower.startsWith('/api/') && !lower.startsWith('/auth/')) return null;
+  const site = String(request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  if (STATE_CHANGING_METHODS.has(request.method.toUpperCase())) {
+    const origin = request.headers.get('Origin');
+    if (site === 'cross-site' || (origin !== null && origin !== new URL(request.url).origin)) {
+      return privateResponse(error('Cross-site request rejected', 403));
+    }
+    return null;
+  }
+  // Logging out via a link on another site would sign the visitor out without consent.
+  if (lower === '/auth/logout' && site === 'cross-site') {
+    return new Response(null, { status: 302, headers: { Location: '/', 'Cache-Control': 'no-store' } });
+  }
+  return null;
+}
+
 async function serveRequest(context) {
   let path;
   try {
@@ -47,6 +82,22 @@ async function serveRequest(context) {
     if (/^\/(?:data|assets\/models)\/starmap;/i.test(path)) throw new Error('Ambiguous map path');
   }
   catch (_error) { return privateResponse(new Response('Invalid path', { status: 400 })); }
+  if (isRepositoryOnlyPath(path)) {
+    return privateResponse(new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
+  }
+  const rejected = crossSiteRejection(context.request, path);
+  if (rejected) return rejected;
+  const response = await routeRequest(context, path);
+  // Unknown API paths fall through to the static 404 page; API clients expect JSON.
+  const lower = path.toLowerCase();
+  if ((lower === '/api' || lower.startsWith('/api/')) && response.status === 404
+      && !String(response.headers.get('Content-Type') || '').toLowerCase().includes('json')) {
+    return error('Not found', 404);
+  }
+  return response;
+}
+
+async function routeRequest(context, path) {
   if (isFleetResource(path)) {
     if (!publicHelperTools(context.env)) {
       const member = await requireFleetMember(context.request, context.env);

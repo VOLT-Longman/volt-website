@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 격납고를 로컬스토리지에 미리 심는다(페이지 스크립트보다 먼저 실행).
 async function seedHangar(page, shipIds) {
@@ -18,7 +18,7 @@ test.describe('마이페이지 격납고', () => {
     });
 
     test('격납고 empty state EN', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: true });
         await gotoSection(page, '#mypage');
@@ -37,7 +37,7 @@ test.describe('마이페이지 격납고', () => {
     });
 
     test('격납고 제거 버튼 aria-label(EN) + 제거 동작', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: true });
         await seedHangar(page, ['aurora-es']);
@@ -61,7 +61,7 @@ test.describe('마이페이지 RSVP', () => {
         await expect(koPage.locator('#mypage-rsvp-list')).toContainText('참가한 일정이 없습니다');
         await koCtx.close();
 
-        const enCtx = await browser.newContext({ locale: 'en-US' });
+        const enCtx = await newEnglishContext(browser);
         const enPage = await enCtx.newPage();
         await mockApi(enPage, { loggedIn: true });
         await gotoSection(enPage, '#mypage');
@@ -79,7 +79,7 @@ test.describe('마이페이지 RSVP', () => {
     });
 
     test('RSVP 항목 상태 라벨 EN(참가 → Going)', async ({ browser }) => {
-        const ctx = await browser.newContext({ locale: 'en-US' });
+        const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page, { loggedIn: true });
         await routeRsvps(page, [{ title: 'Quarterly Fleet Event', status: '참가', dateLabel: '2026-07-10' }]);
@@ -181,7 +181,7 @@ test.describe('마이페이지 보완 (저장 실패 안내·격납고 전체 �
 
     test('참가 일정: 영어 화면은 영문 제목·날짜, 한국어 화면은 원문', async ({ browser }) => {
         const items = [{ title: 'TSG 작전', titleEn: 'TSG operation', status: '참가', dateLabel: '2026.05.31', dateLabelEn: '2026-05-31' }, { title: '번역 없는 일정', titleEn: '', status: '대기', dateLabel: '미정', dateLabelEn: '' }];
-        const enCtx = await browser.newContext({ locale: 'en-US' });
+        const enCtx = await newEnglishContext(browser);
         const enPage = await enCtx.newPage();
         await mockApi(enPage, { loggedIn: true });
         await routeRsvps(enPage, items);
