@@ -63,8 +63,8 @@ test.describe('화면 평가 보완', () => {
                 expect(size, `${hash} ${selector} 글자 크기`).toBeGreaterThanOrEqual(16);
             }
             for (const selector of targets) {
-                const box = await page.locator(selector).first().boundingBox();
-                expect(box.height, `${hash} ${selector} 높이`).toBeGreaterThanOrEqual(44);
+                // 섹션 자료(예: 일정 CMS)는 처음 열 때 받아 목록을 다시 그린다. 다시 그린 뒤의 단추로 잰다.
+                await expect.poll(async () => (await page.locator(selector).first().boundingBox())?.height ?? 0, { message: `${hash} ${selector} 높이` }).toBeGreaterThanOrEqual(44);
             }
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
             expect(overflow, `${hash} 가로 넘침`).toBeLessThanOrEqual(1);

@@ -18,6 +18,8 @@ const OTHER_MODULES = [
     'search-modal.js',
     'auth-ui.js',
     'mypage.js',
+    // 첫 화면에 남은 성계지도 링크 API (지도 화면 js/starmap.js 는 처음 열 때 받는다).
+    'starmap-links.js',
 ];
 
 test.describe('모듈 로드 회복탄력성 (D-1)', () => {

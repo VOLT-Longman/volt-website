@@ -85,9 +85,8 @@ test('mining.json is the helper.json compatibility view except the 7 known stale
     assert.deepEqual(Object.keys(stored), Object.keys(compat));
     assert.equal(stored.note, compat.note);
     assert.deepEqual(stored.minerals, compat.minerals);
-    // Not regenerated yet (owner decision): mining.json still has the older hand labels for these.
-    // `node scripts/mining/build-mining-data.mjs --compat-only` replaces them with the helper.json values; then empty this list.
-    const known = ['AaronHalo.named', 'Lagrange_G.name', 'Lagrange_Occupied.name', 'Nyx_GlaciemRing.name', 'Nyx_GlaciemRing.named', 'Nyx_KeegerBelt.name', 'Nyx_KeegerBelt.named'];
+    // mining.json is regenerated from helper.json (`node scripts/mining/build-mining-data.mjs --compat-only`); no field may differ.
+    const known = [];
     const differing = [];
     for (const location of compat.locations) {
         const old = stored.locations.find((item) => item.id === location.id);

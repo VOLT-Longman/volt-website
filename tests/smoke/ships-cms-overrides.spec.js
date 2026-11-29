@@ -48,6 +48,9 @@ test.describe('함선 CMS 오버라이드 (숨김 + 한글명)', () => {
         await gotoSection(page, '#ships');
         await expect.poll(() => page.locator('#ships-grid .ship-card').count()).toBeGreaterThan(100);
         await expect(page.locator('#ships-grid [data-ship-id="100i"]')).toHaveCount(0);
+        // 연혁 CMS 는 쓰는 곳(연혁 화면·전역 검색)을 처음 열 때 받는다. 검색을 열었다 닫아 실패(503)를 일으킨다.
+        await page.locator('#search-toggle').click();
+        await page.keyboard.press('Escape');
         await expect(page.locator('#cms-load-status')).toBeVisible();
         hidden = false;
         await page.locator('#cms-load-status button').click();

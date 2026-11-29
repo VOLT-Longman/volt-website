@@ -74,6 +74,11 @@ test.describe('초기 로드 렌더 예산 (P1)', () => {
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
         const originalNode = await toggle.elementHandle();
         const before = rsvpGets;
+        // 연혁 CMS 는 쓰는 곳(연혁 화면·전역 검색)을 처음 열 때 받는다. 일정 화면에 머문 채 검색을 열어 받게 한다.
+        const timelineRequested = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/timeline');
+        await page.locator('#search-toggle').click();
+        await timelineRequested;
+        await page.keyboard.press('Escape');
         releaseTimeline();
         await expect(page.locator('#timeline-list')).toContainText('늦게 온 연혁');
         expect(await originalNode.evaluate((node) => node.isConnected)).toBe(true);

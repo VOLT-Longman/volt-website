@@ -105,6 +105,8 @@
             applyRoleGates();
             return;
         }
+        // 참가 현황은 일정 화면이 열려 있을 때만 받는다(첫 화면 경량화). 화면을 열면 main.js 가 다시 부른다.
+        if (!document.getElementById('schedule')?.classList.contains('active')) return;
         await Promise.all(controls.map(async (control) => {
             const eventId = control.getAttribute('data-rsvp-event-id');
             if (!eventId) return;

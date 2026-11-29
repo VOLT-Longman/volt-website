@@ -7,8 +7,10 @@
 `research/loadout-data`의 `d25e75d5c6e1881749779e680177aa8bb22f149c`에 있는 `power-profiles.json`의 Online 상태·고정 장비·전력 풀을 같은 빌드인지 검사한 뒤 사용한다. 채광과 레이더는 타입 정보를 보존하기 위해 DCB에서 다시 읽는다. 생성 결과 `data/loadout/comparison.json`은 부품 525종과 함선 222척의 보조 자료이며, 원천 필드·해시·빌드·계산 제한을 기록한다. 화면은 `meta.gameVersion`과 일치할 때만 적용한다.
 
 ```sh
-node scripts/loadout/build-systems-data.mjs --cache-dir <Game2.dcb와 build_manifest.id가 있는 폴더>
+node scripts/loadout/build-systems-data.mjs --cache-dir <Game2.dcb와 build_manifest.id가 있는 폴더> [--research <power-profiles.json>]
 ```
+
+`--research`로 자료 파일을 직접 넘기면 research 브랜치 커밋이 없는 클론에서도 생성할 수 있다. 이때 결과의 `researchCommit`에는 커밋 대신 그 파일의 `sha256:` 해시가 기록된다. 생략하면 위 고정 커밋을 git에서 읽는다.
 
 기존 `build-comparison-data.mjs` 진입점도 같은 생성기를 호출한다. Erkul 코드·데이터·이미지를 제품에 가져오지 않는다.
 

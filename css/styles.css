@@ -1572,6 +1572,10 @@ body.nav-trade-open::before {
     border: 0;
 }
 
+/* 도구 화면 CSS 는 처음 열 때 받는다(js/helper-common.js loadTool). 그 전에도 숨김 글자가 보이지 않게 전역으로 둔다.
+   도구별 같은 규칙(.helper-app .visually-hidden 등)과 값이 같다. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ==========================================================================
    SEARCH OVERLAY
    ========================================================================== */
@@ -10613,7 +10617,8 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .mining-app, .hauling-app { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 
 /* 도우미 도구 화면 공용 틀 (무역 경로 · 시세 · 순회 무역 · 임무 · 제작 설계도). 화면별 스타일은 css/<화면>.css. 계약: docs/helper-tools.md */
-.helper-app { min-width: 0; }
+/* 도구 화면은 파일·자료를 받은 뒤에 채워진다. 그동안 푸터가 화면 안으로 올라왔다가 밀려 내려가지 않게 자리를 잡아 둔다 (#routes CLS 0.225). */
+.helper-app { min-width: 0; min-height: 100vh; }
 .helper-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .helper-soon { display: grid; gap: 6px; margin: 0; padding: 28px 20px; border: 1px dashed var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg-card); color: var(--color-text-secondary); text-align: center; }
 .helper-soon-title { color: var(--color-text-primary); font-size: 17px; }

@@ -42,9 +42,24 @@ The section wrapper (`<section id>`, heading, subtitle, mount `div`) is already 
 The mount element carries the classes `helper-app <section>-app` and is empty until your `init` fills it.
 Section heading and subtitle are static i18n text (`<section>.titleHtml`, `<section>.subtitle` in `js/i18n.js`); everything inside the mount is yours.
 
-Script order in `index.html` (all `defer`, classic scripts, no modules): `i18n.js` → `helper-common.js` → … → `trade-engine.js` → … → `mining.js`, `hauling.js`,
-`routes.js`, `market.js`, `tours.js`, `missions.js`, `fabricator.js` → … → `main.js`. So `VOLT_HELPER`, `VOLT_I18N` and `VOLT_TRADE_ENGINE` exist when your file runs.
-Your CSS file is already linked in `<head>` and precached by the service worker; nothing to wire.
+### 1.1 Loading (tab files are fetched on first entry)
+
+`index.html` loads only the shared files (all `defer`, classic scripts): `i18n.js` → `helper-common.js` → … → `trade-engine.js` → … → `starmap-links.js` → … → `main.js`.
+Screen files are **not** in `index.html` and not in the `sw.js` precache list (the worker caches them at runtime like any `/js/` file with `?v=`).
+`VOLT_HELPER.loadTool(section)` fetches them the first time the section is opened, on a deep link to it, or when another screen needs the module:
+
+- helper screens (`SECTIONS` in `js/helper-common.js`): `js/<section>.js`;
+- other tab screens (`TABS` in `js/helper-common.js`): `ai` → `volt-ai.js`; `loadout` → `loadout-calc.js`, `loadout-planner.js`, `loadout-layout.js`, `loadout.js`; `mining` → `mining.js`; `gear` → `gear.js`.
+
+Files of one entry are preloaded together and executed in the listed order; a file that ran is never run again. While loading, the mount shows "불러오는 중… / Loading…";
+if a file fails, it shows the "could not load" message and a "다시 시도 / Retry" button (`VOLT_HELPER.showTool`). `main.js` wires dependencies right after loading with
+`VOLT_HELPER.onToolLoad(section, hook)` (loadout `init(deps)`, gear access). Code that calls another screen's module must load it first
+(`VOLT_HELPER.loadTool('mining').then((mining) => mining.open(id))`) or tolerate its absence (`window.VOLT_X?.method?.()`).
+So `VOLT_HELPER`, `VOLT_I18N` and `VOLT_TRADE_ENGINE` exist when your file runs. The "show on map" API (`VOLT_STARMAP.links`, `href`, `open`) is in the always-loaded `js/starmap-links.js`.
+Your screen CSS is not in `index.html` either: list it in the entry's `styles` (for example `routes: { …, styles: ['routes'] }`). `loadTool` inserts a
+`<link rel="stylesheet">` at its old place in `<head>` (after `motion.css`, in the order of `STYLE_ORDER`), waits for its `load` event (no `onload` attribute — CSP),
+and only then calls `init`, so the first draw is styled. Every selector in a screen CSS file must stay scoped to its mount (`.routes-app …`);
+rules another screen also needs (`.volt-map-link`, `.mission-preview`, `.visually-hidden`) live in `css/styles.css`.
 
 ## 2. What each file must expose
 

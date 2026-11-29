@@ -21,6 +21,9 @@ test('a CMS-only notice opens after its delayed API response, and a retry preser
   await expect(page.locator('.modal-title')).toHaveText(notice.title);
   await expect(page.locator('.notice-modal-body')).toContainText(notice.content);
   await page.locator('.modal-close').click();
+  // 연혁 CMS 는 쓰는 곳(연혁 화면·전역 검색)을 처음 열 때 받는다. 검색을 열었다 닫아 실패(503)를 일으킨다.
+  await page.locator('#search-toggle').click();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '다시 시도', exact: true }).click();
   await expect.poll(() => reads).toBe(2);
   await expect(page.locator('#notices-list')).toContainText(notice.title);

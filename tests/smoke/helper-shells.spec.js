@@ -167,6 +167,8 @@ test('주소의 화면 값(#section?key=value)이 화면 모듈에 전달되고,
             onRoute(params) { calls.push(['route', params]); },
         };
         window.location.hash = '#tours?stops=3';
+        // 화면 CSS(css/tours.css)가 도착한 뒤에 init 한다. 첫 init 을 기다린다.
+        await new Promise((resolve) => { const timer = setInterval(() => { if (calls.length) { clearInterval(timer); resolve(); } }, 10); });
         await new Promise((resolve) => setTimeout(resolve, 100));
         window.location.hash = '#tours?stops=4&mix=1';
         await new Promise((resolve) => setTimeout(resolve, 100));

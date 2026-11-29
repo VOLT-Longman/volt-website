@@ -74,6 +74,8 @@ for (const [route, selector] of [
 ]) test(route + ' 검색에서 한글 두 음절을 이어 쓴다', async ({ page }) => {
     await mockApi(page, { fleet: true });
     await gotoSection(page, '#' + route);
+    // 도구 화면 파일·자료는 처음 열 때 받는다. 검색칸이 보인 뒤(자료 준비 완료) 입력한다.
+    await expect(page.locator(selector)).toBeVisible({ timeout: 20000 });
     await typeKorean(page, selector);
 });
 

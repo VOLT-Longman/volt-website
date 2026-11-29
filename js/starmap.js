@@ -19,7 +19,8 @@
  *   화면 자체 키: m = 거리 재기 두 곳 "a,b" · hid=1 게임 지도에 안 나오는 곳도 보기 · off = 끈 종류 · with = trade,refinery,mine,mission
  *
  * 공개: window.VOLT_STARMAP = { init, onLanguageChange, onRoute, href(params), open(params), links, debug() }
- *   links = 다른 화면의 "지도에서 보기" 링크 (docs/starmap.md 3.1). 지도에 실제로 보일 때만 링크를 준다.
+ *   links · href · open = 다른 화면의 "지도에서 보기" 링크 (docs/starmap.md 3.1). 첫 화면부터 실리는 js/starmap-links.js 에 있다.
+ *   이 파일은 #starmap 을 처음 열 때 VOLT_HELPER.loadTool('starmap') 이 받는다.
  */
 (function () {
     'use strict';
@@ -32,14 +33,10 @@
     const FLAGS = ['trade', 'refinery', 'mine', 'mission'];
     const ASSET_QUERY = (() => { try { return new URL(document.currentScript.src).search; } catch (_error) { return ''; } })();
     const LIST_LIMIT = 40;
-    let returnHash = '';
+    // "이전 화면으로 돌아가기" 주소는 첫 화면부터 실리는 js/starmap-links.js 가 기억한다 (이 파일은 지도를 처음 열 때 받는다).
+    const returnHash = () => window.VOLT_STARMAP?.returnHash?.() || '';
     window.addEventListener('hashchange', (event) => {
-        const previous = new URL(event.oldURL).hash;
-        if (!/^#starmap(?:\?|$)/.test(location.hash)) { returnHash = ''; return; }
-        if (/^#(?:routes|market|missions|mining|hauling|tours|trade-planner)(?:\?|$)/.test(previous)) {
-            returnHash = previous;
-            if (ui.phase === 'ready' && ui.parts) drawTop();
-        }
+        if (/^#starmap(?:\?|$)/.test(location.hash) && returnHash() && returnHash() === new URL(event.oldURL).hash && ui.phase === 'ready' && ui.parts) drawTop();
     });
 
     const TEXT = {
@@ -319,11 +316,6 @@
         };
     }
     const syncHash = (push) => H.writeHash(SECTION, hashParams(), { push: push === true });
-    function normalize(params) {
-        const out = {};
-        for (const [key, value] of Object.entries(params || {})) out[key] = Array.isArray(value) ? value.join(',') : value;
-        return out;
-    }
 
     async function openRoute(params) {
         const token = ++ui.token;
@@ -620,7 +612,7 @@
         paint(ui.parts.top, `
             <div class="starmap-tabs" role="group" aria-label="${esc(t('systems'))}">${tabs}</div>
             <div class="starmap-exits" role="group" aria-label="${esc(t('exits'))}"><span class="starmap-exits-title">${esc(t('exits'))}</span>${exits}</div>
-            <div class="starmap-share">${returnHash ? `<a class="btn starmap-btn" href="${esc(returnHash)}">${esc(t('back'))}</a>` : ''}<button type="button" class="btn starmap-btn" data-act="share">${esc(t('share'))}</button><span class="starmap-flash" role="status">${esc(ui.flash)}</span></div>`);
+            <div class="starmap-share">${returnHash() ? `<a class="btn starmap-btn" href="${esc(returnHash())}">${esc(t('back'))}</a>` : ''}<button type="button" class="btn starmap-btn" data-act="share">${esc(t('share'))}</button><span class="starmap-flash" role="status">${esc(ui.flash)}</span></div>`);
     }
 
     function tags(object, withKind) {
@@ -1218,143 +1210,9 @@
         syncViewer();
     }
 
-    // ── 다른 화면의 "지도에서 보기" ────────────────────────────────────────
-    // 무역·임무·채광 화면은 장소 옆에 이 링크를 단다. 지도에 보일 수 있는 곳인지 /data/starmap/links.json
-    // (scripts/starmap/build-link-index.mjs 가 지도 자료에서 만든 작은 목록)으로 먼저 확인하고, 아니면 빈 글자를 돌려준다.
-    // 함대원 확인을 통과한 화면에서만 부른다. 통과하지 못했으면 요청 자체를 하지 않는다.
-    const MARK_LIMIT = 140;
-    const PIN_PATH = 'M8 1.2a4.6 4.6 0 0 0-4.6 4.6c0 3.3 4.6 9 4.6 9s4.6-5.7 4.6-9A4.6 4.6 0 0 0 8 1.2Zm0 6.4a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Z';
-    const PIN = `<svg class="volt-map-link-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="${PIN_PATH}"/></svg>`;
-    const linkDb = { promise: null, ready: false, sysOf: new Map(), guess: new Set(), uex: new Map(), areas: {}, sites: {}, flat: [] };
-    const linksAllowed = () => Boolean(document.getElementById(SECTION)?.hasAttribute('data-helper-allowed'));
-    function loadLinks() {
-        if (linkDb.ready) return Promise.resolve(true);
-        if (!linksAllowed()) return Promise.resolve(false);
-        if (!linkDb.promise) {
-            linkDb.promise = H.loadJson('/data/starmap/links.json').then((data) => {
-                for (const group of ['places', 'guess']) {
-                    for (const sys of SYSTEMS) {
-                        for (const id of data[group]?.[sys] || []) { linkDb.sysOf.set(id, sys); linkDb.flat.push(id); if (group === 'guess') linkDb.guess.add(id); }
-                    }
-                }
-                for (const [terminal, id] of Object.entries(data.uex || {})) linkDb.uex.set(String(terminal), id);
-                linkDb.areas = data.areas || {};
-                linkDb.sites = data.sites || {};
-                linkDb.ready = true;
-                return true;
-            }).catch(() => { linkDb.promise = null; return false; });
-        }
-        return linkDb.promise;
-    }
-    // 장소 글자(게임 기록 이름 또는 UEX 터미널 번호) → { id, sys, guess } 또는 null(지도에 보일 수 없음).
-    function linkPlace(token) {
-        if (!linkDb.ready || token === null || token === undefined || token === '') return null;
-        const text = String(token);
-        const id = linkDb.sysOf.has(text) ? text : (/^\d+$/.test(text) ? linkDb.uex.get(text) : null);
-        return id ? { id, sys: linkDb.sysOf.get(id), guess: linkDb.guess.has(id) } : null;
-    }
-    // 지도에 적힌 이름(게임 한글 패치 이름). 그 항성계 자료가 이미 올라와 있을 때만 바로 돌려준다.
-    function linkName(id) {
-        for (const system of db.systems.values()) { const object = system.byId.get(String(id)); if (object) return object.name ? H.name(object.name) : ''; }
-        return '';
-    }
-    // 이름이 필요하면 그 장소가 있는 항성계 자료 하나를 받아 온다 (임무 화면의 장소 조건 줄).
-    function loadLinkName(id) {
-        const hit = linkPlace(id);
-        if (!hit || !linksAllowed()) return Promise.resolve('');
-        return ensureSystem(hit.sys).then(() => linkName(hit.id)).catch(() => '');
-    }
-    const linkArea = (id) => (linkDb.ready && Object.hasOwn(linkDb.areas, String(id)) ? linkDb.areas[String(id)] : null);
-    function linkSite(id) {
-        const site = linkDb.ready && Object.hasOwn(linkDb.sites, String(id)) ? linkDb.sites[String(id)] : null;
-        if (!site) return null;
-        const ids = (numbers) => (numbers || []).map((n) => linkDb.flat[n]).filter(Boolean);
-        const at = ids(site.at);
-        const near = ids(site.near);
-        const first = at[0] || near[0];
-        return { at, near, spots: site.spots || 0, sys: first ? linkDb.sysOf.get(first) : null };
-    }
-    // 화면이 준 값에서 지도에 보일 수 있는 것만 남긴다. 아무것도 안 남으면 null.
-    //   focus: 장소 하나 · route: 장소들(순서대로, 둘 이상이 지도에 있어야 한다) · mark: 장소들 · area: 채광 구역 id(들) · site: 임무 현장 id
-    function linkTarget(params) {
-        if (!linkDb.ready) return null;
-        const p = params || {};
-        const arr = (value) => (Array.isArray(value) ? value : value === null || value === undefined || value === '' ? [] : [value]);
-        const out = {};
-        let sys = null;
-        let shown = 0;
-        let total = 0;
-        let guess = false;
-        const see = (hit) => { sys = sys || hit.sys; guess = guess || hit.guess; };
-        if (arr(p.focus).length) {
-            total += 1;
-            const hit = linkPlace(p.focus);
-            if (hit) { out.focus = hit.id; see(hit); shown += 1; }
-        }
-        const route = arr(p.route);
-        if (route.length) {
-            const hits = route.map(linkPlace);
-            total += route.length;
-            if (hits.filter(Boolean).length >= 2) {
-                out.route = route.map((token, n) => (hits[n] ? hits[n].id : String(token)));
-                hits.filter(Boolean).forEach(see);
-                shown += hits.filter(Boolean).length;
-            }
-        }
-        const mark = arr(p.mark);
-        if (mark.length) {
-            const hits = [...new Map(mark.map(linkPlace).filter(Boolean).map((hit) => [hit.id, hit])).values()];
-            total += new Set(mark.map(String)).size;
-            if (hits.length) {
-                const kept = hits.slice(0, MARK_LIMIT);
-                out.mark = kept.map((hit) => hit.id);
-                kept.forEach(see);
-                shown += kept.length;
-            }
-        }
-        const areas = arr(p.area).map(String).filter((id) => linkArea(id));
-        total += arr(p.area).length;
-        if (areas.length) { out.area = [...new Set(areas)]; sys = sys || linkArea(areas[0])[0]; shown += out.area.length; }
-        if (arr(p.site).length) {
-            total += 1;
-            const site = linkSite(p.site);
-            if (site) { out.site = String(p.site); sys = sys || site.sys; shown += 1; guess = guess || (!site.at.length && !site.spots); }
-        }
-        if (!Object.keys(out).length) return null;
-        if (SYSTEMS.includes(p.sys)) sys = p.sys;
-        if (sys) out.sys = sys;
-        return { params: out, href: H.buildHash(SECTION, normalize(out)), shown, total, guess, kind: Object.keys(out).find((key) => key !== 'sys') };
-    }
-    // 링크 한 개의 HTML. 지도에 보일 것이 없으면 ''. opts: { name: 읽어 주는 이름, note: 옆에 작게 보일 말, count: true 면 "N곳"을 붙인다, cls: 덧붙일 class }
-    function linkButton(params, opts = {}) {
-        const target = linkTarget(params);
-        if (!target) return '';
-        const label = opts.name ? t('mapLinkName', { name: opts.name }) : t('actFocus');
-        const count = opts.count ? tn('mapLinkCount', target.shown) : '';
-        return `<a class="volt-map-link${opts.cls ? ` ${esc(opts.cls)}` : ''}" href="${esc(target.href)}" data-map-link="${esc(target.kind)}" aria-label="${esc(count ? `${label} (${count})` : label)}">${PIN}<span>${esc(t('actFocus'))}</span>${opts.note ? `<small>${esc(opts.note)}</small>` : ''}${count ? `<small>${esc(count)}</small>` : ''}${target.guess ? `<small class="volt-map-link-guess">${esc(t('guess'))}</small>` : ''}</a>`;
-    }
-
-    // 같은 링크를 요소로 만든다 (HTML 글자를 쓰지 않고 요소를 직접 붙이는 화면용: 무역플래너). 보일 것이 없으면 null.
-    function linkNode(params, opts = {}) {
-        const target = linkTarget(params);
-        if (!target) return null;
-        const label = opts.name ? t('mapLinkName', { name: opts.name }) : t('actFocus');
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        for (const [key, value] of [['class', 'volt-map-link-icon'], ['viewBox', '0 0 16 16'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(key, value);
-        const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        shape.setAttribute('fill-rule', 'evenodd');
-        shape.setAttribute('d', PIN_PATH);
-        svg.append(shape);
-        return H.el('a', { class: `volt-map-link${opts.cls ? ` ${opts.cls}` : ''}`, href: target.href, 'data-map-link': target.kind, 'aria-label': label }, svg, H.el('span', { text: t('actFocus') }),
-            ...(target.guess ? [H.el('small', { class: 'volt-map-link-guess', text: t('guess') })] : []));
-    }
-
-    window.VOLT_STARMAP = {
+    // links · href · open · returnHash 는 첫 화면부터 실린 js/starmap-links.js 가 이미 같은 전역에 두었다. 화면 계약만 더한다.
+    window.VOLT_STARMAP = Object.assign(window.VOLT_STARMAP || {}, {
         init, onLanguageChange, onRoute,
-        links: { load: loadLinks, ready: () => linkDb.ready, place: linkPlace, area: linkArea, site: linkSite, target: linkTarget, button: linkButton, node: linkNode, name: linkName, loadName: loadLinkName },
-        // 다른 화면이 쓰는 입구: href({ focus, route: [...], mark: [...], area, site, sys }) → '#starmap?...'
-        href: (params) => H.buildHash(SECTION, normalize(params)),
-        open: (params) => H.go(SECTION, normalize(params)),
         debug: () => ({ phase: ui.phase, view: ui.view, state: { ...st, open: [...st.open] }, loaded: [...db.systems.keys()], viewer: viewer ? viewer.stats() : null, screenOf: (id) => viewer?.screenOf(id) || null }),
-    };
+    });
 })();

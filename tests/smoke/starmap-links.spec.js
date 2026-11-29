@@ -93,7 +93,8 @@ async function prepare(page, { lang = 'ko', access = { fleet: true } } = {}) {
     return { requests, problems: async () => [...problems, ...(await page.evaluate(() => window.__cspViolations || []))] };
 }
 const hrefOf = async (locator) => decodeURIComponent(await locator.getAttribute('href'));
-const mapState = (page) => page.evaluate(() => { const d = window.VOLT_STARMAP.debug(); return { phase: d.phase, ...d.state }; });
+// js/starmap.js 는 지도를 처음 열 때 받는다(VOLT_HELPER.loadTool). 받기 전에는 아직 'loading' 이다.
+const mapState = (page) => page.evaluate(() => { const d = window.VOLT_STARMAP.debug?.(); return d ? { phase: d.phase, ...d.state } : { phase: 'loading' }; });
 // 링크를 눌러 성계지도가 그 값으로 열릴 때까지 기다린다.
 async function follow(page, link) {
     // Playwright가 스크롤과 렌더 대기를 맡는다. 지도로 이동한 뒤 숨겨진 출발 링크를 다시 누르지 않는다.
@@ -523,10 +524,14 @@ test('지도 → 임무: 그 장소의 임무만 걸러서 열고, 장소 조건
     await expect(page.locator('section#missions')).toHaveClass(/active/);
     await expect(page.locator('#missions-app [data-ms-placebar] strong')).toHaveText(`장소: ${S.get('Stanton3_Area18').name.ko}`);
     // 주소로 바로 들어와도(지도 자료를 아직 받지 않은 상태) 같은 이름이 된다.
+    const beforeReload = tracker.requests.length;
     await page.reload();
     await expect(page.locator('section#missions')).toHaveClass(/active/, { timeout: 20000 });
     await expect(page.locator('#missions-app [data-ms-placebar] strong')).toHaveText(`장소: ${S.get('Stanton3_Area18').name.ko}`, { timeout: 30000 });
-    expect(await page.evaluate(() => window.VOLT_STARMAP.debug().loaded)).toEqual(['stanton']);   // 이름을 알려고 그 항성계 자료 하나만 받았다
+    // 이름을 알려고 그 항성계 자료 하나만 받았고, 지도 화면 파일(js/starmap.js)은 받지 않았다.
+    const afterReload = tracker.requests.slice(beforeReload);
+    expect(afterReload.filter((url) => /^\/data\/starmap\/(?:stanton|pyro|nyx)\.json$/.test(url))).toEqual(['/data/starmap/stanton.json']);
+    expect(afterReload.filter((url) => url === '/js/starmap.js')).toEqual([]);
 
     // (4) 항성계 전체에서 나오는 임무: "나오는 곳"에 항성 하나를 찍는 링크를 달지 않는다.
     const systemWide = missions.contracts.find((c) => (c.at || []).length === 1 && c.at[0] === 'StantonStar' && !(c.loc || []).length);

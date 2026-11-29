@@ -1835,7 +1835,7 @@ ${section(text('cost'), `
         }
         const detailTab = target.getAttribute('data-loadout-detail-tab');
         if (target.hasAttribute('data-loadout-craft-plan')) { const id = target.getAttribute('data-loadout-craft-plan'); closePicker(); draw(); window.VOLT_JOURNEY?.addCraft?.(id); return; }
-        if (target.hasAttribute('data-loadout-mining')) { const resource = target.getAttribute('data-loadout-mining'); closePicker(); draw(); window.VOLT_APP?.showSection?.('mining'); window.VOLT_MINING?.open?.(resource); return; }
+        if (target.hasAttribute('data-loadout-mining')) { const resource = target.getAttribute('data-loadout-mining'); closePicker(); draw(); window.VOLT_APP?.showSection?.('mining'); (window.VOLT_MINING ? Promise.resolve(window.VOLT_MINING) : window.VOLT_HELPER?.loadTool?.('mining'))?.then((mining) => mining.open?.(resource)).catch(() => { /* 채광 화면이 '다시 시도'를 보여 준다 */ }); return; }
         if (['stats', 'shops', 'craft'].includes(detailTab)) { state.detailTab = detailTab; draw(); root()?.querySelector(`[data-loadout-detail-tab="${detailTab}"]`)?.focus(); return; }
         const collapse = target.getAttribute('data-loadout-collapse');
         if (collapse !== null) { if (state.collapsed.has(collapse)) state.collapsed.delete(collapse); else state.collapsed.add(collapse); draw(); root()?.querySelector(`[data-loadout-collapse="${collapse}"]`)?.focus({ preventScroll: true }); return; }

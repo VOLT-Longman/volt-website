@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261129-01';
+const CACHE_VERSION = '20261129-02';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -28,13 +28,6 @@ function storeRuntime(request, response) {
 const VERSIONED_ASSETS = [
     '/css/styles.css',
     '/css/motion.css',
-    '/css/routes.css',
-    '/css/market.css',
-    '/css/tours.css',
-    '/css/missions.css',
-    '/css/fabricator.css',
-    '/css/mining-extra.css',
-    '/css/starmap.css',
     '/js/motion.js',
     '/js/cinematic-motion.js',
     '/assets/vendor/gsap/gsap.min.js',
@@ -54,14 +47,8 @@ const VERSIONED_ASSETS = [
     '/js/journey-calc.js',
     '/js/trade-engine.js',
     '/js/journey.js',
-    '/js/loadout-calc.js',
-    '/js/loadout-planner.js',
     '/js/search-render.js',
-    '/js/loadout-layout.js',
-    '/js/loadout.js',
-    '/js/mining.js',
-    '/js/gear.js',
-    '/js/starmap.js',
+    '/js/starmap-links.js',
     '/js/ships.js',
     '/js/ship-imagery.js',
     '/js/shipdb-manufacturers.js',
@@ -72,7 +59,6 @@ const VERSIONED_ASSETS = [
     '/js/mypage.js',
     '/js/leadership.js',
     '/js/main.js',
-    '/js/volt-ai.js',
     '/data/volt-data.js',
     '/data/volt-localization.js',
     // ship-live-stats/ship-market(~500KB)는 함선DB 진입 시 지연 로드가 설계 —

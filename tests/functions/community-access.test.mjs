@@ -104,7 +104,11 @@ test('Public landing, CMS, translations and login remain outside the community g
   // A leading // or encoded root must not skip middleware before Pages resolves
   // the static asset. Public paths still pass through without a session lookup.
   assert.deepEqual(routes.include, ['/*']);
-  assert.deepEqual(routes.exclude, []);
+  // Only folders that hold no member-only file may skip Functions. Checked on a preview
+  // deployment (2026-11-29): encoded or dotted aliases under these prefixes return 404 from the
+  // asset server, and a literal /js/../data/... is normalized to /data/... before route matching.
+  assert.deepEqual(routes.exclude, ['/js/*', '/css/*', '/assets/images/*', '/assets/vendor/*']);
+  for (const prefix of routes.exclude) assert.equal(/^\/(?:data|api|auth|assets\/models)(?:\/|$)/.test(prefix), false, prefix);
 });
 
 test('Static asset aliases cannot bypass membership or use a shared cache', async () => {

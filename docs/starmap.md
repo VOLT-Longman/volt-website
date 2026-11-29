@@ -4,7 +4,7 @@
 다른 화면에서 장소·경로를 들고 들어오고(3절), 고른 장소에서 다시 그 화면들로 나간다(4절).
 
 - 자료 계약: `docs/starmap-data.md` · 그림 계약: `docs/starmap-assets.md` · 공용 약속: `docs/helper-tools.md`
-- 파일: `js/starmap.js`(틀: 함대원 확인 뒤 `init`, 목록·검색·정보 칸·주소, 다른 화면용 `links`), `js/starmap-viewer.js`(3D, ES 모듈), `css/starmap.css`, `tests/smoke/starmap.spec.js`, `tests/smoke/starmap-links.spec.js`(다른 화면 ↔ 지도 링크)
+- 파일: `js/starmap.js`(틀: 함대원 확인 뒤 `init`, 목록·검색·정보 칸·주소. 처음 열 때 받는다), `js/starmap-links.js`(다른 화면용 `links`, 첫 화면부터 실린다), `js/starmap-viewer.js`(3D, ES 모듈), `css/starmap.css`, `tests/smoke/starmap.spec.js`, `tests/smoke/starmap-links.spec.js`(다른 화면 ↔ 지도 링크)
 - 아래에서 "확인함"이라고 쓴 것은 `tests/smoke/starmap.spec.js` 또는 직접 찍은 화면으로 본 것이다. 실행 중인 게임과 비교한 것은 하나도 없다.
 
 ## 1. 임시 공개
@@ -61,7 +61,7 @@
 
 모르는 키·모르는 장소는 조용히 넘어간다("찾을 수 없는 장소"라고만 적는다). 위치 자료가 없는 곳(`nopos`)은 지도에 찍지 않고, 기록 이름으로 본 추정 자리(`guess`)가 있으면 그 자리를 강조하고 "추정"이라고 적는다.
 
-JS 입구 (`js/starmap.js`):
+JS 입구 (`js/starmap-links.js`):
 
 ```js
 window.VOLT_STARMAP.href({ focus: 'Stanton1_Lorville' })                 // '#starmap?focus=Stanton1_Lorville'  (링크 href 용)
@@ -70,7 +70,7 @@ window.VOLT_STARMAP.open({ mark: [44, 248], sys: 'stanton' })            // 바�
 VOLT_HELPER.buildHash('starmap', { area: 'AaronHalo' })                  // 같은 결과
 ```
 
-`js/starmap.js` 는 다른 도우미 화면보다 뒤에 실린다. 화면을 그리는 시점(이용자가 섹션을 연 뒤)에는 `VOLT_STARMAP` 이 항상 있다.
+`links` · `href` · `open` 은 첫 화면부터 실리는 `js/starmap-links.js` 에 있어 `VOLT_STARMAP` 은 항상 있다. 지도 화면(`js/starmap.js`)은 `#starmap` 을 처음 열 때 `VOLT_HELPER.loadTool('starmap')` 이 받아 같은 전역에 `init` · `onRoute` · `onLanguageChange` · `debug` 를 더한다 (docs/helper-tools.md 1.1). "이전 화면으로 돌아가기" 주소도 `starmap-links.js` 가 기억한다.
 
 ### 3.1 다른 화면 안의 "지도에서 보기" 링크
 

@@ -13,12 +13,12 @@
 
     // main.js 주입 의존성(이름 동일 → 이동 코드 무수정).
     let data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-        resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState;
+        resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen;
 
     function init(deps) {
         ({
             data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-            resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState,
+            resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen,
         } = deps || {});
     }
 
@@ -89,6 +89,8 @@
     function openSearch(overlay, input, trigger = document.activeElement) {
         if (!overlay || !input) return;
         lastSearchTrigger = trigger instanceof HTMLElement ? trigger : null;
+        // 처음 열 때 검색할 자료(CMS 전체·함선)를 받는다. 도착하면 invalidateSearchCache 가 열린 결과를 다시 그린다.
+        onOpen?.();
         closeMoreMenu();
         closeTradeMenu();
         const mobileMenu = document.getElementById('mobileMenu');

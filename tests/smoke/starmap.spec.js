@@ -49,7 +49,8 @@ async function prepare(page, options = { fleet: true }) {
     });
     return { requests, problems: async () => [...problems, ...(await page.evaluate(() => window.__cspViolations || []))] };
 }
-const debug = (page) => page.evaluate(() => { const d = window.VOLT_STARMAP.debug(); return { phase: d.phase, view: d.view, state: d.state, loaded: d.loaded, viewer: d.viewer }; });
+// js/starmap.js 는 지도를 처음 열 때 받는다(VOLT_HELPER.loadTool). 받은 뒤에 읽는다.
+const debug = async (page) => page.waitForFunction(() => typeof window.VOLT_STARMAP?.debug === 'function').then(() => page.evaluate(() => { const d = window.VOLT_STARMAP.debug(); return { phase: d.phase, view: d.view, state: d.state, loaded: d.loaded, viewer: d.viewer }; }));
 async function open3d(page, hash = '#starmap', lang = 'ko') {
     await gotoSection(page, `?lang=${lang}${hash}`);
     await expect(page.locator('#starmap-app .starmap-tab').first()).toBeVisible({ timeout: 20000 });
@@ -97,7 +98,9 @@ for (const [name, options, text, links] of [['로그아웃', { loggedIn: false }
         await page.waitForLoadState('networkidle');
         await page.waitForTimeout(500);
         expect(tracker.requests.filter((url) => PROTECTED.test(url))).toEqual([]);
-        expect(await page.evaluate(() => window.VOLT_STARMAP.debug().phase)).toBe('loading');
+        // 지도 화면 파일(js/starmap.js)은 문이 열리기 전에는 받지도 않는다. 다른 화면용 링크 API 만 있다.
+        expect(tracker.requests.filter((url) => url.startsWith('/js/starmap.js'))).toEqual([]);
+        expect(await page.evaluate(() => [typeof window.VOLT_STARMAP.debug, typeof window.VOLT_STARMAP.links.button])).toEqual(['undefined', 'function']);
         expect(await tracker.problems()).toEqual([]);
     });
 }

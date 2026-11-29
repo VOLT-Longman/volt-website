@@ -31,13 +31,19 @@
             commodityId: state.commodityId, buyTerminal: state.buyTerminal, sellTerminal: state.sellTerminal,
             mineralId: state.mineralId || null, locationId: state.locationId || null, crafts: state.crafts.map(({ id, count }) => ({ id, count })) };
     }
+    // VOLT AI · 채광 화면 파일은 처음 쓸 때 받는다(VOLT_HELPER.loadTool). 이미 받았으면 바로 부른다.
+    function useTool(section, global, use) {
+        if (window[global]) { use(window[global]); return; }
+        window.VOLT_HELPER?.loadTool?.(section).then(use).catch(() => { /* 화면이 '다시 시도'를 보여 준다 */ });
+    }
     function ask(origin) {
-        window.VOLT_AI?.openContext?.(currentContext(origin), shipLabel() || tr('현재 선택', 'Current selection'));
+        const context = currentContext(origin), label = shipLabel() || tr('현재 선택', 'Current selection');
+        useTool('ai', 'VOLT_AI', (ai) => ai.openContext?.(context, label));
         window.VOLT_APP?.showSection?.('ai');
     }
     function open(section) {
         if (section === 'craft') { window.VOLT_APP?.showSection?.('mining'); showCrafts(); return; }
-        if (section === 'mining') { window.VOLT_APP?.showSection?.('mining'); if (state.mineralId || state.locationId) window.VOLT_MINING?.open?.(state.mineralId, state.locationId); return; }
+        if (section === 'mining') { window.VOLT_APP?.showSection?.('mining'); if (state.mineralId || state.locationId) useTool('mining', 'VOLT_MINING', (mining) => mining.open?.(state.mineralId, state.locationId)); return; }
         if (section === 'planner' && document.getElementById('logistics-ship')?.value) { window.VOLT_APP?.showSection?.('trade-planner'); renderBars(); return; }
         if (section === 'planner' && state.shipId && !window.VOLT_TOOLS?.canPlan?.(state.shipId)) {
             window.VOLT_APP?.showSection?.('trade-planner');
@@ -146,7 +152,7 @@
             const row = el('article', undefined, 'journey-material'); row.dataset.journeyResource = material.id;
             row.append(el('strong', resource(material.id)), el('b', `${number(material.amount)} ${material.unit === 'SCU' ? 'SCU' : tr('개', 'pieces')}`));
             const mineral = findMineral(material.id), links = el('div', undefined, 'journey-links');
-            if (mineral) links.append(button(tr('캐는 곳', 'Where to mine'), () => { update({ mineralId: mineral.id, locationId: '' }); window.VOLT_MINING?.open?.(mineral.id); panel.hidden = true; }));
+            if (mineral) links.append(button(tr('캐는 곳', 'Where to mine'), () => { update({ mineralId: mineral.id, locationId: '' }); useTool('mining', 'VOLT_MINING', (mining) => mining.open?.(mineral.id)); panel.hidden = true; }));
             else row.append(note('채집 장소 자료 없음', 'No verified gathering locations'));
             links.append(button(tr('판매처 확인', 'Check market'), () => marketResource(material.id, 'buy'))); row.append(links); rows.append(row);
         }

@@ -14,15 +14,24 @@
     // 섹션 id → 마운트 요소 id, 화면 모듈 전역 이름, 탭 제목용 i18n 키.
     const SECTIONS = Object.freeze({
         hauling: { mount: 'hauling-app', global: 'VOLT_HAULING', titleKey: 'nav.hauling' },
-        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes' },
-        market: { mount: 'market-app', global: 'VOLT_MARKET', titleKey: 'nav.market' },
-        tours: { mount: 'tours-app', global: 'VOLT_TOURS', titleKey: 'nav.tours' },
-        missions: { mount: 'missions-app', global: 'VOLT_MISSIONS', titleKey: 'nav.missions' },
-        fabricator: { mount: 'fabricator-app', global: 'VOLT_FABRICATOR', titleKey: 'nav.fabricator' },
-        starmap: { mount: 'starmap-app', global: 'VOLT_STARMAP', titleKey: 'nav.starmap' },
+        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes', styles: ['routes'] },
+        market: { mount: 'market-app', global: 'VOLT_MARKET', titleKey: 'nav.market', styles: ['market'] },
+        tours: { mount: 'tours-app', global: 'VOLT_TOURS', titleKey: 'nav.tours', styles: ['tours'] },
+        missions: { mount: 'missions-app', global: 'VOLT_MISSIONS', titleKey: 'nav.missions', styles: ['missions'] },
+        fabricator: { mount: 'fabricator-app', global: 'VOLT_FABRICATOR', titleKey: 'nav.fabricator', styles: ['fabricator'] },
+        starmap: { mount: 'starmap-app', global: 'VOLT_STARMAP', titleKey: 'nav.starmap', styles: ['starmap'] },
     });
     // 해시 뒤에 ?key=value 를 붙일 수 있는 섹션 (기존 채광·운송 계약 포함).
     const HASH_SECTIONS = Object.freeze([...Object.keys(SECTIONS), 'mining']);
+    // styles: 그 화면에서만 쓰는 css/ 아래 파일. 화면 파일과 함께 받고, 도착(load)한 뒤에 화면을 처음 그린다.
+    // 도우미 도구가 아닌 탭 화면 중 처음 들어갈 때 파일을 받는 것: 섹션 id → 화면 모듈 전역 이름, js/ 아래 파일(적은 순서대로 실행).
+    // 도우미 도구(SECTIONS)는 js/<섹션>.js 하나를 받는다. 받는 방법은 둘 다 loadTool 하나다 (docs/helper-tools.md 1.1).
+    const TABS = Object.freeze({
+        ai: { global: 'VOLT_AI', files: ['volt-ai'] },
+        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app' },
+        mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'] },
+        gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app' },
+    });
 
     // 소유자 결정(2026-11-19): 기본으로 3일 이내 가격 보고만 쓴다. 이용자가 바꿀 수 있고 나이는 항상 보여 준다.
     const DEFAULT_PRICE_AGE_DAYS = 3;
@@ -548,26 +557,129 @@
     const delivered = new Map(); // 섹션 → 마지막으로 화면 모듈에 넘긴 주소 값
     let languageHooked = false;
 
+    function toolEntry(section) {
+        if (Object.hasOwn(SECTIONS, section)) return { global: SECTIONS[section].global, files: [section], styles: SECTIONS[section].styles, contract: 'init' };
+        return Object.hasOwn(TABS, section) ? TABS[section] : null;
+    }
+
+    // 화면 모듈. 아직 받지 않았으면 null. 도우미 도구는 init 이 있어야 받은 것이다
+    // (성계지도는 첫 화면의 js/starmap-links.js 가 같은 전역에 링크 API 만 먼저 둔다).
     function moduleOf(section) {
-        const entry = SECTIONS[section];
-        return entry ? window[entry.global] : null;
+        const entry = toolEntry(section);
+        const module = entry ? window[entry.global] : null;
+        if (!module) return null;
+        return entry.contract && typeof module[entry.contract] !== 'function' ? null : module;
+    }
+
+    const assetUrl = (file) => '/js/' + file + '.js?v=' + encodeURIComponent(CACHE_VERSION);
+    const loadedFiles = new Set();
+    // 파일 하나를 실행한다. 실패한 파일은 다음 시도에서 다시 받는다. 성공한 파일은 다시 실행하지 않는다
+    // (화면 파일은 실행될 때 document 리스너를 다는 것이 있어 두 번 실행하면 안 된다).
+    function runScript(file) {
+        if (loadedFiles.has(file)) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const script = el('script', { src: assetUrl(file) });
+            script.onload = () => { loadedFiles.add(file); script.remove(); resolve(); };
+            script.onerror = () => { script.remove(); reject(new Error('Tool unavailable')); };
+            document.head.append(script);
+        });
+    }
+
+    // 화면 CSS. index.html 이 예전에 실었던 순서 그대로 <head> 안 자리에 넣어 규칙 적용 순서를 지킨다 (motion.css 뒤).
+    // CSP(style-src 'self')라 <link onload=…> 속성은 쓰지 않고 요소의 load 이벤트를 기다린다.
+    const STYLE_ORDER = ['routes', 'market', 'tours', 'missions', 'fabricator', 'mining-extra', 'starmap'];
+    const styleUrl = (name) => '/css/' + name + '.css?v=' + encodeURIComponent(CACHE_VERSION);
+    const loadedStyles = new Set();
+    const loadingStyles = new Map();
+    function loadStyle(name) {
+        if (loadedStyles.has(name)) return Promise.resolve();
+        if (loadingStyles.has(name)) return loadingStyles.get(name);
+        const link = el('link', { rel: 'stylesheet', href: styleUrl(name), 'data-tool-style': name });
+        const rank = STYLE_ORDER.indexOf(name);
+        const placed = [...document.head.querySelectorAll('link[data-tool-style]')];
+        const later = placed.find((node) => STYLE_ORDER.indexOf(node.dataset.toolStyle) > rank);
+        const anchor = placed.filter((node) => node !== later && STYLE_ORDER.indexOf(node.dataset.toolStyle) < rank).pop()
+            || document.head.querySelector('link[rel="stylesheet"][href*="css/motion.css"]');
+        const pending = new Promise((resolve, reject) => {
+            link.onload = () => { loadedStyles.add(name); resolve(); };
+            link.onerror = () => { link.remove(); reject(new Error('Tool style unavailable')); };
+        }).finally(() => { loadingStyles.delete(name); });
+        loadingStyles.set(name, pending);
+        if (later) later.before(link);
+        else if (anchor) anchor.after(link);
+        else document.head.append(link);
+        return pending;
+    }
+
+    // 화면 파일과 CSS 를 모두 받았으면 그 모듈, 아니면 null.
+    function readyModule(section) {
+        const module = moduleOf(section);
+        return module && (toolEntry(section).styles || []).every((name) => loadedStyles.has(name)) ? module : null;
+    }
+
+    // 받은 직후(화면을 그리기 전에) 한 번 부르는 결선: main.js 가 주입할 의존성을 여기서 넘긴다.
+    const toolHooks = new Map();
+    const hookedTools = new Set();
+    function runHook(section, module) {
+        if (hookedTools.has(section) || !toolHooks.has(section)) return;
+        hookedTools.add(section);
+        try {
+            toolHooks.get(section)(module);
+        } catch (error) {
+            console.error(`[helper] ${section} wiring failed`, error);
+        }
+    }
+    function onToolLoad(section, hook) {
+        toolHooks.set(section, hook);
+        const ready = readyModule(section);
+        if (ready) runHook(section, ready);
     }
 
     const loadingTools = new Map();
+    // 탭 화면 파일을 받는다 → Promise<화면 모듈>. 이미 받았으면 바로 그 모듈. 실패하면 거절되고, 다음 호출이 다시 받는다.
+    // 파일이 여럿이면 한꺼번에 미리 받아 두고(preload) 적은 순서대로 하나씩 실행한다. 앞 파일이 실패하면 뒤 파일은 실행하지 않는다.
+    // 화면 CSS(styles)는 같은 때 받기 시작하고, CSS 까지 도착해야 끝난다.
     function loadTool(section) {
-        const ready = moduleOf(section);
+        const ready = readyModule(section);
         if (ready) return Promise.resolve(ready);
-        if (!Object.hasOwn(SECTIONS, section)) return Promise.reject(new Error('Unknown tool'));
+        const entry = toolEntry(section);
+        if (!entry) return Promise.reject(new Error('Unknown tool'));
         if (!loadingTools.has(section)) {
-            const script = el('script', { src: '/js/' + section + '.js?v=' + encodeURIComponent(CACHE_VERSION) });
-            const loaded = new Promise((resolve, reject) => {
-                script.onload = () => moduleOf(section) ? resolve(moduleOf(section)) : reject(new Error('Tool missing'));
-                script.onerror = () => reject(new Error('Tool unavailable'));
-            }).finally(() => { loadingTools.delete(section); script.remove(); });
+            // 화면 모듈이 이미 있으면(CSS 만 아직이면) 화면 파일을 다시 받지 않는다.
+            const files = moduleOf(section) ? [] : entry.files.filter((file) => !loadedFiles.has(file));
+            const hints = files.slice(1).map((file) => el('link', { rel: 'preload', as: 'script', href: assetUrl(file) }));
+            document.head.append(...hints);
+            const styles = (entry.styles || []).map(loadStyle);
+            const scripts = files.reduce((chain, file) => chain.then(() => runScript(file)), Promise.resolve());
+            const loaded = Promise.all([scripts, ...styles])
+                .then(() => {
+                    const module = moduleOf(section);
+                    if (!module) throw new Error('Tool missing');
+                    runHook(section, module);
+                    return module;
+                })
+                .finally(() => { loadingTools.delete(section); hints.forEach((hint) => { hint.remove(); }); });
             loadingTools.set(section, loaded);
-            document.head.append(script);
         }
         return loadingTools.get(section);
+    }
+
+    // 탭 화면 파일을 받은 뒤 use(모듈)를 부른다. 이미 받았으면 바로 부른다.
+    // 받는 동안 mount 에 "불러오는 중…", 받지 못하면 실패 문구와 "다시 시도" 단추를 둔다.
+    // 받는 사이에 이용자가 다른 화면으로 옮겨 갔으면 부르지 않는다 (다시 열 때 다시 부른다).
+    function showTool(section, mount, use) {
+        const ready = readyModule(section);
+        if (ready) { use(ready); return; }
+        const host = document.getElementById(section);
+        mount?.replaceChildren(el('p', { role: 'status' }, lang() === 'ko' ? '불러오는 중…' : 'Loading…'));
+        loadTool(section).then((module) => {
+            if (host?.classList.contains('active')) use(module);
+        }).catch(() => {
+            if (!mount || !host?.classList.contains('active')) return;
+            const retry = el('button', { type: 'button', class: 'btn' }, lang() === 'ko' ? '다시 시도' : 'Retry');
+            retry.onclick = () => showTool(section, mount, use);
+            mount.replaceChildren(el('p', { role: 'alert' }, text('moduleMissing')), retry);
+        });
     }
 
     function updateTitle(section) {
@@ -604,7 +716,7 @@
         updateTitle(section);
         const mount = document.getElementById(entry.mount);
         if (!mount) return;
-        const module = moduleOf(section);
+        const module = readyModule(section);
         const routeParams = params || readHash(section);
         // 주소가 한 번 바뀌어도 라우터는 popstate와 hashchange로 두 번 부른다. 이미 열려 있고 값이 같으면 다시 넘기지 않는다.
         const key = JSON.stringify(Object.entries(routeParams).sort());
@@ -612,15 +724,7 @@
         if (started.has(section) && alreadyOpen && delivered.get(section) === key) return;
         delivered.set(section, key);
         if (!module) {
-            mount.replaceChildren(el('p', { role: 'status' }, lang() === 'ko' ? '불러오는 중…' : 'Loading…'));
-            loadTool(section).then(() => {
-                if (host.classList.contains('active')) onSectionShow(section);
-            }).catch(() => {
-                if (!host.classList.contains('active')) return;
-                const retry = el('button', { type: 'button', class: 'btn' }, lang() === 'ko' ? '다시 시도' : 'Retry');
-                retry.onclick = () => onSectionShow(section);
-                mount.replaceChildren(el('p', { role: 'alert' }, text('moduleMissing')), retry);
-            });
+            showTool(section, mount, () => onSectionShow(section));
             return;
         }
         try {
@@ -780,7 +884,7 @@
         parseHash, buildHash, readHash, writeHash, shareUrl, copyShareUrl, go,
         loadJson, uex, errorType, errorText, fetchHelperData,
         el, comingSoon,
-        onSectionShow, updateTitle, loadTool,
+        onSectionShow, updateTitle, loadTool, showTool, onToolLoad, TABS, toolReady: (section) => Boolean(readyModule(section)),
         safeStorage, timeoutSignal,
     };
 })();

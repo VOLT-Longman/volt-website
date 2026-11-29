@@ -36,11 +36,18 @@ test('A4/A6: stalled gallery does not block notices, canonical ships, or authori
     await page.route('**/api/notices', (route) => route.fulfill({ json: { items: [{ id: 'fresh', title: 'Fresh audit notice', content: '', date: '2026-09-27' }] } }));
     for (const collection of ['leadership', 'timeline']) await page.route(`**/api/${collection}`, (route) => route.fulfill({ json: { items: [] } }));
     try {
-        await gotoSection(page, '#ships');
+        // CMS 목록은 쓰는 섹션을 처음 열 때 받는다: 갤러리를 열어 갤러리 요청을 멈춰 둔 채 다른 섹션으로 옮겨 간다.
+        const galleryRequested = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/gallery');
+        await gotoSection(page, '#gallery');
+        await galleryRequested;
+        await page.evaluate(() => { window.location.hash = '#ships'; });
         await expect(page.locator('#ships-grid [data-compare-ship-id]')).toHaveCount(248);
         expect(await page.evaluate(() => window.VOLT_DATA.announcements[0].title)).toBe('Fresh audit notice');
-        expect(await page.evaluate(() => [window.VOLT_DATA.leadership.length, window.VOLT_DATA.timeline.length])).toEqual([0, 0]);
+        await page.evaluate(() => { window.location.hash = '#leadership'; });
+        await expect.poll(() => page.evaluate(() => window.VOLT_DATA.leadership.length)).toBe(0);
         await expect(page.locator('#leadership-grid > *')).toHaveCount(0);
+        await page.evaluate(() => { window.location.hash = '#timeline'; });
+        await expect.poll(() => page.evaluate(() => window.VOLT_DATA.timeline.length)).toBe(0);
         await expect(page.locator('#timeline-list > *')).toHaveCount(0);
     } finally { release(); }
 });
@@ -68,7 +75,8 @@ test('A4: a stalled response times out and provides a working retry', async ({ p
         await route.fulfill({ json: { items: [] } }).catch(() => {});
     });
     try {
-        await gotoSection(page, '#home');
+        // 갤러리 CMS 는 갤러리 화면을 처음 열 때 받는다.
+        await gotoSection(page, '#gallery');
         await expect(page.locator('#cms-load-status')).toBeVisible({ timeout: 8000 });
         held = false;
         release();

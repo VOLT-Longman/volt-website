@@ -7,8 +7,23 @@ import { DataForge } from '../gamedata/dataforge.mjs';
 
 const cache = process.argv[process.argv.indexOf('--cache-dir') + 1];
 if (!process.argv.includes('--cache-dir') || !cache) throw new Error('--cache-dir is required');
+// Research input (power-profiles.json). Pass `--research <file>` so the build does not depend on a commit
+// that only exists on a research branch. Without it, the pinned commit is read from git as before.
 const ref = 'd25e75d5c6e1881749779e680177aa8bb22f149c';
-const research = JSON.parse(execFileSync('git', ['show', `${ref}:data/loadout-research/power-profiles.json`], { maxBuffer: 20e6 }));
+const researchArg = process.argv.includes('--research') ? process.argv[process.argv.indexOf('--research') + 1] : null;
+if (process.argv.includes('--research') && !researchArg) throw new Error('--research needs a file path');
+let researchText;
+if (researchArg) {
+    researchText = fs.readFileSync(resolve(researchArg), 'utf8');
+} else {
+    try {
+        researchText = execFileSync('git', ['show', `${ref}:data/loadout-research/power-profiles.json`], { maxBuffer: 20e6, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    } catch {
+        throw new Error(`Research commit ${ref} is not in this clone. Pass --research <power-profiles.json>.`);
+    }
+}
+const research = JSON.parse(researchText);
+const researchSource = researchArg ? `sha256:${createHash('sha256').update(researchText).digest('hex')}` : ref;
 const bytes = fs.readFileSync(resolve(cache, 'Game2.dcb'));
 const df = new DataForge(bytes);
 if (!df.consistent) throw new Error('DataForge layout mismatch');
@@ -70,7 +85,7 @@ for (const [cls, ship] of Object.entries(research.ships)) {
 }
 const result = {
     source: 'Star Citizen game files / VOLT extraction', gameVersion: build.Version, gameChangelist: build.RequestedP4ChangeNum,
-    sourceSha256: createHash('sha256').update(bytes).digest('hex'), researchCommit: ref,
+    sourceSha256: createHash('sha256').update(bytes).digest('hex'), researchCommit: researchSource,
     sourceFields: ['SCItemRadarComponentParams', 'SEntityComponentMiningLaserParams', 'EntityComponentAttachableModifierParams', 'ItemResourceComponentParams.states[Online].deltas', 'SItemPortContainerComponentParams.resourceNetworkPowerPools'],
     limitations: { miningCombination: 'Only a single non-neutral power multiplier per channel is evaluated; overlapping modifiers remain separate.', radarDetectionDistance: 'unverified', partialPowerPerformance: 'unverified; allocation is a budget plan, not an ammo/regen simulation' },
     items, ships,

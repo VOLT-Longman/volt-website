@@ -190,6 +190,13 @@
     let toolPolicyRequest = null;
     let fleetCheckedAt = 0;
     let communityPanelSetup = false;
+    // UEX 시세 패널(상품 목록 /api/uex/commodities)은 무역플래너를 처음 열 때 한 번 준비한다.
+    // 다른 화면에서 플래너로 보내는 길(journey.openRoute 등)은 모두 showSection('trade-planner') 를 먼저 부른다.
+    function setupCommunityPanel() {
+        if (communityPanelSetup) return;
+        communityPanelSetup = true;
+        window.VOLT_UEX_PANEL?.setup?.();
+    }
     let communityAllowed = false;
     let userPreferencesLoaded = false;
     let liveMemberCount = null;
@@ -1012,26 +1019,35 @@
         banner.lastElementChild.textContent = i18nT('cms.retry', '다시 시도');
     }
     let confirmedNotices = false;
-    let cmsLoadPromise = null;
-    function loadCmsContent(forceRefresh = false) {
-        if (cmsLoadPromise) return cmsLoadPromise;
-        const collections = { notices: 'announcements', events: 'calendar', gallery: 'gallery',
-            'partner-fleets': 'partnerFleets', 'ship-overrides': null, leadership: 'leadership', timeline: 'timeline' };
-        cmsLoadPromise = Promise.all(Object.entries(collections).map(async ([endpoint, property]) => {
-            const items = await fetchCmsCollection(`/api/${endpoint}`, forceRefresh);
-            if (items !== null) {
-                if (endpoint === 'notices') confirmedNotices = true;
-                if (endpoint === 'events' && forceRefresh) window.VOLT_SCHEDULE?.clearRsvpCache?.();
-                if (property) data[property] = items;
-                else applyShipOverrides(items);
-                cmsFailures.delete(endpoint);
-                invalidateSearchCache();
-                scheduleCmsRefresh(endpoint);
-                if (endpoint === 'notices' && document.getElementById('notices')?.classList.contains('active')) openNoticeFromQuery();
-            } else cmsFailures.add(endpoint);
-            renderCmsStatus();
-        })).finally(() => { cmsLoadPromise = null; });
-        return cmsLoadPromise;
+    const CMS_COLLECTIONS = { notices: 'announcements', events: 'calendar', gallery: 'gallery',
+        'partner-fleets': 'partnerFleets', 'ship-overrides': null, leadership: 'leadership', timeline: 'timeline' };
+    const cmsRequests = new Map(); // 받는 중인 목록 → Promise
+    const cmsRequested = new Set(); // 한 번이라도 요청한 목록 (다시 시도는 이것만 다시 받는다)
+    // endpoints: 받을 CMS 목록. 기본은 첫 화면(홈)이 쓰는 공지만. 나머지는 쓰는 섹션을 처음 열 때(loadSectionData) 받는다.
+    // 이미 받은 목록은 다시 받지 않는다. forceRefresh(다시 시도 단추)는 지금까지 요청한 목록을 캐시를 건너뛰고 다시 받는다.
+    function loadCmsContent(forceRefresh = false, endpoints = forceRefresh ? [...cmsRequested] : ['notices']) {
+        return Promise.all(endpoints.filter((endpoint) => Object.hasOwn(CMS_COLLECTIONS, endpoint)).map((endpoint) => {
+            if (cmsRequests.has(endpoint)) return cmsRequests.get(endpoint);
+            if (!forceRefresh && cmsRequested.has(endpoint)) return Promise.resolve();
+            cmsRequested.add(endpoint);
+            const request = loadCmsCollection(endpoint, CMS_COLLECTIONS[endpoint], forceRefresh).finally(() => { cmsRequests.delete(endpoint); });
+            cmsRequests.set(endpoint, request);
+            return request;
+        }));
+    }
+    async function loadCmsCollection(endpoint, property, forceRefresh) {
+        const items = await fetchCmsCollection(`/api/${endpoint}`, forceRefresh);
+        if (items !== null) {
+            if (endpoint === 'notices') confirmedNotices = true;
+            if (endpoint === 'events' && forceRefresh) window.VOLT_SCHEDULE?.clearRsvpCache?.();
+            if (property) data[property] = items;
+            else applyShipOverrides(items);
+            cmsFailures.delete(endpoint);
+            invalidateSearchCache();
+            scheduleCmsRefresh(endpoint);
+            if (endpoint === 'notices' && document.getElementById('notices')?.classList.contains('active')) openNoticeFromQuery();
+        } else cmsFailures.add(endpoint);
+        renderCmsStatus();
     }
 
     async function fetchCmsCollection(url, forceRefresh = false) {
@@ -1229,9 +1245,47 @@
     const LAZY_SECTIONS = { gear: () => window.VOLT_GEAR?.render?.(), ships: renderShipsSection, gallery: renderGallery, loadout: () => window.VOLT_LOADOUT?.render?.(), mining: () => window.VOLT_MINING?.render?.() };
     const renderedLazySections = new Set();
 
+    // 첫 화면 경량화(P1-8): 섹션이 쓰는 자료는 그 섹션을 처음 열 때 받는다. 홈은 공지만 받는다(loadCmsContent 기본값).
+    // 함선 자료(canonical·CMS 함선 보정·저장한 격납고/플래너)를 쓰지 않는 안내 섹션. 나머지 섹션은 함선 이름·격납고를 보여 줄 수 있다.
+    const SHIP_FREE_SECTIONS = new Set(['home', 'about', 'join', 'notices', 'schedule', 'gallery', 'leadership', 'timeline', 'partner-fleets', 'streamers', 'policy', 'faq', 'comms']);
+    const CMS_SECTIONS = { schedule: ['events'], mypage: ['events'], gallery: ['gallery'], 'partner-fleets': ['partner-fleets'], leadership: ['leadership'], timeline: ['timeline'] };
+    // 한 번이라도 함선 자료가 필요했으면(섹션·검색·홈 카드) 공개 정책·로그인 확인으로 받을 수 있게 된 뒤 applyCommunityGates 가 다시 받는다.
+    let shipDataWanted = false;
+    function loadShipData() {
+        shipDataWanted = true;
+        if (authState.loggedIn && !userPreferencesLoaded && !preferencesLoadError) loadUserPreferences();
+        loadCmsContent(false, ['ship-overrides']).catch((error) => { console.warn('CMS content refresh failed', error); });
+        return ensureCanonicalShips().then((loaded) => { if (loaded && canUseCommunityTools()) scheduleCmsRefresh('canonical-ships'); return loaded; });
+    }
+    function loadSectionData(id) {
+        if (CMS_SECTIONS[id]) loadCmsContent(false, CMS_SECTIONS[id]).catch((error) => { console.warn('CMS content refresh failed', error); });
+        // 일정 참가 현황(/api/events/*/rsvp)은 일정 화면이 열린 뒤에 받는다(섹션 전환이 끝난 다음 프레임).
+        if (id === 'schedule') window.requestAnimationFrame(() => window.VOLT_SCHEDULE?.loadScheduleRsvps?.());
+        if (!SHIP_FREE_SECTIONS.has(id)) loadShipData();
+    }
+    // 전역 검색은 모든 자료를 찾는다. 처음 열 때 나머지를 받고, 도착하면 열린 결과를 다시 그린다(VOLT_SEARCH.invalidateCache).
+    function loadSearchData() {
+        loadCmsContent(false, Object.keys(CMS_COLLECTIONS)).catch((error) => { console.warn('CMS content refresh failed', error); });
+        loadShipData();
+    }
+    // 홈의 "함선 N척 수록" 카드: 화면에 다가올 때 함선 자료를 받는다(첫 그리기 뒤로 미룬다).
+    function watchLandingShipCount() {
+        const card = document.querySelector('[data-landing-count="ships"]');
+        if (!card) return;
+        if (typeof IntersectionObserver !== 'function') { loadShipData(); return; }
+        const observer = new IntersectionObserver((entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            observer.disconnect();
+            // 공개 정책·로그인 확인 전이면 ensureCanonicalShips 가 받지 않는다. 그때는 applyCommunityGates 가 다시 부른다.
+            loadShipData();
+        }, { rootMargin: '300px 0px' });
+        observer.observe(card);
+    }
+
     // navigation의 showSection 훅. 처음 보이는 순간에 한 번 렌더한다.
     // confirmed: 방금 받은 서버 응답으로 권한을 갱신한 뒤 다시 그리는 경우 — 다시 refresh 확인을 하지 않는다.
     function renderSectionOnShow(id, { confirmed = false } = {}) {
+        loadSectionData(id);
         if (id === 'mypage') window.VOLT_MYPAGE?.onShow?.();
         const section = document.getElementById(id);
         if (!publicTools.helpers && section?.hasAttribute('data-fleet-helper')) {
@@ -1250,7 +1304,16 @@
             if (!publicTools.community && Date.now() - authCheckedAt > 60000) setupAuthStatus({ background: true, automatic: true });
             if (!canUseCommunityTools()) return;
         }
+        if (id === 'trade-planner') setupCommunityPanel();
         if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
+        // 탭 화면 파일(js/helper-common.js TABS)은 처음 열 때 받는다. 받는 동안 '불러오는 중…', 실패하면 '다시 시도'.
+        // 받은 뒤에는 권한을 다시 확인하는 같은 길로 들어와 그린다.
+        const helper = window.VOLT_HELPER;
+        const tab = helper?.TABS?.[id];
+        if (tab && !helper.toolReady(id)) {
+            helper.showTool(id, tab.mount ? document.getElementById(tab.mount) : null, () => renderSectionOnShow(id, { confirmed: true }));
+            return;
+        }
         const render = LAZY_SECTIONS[id];
         if (!render || renderedLazySections.has(id)) return;
         renderedLazySections.add(id);
@@ -1309,6 +1372,12 @@
         });
     }
 
+    // VOLT AI 화면 파일은 처음 쓸 때 받는다. 이미 받았으면 바로 부른다.
+    function useAi(use) {
+        if (window.VOLT_AI) { use(window.VOLT_AI); return; }
+        window.VOLT_HELPER?.loadTool?.('ai').then(use).catch((error) => { console.warn('VOLT AI 화면을 불러오지 못했습니다', error); });
+    }
+
     async function openTool(action, shipId, contextKind) {
         if (action === 'compare-ships' && Array.isArray(shipId)) {
             showSection('ships');
@@ -1322,7 +1391,9 @@
                 // 자료가 늦게 오면 그사이 사용자가 옮겨 간 화면을 덮어쓰지 않는다.
                 const sectionNow = () => window.location.hash.replace(/^#/, '').split('?')[0] || 'home';
                 const startedOn = sectionNow();
-                const opened = await window.VOLT_LOADOUT?.openShip?.(shipId);
+                // 편집기 파일을 아직 받지 않았으면 먼저 받는다(받지 못하면 아래 catch 의 안내).
+                const loadout = window.VOLT_HELPER?.loadTool ? await window.VOLT_HELPER.loadTool('loadout') : window.VOLT_LOADOUT;
+                const opened = await loadout?.openShip?.(shipId);
                 if (sectionNow() !== startedOn) return;
                 if (!opened) { showToast(currentLang() === 'en' ? 'No released loadout data for this ship.' : '이 함선의 출시된 로드아웃 자료가 없습니다.'); return; }
                 closeModal(); showSection('loadout');
@@ -1341,7 +1412,7 @@
                     ...(contextKind === 'trade' ? { cargoScu: Math.max(0, Number(document.getElementById('logistics-cargo')?.value) || 0) } : {}) } : null;
             if (!context) return;
             const label = context.kind === 'loadout' ? document.getElementById('loadout-ship-title')?.textContent : getShipDisplayName(ship);
-            window.VOLT_AI?.openContext?.(context, label);
+            useAi((ai) => ai.openContext?.(context, label));
             closeModal(); showSection('ai');
         }
     }
@@ -1848,10 +1919,14 @@
         }
     }
 
+    function gearAccess() {
+        return { status: authStatus, publicEditor: publicTools.helpers, loggedIn: authState.loggedIn,
+            allowed: authStatus === 'ready' && authState.gunModding === true, configured: authState.fleetConfigured };
+    }
+
     function applyCommunityGates() {
         updateHelperAccess();
-        window.VOLT_GEAR?.setAccess?.({ status: authStatus, publicEditor: publicTools.helpers, loggedIn: authState.loggedIn,
-            allowed: authStatus === 'ready' && authState.gunModding === true, configured: authState.fleetConfigured });
+        window.VOLT_GEAR?.setAccess?.(gearAccess());
         const allowed = canUseCommunityTools();
         const changed = communityAllowed !== allowed;
         communityAllowed = allowed;
@@ -1868,11 +1943,8 @@
             return;
         }
         if (!changed) return;
-        if (!communityPanelSetup) {
-            communityPanelSetup = true;
-            window.VOLT_UEX_PANEL?.setup?.();
-        }
-        ensureCanonicalShips().then(() => { if (canUseCommunityTools()) scheduleCmsRefresh('canonical-ships'); });
+        // UEX 상품 목록·함선 자료는 쓰는 섹션에서 받는다(renderSectionOnShow → loadSectionData · setupCommunityPanel).
+        if (shipDataWanted) loadShipData();
         renderSectionOnShow(parseRouteFromHash().section);
         window.VOLT_LOADOUT?.onLanguageChange?.();
     }
@@ -1924,7 +1996,8 @@
                         window.clearTimeout(preferencesLoadTimer);
                         restorePlannerState();
                         window.VOLT_SCHEDULE?.loadScheduleRsvps?.();
-                        loadUserPreferences();
+                        // 저장한 격납고·플래너는 그것을 보여 주는 섹션에서 받는다(loadShipData). 지금 그 섹션이면 바로 받는다.
+                        if (shipDataWanted || !SHIP_FREE_SECTIONS.has(parseRouteFromHash().section)) loadUserPreferences();
                     }
                     renderMyPage();
                     renderAuthUi();
@@ -2435,11 +2508,12 @@
         // 무역플래너 수익표 — 공용 포매터·토스트·i18n 주입.
         window.VOLT_TRADE_PLANNER?.init?.({ escapeHtml, formatCredits, i18nT, showToast });
         // 로드아웃 편집기 — 함선 한국어 표시명은 함선DB와 같은 규칙을 쓴다.
-        window.VOLT_LOADOUT?.init?.({
+        // 편집기 파일은 처음 열 때 받는다(js/helper-common.js TABS). 받은 직후 그리기 전에 한 번 주입한다.
+        window.VOLT_HELPER?.onToolLoad?.('loadout', (loadout) => loadout.init?.({
             escapeHtml, i18nT, currentLang, showToast, formatCredits, canUse: canUseCommunityTools,
             canPlan: (id) => { const ship = shipById.get(id); return Boolean(ship && isPlannerEligibleShip(ship)); },
             shipDisplayName: (voltId, fallback) => { const ship = voltId ? shipById.get(voltId) : null; return ship ? getShipDisplayName(ship) : fallback; },
-        });
+        }));
         // 공지 UI 계층 — 데이터 접근·공용 유틸 주입(announcements는 CMS 로드로 재할당되므로 getter).
         window.VOLT_NOTICES?.init?.({
             getAnnouncements: () => data.announcements,
@@ -2501,12 +2575,17 @@
             data, localization, escapeHtml, i18nT, trackEvent, getShipAliases, getShipSearchEntries,
             getShipById: (id) => shipById.get(id),
             resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState,
+            onOpen: loadSearchData,
         });
         // 헤더 인증 UI 렌더 계층 — i18n·escapeHtml 주입(상태 계산은 main.js).
         window.VOLT_AUTH_UI?.init?.({ t: i18nT, escapeHtml, retry: () => recheckAccessNow({ refresh: true }) });
         window.VOLT_I18N?.onChange?.(updateHelperAccess);
         window.VOLT_COMMUNITY?.init?.(() => recheckAccessNow({ refresh: true }));
-        window.VOLT_GEAR?.initAccess?.(() => recheckAccessNow({ refresh: true, background: true }));
+        // 개인 장비 화면 파일은 처음 열 때 받는다. 받은 직후 지금의 개조 권한을 넘긴다.
+        window.VOLT_HELPER?.onToolLoad?.('gear', (gear) => {
+            gear.initAccess?.(() => recheckAccessNow({ refresh: true, background: true }));
+            gear.setAccess?.(gearAccess());
+        });
         // 마이페이지 렌더 계층 — 공용 유틸·격납고 제거/함선 상세 콜백 주입.
         window.VOLT_MYPAGE?.init?.({
             retryPreferences: () => { preferencesLoadAttempt = 0; loadUserPreferences(); },
@@ -2532,6 +2611,7 @@
         // 랜딩 리빌은 D-⑧부터 landing.js 전용 관찰자가 담당한다 (뷰포트 하단 20%
         // 진입 시 등장). 전역 revealObserver 의존이 없어져 순서 제약도 사라졌다.
         window.VOLT_LANDING?.setup?.();
+        watchLandingShipCount();
         renderAll();
         setupNavLinks();
         setupMobileMenu();
