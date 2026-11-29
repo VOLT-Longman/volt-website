@@ -3,7 +3,8 @@
  *
  * 함선 카드/필터칩/제조사·정렬·상세필터/상세 모달/비교 모달 렌더 및 컨트롤을 담당한다.
  * 함선 데이터 접근(인덱스·정렬·태그·표시명)과 공용 유틸은 main.js에서 init(deps)로 주입한다.
- * 로드 순서: trade-planner.js 다음, main.js 이전.
+ * 로드: index.html 에 없다. 함선DB를 처음 열거나 다른 화면이 함선 상세를 열 때 VOLT_HELPER.loadTool('ships') 이
+ * 사진 목록(js/ship-imagery.js, 없어도 됨) 다음에 받아 실행하고, main.js 가 그 직후 init(deps) · setupShipControls() 를 부른다.
  */
 (function () {
     'use strict';

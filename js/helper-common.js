@@ -14,23 +14,33 @@
     // 섹션 id → 마운트 요소 id, 화면 모듈 전역 이름, 탭 제목용 i18n 키.
     const SECTIONS = Object.freeze({
         hauling: { mount: 'hauling-app', global: 'VOLT_HAULING', titleKey: 'nav.hauling' },
-        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes', styles: ['routes'] },
-        market: { mount: 'market-app', global: 'VOLT_MARKET', titleKey: 'nav.market', styles: ['market'] },
-        tours: { mount: 'tours-app', global: 'VOLT_TOURS', titleKey: 'nav.tours', styles: ['tours'] },
+        routes: { mount: 'routes-app', global: 'VOLT_ROUTES', titleKey: 'nav.routes', styles: ['routes'], needs: ['trade-engine'] },
+        market: { mount: 'market-app', global: 'VOLT_MARKET', titleKey: 'nav.market', styles: ['market'], needs: ['trade-engine'] },
+        tours: { mount: 'tours-app', global: 'VOLT_TOURS', titleKey: 'nav.tours', styles: ['tours'], needs: ['trade-engine'] },
         missions: { mount: 'missions-app', global: 'VOLT_MISSIONS', titleKey: 'nav.missions', styles: ['missions'] },
         fabricator: { mount: 'fabricator-app', global: 'VOLT_FABRICATOR', titleKey: 'nav.fabricator', styles: ['fabricator'] },
-        starmap: { mount: 'starmap-app', global: 'VOLT_STARMAP', titleKey: 'nav.starmap', styles: ['starmap'] },
+        starmap: { mount: 'starmap-app', global: 'VOLT_STARMAP', titleKey: 'nav.starmap', styles: ['starmap'], needs: ['trade-engine'] },
     });
     // 해시 뒤에 ?key=value 를 붙일 수 있는 섹션 (기존 채광·운송 계약 포함).
     const HASH_SECTIONS = Object.freeze([...Object.keys(SECTIONS), 'mining']);
     // styles: 그 화면에서만 쓰는 css/ 아래 파일. 화면 파일과 함께 받고, 도착(load)한 뒤에 화면을 처음 그린다.
     // 도우미 도구가 아닌 탭 화면 중 처음 들어갈 때 파일을 받는 것: 섹션 id → 화면 모듈 전역 이름, js/ 아래 파일(적은 순서대로 실행).
     // 도우미 도구(SECTIONS)는 js/<섹션>.js 하나를 받는다. 받는 방법은 둘 다 loadTool 하나다 (docs/helper-tools.md 1.1).
+    // needs: 이 화면 파일보다 먼저 받아 실행해야 하는 다른 항목(SHARED·TABS·SECTIONS 의 이름). loadTool 이 먼저 받는다.
+    // mount 가 없는 탭(함선DB·무역플래너)은 본문이 index.html 에 있다. 받는 동안의 안내 자리는 main.js 가 만든다.
     const TABS = Object.freeze({
         ai: { global: 'VOLT_AI', files: ['volt-ai'] },
-        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app' },
-        mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'] },
-        gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app' },
+        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery'] },
+        mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine'] },
+        gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
+        ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
+        'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine'] },
+    });
+    // 화면이 아닌 공용 파일. 여러 화면이 needs 로 함께 쓴다. optional: 받지 못해도 이것을 needs 로 적은 화면은 열린다
+    // (함선 사진 목록이 없으면 사진 없이 그린다).
+    const SHARED = Object.freeze({
+        'trade-engine': { global: 'VOLT_TRADE_ENGINE', files: ['trade-engine'] },
+        'ship-imagery': { global: 'VOLT_SHIP_IMAGERY', files: ['ship-imagery'], optional: true },
     });
 
     // 소유자 결정(2026-11-19): 기본으로 3일 이내 가격 보고만 쓴다. 이용자가 바꿀 수 있고 나이는 항상 보여 준다.
@@ -558,8 +568,9 @@
     let languageHooked = false;
 
     function toolEntry(section) {
-        if (Object.hasOwn(SECTIONS, section)) return { global: SECTIONS[section].global, files: [section], styles: SECTIONS[section].styles, contract: 'init' };
-        return Object.hasOwn(TABS, section) ? TABS[section] : null;
+        if (Object.hasOwn(SECTIONS, section)) return { global: SECTIONS[section].global, files: [section], styles: SECTIONS[section].styles, needs: SECTIONS[section].needs, contract: 'init' };
+        if (Object.hasOwn(TABS, section)) return TABS[section];
+        return Object.hasOwn(SHARED, section) ? SHARED[section] : null;
     }
 
     // 화면 모듈. 아직 받지 않았으면 null. 도우미 도구는 init 이 있어야 받은 것이다
@@ -573,21 +584,28 @@
 
     const assetUrl = (file) => '/js/' + file + '.js?v=' + encodeURIComponent(CACHE_VERSION);
     const loadedFiles = new Set();
+    const runningFiles = new Map();
     // 파일 하나를 실행한다. 실패한 파일은 다음 시도에서 다시 받는다. 성공한 파일은 다시 실행하지 않는다
-    // (화면 파일은 실행될 때 document 리스너를 다는 것이 있어 두 번 실행하면 안 된다).
+    // (화면 파일은 실행될 때 document 리스너를 다는 것이 있어 두 번 실행하면 안 된다). 받는 중인 파일은 그 요청을 함께 기다린다.
     function runScript(file) {
         if (loadedFiles.has(file)) return Promise.resolve();
-        return new Promise((resolve, reject) => {
+        if (runningFiles.has(file)) return runningFiles.get(file);
+        const running = new Promise((resolve, reject) => {
             const script = el('script', { src: assetUrl(file) });
             script.onload = () => { loadedFiles.add(file); script.remove(); resolve(); };
             script.onerror = () => { script.remove(); reject(new Error('Tool unavailable')); };
             document.head.append(script);
-        });
+        }).finally(() => { runningFiles.delete(file); });
+        runningFiles.set(file, running);
+        return running;
     }
 
-    // 화면 CSS. index.html 이 예전에 실었던 순서 그대로 <head> 안 자리에 넣어 규칙 적용 순서를 지킨다 (motion.css 뒤).
+    // 화면 CSS. 예전에 규칙이 있던 순서 그대로 <head> 안 자리에 넣어 규칙 적용 순서를 지킨다.
+    // 'motion' 은 index.html 에 있는 css/motion.css 의 자리다: 그 앞의 loadout · gear 는 css/styles.css 에서 떼어 낸 파일이라
+    // styles.css 와 motion.css 사이에, 그 뒤의 파일은 예전 index.html 순서대로 motion.css 뒤에 넣는다.
     // CSP(style-src 'self')라 <link onload=…> 속성은 쓰지 않고 요소의 load 이벤트를 기다린다.
-    const STYLE_ORDER = ['routes', 'market', 'tours', 'missions', 'fabricator', 'mining-extra', 'starmap'];
+    const STYLE_ORDER = ['loadout', 'gear', 'motion', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining-extra', 'starmap'];
+    const styleRank = (node) => STYLE_ORDER.indexOf(node.dataset.toolStyle || 'motion');
     const styleUrl = (name) => '/css/' + name + '.css?v=' + encodeURIComponent(CACHE_VERSION);
     const loadedStyles = new Set();
     const loadingStyles = new Map();
@@ -596,10 +614,10 @@
         if (loadingStyles.has(name)) return loadingStyles.get(name);
         const link = el('link', { rel: 'stylesheet', href: styleUrl(name), 'data-tool-style': name });
         const rank = STYLE_ORDER.indexOf(name);
-        const placed = [...document.head.querySelectorAll('link[data-tool-style]')];
-        const later = placed.find((node) => STYLE_ORDER.indexOf(node.dataset.toolStyle) > rank);
-        const anchor = placed.filter((node) => node !== later && STYLE_ORDER.indexOf(node.dataset.toolStyle) < rank).pop()
-            || document.head.querySelector('link[rel="stylesheet"][href*="css/motion.css"]');
+        // 이미 놓인 화면 CSS 와 motion.css 를 순서표의 자리로 본다(문서 순서 = 순서표 순서).
+        const placed = [...document.head.querySelectorAll('link[data-tool-style], link[rel="stylesheet"][href*="css/motion.css"]')];
+        const later = placed.find((node) => styleRank(node) > rank);
+        const anchor = placed.filter((node) => styleRank(node) < rank).pop();
         const pending = new Promise((resolve, reject) => {
             link.onload = () => { loadedStyles.add(name); resolve(); };
             link.onerror = () => { link.remove(); reject(new Error('Tool style unavailable')); };
@@ -643,14 +661,18 @@
         const ready = readyModule(section);
         if (ready) return Promise.resolve(ready);
         const entry = toolEntry(section);
-        if (!entry) return Promise.reject(new Error('Unknown tool'));
+        if (!entry) return Promise.reject(new Error('Unknown tool: ' + section));
         if (!loadingTools.has(section)) {
             // 화면 모듈이 이미 있으면(CSS 만 아직이면) 화면 파일을 다시 받지 않는다.
             const files = moduleOf(section) ? [] : entry.files.filter((file) => !loadedFiles.has(file));
-            const hints = files.slice(1).map((file) => el('link', { rel: 'preload', as: 'script', href: assetUrl(file) }));
+            // 먼저 받을 항목(needs)이 있으면 그것을 기다리는 동안 이 화면의 첫 파일도 미리 받아 둔다.
+            const needs = (entry.needs || []).filter((name) => !readyModule(name));
+            const hints = files.slice(needs.length ? 0 : 1).map((file) => el('link', { rel: 'preload', as: 'script', href: assetUrl(file) }));
             document.head.append(...hints);
             const styles = (entry.styles || []).map(loadStyle);
-            const scripts = files.reduce((chain, file) => chain.then(() => runScript(file)), Promise.resolve());
+            // needs 는 한꺼번에 받기 시작하고, 모두 실행된 뒤에 이 화면 파일을 적은 순서대로 실행한다. optional 항목의 실패는 넘어간다.
+            const needed = Promise.all(needs.map((name) => loadTool(name).catch((error) => { if (!toolEntry(name)?.optional) throw error; })));
+            const scripts = files.reduce((chain, file) => chain.then(() => runScript(file)), needed);
             const loaded = Promise.all([scripts, ...styles])
                 .then(() => {
                     const module = moduleOf(section);

@@ -37,9 +37,19 @@
         window.VOLT_HELPER?.loadTool?.(section).then(use).catch(() => { /* 화면이 '다시 시도'를 보여 준다 */ });
     }
     function ask(origin) {
-        const context = currentContext(origin), label = shipLabel() || tr('현재 선택', 'Current selection');
-        useTool('ai', 'VOLT_AI', (ai) => ai.openContext?.(context, label));
-        window.VOLT_APP?.showSection?.('ai');
+        // 가격 기준일은 계산 파일(js/trade-engine.js)의 공용 선택값이다. 아직 받지 않은 화면(로드아웃)에서는 먼저 받는다.
+        const run = () => {
+            const context = currentContext(origin), label = shipLabel() || tr('현재 선택', 'Current selection');
+            useTool('ai', 'VOLT_AI', (ai) => ai.openContext?.(context, label));
+            window.VOLT_APP?.showSection?.('ai');
+        };
+        if (window.VOLT_TRADE_ENGINE || !window.VOLT_HELPER?.loadTool) run();
+        else window.VOLT_HELPER.loadTool('trade-engine').then(run, run);
+    }
+    // 시세 패널(js/uex-panel.js)은 무역플래너 파일과 함께 처음 쓸 때 받는다. 받지 못하면 null.
+    async function uexPanel() {
+        if (!window.VOLT_UEX_PANEL) { try { await window.VOLT_HELPER?.loadTool?.('trade-planner'); } catch (_error) { return null; } }
+        return window.VOLT_UEX_PANEL || null;
     }
     function open(section) {
         if (section === 'craft') { window.VOLT_APP?.showSection?.('mining'); showCrafts(); return; }
@@ -169,7 +179,7 @@
             if (!marketName) { deps.toast?.(tr('연결할 상품 자료가 없습니다.', 'No verified commodity mapping.')); return; }
             update({ mode, quantity: null, ...(mineral ? { mineralId: mineral.id } : {}) });
             open('planner');
-            const found = await window.VOLT_UEX_PANEL?.openCommodity?.({ name: marketName });
+            const found = await (await uexPanel())?.openCommodity?.({ name: marketName });
             if (!found) deps.toast?.(tr('일치하는 UEX 상품을 찾지 못했습니다. 상품명을 직접 검색해 주세요.', 'No unique UEX commodity match. Please search for the commodity.'));
             renderTradeControls();
         } catch (_error) { deps.toast?.(tr('상품 자료를 불러오지 못했습니다.', 'Commodity data could not be loaded.')); }
@@ -312,11 +322,11 @@
         else window.VOLT_APP?.showSection?.('trade-planner');
         update({ budget, quantity, commodityId, buyTerminal, sellTerminal, mode: 'buy' });
         renderTradeControls();
-        const found = await window.VOLT_UEX_PANEL?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });
+        const found = await (await uexPanel())?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });
         if (!found) deps.toast?.(tr('이 상품의 시세를 불러오지 못했습니다.', 'Prices for this commodity could not be loaded.'));
     }
     function restoreTrade() {
         if (state.commodityId) window.VOLT_UEX_PANEL?.openCommodity?.({ id: state.commodityId, buyTerminal: state.buyTerminal, sellTerminal: state.sellTerminal, focus: false });
     }
-    window.VOLT_JOURNEY = { init, ship, transport, currentContext, ask, open, addCraft, showCrafts, miningSelection, drawMiningActions, tradeSelection, openRoute, restoreTrade, renderTrade, marketResource, getSelection: () => ({ ...state }) };
+    window.VOLT_JOURNEY = { init, ship, transport, currentContext, ask, open, addCraft, showCrafts, miningSelection, drawMiningActions, tradeSelection, openRoute, restoreTrade, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource, getSelection: () => ({ ...state }) };
 })();

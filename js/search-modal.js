@@ -13,12 +13,12 @@
 
     // main.js 주입 의존성(이름 동일 → 이동 코드 무수정).
     let data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-        resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen;
+        resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen;
 
     function init(deps) {
         ({
             data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-            resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen,
+            resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen,
         } = deps || {});
     }
 
@@ -266,8 +266,11 @@
     function focusShipResult(shipId) {
         const ship = getShipById(shipId);
         if (!ship) return;
-        const card = document.querySelector(`[data-ship-id="${CSS.escape(shipId)}"]`);
-        card?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+        // 함선DB 파일을 처음 받는 중이면 목록이 그려진 뒤에 카드로 옮긴다(이미 받았으면 바로).
+        (whenShipsReady || ((use) => use()))(() => {
+            const card = document.querySelector(`[data-ship-id="${CSS.escape(shipId)}"]`);
+            card?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+        });
         openShipModal(ship);
     }
 

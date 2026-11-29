@@ -132,7 +132,7 @@ volt-website/
 ├── robots.txt                  검색 엔진 크롤링 안내
 ├── sitemap.xml                 검색 엔진용 사이트맵
 ├── sw.js                       서비스 워커 / 캐시 제어
-├── css/                        11개: styles.css(공통 디자인·반응형) + 도구 화면별 CSS(routes·market·tours·missions·mining-extra·fabricator·starmap·motion 등)
+├── css/                        13개: styles.css(공통 디자인·반응형) + 화면별 CSS(loadout·gear·routes·market·tours·missions·mining-extra·fabricator·starmap, 처음 열 때 받음)·motion 등
 ├── js/                         44개 — 아래는 주요 파일만 표시(도구 화면별 파일: loadout*·gear*·starmap*·routes·market·tours·missions·hauling·mining·fabricator·journey 등)
 │   ├── theme-init.js           다크 테마 고정(렌더 전 실행)
 │   ├── main.js                 오케스트레이터: 섹션 렌더, 모달, CMS fetch, 모듈 init(deps) 주입
@@ -143,10 +143,10 @@ volt-website/
 │   ├── schedule.js             일정/RSVP 렌더러 (VOLT_SCHEDULE)
 │   ├── leadership.js           임원진 카드·상세 모달 (VOLT_LEADERSHIP)
 │   ├── site-content.js         연혁·FAQ·정책·무역가이드·가입단계·무역허브 피처 렌더러
-│   ├── ships.js                함선DB UI 계층 (VOLT_SHIPS)
+│   ├── ships.js                함선DB UI 계층 (VOLT_SHIPS) — 함선DB를 처음 쓸 때 받음
 │   ├── landing.js              랜딩 히어로·스타맵·운영 패널 (VOLT_LANDING)
-│   ├── trade-planner.js        무역플래너 (VOLT_TRADE_PLANNER)
-│   ├── uex.js / uex-panel.js   UEX 시세 연동·거래 후보 패널
+│   ├── trade-planner.js        무역플래너 (VOLT_TRADE_PLANNER) — 플래너를 처음 열 때 받음
+│   ├── uex.js / uex-panel.js   UEX 시세 연동·거래 후보 패널 — 플래너를 처음 열 때 받음
 │   ├── mypage.js               마이페이지 (VOLT_MYPAGE)
 │   ├── auth-ui.js              로그인/로그아웃 헤더 UI (VOLT_AUTH_UI)
 │   └── volt-ai.js              VOLT AI 페이지 기능

@@ -5,8 +5,9 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 // 바로 들어온 주소, 다른 화면에서 넘어오는 이동, 파일을 못 받은 뒤 "다시 시도", 홈 스크립트 수 상한을 고정한다.
 
 // 홈이 받는 스크립트 수 상한. 탭 화면 파일을 다시 첫 화면에 올리면 이 수가 늘어 실패한다.
-const HOME_SCRIPT_BUDGET = 33;
-const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'mining.js', 'gear.js'];
+const HOME_SCRIPT_BUDGET = 27;
+const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'mining.js', 'gear.js',
+    'ships.js', 'ship-imagery.js', 'trade-engine.js', 'uex.js', 'uex-panel.js', 'trade-planner.js'];
 
 function scriptLog(page) {
     const scripts = [];
@@ -188,3 +189,289 @@ for (const [name, hash, file, ready] of [
         await expect(page.locator(ready).first()).toBeVisible({ timeout: 20000 });
     });
 }
+
+// ── 3단계: 함선DB · 무역플래너 · 계산 파일(js/trade-engine.js) · 로드아웃/개인 장비 CSS ─────────────────
+const GOLD = { id: 1, name: 'Gold', code: 'GOLD', category_name: 'Metal', is_visible: 1, is_available_live: 1 };
+const mockGold = (page) => page.route(/\/api\/uex\/commodities$/, (route) => route.fulfill({ json: { status: 'ok', data: [GOLD] } }));
+
+test.describe('바로 들어온 주소로 새로 늦게 받는 화면이 열린다', () => {
+    test('#ships: 함선DB 파일과 사진 목록을 받은 뒤 조작 요소와 목록이 나온다', async ({ page }) => {
+        const errors = trackConsoleErrors(page);
+        const scripts = scriptLog(page);
+        await mockApi(page);
+        await gotoSection(page, '#ships');
+        await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible({ timeout: 20000 });
+        await expect(page.locator('#ships .ships-controls')).toBeVisible();
+        await expect(page.locator('#ships .tool-load-notice')).toHaveCount(0);
+        expect(scripts.filter((url) => /\/js\/(ships|ship-imagery)\.js$/.test(url)).sort()).toEqual(['/js/ship-imagery.js', '/js/ships.js']);
+        // 정렬 선택지 정리(가격 정렬 제거)와 사진은 예전처럼 첫 그리기에 들어 있다.
+        await expect(page.locator('#ship-sort option[value^="price"]')).toHaveCount(0);
+        await page.locator('#ship-search').fill('C2 Hercules');
+        await expect(page.locator('[data-ship-id="c2-hercules"] .ship-photo img')).toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
+    test('#ships (로그아웃 · 공개 모드)', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await page.route('**/api/tool-access', (route) => route.fulfill({ json: { community: true, helpers: true } }));
+        await gotoSection(page, '#ships');
+        await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible({ timeout: 20000 });
+    });
+
+    test('#ships (권한 없음): 함선DB 파일을 받지 않고 안내만 보인다', async ({ page }) => {
+        const scripts = scriptLog(page);
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#ships');
+        await expect(page.locator('#ships .community-gate')).toBeVisible();
+        await expect(page.locator('#ships .community-gate a.btn-primary')).toBeVisible();
+        await page.waitForTimeout(500);
+        expect(scripts).not.toContain('/js/ships.js');
+        expect(scripts).not.toContain('/js/ship-imagery.js');
+    });
+
+    test('#trade-planner: 플래너 파일을 받은 뒤 입력칸이 나오고 시세 패널이 준비된다', async ({ page }) => {
+        const errors = trackConsoleErrors(page);
+        const scripts = scriptLog(page);
+        await mockApi(page);
+        await mockGold(page);
+        await gotoSection(page, '#trade-planner');
+        await expect(page.locator('#uex-status')).toHaveText(/상품 1종/, { timeout: 20000 });
+        await expect(page.locator('#trade-planner .tool-load-notice')).toHaveCount(0);
+        await expect(page.locator('#logistics-ship-search')).toBeVisible();
+        const wanted = ['/js/trade-engine.js', '/js/uex.js', '/js/uex-panel.js', '/js/trade-planner.js'];
+        expect(scripts.filter((url) => wanted.includes(url)).sort()).toEqual([...wanted].sort());
+        expect(scripts).not.toContain('/js/ships.js');
+        // 시세 패널(js/uex-panel.js)의 상품 검색이 연결되어 있다.
+        await page.locator('#uex-commodity-search').fill('Gold');
+        await expect(page.locator('#uex-commodity-results [data-commodity-id="1"]')).toBeVisible();
+        expect(await page.evaluate(() => [typeof window.VOLT_UEX?.fetchUexData, typeof window.VOLT_UEX_PANEL?.openCommodity, typeof window.VOLT_TRADE_PLANNER?.setup, typeof window.VOLT_TRADE_ENGINE?.cargoOptions]))
+            .toEqual(['function', 'function', 'function', 'function']);
+        expect(errors).toEqual([]);
+    });
+
+    for (const [hash, ready] of [
+        ['#routes', '#routes-app [class^="routes-"]'],
+        ['#market', '#market-app .market-tab'],
+        ['#routes?tab=tour', '#tours-app .tours-tabs'],
+    ]) {
+        test(`${hash}: 계산 파일을 받아 화면이 열린다`, async ({ page }) => {
+            const errors = trackConsoleErrors(page);
+            const scripts = scriptLog(page);
+            await mockApi(page, { fleet: true });
+            await gotoSection(page, hash);
+            await expect(page.locator(ready).first()).toBeVisible({ timeout: 20000 });
+            expect(scripts).toContain('/js/trade-engine.js');
+            expect(scripts.some((url) => /\/js\/(routes|market|tours)\.js$/.test(url))).toBe(true);
+            expect(await page.evaluate(() => typeof window.VOLT_TRADE_ENGINE?.rankRoutes)).toBe('function');
+            expect(scripts).not.toContain('/js/uex-panel.js');
+            expect(errors).toEqual([]);
+        });
+    }
+
+    test('#mining · #loadout: 함께 쓰는 파일(계산 파일 · 사진 목록)을 그 화면이 같이 받는다', async ({ page }) => {
+        await mockApi(page, { fleet: true });
+        await gotoSection(page, '#mining');
+        await expect(page.locator('#mining-app .mining-table').first()).toBeVisible({ timeout: 20000 });
+        expect(await page.evaluate(() => typeof window.VOLT_TRADE_ENGINE?.state?.get)).toBe('function');
+        expect(await page.evaluate(() => Boolean(window.VOLT_SHIP_IMAGERY))).toBe(false);
+        await page.evaluate(() => { window.location.hash = '#loadout'; });
+        await expect(page.locator('#loadout-ship-search')).toBeVisible({ timeout: 20000 });
+        expect(await page.evaluate(() => typeof window.VOLT_SHIP_IMAGERY?.get)).toBe('function');
+    });
+});
+
+test('함선DB 파일을 받는 동안에는 조작 요소를 가리고 "불러오는 중"만 보여 준다', async ({ page }) => {
+    await mockApi(page);
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(/\/js\/ships\.js\?/, async (route) => { await held; await route.fallback(); });
+    await gotoSection(page, '#ships');
+    await expect(page.locator('#ships .tool-load-notice [role="status"]')).toHaveText('불러오는 중…');
+    await expect(page.locator('#ships .section-header')).toBeVisible();
+    await expect(page.locator('#ships .ships-controls')).toBeHidden();
+    await expect(page.locator('#ships-grid')).toBeHidden();
+    release();
+    await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#ships .ships-controls')).toBeVisible();
+    await expect(page.locator('#ships .tool-load-notice')).toHaveCount(0);
+});
+
+test('홈의 전역 검색에서 아직 받지 않은 함선DB의 함선 상세가 열린다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const scripts = scriptLog(page);
+    await mockApi(page);
+    await gotoSection(page, '');
+    await page.locator('#search-toggle').click();
+    await page.locator('#global-search-input').fill('Asgard');
+    const result = page.locator('.search-result[data-search-section="ships"]').first();
+    await expect(result).toBeVisible();
+    expect(scripts).not.toContain('/js/ships.js');
+    await result.click();
+    await expect(page.locator('#ships')).toHaveClass(/active/);
+    await expect(page.locator('#global-modal')).toHaveClass(/active/, { timeout: 20000 });
+    await expect(page.locator('#global-modal')).toContainText('Asgard');
+    await expect(page.locator('#global-modal .ship-photo-detail img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('무역플래너의 추천 함선 카드: 함선DB 파일을 받기 전에도 "플래너에서 사용"과 "함선 상세"가 동작한다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const scripts = scriptLog(page);
+    await mockApi(page);
+    await gotoSection(page, '#trade-planner');
+    await page.locator('.recommended-trade-ships > summary').click();
+    const card = page.locator('#recommended-trade-grid .recommended-trade-card', { hasText: 'Caterpillar' }).first();
+    await expect(card).toBeVisible({ timeout: 20000 });
+    expect(scripts).not.toContain('/js/ships.js');
+    await card.locator('[data-use-planner-ship-id]').click();
+    await expect(page.locator('#logistics-ship')).toHaveValue('caterpillar');
+    await expect(page.locator('#logistics-ship-summary')).toBeVisible();
+    expect(scripts).not.toContain('/js/ships.js');
+    await card.locator('[data-open-ship-id]').click();
+    await expect(page.locator('#global-modal')).toHaveClass(/active/, { timeout: 20000 });
+    await expect(page.locator('#global-modal')).toContainText('Caterpillar');
+    expect(scripts).toContain('/js/ships.js');
+    expect(errors).toEqual([]);
+});
+
+test('함선 상세에서 아직 받지 않은 무역플래너로 넘어가면 그 함선과 화물량이 적용된다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const scripts = scriptLog(page);
+    await mockApi(page, { fleet: true });
+    await gotoSection(page, '#ships');
+    await page.locator('#ship-search').fill('C2 Hercules');
+    await page.locator('[data-ship-id="c2-hercules"] .ship-name-btn').click();
+    await expect(page.locator('#global-modal')).toHaveClass(/active/);
+    expect(scripts).not.toContain('/js/trade-engine.js');
+    expect(scripts).not.toContain('/js/uex-panel.js');
+    await page.locator('#global-modal [data-use-planner-ship-id]').click();
+    await expect(page.locator('#trade-planner')).toHaveClass(/active/);
+    await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules', { timeout: 20000 });
+    await expect(page.locator('#logistics-cargo')).toHaveValue('696');
+    await expect(page.locator('#logistics-ship-summary')).toContainText('696 SCU');
+    expect(scripts).toContain('/js/uex-panel.js');
+    expect(errors).toEqual([]);
+});
+
+test('함선 상세에서 무역 경로로: 계산 파일을 받기 전이어도 고른 함선이 공용 선택값에 적힌다', async ({ page }) => {
+    const scripts = scriptLog(page);
+    await mockApi(page, { fleet: true });
+    await gotoSection(page, '#ships');
+    await page.locator('#ship-search').fill('C2 Hercules');
+    await page.locator('[data-ship-id="c2-hercules"] .ship-name-btn').click();
+    await expect(page.locator('#global-modal')).toHaveClass(/active/);
+    expect(scripts).not.toContain('/js/trade-engine.js');
+    await page.locator('#global-modal [data-volt-open="routes"]').click();
+    await expect(page.locator('#routes-ship')).toHaveValue('c2-hercules', { timeout: 20000 });
+    await expect(page.locator('#global-modal')).not.toHaveClass(/active/);
+    expect(await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.get().ship)).toBe('c2-hercules');
+});
+
+test('채광에서 "팔 곳 찾기"로 아직 받지 않은 무역플래너의 시세 패널이 그 상품으로 열린다', async ({ page }) => {
+    const scripts = scriptLog(page);
+    await mockApi(page, { fleet: true });
+    const now = Math.floor(Date.now() / 1000);
+    await page.route('**/api/uex/**', (route) => {
+        const url = new URL(route.request().url());
+        const data = url.pathname === '/api/uex/commodities' ? [GOLD]
+            : /\/commodities\/1\/prices/.test(url.pathname) ? [
+                { id_terminal: 101, terminal_name: 'Port A', id_commodity: 1, commodity_name: 'Gold', price_buy: 100, price_sell: 0, date_modified: now },
+                { id_terminal: 102, terminal_name: 'Port B', id_commodity: 1, commodity_name: 'Gold', price_buy: 0, price_sell: 180, date_modified: now }] : [];
+        return route.fulfill({ json: { status: 'ok', data } });
+    });
+    await gotoSection(page, '#mining?m=Ore_Gold');
+    const sell = page.locator('#mining-app .journey-mining-next button').first();
+    await expect(sell).toBeVisible({ timeout: 20000 });
+    expect(scripts).not.toContain('/js/uex-panel.js');
+    await sell.click();
+    await expect(page.locator('#trade-planner')).toHaveClass(/active/, { timeout: 20000 });
+    await expect(page.locator('#uex-commodity-select')).toHaveValue('1', { timeout: 20000 });
+    await expect(page.locator('#uex-results')).toContainText('Port B');
+    expect(await page.evaluate(() => window.VOLT_UEX_PANEL.getCurrentModel()?.commodity?.id)).toBe(1);
+});
+
+for (const [name, hash, file, ready] of [
+    ['함선DB', '#ships', 'ships.js', '#ships-grid [data-compare-ship-id]'],
+    ['무역플래너', '#trade-planner', 'uex-panel.js', '#logistics-ship-search'],
+    ['무역플래너(계산 파일)', '#trade-planner', 'trade-engine.js', '#logistics-ship-search'],
+    ['무역 경로(계산 파일)', '#routes', 'trade-engine.js', '#routes-app [class^="routes-"]'],
+]) {
+    test(`${name}: ${file} 을 받지 못하면 실패 안내와 "다시 시도"가 나오고, 다시 시도하면 열린다`, async ({ page }) => {
+        await mockApi(page, { fleet: true });
+        let fail = true;
+        await page.route(new RegExp(`/js/${file.replace('.', '\\.')}\\?`), (route) => (fail ? route.abort() : route.fallback()));
+        await gotoSection(page, hash);
+        await expect(page.locator(`${hash} [role="alert"]`)).toContainText('화면을 불러오지 못했습니다', { timeout: 20000 });
+        await expect(page.locator(ready).first()).toBeHidden();
+        fail = false;
+        await page.locator(`${hash} button`, { hasText: '다시 시도' }).click();
+        await expect(page.locator(ready).first()).toBeVisible({ timeout: 20000 });
+        await expect(page.locator(`${hash} [role="alert"]`)).toHaveCount(0);
+    });
+}
+
+test('다른 화면에서 함선 상세를 열 때 함선DB 파일을 받지 못하면 알리고, 다시 누르면 열린다', async ({ page }) => {
+    await mockApi(page);
+    let fail = true;
+    await page.route(/\/js\/ships\.js\?/, (route) => (fail ? route.abort() : route.fallback()));
+    await gotoSection(page, '#trade-planner');
+    await page.locator('.recommended-trade-ships > summary').click();
+    const open = page.locator('#recommended-trade-grid [data-open-ship-id="caterpillar"]').first();
+    await expect(open).toBeVisible({ timeout: 20000 });
+    await open.click();
+    await expect(page.getByText('함선DB를 불러오지 못했습니다')).toBeVisible();
+    await expect(page.locator('#global-modal.active')).toHaveCount(0);
+    fail = false;
+    await open.click();
+    await expect(page.locator('#global-modal')).toHaveClass(/active/, { timeout: 20000 });
+    await expect(page.locator('#global-modal')).toContainText('Caterpillar');
+});
+
+test('로드아웃 · 개인 장비 CSS 는 홈에서 받지 않고, 화면을 처음 그리기 전에 styles.css 와 motion.css 사이에 실린다', async ({ page }) => {
+    const styles = [];
+    page.on('request', (request) => { if (request.resourceType() === 'stylesheet') styles.push(new URL(request.url()).pathname); });
+    await mockApi(page, { fleet: true });
+    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: {}, byName: [] } }));
+    await page.addInitScript(() => {
+        // 화면 내용이 처음 생기는 순간에 그 화면 CSS 가 이미 적용돼 있었는지 기록한다.
+        window.__firstDraw = {};
+        new MutationObserver(() => {
+            for (const name of ['loadout', 'gear']) {
+                const node = document.getElementById(name + '-app');
+                if (!node || window.__firstDraw[name] !== undefined || !node.querySelector('[class^="' + name + '-"]')) continue;
+                window.__firstDraw[name] = Boolean(document.querySelector('link[data-tool-style="' + name + '"]')?.sheet);
+            }
+        }).observe(document, { childList: true, subtree: true });
+    });
+    await gotoSection(page, '');
+    await page.waitForTimeout(500);
+    expect(styles.sort()).toEqual(['/css/motion.css', '/css/styles.css']);
+    await page.evaluate(() => { window.location.hash = '#gear'; });
+    await expect(page.locator('#gear-app .gear-table').first()).toBeVisible({ timeout: 20000 });
+    await page.evaluate(() => { window.location.hash = '#market'; });
+    await expect(page.locator('#market-app .market-tab').first()).toBeVisible({ timeout: 20000 });
+    await page.evaluate(() => { window.location.hash = '#loadout'; });
+    await expect(page.locator('#loadout-ship-search')).toBeVisible({ timeout: 20000 });
+    expect(await page.evaluate(() => window.__firstDraw)).toEqual({ gear: true, loadout: true });
+    // 받은 순서(gear → market → loadout)와 상관없이 예전 규칙 순서대로 놓인다: styles → loadout → gear → motion → 도구 CSS.
+    expect(await page.evaluate(() => [...document.querySelectorAll('head link[rel="stylesheet"]')].map((link) => link.getAttribute('href').split('?')[0])))
+        .toEqual(['css/styles.css', '/css/loadout.css', '/css/gear.css', 'css/motion.css', '/css/market.css']);
+    // 떼어 낸 규칙이 실제로 적용된다: 이 값들은 loadout.css · gear.css 에만 있다.
+    expect(await page.locator('#loadout-app .loadout-shippicker').evaluate((node) => getComputedStyle(node).display)).toBe('grid');
+    expect(await page.evaluate(() => [...document.styleSheets].filter((sheet) => /\/css\/(loadout|gear)\.css/.test(sheet.href || '')).map((sheet) => sheet.cssRules.length > 100))).toEqual([true, true]);
+});
+
+test('로드아웃 CSS 를 받지 못하면 화면을 그리지 않고 "다시 시도"를 보여 주며, 다시 시도하면 꾸며진 화면이 열린다', async ({ page }) => {
+    await mockApi(page);
+    let fail = true;
+    await page.route(/\/css\/loadout\.css\?/, (route) => (fail ? route.abort() : route.fallback()));
+    await gotoSection(page, '#loadout');
+    await expect(page.locator('#loadout [role="alert"]')).toContainText('화면을 불러오지 못했습니다', { timeout: 20000 });
+    await expect(page.locator('#loadout-ship-search')).toHaveCount(0);
+    fail = false;
+    await page.locator('#loadout button', { hasText: '다시 시도' }).click();
+    await expect(page.locator('#loadout-ship-search')).toBeVisible({ timeout: 20000 });
+    expect(await page.evaluate(() => Boolean(document.querySelector('link[data-tool-style="loadout"]')?.sheet))).toBe(true);
+});

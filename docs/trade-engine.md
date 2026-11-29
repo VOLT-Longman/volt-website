@@ -6,6 +6,9 @@ headers of `data/trade/cargo.json` / `data/trade/world.json`.
 
 - Classic script, one global: `window.VOLT_TRADE_ENGINE`. In Node, `require('./js/trade-engine.js')` or
   `import engine from '../../js/trade-engine.js'` returns the same object (same pattern as `js/journey-calc.js`).
+- In the browser it is not in `index.html`: it is the shared `trade-engine` entry of `VOLT_HELPER.loadTool`, loaded before the files of every
+  screen that lists `needs: ['trade-engine']` (routes, market, tours, star map, mining, trade planner) — see `docs/helper-tools.md` 1.1.
+  Code outside those screens must load it first (`VOLT_HELPER.loadTool('trade-engine')`) before reading `state`.
 - **Pure**: no DOM, no `fetch`, no timers. The only side effect is the shared-selections store (section 8), which touches
   `localStorage` when a screen calls it.
 - Tests: `node --test tests/functions/trade-engine.test.mjs` (24 tests, small hand-checkable fixtures plus a speed test).

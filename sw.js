@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261129-02';
+const CACHE_VERSION = '20261129-03';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -41,16 +41,10 @@ const VERSIONED_ASSETS = [
     '/js/schedule.js',
     '/js/landing.js',
     '/js/site-content.js',
-    '/js/uex.js',
-    '/js/uex-panel.js',
-    '/js/trade-planner.js',
     '/js/journey-calc.js',
-    '/js/trade-engine.js',
     '/js/journey.js',
     '/js/search-render.js',
     '/js/starmap-links.js',
-    '/js/ships.js',
-    '/js/ship-imagery.js',
     '/js/shipdb-manufacturers.js',
     '/js/shipdb-canonical.js',
     '/js/search-modal.js',

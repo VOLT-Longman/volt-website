@@ -107,9 +107,7 @@
     };
     if (!window.VOLT_NAV) console.warn('VOLT_NAV 미로드 — 내비게이션 없이 계속 진행(섹션 전환 불가)');
     const { showSection, parseRouteFromHash, getInitialRoute, setupNavLinks, setupMobileMenu, setMobileMenuState, closeMoreMenu, closeTradeMenu } = nav;
-    // UEX 데이터/계산 계층은 js/uex.js로 분리됨(window.VOLT_UEX).
-    const uex = window.VOLT_UEX || { init() {} };
-    if (!window.VOLT_UEX) console.warn('VOLT_UEX 미로드 — 무역 계산 기능 없이 계속 진행');
+    // UEX 데이터/계산 계층(js/uex.js, window.VOLT_UEX)은 무역플래너 파일과 함께 처음 열 때 받는다(initInner 의 onToolLoad).
     // 런타임 i18n(js/i18n.js, window.VOLT_I18N). 동적 콘텐츠는 언어별 필드(_en)를 선택해 렌더한다.
     const i18n = window.VOLT_I18N;
     function currentLang() { return i18n && i18n.getLang ? i18n.getLang() : 'ko'; }
@@ -149,9 +147,28 @@
     // 함선DB UI는 js/ships.js로 분리. 기존 호출부 무변경용 위임 shim.
     function renderShips() { return window.VOLT_SHIPS?.renderShips?.(); }
     function renderShipManufacturers() { return window.VOLT_SHIPS?.renderShipManufacturers?.(); }
-    function setupShipControls() { return window.VOLT_SHIPS?.setupShipControls?.(); }
     function resetShipState() { return window.VOLT_SHIPS?.resetShipState?.(); }
-    function openShipModal(ship) { if (!canUseCommunityTools()) { showSection('ships'); return; } return window.VOLT_SHIPS?.openShipModal?.(ship); }
+    // 함선DB 파일(js/ships.js)은 처음 쓸 때 받는다(js/helper-common.js TABS). 이미 받았으면 바로 부른다.
+    // 다른 화면(검색·마이페이지·무역플래너)에서 함선 상세를 열 때도 이 길로 받는다. 받지 못하면 알린다.
+    function useShips(use) {
+        if (window.VOLT_SHIPS) { use(window.VOLT_SHIPS); return; }
+        const helper = window.VOLT_HELPER;
+        if (!helper?.loadTool) return;
+        helper.loadTool('ships').then(use).catch((error) => {
+            console.warn('함선DB 화면을 불러오지 못했습니다', error);
+            showToast(currentLang() === 'en' ? 'Could not load the ship database. Please try again.' : '함선DB를 불러오지 못했습니다. 다시 시도해 주세요.');
+        });
+    }
+    function openShipModal(ship) {
+        if (!canUseCommunityTools()) { showSection('ships'); return; }
+        useShips((ships) => { if (canUseCommunityTools()) ships.openShipModal?.(ship); });
+    }
+    // 탭 화면 파일을 받은 뒤 use 를 부른다. 이미 받았으면 바로 부른다. 받지 못하면 부르지 않는다(화면이 '다시 시도'를 보여 준다).
+    function whenTool(id, use) {
+        const helper = window.VOLT_HELPER;
+        if (!helper?.loadTool || helper.toolReady(id)) { use(); return; }
+        helper.loadTool(id).then(use, () => {});
+    }
     // 전역 검색 모달은 js/search-modal.js로 분리. 호출부 무변경용 위임 shim.
     function setupSearch() { return window.VOLT_SEARCH?.setup?.(); }
     function invalidateSearchCache() { return window.VOLT_SEARCH?.invalidateCache?.(); }
@@ -797,7 +814,8 @@
         if (loadingPlannerCargo || plannerCargoShips.size) return;
         loadingPlannerCargo = true;
         try {
-            const catalog = await window.VOLT_HELPER.loadJson('/data/trade/cargo.json');
+            // 카고 모듈 선택지는 계산 파일(js/trade-engine.js)이 만든다. 먼저 받아 둔다.
+            const [catalog] = await Promise.all([window.VOLT_HELPER.loadJson('/data/trade/cargo.json'), window.VOLT_HELPER.loadTool('trade-engine')]);
             plannerCargoShips = new Map(catalog.ships.filter(s => s.configurations?.length).map(s => [s.id, s]));
             renderLogisticsShipOptions({ refreshSummary: true });
         } catch { /* The standard ship picker and manual cargo input remain available. */ }
@@ -1282,6 +1300,27 @@
         observer.observe(card);
     }
 
+    // 본문이 index.html 에 있는 탭(함선DB·무역플래너): 화면 파일을 받는 동안 본문을 가리고(css/styles.css [data-tool-loading])
+    // 제목 아래에 안내 자리를 둔다. 조작 요소가 파일보다 먼저 보이면 눌러도 반응이 없기 때문이다.
+    function staticToolNotice(section) {
+        const content = section?.querySelector('[data-community-content]');
+        if (!content) return null;
+        let notice = content.querySelector(':scope > .tool-load-notice');
+        if (!notice) {
+            notice = document.createElement('div');
+            notice.className = 'tool-load-notice';
+            (content.querySelector(':scope > .section-header') || content.firstElementChild)?.after(notice);
+        }
+        content.setAttribute('data-tool-loading', '');
+        return notice;
+    }
+    function clearStaticToolNotice(section) {
+        const content = section?.querySelector('[data-community-content]');
+        if (!content?.hasAttribute('data-tool-loading')) return;
+        content.removeAttribute('data-tool-loading');
+        content.querySelector(':scope > .tool-load-notice')?.remove();
+    }
+
     // navigation의 showSection 훅. 처음 보이는 순간에 한 번 렌더한다.
     // confirmed: 방금 받은 서버 응답으로 권한을 갱신한 뒤 다시 그리는 경우 — 다시 refresh 확인을 하지 않는다.
     function renderSectionOnShow(id, { confirmed = false } = {}) {
@@ -1304,16 +1343,19 @@
             if (!publicTools.community && Date.now() - authCheckedAt > 60000) setupAuthStatus({ background: true, automatic: true });
             if (!canUseCommunityTools()) return;
         }
-        if (id === 'trade-planner') setupCommunityPanel();
-        if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
         // 탭 화면 파일(js/helper-common.js TABS)은 처음 열 때 받는다. 받는 동안 '불러오는 중…', 실패하면 '다시 시도'.
         // 받은 뒤에는 권한을 다시 확인하는 같은 길로 들어와 그린다.
         const helper = window.VOLT_HELPER;
         const tab = helper?.TABS?.[id];
+        // 함선DB: 설명·구매처 자료(live)는 화면 파일과 함께 받기 시작한다. 목록을 처음 그릴 때 이미 와 있게(예전과 같은 순서).
+        if (id === 'ships') ensureShipLiveData();
         if (tab && !helper.toolReady(id)) {
-            helper.showTool(id, tab.mount ? document.getElementById(tab.mount) : null, () => renderSectionOnShow(id, { confirmed: true }));
+            helper.showTool(id, tab.mount ? document.getElementById(tab.mount) : staticToolNotice(section), () => renderSectionOnShow(id, { confirmed: true }));
             return;
         }
+        if (tab && !tab.mount) clearStaticToolNotice(section);
+        if (id === 'trade-planner') setupCommunityPanel();
+        if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
         const render = LAZY_SECTIONS[id];
         if (!render || renderedLazySections.has(id)) return;
         renderedLazySections.add(id);
@@ -1361,7 +1403,8 @@
         const ship = shipById.get(shipId);
         closeModal();
         showSection('trade-planner');
-        window.requestAnimationFrame(() => {
+        // 플래너 파일(공용 선택값 포함)을 받은 뒤에 함선을 적용한다. 이미 받았으면 예전처럼 다음 프레임에 적용한다.
+        whenTool('trade-planner', () => window.requestAnimationFrame(() => {
             if (ship && isPlannerEligibleShip(ship)) {
                 selectPlannerShip(ship.id, document.getElementById('logistics-ship')?.value !== ship.id);
                 savePlannerState();
@@ -1369,7 +1412,7 @@
             } else {
                 showToast(i18nT('planner.shipNotEligibleToast', '\uc774 \ud568\uc120\uc740 \ubb34\uc5ed \ud50c\ub798\ub108 \uc120\ud0dd \ub300\uc0c1\uc774 \uc544\ub2d9\ub2c8\ub2e4.'));
             }
-        });
+        }));
     }
 
     // VOLT AI 화면 파일은 처음 쓸 때 받는다. 이미 받았으면 바로 부른다.
@@ -1381,7 +1424,9 @@
     async function openTool(action, shipId, contextKind) {
         if (action === 'compare-ships' && Array.isArray(shipId)) {
             showSection('ships');
-            if (await ensureCanonicalShips() && document.getElementById('ships')?.classList.contains('active')) window.VOLT_SHIPS.openComparisonIds(shipId);
+            if (await ensureCanonicalShips() && document.getElementById('ships')?.classList.contains('active')) {
+                useShips((ships) => { if (document.getElementById('ships')?.classList.contains('active')) ships.openComparisonIds(shipId); });
+            }
             return;
         }
         const ship = shipById.get(shipId);
@@ -1401,9 +1446,14 @@
         } else if (action === 'ship' && ship) { showSection('ships'); openShipModal(ship); }
         else if (action === 'planner' && ship) useShipInPlanner(ship.id);
         else if (action === 'routes' && ship) {
-            window.VOLT_TRADE_ENGINE?.state?.set?.({ ship: ship.id });
             closeModal();
-            if (window.VOLT_HELPER?.go) window.VOLT_HELPER.go('routes'); else window.location.hash = '#routes';
+            // 공용 선택값은 계산 파일(js/trade-engine.js)에 있다. 아직 받지 않았으면 받은 뒤에 함선을 적고 넘어간다.
+            const go = () => {
+                window.VOLT_TRADE_ENGINE?.state?.set?.({ ship: ship.id });
+                if (window.VOLT_HELPER?.go) window.VOLT_HELPER.go('routes'); else window.location.hash = '#routes';
+            };
+            if (window.VOLT_TRADE_ENGINE || !window.VOLT_HELPER?.loadTool) go();
+            else window.VOLT_HELPER.loadTool('trade-engine').then(go, go);
         }
         else if (action === 'ai') {
             if (contextKind === 'trade' && window.VOLT_JOURNEY) { window.VOLT_JOURNEY.ask('trade'); return; }
@@ -1421,6 +1471,17 @@
         if (!button) return;
         event.preventDefault();
         openTool(button.dataset.voltOpen, button.dataset.voltShipId, button.dataset.voltContext);
+    });
+    // 무역플래너의 추천 함선 카드 단추(함선 상세 · 플래너에서 사용). 함선DB 파일을 받은 뒤에는 js/ships.js 가 같은 단추를 처리한다.
+    document.addEventListener('click', (event) => {
+        if (window.VOLT_SHIPS) return;
+        const use = event.target.closest('[data-use-planner-ship-id]');
+        const open = use ? null : event.target.closest('[data-open-ship-id]');
+        if (!use && !open) return;
+        event.preventDefault();
+        if (use) { useShipInPlanner(use.getAttribute('data-use-planner-ship-id')); return; }
+        const ship = shipById.get(open.getAttribute('data-open-ship-id'));
+        if (ship) openShipModal(ship);
     });
     window.VOLT_TOOLS = { open: openTool, canPlan: (id) => Boolean(shipById.has(id) && isPlannerEligibleShip(shipById.get(id))),
         // 현재 언어의 함선 표시명. 목록에 없으면 ''(호출부가 자기 대체값을 쓴다).
@@ -2496,17 +2557,24 @@
 
     function initInner() {
         nav.init({ showToast, i18nT, trackEvent, observeNewReveals, openNoticeFromQuery, trapFocus, getFocusableElements, onSectionShow: renderSectionOnShow, updateDocumentTitle });
-        uex.init({ getCargoTarget: () => Math.max(0, Number(document.getElementById('logistics-cargo')?.value) || 0), formatCommodityLabel });
-        // nav/uex는 위에서 이미 폴백 stub 처리(D-1) — 항상 안전하게 호출 가능.
-        // UEX 패널(DOM 렌더) 계층 — 공용 포매터·로컬라이즈·피커·상수 주입.
-        window.VOLT_UEX_PANEL?.init?.({
-            escapeHtml, i18nT, formatCredits, formatPercent, formatLocalizedName,
-            formatCommodityLabel, getCommodityKoreanName,
-            setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
-            UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES,
+        // nav는 위에서 이미 폴백 stub 처리(D-1) — 항상 안전하게 호출 가능.
+        // 무역플래너 파일(js/uex.js · js/uex-panel.js · js/trade-planner.js)은 처음 열 때 받는다(js/helper-common.js TABS).
+        // 받은 직후 그리기 전에 한 번 주입한다: 공용 포매터·로컬라이즈·피커·상수·토스트·i18n.
+        window.VOLT_HELPER?.onToolLoad?.('trade-planner', () => {
+            window.VOLT_UEX?.init?.({ getCargoTarget: () => Math.max(0, Number(document.getElementById('logistics-cargo')?.value) || 0), formatCommodityLabel });
+            window.VOLT_UEX_PANEL?.init?.({
+                escapeHtml, i18nT, formatCredits, formatPercent, formatLocalizedName,
+                formatCommodityLabel, getCommodityKoreanName,
+                setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
+                UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES,
+            });
+            window.VOLT_TRADE_PLANNER?.init?.({ escapeHtml, formatCredits, i18nT, showToast });
+            window.VOLT_TRADE_PLANNER?.setup?.();
+            // 플래너가 열려 있으면 시세 패널을 바로 준비한다(이 파일을 기다리던 다른 호출보다 먼저).
+            if (document.getElementById('trade-planner')?.classList.contains('active') && canUseCommunityTools()) setupCommunityPanel();
         });
-        // 무역플래너 수익표 — 공용 포매터·토스트·i18n 주입.
-        window.VOLT_TRADE_PLANNER?.init?.({ escapeHtml, formatCredits, i18nT, showToast });
+        // 공용 선택값(가격 기준일)은 계산 파일에 있다. 받은 뒤 운송 계획의 입력칸을 그 값으로 다시 그린다.
+        window.VOLT_HELPER?.onToolLoad?.('trade-engine', () => window.VOLT_JOURNEY?.refreshTrade?.());
         // 로드아웃 편집기 — 함선 한국어 표시명은 함선DB와 같은 규칙을 쓴다.
         // 편집기 파일은 처음 열 때 받는다(js/helper-common.js TABS). 받은 직후 그리기 전에 한 번 주입한다.
         window.VOLT_HELPER?.onToolLoad?.('loadout', (loadout) => loadout.init?.({
@@ -2558,7 +2626,8 @@
             },
         });
         // 함선DB UI 계층 — 데이터 접근·공용 유틸 주입(shipById는 재할당되므로 getter).
-        window.VOLT_SHIPS?.init?.({
+        // 함선DB 파일은 처음 쓸 때 받는다. 받은 직후 그리기 전에 한 번 주입하고 조작 요소를 연결한다.
+        window.VOLT_HELPER?.onToolLoad?.('ships', (ships) => { ships.init?.({
             currentLang, escapeHtml, i18nT, tx, formatShipPrice, getCargoValue,
             parseLargestNumber, parseSmallestNumber, getShipDisplayName, getShipSecondaryName,
             getShipTags, getShipFilterTags, getShipManufacturers, getVisibleShips, shipManufacturerLabel,
@@ -2569,12 +2638,13 @@
             ensureShipLiveData,
             // Retry 버튼이 공개 목록(publicShips)까지 다시 채우는 경로를 타게 한다.
             ensureCanonicalShips,
-        });
+        }); ships.setupShipControls?.(); });
         // 전역 검색 모달 — 데이터·내비게이션·함선 헬퍼 주입.
         window.VOLT_SEARCH?.init?.({
             data, localization, escapeHtml, i18nT, trackEvent, getShipAliases, getShipSearchEntries,
             getShipById: (id) => shipById.get(id),
             resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState,
+            whenShipsReady: (use) => { if (canUseCommunityTools()) whenTool('ships', use); },
             onOpen: loadSearchData,
         });
         // 헤더 인증 UI 렌더 계층 — i18n·escapeHtml 주입(상태 계산은 main.js).
@@ -2617,10 +2687,8 @@
         setupMobileMenu();
         setupNoticeControls();
         setupLeadershipControls();
-        setupShipControls();
         setupScheduleAccordion();
         setupLogisticsCalculator();
-        window.VOLT_TRADE_PLANNER?.setup?.();
         window.VOLT_JOURNEY?.init?.({ toast: showToast });
         setupGalleryInteractions();
         setupModalControls();

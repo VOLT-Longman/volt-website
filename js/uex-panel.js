@@ -3,7 +3,7 @@
  *
  * UEX 거래 후보 패널의 DOM 렌더/상품 피커/위치·항성계 필터/추천 무역품 UI를 담당한다.
  * 순수 데이터/계산은 js/uex.js(VOLT_UEX), 공용 포매터·로컬라이즈·피커 헬퍼는 main.js에서
- * init(deps)로 주입받는다. 로드 순서: uex.js 다음, main.js 이전.
+ * init(deps)로 주입받는다. 로드: 무역플래너를 처음 열 때 uex.js 다음에 받는다(js/helper-common.js TABS['trade-planner']).
  */
 (function () {
     'use strict';

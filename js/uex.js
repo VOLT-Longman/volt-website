@@ -5,8 +5,8 @@
  * DOM, shipById, authState, showToast 같은 UI/전역 상태는 직접 알지 않는다.
  * DOM 의존(화물량·라벨)은 main.js가 init(deps)로 주입한다.
  *
- * 로드 순서: navigation.js처럼 main.js보다 먼저 로드되어야 한다(main.js가
- * 시작 시 window.VOLT_UEX를 참조).
+ * 로드: index.html 에 없다. 무역플래너를 처음 열 때 VOLT_HELPER.loadTool('trade-planner') 이
+ * uex.js → uex-panel.js → trade-planner.js 순서로 받아 실행하고, main.js 가 그 직후 init(deps) 를 부른다.
  */
 (function () {
     'use strict';

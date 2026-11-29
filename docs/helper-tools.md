@@ -34,7 +34,7 @@ Shared files — builders never edit these:
 |---|---|---|
 | `index.html`, `js/navigation.js`, `js/i18n.js`, `sw.js`, `css/styles.css`, `_headers` | integrator | section wrappers, nav, headings, precache list, shared tokens |
 | `js/helper-common.js` | integrator | `window.VOLT_HELPER` (section 4) |
-| `js/trade-engine.js` | engine engineer | `window.VOLT_TRADE_ENGINE`: pure calculations for routes / market / tours, and the shared selections store (section 5) |
+| `js/trade-engine.js` | engine engineer | `window.VOLT_TRADE_ENGINE`: pure calculations for routes / market / tours, and the shared selections store (section 5). Loaded on demand as the `trade-engine` entry (section 1.1) |
 | `scripts/check-inner-html.mjs`, `scripts/check-syntax.mjs` | integrator | each of the five new screen files already has a baseline of 1 |
 | `js/main.js`, `tests/smoke/helpers.js`, `tests/smoke/helper-shells.spec.js`, `docs/helper-tools.md` | not a builder file | |
 
@@ -44,21 +44,40 @@ Section heading and subtitle are static i18n text (`<section>.titleHtml`, `<sect
 
 ### 1.1 Loading (tab files are fetched on first entry)
 
-`index.html` loads only the shared files (all `defer`, classic scripts): `i18n.js` → `helper-common.js` → … → `trade-engine.js` → … → `starmap-links.js` → … → `main.js`.
+`index.html` loads only the shared files (all `defer`, classic scripts): `i18n.js` → `helper-common.js` → … → `journey.js` → … → `starmap-links.js` → … → `main.js`.
 Screen files are **not** in `index.html` and not in the `sw.js` precache list (the worker caches them at runtime like any `/js/` file with `?v=`).
-`VOLT_HELPER.loadTool(section)` fetches them the first time the section is opened, on a deep link to it, or when another screen needs the module:
+`VOLT_HELPER.loadTool(name)` fetches them the first time the section is opened, on a deep link to it, or when another screen needs the module.
+The registry is three tables in `js/helper-common.js`:
 
-- helper screens (`SECTIONS` in `js/helper-common.js`): `js/<section>.js`;
-- other tab screens (`TABS` in `js/helper-common.js`): `ai` → `volt-ai.js`; `loadout` → `loadout-calc.js`, `loadout-planner.js`, `loadout-layout.js`, `loadout.js`; `mining` → `mining.js`; `gear` → `gear.js`.
+- helper screens (`SECTIONS`): `js/<section>.js`;
+- other tab screens (`TABS`): `ai` → `volt-ai.js`; `loadout` → `loadout-calc.js`, `loadout-planner.js`, `loadout-layout.js`, `loadout.js`; `mining` → `mining.js`; `gear` → `gear.js`;
+  `ships` → `ships.js`; `trade-planner` → `uex.js`, `uex-panel.js`, `trade-planner.js`;
+- shared files that are not a screen (`SHARED`): `trade-engine` → `trade-engine.js`; `ship-imagery` → `ship-imagery.js` (`optional`).
+
+An entry may list `needs: [...]` — other entries that must have run before its own files. `loadTool` loads them first (in parallel with each other, and while
+preloading the entry's own files) and only then executes the entry's files. If a needed entry fails, the entry fails too, unless the needed entry is `optional`
+(the ship database opens without photos when `ship-imagery.js` cannot be fetched). Current use: `routes`, `market`, `tours`, `starmap`, `mining` and `trade-planner`
+need `trade-engine`; `ships` and `loadout` need `ship-imagery`. A file is fetched and executed once, also when two entries ask for it at the same time.
 
 Files of one entry are preloaded together and executed in the listed order; a file that ran is never run again. While loading, the mount shows "불러오는 중… / Loading…";
-if a file fails, it shows the "could not load" message and a "다시 시도 / Retry" button (`VOLT_HELPER.showTool`). `main.js` wires dependencies right after loading with
-`VOLT_HELPER.onToolLoad(section, hook)` (loadout `init(deps)`, gear access). Code that calls another screen's module must load it first
+if a file fails, it shows the "could not load" message and a "다시 시도 / Retry" button (`VOLT_HELPER.showTool`). The ship database and the trade planner have their
+markup in `index.html` and no mount: while their files load, `main.js` (`staticToolNotice`) hides the section body below its heading
+(`[data-tool-loading]` in `css/styles.css`) and puts the same message / retry button there, so no control is visible before its script runs.
+`main.js` wires dependencies right after loading with `VOLT_HELPER.onToolLoad(name, hook)` (loadout `init(deps)`, gear access, ships `init(deps)` + `setupShipControls()`,
+trade planner `init(deps)` + `setup()`). Code that calls another screen's module must load it first
 (`VOLT_HELPER.loadTool('mining').then((mining) => mining.open(id))`) or tolerate its absence (`window.VOLT_X?.method?.()`).
-So `VOLT_HELPER`, `VOLT_I18N` and `VOLT_TRADE_ENGINE` exist when your file runs. The "show on map" API (`VOLT_STARMAP.links`, `href`, `open`) is in the always-loaded `js/starmap-links.js`.
+So `VOLT_HELPER` and `VOLT_I18N` exist when your file runs, and `VOLT_TRADE_ENGINE` exists if your entry lists `needs: ['trade-engine']` (routes, market, tours do).
+A file that only sometimes needs the engine loads it at that point (`js/journey.js` before it builds an AI context, `main.js` before it writes the chosen ship for "find routes").
+The always-loaded files are the small cross-screen ones: `js/journey.js` (the "continue with your selection" state) and the "show on map" API
+(`VOLT_STARMAP.links`, `href`, `open`) in `js/starmap-links.js`.
+
 Your screen CSS is not in `index.html` either: list it in the entry's `styles` (for example `routes: { …, styles: ['routes'] }`). `loadTool` inserts a
-`<link rel="stylesheet">` at its old place in `<head>` (after `motion.css`, in the order of `STYLE_ORDER`), waits for its `load` event (no `onload` attribute — CSP),
-and only then calls `init`, so the first draw is styled. Every selector in a screen CSS file must stay scoped to its mount (`.routes-app …`);
+`<link rel="stylesheet">` at the place `STYLE_ORDER` gives it in `<head>`, waits for its `load` event (no `onload` attribute — CSP),
+and only then calls `init`, so the first draw is styled. `STYLE_ORDER` is `loadout`, `gear`, `motion`, `routes`, `market`, `tours`, `missions`, `fabricator`, `mining-extra`, `starmap`:
+`motion` stands for `css/motion.css` in `index.html`; the files after it keep their old `index.html` order, and `css/loadout.css` / `css/gear.css` go **between**
+`styles.css` and `motion.css` because their rules were moved out of `css/styles.css` in their original order — the cascade is the same as before the split.
+Every selector in a screen CSS file must stay scoped to its screen (`.routes-app …`; in `loadout.css` / `gear.css` every selector contains a `.loadout-*` / `.gear-*` class
+that only that screen creates — the static mounts `.loadout-app` / `.gear-app` do not count and their own rules stay in `styles.css`);
 rules another screen also needs (`.volt-map-link`, `.mission-preview`, `.visually-hidden`) live in `css/styles.css`.
 
 ## 2. What each file must expose
