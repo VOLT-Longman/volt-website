@@ -11,13 +11,13 @@ const STRICT_CSP = [
     "connect-src 'self' https://cloudflareinsights.com", "font-src 'self' data:", "object-src 'none'",
 ].join('; ');
 
-// 섹션 id, 들어 있는 데스크톱 묶음, 마운트 요소, 메뉴 글자, 제목 글자.
+// 섹션 id, 들어 있는 데스크톱 묶음(없으면 상단 바의 바로 가기 링크), 마운트 요소, 메뉴 글자, 제목 글자.
 const NEW_SECTIONS = [
     { id: 'routes', menu: 'trade', mount: 'routes-app', ko: ['무역 경로', '무역 경로'], en: ['Trade Routes', 'Trade Routes'] },
     { id: 'market', menu: 'trade', mount: 'market-app', ko: ['시세', '시세'], en: ['Prices', 'Prices'] },
     { id: 'missions', menu: 'work', mount: 'missions-app', ko: ['임무', '임무 찾기'], en: ['Missions', 'Mission Finder'] },
     { id: 'fabricator', menu: 'work', mount: 'fabricator-app', ko: ['제작', '제작'], en: ['Crafting', 'Crafting'] },
-    { id: 'starmap', menu: 'work', mount: 'starmap-app', ko: ['성계지도', '성계 지도'], en: ['Star Map', 'Star Map'] },
+    { id: 'starmap', mount: 'starmap-app', ko: ['성계지도', '성계 지도'], en: ['Star Map', 'Star Map'] },
 ];
 // 기존 섹션도 계속 메뉴에서 열려야 한다.
 const KEPT_SECTIONS = [
@@ -78,7 +78,10 @@ test.describe('도구 스크립트 요청과 복구', () => {
 });
 
 async function openFromNavigation(page, width, section) {
-    if (width >= 1201) {
+    if (width >= 1201 && !section.menu) {
+        await page.locator(`.nav-links > li > a[href="#${section.id}"]`).click();
+        await expect(page.locator(`.nav-links > li > a[href="#${section.id}"]`)).toHaveClass(/nav-active/);
+    } else if (width >= 1201) {
         await page.locator(`#nav-${section.menu}-toggle`).click();
         await expect(page.locator(`#nav-${section.menu}-menu`)).toBeVisible();
         await page.locator(`#nav-${section.menu}-menu a[href="#${section.id}"]`).click();
@@ -130,18 +133,19 @@ for (const lang of ['ko', 'en']) {
     }
 }
 
-test('모바일 메뉴: 도구 묶음은 두 칸이고 누를 자리는 44px 이상', async ({ page }) => {
+// 예전에는 도구 묶음을 두 칸으로 놓았다. design system v2 에서는 묶음마다 한 칸짜리 큰 줄 목록이다(자세한 검사는 nav-ia.spec.js).
+test('모바일 메뉴: 도구 묶음은 한 칸 목록이고 누를 자리는 44px 이상', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await mockApi(page, { fleet: true });
     await gotoSection(page, '?lang=en');
     await page.locator('#hamburger').click();
     await expect(page.locator('#mobileMenu')).toHaveClass(/active/);
-    const boxes = await page.locator('#mobileMenu .mobile-menu-half a').evaluateAll((links) => links.map((link) => {
+    const boxes = await page.locator('#mobileMenu :is([aria-labelledby="mobile-group-trade"], [aria-labelledby="mobile-group-work"], [aria-labelledby="mobile-group-map"]) a').evaluateAll((links) => links.map((link) => {
         const rect = link.getBoundingClientRect();
         return { left: Math.round(rect.left), width: rect.width, height: rect.height, clipped: link.scrollWidth > link.clientWidth + 1 };
     }));
-    expect(boxes).toHaveLength(9);   // 무역 5 + 임무 · 채광 · 제작 · 성계지도 4
-    expect(new Set(boxes.map((box) => box.left)).size).toBe(2);
+    expect(boxes).toHaveLength(11);   // 무역 5 + 활동 4(임무 · 채광 · 제작 · 운송 계약) + 지도 2(성계지도 · VOLT AI)
+    expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
     for (const box of boxes) {
         expect(box.height).toBeGreaterThanOrEqual(44);
         expect(box.clipped).toBe(false);

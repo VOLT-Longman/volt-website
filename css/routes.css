@@ -1,6 +1,6 @@
 /* VOLT 무역 경로 (#routes) — 이 화면 전용 스타일. 모든 선택자는 .routes-app 아래에 둔다.
    색·간격은 css/styles.css 의 토큰(var(--color-*), var(--radius-*), var(--volt-orange))을 쓴다. */
-.routes-app { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; --rt-card: #1a1b1f; --rt-card-2: #212329; --rt-line: rgba(255, 255, 255, 0.09); --rt-ok: #7fd88a; --rt-warn: #ffb300; --rt-bad: #ff8f7a; }
+.routes-app { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; --rt-card: var(--surface-2); --rt-card-2: var(--surface-3); --rt-line: var(--line-1); --rt-ok: #7fd88a; --rt-warn: #ffb300; --rt-bad: #ff8f7a; }
 .routes-app > * { min-width: 0; }
 .routes-app [hidden] { display: none !important; }
 /* 화면 구역: 내용이 바뀐 구역만 다시 그린다. 빈 구역은 자리를 차지하지 않는다. */
@@ -12,7 +12,7 @@
 .routes-app small { display: block; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); }
 
 /* 카드 */
-.routes-app .routes-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--rt-line); border-radius: 12px; background: var(--rt-card); }
+.routes-app .routes-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--rt-line); border-radius: var(--radius-md); background: var(--rt-card); }
 .routes-app .routes-card > h3 { font-size: 16px; }
 .routes-app .routes-hint { font-size: 12px; line-height: 1.6; color: var(--color-text-secondary); }
 .routes-app .routes-hint.is-error { color: var(--rt-bad); }
@@ -24,7 +24,7 @@
 .routes-app .routes-field { display: grid; gap: 4px; min-width: 0; }
 .routes-app .routes-field.is-wide { grid-column: span 2; }
 .routes-app .routes-field label, .routes-app .routes-boxes legend { font-size: 12px; color: var(--color-text-secondary); }
-.routes-app .routes-field select, .routes-app .routes-field input { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--rt-line); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+.routes-app .routes-field select, .routes-app .routes-field input { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--rt-line); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 .routes-app .routes-field input[aria-invalid="true"] { border-color: var(--rt-bad); }
 .routes-app :is(select, input):disabled { opacity: 0.6; cursor: not-allowed; }
 .routes-app .routes-check:has(input:disabled) { cursor: not-allowed; }
@@ -43,9 +43,9 @@
 .routes-app .routes-context .routes-fold { padding-top: 4px; border-top: 1px solid var(--rt-line); }
 
 /* 버튼 */
-.routes-app .routes-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--color-border-hover); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
+.routes-app .routes-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-hover); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .routes-app .routes-btn:hover { border-color: var(--volt-orange); }
-.routes-app .routes-btn.is-primary { background: var(--volt-orange); border-color: var(--volt-orange); color: #111; font-weight: 600; }
+.routes-app .routes-btn.is-primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--text-on-accent); font-weight: 600; }
 .routes-app .routes-link { display: inline-flex; align-items: center; min-height: 32px; padding: 2px 0; border: 0; background: none; color: var(--volt-orange-light); font: inherit; font-size: 13px; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .routes-app .routes-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .routes-app :is(button, a, input, select, summary, h3):focus-visible { outline: 2px solid var(--volt-orange); outline-offset: 2px; }
@@ -72,7 +72,7 @@
 /* 순위표 */
 .routes-app .routes-results { display: grid; gap: 10px; }
 .routes-app .routes-count { font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
-.routes-app .routes-tablewrap { overflow-x: auto; border: 1px solid var(--rt-line); border-radius: 12px; background: var(--rt-card); }
+.routes-app .routes-tablewrap { overflow-x: auto; border: 1px solid var(--rt-line); border-radius: var(--radius-md); background: var(--rt-card); }
 .routes-app .routes-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
 .routes-app .routes-table th, .routes-app .routes-table td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--rt-line); vertical-align: top; font-weight: 400; }
 .routes-app .routes-table thead th { border-top: 0; background: var(--rt-card-2); font-size: 12px; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
@@ -91,7 +91,7 @@
 .routes-app .routes-count:focus-visible { outline: 2px solid var(--volt-orange); outline-offset: 2px; }
 .routes-app .routes-rowacts { white-space: nowrap; }
 .routes-app .routes-rowacts .routes-link { margin-right: 10px; }
-.routes-app .routes-empty { display: grid; gap: 10px; justify-items: center; padding: 24px 16px; border: 1px dashed var(--rt-line); border-radius: 12px; color: var(--color-text-secondary); text-align: center; font-size: 14px; line-height: 1.7; }
+.routes-app .routes-empty { display: grid; gap: 10px; justify-items: center; padding: 24px 16px; border: 1px dashed var(--rt-line); border-radius: var(--radius-md); color: var(--color-text-secondary); text-align: center; font-size: 14px; line-height: 1.7; }
 
 /* 경로 자세히 */
 .routes-app .routes-detail { border-color: var(--color-border-accent); gap: 16px; }
@@ -103,7 +103,7 @@
 .routes-app .routes-notice:empty { display: none; }
 .routes-app .routes-warn { padding: 10px 12px; border-left: 3px solid var(--rt-warn); border-radius: 6px; background: rgba(255, 179, 0, 0.08); font-size: 13px; line-height: 1.6; color: var(--color-text-primary); }
 .routes-app .routes-split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.routes-app .routes-part { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--rt-line); border-radius: 10px; background: var(--rt-card-2); min-width: 0; }
+.routes-app .routes-part { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--rt-line); border-radius: var(--radius-sm); background: var(--rt-card-2); min-width: 0; }
 .routes-app .routes-part h4 { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
 .routes-app .routes-big { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .routes-app .routes-sub { min-height: 20px; font-size: 13px; color: var(--color-text-secondary); }
@@ -115,7 +115,7 @@
 .routes-app .routes-block h4 { font-size: 15px; }
 .routes-app .routes-block > p { font-size: 14px; line-height: 1.6; }
 .routes-app .routes-plan { display: grid; gap: 8px; counter-reset: routes-step; }
-.routes-app .routes-plan > li { padding: 6px 12px 10px; border: 1px solid var(--rt-line); border-radius: 10px; background: var(--rt-card-2); }
+.routes-app .routes-plan > li { padding: 6px 12px 10px; border: 1px solid var(--rt-line); border-radius: var(--radius-sm); background: var(--rt-card-2); }
 /* 끝낸 단계: 글자를 흐리게 하지 않고(읽기 어려워진다) 테두리와 줄 긋기로 구분한다. */
 .routes-app .routes-plan > li.is-done { border-style: dashed; background: none; }
 .routes-app .routes-plan > li.is-done .routes-step span { text-decoration: line-through; text-decoration-color: var(--color-text-secondary); }
@@ -127,7 +127,7 @@
 .routes-app .routes-fuel.is-short { color: var(--rt-bad); }
 .routes-app .routes-edit { display: grid; gap: 10px; padding: 4px 0; }
 .routes-app .routes-nextlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.routes-app .routes-next { display: grid; gap: 4px; width: 100%; height: 100%; min-height: 64px; align-content: start; justify-items: start; padding: 10px 12px; border: 1px solid var(--rt-line); border-radius: 10px; background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.routes-app .routes-next { display: grid; gap: 4px; width: 100%; height: 100%; min-height: 64px; align-content: start; justify-items: start; padding: 10px 12px; border: 1px solid var(--rt-line); border-radius: var(--radius-sm); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .routes-app .routes-next:hover { border-color: var(--volt-orange); }
 .routes-app .routes-next strong { font-size: 14px; }
 .routes-app .routes-assume { display: grid; gap: 4px; padding-left: 18px; list-style: disc; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
@@ -144,7 +144,7 @@
     .routes-app .routes-tablewrap { overflow: visible; border: 0; background: none; }
     .routes-app .routes-table, .routes-app .routes-table tbody { display: grid; gap: 10px; }
     .routes-app .routes-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .routes-app .routes-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 12px; border: 1px solid var(--rt-line); border-radius: 12px; background: var(--rt-card); }
+    .routes-app .routes-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; padding: 12px; border: 1px solid var(--rt-line); border-radius: var(--radius-md); background: var(--rt-card); }
     .routes-app .routes-table th, .routes-app .routes-table td { display: block; padding: 0; border: 0; min-width: 0; }
     .routes-app .routes-table .is-num { text-align: left; white-space: normal; }
     .routes-app .routes-table tbody th, .routes-app .routes-table td.routes-back, .routes-app .routes-table td.routes-best, .routes-app .routes-table td.routes-rowacts, .routes-app .routes-table tr.routes-editrow td, .routes-app .routes-table td[data-label]:nth-child(3) { grid-column: 1 / -1; }

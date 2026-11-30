@@ -4,21 +4,21 @@ const { mockApi, gotoSection } = require('./helpers');
 // VOLT Comms 섹션의 라우팅/메뉴 노출 회귀 가드.
 // (VALID_SECTIONS 등록 누락, 더보기/모바일/footer 링크 누락을 잡는다.)
 test.describe('VOLT Comms', () => {
-    test('딥링크: /#comms 직접 진입 시 섹션 활성 + 더보기 강조', async ({ page }) => {
+    test('딥링크: /#comms 직접 진입 시 섹션 활성 + 함대 묶음 강조', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#comms');
 
         await expect(page.locator('#comms')).toHaveClass(/active/);
         await expect(page.locator('#home')).toBeHidden();
-        await expect(page.locator('#nav-more-toggle')).toHaveClass(/nav-active/);
+        await expect(page.locator('#nav-fleet-toggle')).toHaveClass(/nav-active/);
     });
 
-    test('데스크톱 더보기: VOLT Comms 클릭 시 섹션 전환', async ({ page }) => {
+    test('데스크톱 함대 메뉴: VOLT Comms 클릭 시 섹션 전환', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '');
 
-        await page.locator('#nav-more-toggle').click();
-        await page.locator('#nav-more-menu a[href="#comms"]').click();
+        await page.locator('#nav-fleet-toggle').click();
+        await page.locator('#nav-fleet-menu a[href="#comms"]').click();
         await expect(page.locator('#comms')).toHaveClass(/active/);
     });
 

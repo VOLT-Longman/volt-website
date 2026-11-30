@@ -15,7 +15,8 @@ test.describe('네비게이션', () => {
         await page.locator('#nav-trade-menu a[href="#trade-planner"]').click();
         await expect(page.locator('#trade-planner')).toHaveClass(/active/);
 
-        await page.locator('.nav-links a[href="#notices"]').click();
+        await page.locator('#nav-fleet-toggle').click();
+        await page.locator('#nav-fleet-menu a[href="#notices"]').click();
         await expect(page.locator('#notices')).toHaveClass(/active/);
     });
 
@@ -29,7 +30,8 @@ test.describe('네비게이션', () => {
         await expect(page.locator('.nav-links a[href="#ships"]')).toHaveClass(/nav-active/);
 
         // 다른 섹션으로 이동 후 뒤로가기(popstate)하면 함선DB로 복귀한다.
-        await page.locator('.nav-links a[href="#notices"]').click();
+        await page.locator('#nav-fleet-toggle').click();
+        await page.locator('#nav-fleet-menu a[href="#notices"]').click();
         await expect(page.locator('#notices')).toHaveClass(/active/);
         await page.goBack();
         await expect(page.locator('#ships')).toHaveClass(/active/);

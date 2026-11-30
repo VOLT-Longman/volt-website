@@ -153,7 +153,8 @@ test('스크롤 모션은 사진만 움직이며 화면 왕복 후 감시자가 
     await expect(page.locator('.hero-layout')).toHaveCSS('opacity', '1');
     await expect(page.locator('.hero-layout')).toHaveCSS('transform', 'none');
     for (let visit = 0; visit < 3; visit += 1) {
-        await page.locator('.nav-links a[href="#about"]').click();
+        await page.locator('#nav-fleet-toggle').click();
+        await page.locator('#nav-fleet-menu a[href="#about"]').click();
         await expect.poll(triggerCount).toBe(0);
         await expect(page.locator('.hero-cine-image')).toHaveCSS('transform', 'none');
         await page.locator('.nav-logo').click();

@@ -67,7 +67,7 @@ test('감사: 건너뛰기는 현재 화면을 유지하고 로그인 프로필�
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#ships$/);
     await expect(page.locator('#main-content')).toBeFocused();
-    await page.locator('#nav-more-toggle').click();
+    // 계정 칸은 상단 바 오른쪽에 항상 보인다(예전에는 더보기 메뉴 안).
     await page.locator('#volt-auth-desktop a[href="#mypage"]').click();
     await expect(page.locator('#mypage')).toHaveClass(/active/);
     await expect(page.locator('#mypage-content')).toContainText('격납고');

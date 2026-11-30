@@ -1368,7 +1368,7 @@
         let html;
         if (gameError) html = errorBox(gameError, 'retry-game');
         else if (!game || !model) html = `<p class="market-empty" role="status">${esc(t('loading'))}</p>`;
-        else html = `${drawSettings()}${drawTabs()}<div class="market-body" data-market-tab="${view.tab}" tabindex="-1">${content()}</div>${drawFooter()}`;
+        else html = `${drawTabs()}${drawSettings()}<div class="market-body" data-market-tab="${view.tab}" tabindex="-1">${content()}</div>${drawFooter()}`;
         window.VOLT_SEARCH_RENDER(root, html);
         window.VOLT_TABLE_SORT.enhance(root);
         const viewKey = view.tab === 'ships' ? 'ships' : `${view.tab}:${view.c}:${view.t}`;

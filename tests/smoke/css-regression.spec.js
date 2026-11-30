@@ -14,9 +14,9 @@ test.describe('CSS 회귀 (P2-4)', () => {
             const s = getComputedStyle(el);
             return { display: s.display, padding: s.padding, textAlign: s.textAlign, justifyItems: s.justifyItems };
         });
-        // last-wins 통합 결과: display grid / padding 64px 24px / center 정렬.
+        // 공용 빈 상태(design system v2, docs/design-system.md): display grid / padding 40px 20px / center 정렬.
         expect(styles.display).toBe('grid');
-        expect(styles.padding).toBe('64px 24px');
+        expect(styles.padding).toBe('40px 20px');
         expect(styles.textAlign).toBe('center');
         expect(styles.justifyItems).toBe('center');
     });
@@ -81,7 +81,7 @@ test.describe('CSS 회귀 (P2-4)', () => {
         { hash: '', selector: '.splash-bar', props: { width: '200px', height: '2px' } },
         { hash: '', selector: '.nav-lang .lang-switch', props: { display: 'flex', borderRadius: '980px' } },
         { hash: '', selector: '.hub-description', props: { fontSize: '16px', lineHeight: '28.8px' } },
-        { hash: '#ships', selector: '.ship-search', props: { maxWidth: 'none', fontSize: '14px' } },
+        { hash: '#ships', selector: '.ship-search', props: { maxWidth: 'none', fontSize: '15px' } },   // 공용 입력 칸 글자 크기
         { hash: '#ships', selector: '.ships-controls', props: { display: 'flex', flexDirection: 'column', marginBottom: '18px' } },
         { hash: '#ships', selector: '.ship-name', props: { fontSize: '21px', fontWeight: '600' } },
         { hash: '#notices', selector: '.notices-grid', props: { display: 'flex', maxWidth: '920px' } },

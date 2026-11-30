@@ -33,9 +33,9 @@
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
   <link rel="preload" href="assets/images/landing/hercules-hero-1920.webp" as="image" imagesrcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" imagesizes="100vw" fetchpriority="high">
-  <script src="js/theme-init.js?v=20261130-02"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261130-02">
-  <link rel="stylesheet" href="css/motion.css?v=20261130-02">
+  <script src="js/theme-init.js?v=20261201-01"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261201-01">
+  <link rel="stylesheet" href="css/motion.css?v=20261201-01">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261130-02">
+   <link rel="stylesheet" href="css/noscript.css?v=20261201-01">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -93,62 +93,74 @@
   <!-- Scroll to Top -->
   <button id="return-to-filters" type="button" hidden data-i18n="audit.filters">검색·필터로</button>
   <button id="scroll-to-top" inert aria-label="&#47592; &#50948;&#47196;" data-i18n-aria-label="nav.scrollTopAria"><span class="icon-chevron-up" aria-hidden="true"></span></button>
-  <nav class="nav" id="nav">
+  <nav class="nav" id="nav" aria-label="주 메뉴" data-i18n-aria-label="nav.primaryAria">
    <div class="nav-container">
     <a href="#home" class="nav-logo" data-section="home">
      <img src="assets/images/VOLT_logo.webp" alt="" loading="lazy" decoding="async">
      <span class="nav-logo-text">VOLT</span>
     </a>
     <ul class="nav-links">
-     <li><a href="#about" data-section="about" data-i18n="nav.about">소개</a></li>
-      <li class="nav-trade nav-ships">
-       <button class="nav-trade-toggle" id="nav-ships-toggle" type="button" aria-expanded="false" aria-controls="nav-ships-menu" data-i18n="nav.shipsGroup">함선</button>
-       <ul class="nav-trade-menu" id="nav-ships-menu">
-        <li><a href="#ships" data-section="ships" data-i18n="nav.ships">함선DB</a></li>
-        <li><a href="#loadout" data-section="loadout" data-i18n="nav.loadout">함선 로드아웃</a></li>
-        <li><a href="#gear" data-section="gear" data-i18n="nav.gear">개인 장비</a></li>
-       </ul>
-      </li>
-      <li class="nav-trade">
-       <button class="nav-trade-toggle" id="nav-trade-toggle" type="button" aria-expanded="false" aria-controls="nav-trade-menu" data-i18n="nav.trade">무역</button>
-       <ul class="nav-trade-menu" id="nav-trade-menu">
-        <li><a href="#trade-planner" data-section="trade-planner" data-i18n="nav.tradePlanner">무역플래너</a></li>
-        <li><a href="#routes" data-section="routes" data-i18n="nav.routes">무역 경로</a></li>
-        <li><a href="#market" data-section="market" data-i18n="nav.market">시세</a></li>
-        <li><a href="#hub" data-section="hub" data-i18n="nav.tradeHub">무역허브</a></li>
-        <li><a href="#guide" data-section="guide" data-i18n="nav.tradeGuide">무역가이드</a></li>
-       </ul>
-      </li>
-      <li class="nav-trade nav-work">
-       <button class="nav-trade-toggle" id="nav-work-toggle" type="button" aria-expanded="false" aria-controls="nav-work-menu" data-i18n="nav.work">임무 · 채광 · 제작</button>
-       <ul class="nav-trade-menu" id="nav-work-menu">
-        <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a></li>
-        <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a></li>
-        <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a></li>
-        <li><a href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-       </ul>
-      </li>
-      <li><a href="#notices" data-section="notices" data-i18n="nav.notices">공지</a></li>
-      <li><a href="#schedule" data-section="schedule" data-i18n="nav.schedule">일정</a></li>
-      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
-      <li class="nav-more">
-       <button class="nav-more-toggle" id="nav-more-toggle" type="button" aria-expanded="false" aria-controls="nav-more-menu" data-i18n="nav.more">더보기</button>
-       <ul class="nav-more-menu" id="nav-more-menu">
-        <li><a href="#timeline" data-section="timeline" data-i18n="nav.history">연혁</a></li>
+     <li class="nav-group" data-nav-group="fleet">
+      <button class="nav-group-toggle" id="nav-fleet-toggle" type="button" aria-expanded="false" aria-controls="nav-fleet-menu" data-i18n="nav.fleet">함대</button>
+      <div class="nav-panel nav-panel-wide" id="nav-fleet-menu">
+       <ul class="nav-panel-list" aria-labelledby="nav-fleet-toggle">
+        <li><a href="#about" data-section="about" data-i18n="nav.about">소개</a></li>
+        <li><a href="#notices" data-section="notices" data-i18n="nav.notices">공지</a></li>
+        <li><a href="#schedule" data-section="schedule" data-i18n="nav.schedule">일정</a></li>
         <li><a href="#leadership" data-section="leadership" data-i18n="nav.leadership">임원진</a></li>
+        <li><a href="#timeline" data-section="timeline" data-i18n="nav.history">연혁</a></li>
+        <li><a href="#policy" data-section="policy" data-i18n="nav.policy">정책</a></li>
+       </ul>
+       <ul class="nav-panel-list" aria-label="함대 더 알아보기" data-i18n-aria-label="nav.fleetMore">
         <li><a href="#partner-fleets" data-section="partner-fleets" data-i18n="nav.partners">협력함대</a></li>
         <li><a href="#streamers" data-section="streamers" data-i18n="nav.streamers">스트리머</a></li>
         <li><a href="#gallery" data-section="gallery" data-i18n="nav.gallery">갤러리</a></li>
-        <li><a href="#policy" data-section="policy" data-i18n="nav.policy">정책</a></li>
         <li><a href="#faq" data-section="faq">FAQ</a></li>
         <li><a href="#comms" data-section="comms">VOLT Comms</a></li>
-        <li class="volt-auth-slot" id="volt-auth-desktop" aria-live="polite">
-         <a class="volt-auth-login" href="/auth/discord/login" data-i18n="nav.discordLogin">Discord 로그인</a>
-        </li>
        </ul>
-      </li>
-     <li class="nav-lang"><div class="lang-switch" role="group" aria-label="언어 / Language"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div></li>
+      </div>
+     </li>
+     <li class="nav-group" data-nav-group="ships">
+      <button class="nav-group-toggle" id="nav-ships-toggle" type="button" aria-expanded="false" aria-controls="nav-ships-menu" data-i18n="nav.shipsGroup">함선</button>
+      <div class="nav-panel" id="nav-ships-menu">
+       <ul class="nav-panel-list" aria-labelledby="nav-ships-toggle">
+        <li><a href="#ships" data-section="ships" data-i18n="nav.ships">함선DB</a><small data-i18n="nav.desc.ships">제원·가격·구매처 비교</small></li>
+        <li><a href="#loadout" data-section="loadout" data-i18n="nav.loadout">함선 로드아웃</a><small data-i18n="nav.desc.loadout">부품을 바꿔 성능 계산</small></li>
+        <li><a href="#gear" data-section="gear" data-i18n="nav.gear">개인 장비</a><small data-i18n="nav.desc.gear">개인 무기·아머 비교</small></li>
+       </ul>
+      </div>
+     </li>
+     <li class="nav-group" data-nav-group="trade">
+      <button class="nav-group-toggle" id="nav-trade-toggle" type="button" aria-expanded="false" aria-controls="nav-trade-menu" data-i18n="nav.trade">무역</button>
+      <div class="nav-panel" id="nav-trade-menu">
+       <ul class="nav-panel-list" aria-labelledby="nav-trade-toggle">
+        <li><a href="#trade-planner" data-section="trade-planner" data-i18n="nav.tradePlanner">무역플래너</a><small data-i18n="nav.desc.tradePlanner">여러 상품의 예상 수익 비교</small></li>
+        <li><a href="#routes" data-section="routes" data-i18n="nav.routes">무역 경로</a><small data-i18n="nav.desc.routes">내 함선과 예산에 맞는 경로</small></li>
+        <li><a href="#market" data-section="market" data-i18n="nav.market">시세</a><small data-i18n="nav.desc.market">상품 가격과 거래소</small></li>
+        <li><a href="#hub" data-section="hub" data-i18n="nav.tradeHub">무역허브</a><small data-i18n="nav.desc.hub">함대 내부 거래 안내</small></li>
+        <li><a href="#guide" data-section="guide" data-i18n="nav.tradeGuide">무역가이드</a><small data-i18n="nav.desc.guide">처음 무역하는 순서</small></li>
+       </ul>
+      </div>
+     </li>
+     <li class="nav-group" data-nav-group="work">
+      <button class="nav-group-toggle" id="nav-work-toggle" type="button" aria-expanded="false" aria-controls="nav-work-menu" data-i18n="nav.activity">활동</button>
+      <div class="nav-panel" id="nav-work-menu">
+       <ul class="nav-panel-list" aria-labelledby="nav-work-toggle">
+        <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a><small data-i18n="nav.desc.missions">보상·조건·평판 등급</small></li>
+        <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a><small data-i18n="nav.desc.mining">캐는 곳과 정제 후 시세</small></li>
+        <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a><small data-i18n="nav.desc.fabricator">설계도와 필요한 재료</small></li>
+        <li><a href="#missions?tab=hauling" data-section="hauling" data-i18n="nav.hauling">운송 계약</a><small data-i18n="nav.desc.hauling">운송 임무와 등급별 보수</small></li>
+       </ul>
+      </div>
+     </li>
+     <li><a class="nav-link" href="#starmap" data-section="starmap" data-i18n="nav.map">지도</a></li>
+     <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
+     <li class="nav-spacer" aria-hidden="true"></li>
      <li><button id="search-toggle" class="nav-icon-button" aria-label="&#44160;&#49353; &#50676;&#44592;" data-i18n-aria-label="nav.searchAria" aria-haspopup="dialog"><svg class="nav-svg-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg></button></li>
+     <li class="nav-lang"><div class="lang-switch" role="group" aria-label="언어 / Language"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div></li>
+     <li class="volt-auth-slot" id="volt-auth-desktop" aria-live="polite">
+      <a class="volt-auth-login" href="/auth/discord/login" data-i18n="nav.discordLogin">Discord 로그인</a>
+     </li>
      <li><a href="#join" data-section="join" class="nav-discord nav-join-cta" data-i18n="nav.join">가입하기</a></li>
     </ul>
     <button id="header-search-toggle" class="nav-icon-button header-search-toggle" type="button" aria-label="검색 열기" data-i18n-aria-label="nav.searchAria" aria-haspopup="dialog" aria-controls="search-overlay">
@@ -167,44 +179,57 @@
      <button class="mobile-menu-close" id="mobileMenuClose" data-i18n-aria-label="nav.menuCloseAria" type="button" aria-label="메뉴 닫기">×</button>
     </div>
     <nav class="mobile-menu-scroll" aria-label="모바일 사이트 메뉴" data-i18n-aria-label="audit.menu">
-     <ul class="mobile-menu-primary">
-       <li><a href="#about" data-section="about" data-i18n="nav.about">소개</a></li>
-       <li><a href="#notices" data-section="notices" data-i18n="nav.notices">공지</a></li>
-       <li><a href="#schedule" data-section="schedule" data-i18n="nav.schedule">일정</a></li>
-       <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
-       <li><a href="#join" data-section="join" data-i18n="nav.join">가입하기</a></li>
-       <li class="mobile-menu-group-label" data-i18n="nav.shipsGroup">함선</li>
-       <li><a href="#ships" data-section="ships" data-i18n="nav.ships">함선DB</a></li>
-       <li><a href="#loadout" data-section="loadout" data-i18n="nav.loadout">함선 로드아웃</a></li>
-       <li><a href="#gear" data-section="gear" data-i18n="nav.gear">개인 장비</a></li>
-       <li class="mobile-menu-group-label" data-i18n="nav.trade">무역</li>
-       <li class="mobile-menu-half"><a href="#trade-planner" data-section="trade-planner" data-i18n="nav.tradePlanner">무역플래너</a></li>
-       <li class="mobile-menu-half"><a href="#routes" data-section="routes" data-i18n="nav.routes">무역 경로</a></li>
-       <li class="mobile-menu-half"><a href="#market" data-section="market" data-i18n="nav.market">시세</a></li>
-       <li class="mobile-menu-half"><a href="#hub" data-section="hub" data-i18n="nav.tradeHub">무역허브</a></li>
-       <li class="mobile-menu-half"><a href="#guide" data-section="guide" data-i18n="nav.tradeGuide">무역가이드</a></li>
-       <li class="mobile-menu-group-label" data-i18n="nav.work">임무 · 채광 · 제작</li>
-       <li class="mobile-menu-half"><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a></li>
-       <li class="mobile-menu-half"><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a></li>
-       <li class="mobile-menu-half"><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a></li>
-       <li class="mobile-menu-half"><a href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-       <li class="mobile-menu-group-label" data-i18n="nav.more">더보기</li>
-       <li><a href="#timeline" data-section="timeline" data-i18n="nav.history">연혁</a></li>
-       <li><a href="#leadership" data-section="leadership" data-i18n="nav.leadership">임원진</a></li>
-       <li><a href="#partner-fleets" data-section="partner-fleets" data-i18n="nav.partners">협력함대</a></li>
-       <li><a href="#streamers" data-section="streamers" data-i18n="nav.streamers">스트리머</a></li>
-       <li><a href="#gallery" data-section="gallery" data-i18n="nav.gallery">갤러리</a></li>
-       <li><a href="#policy" data-section="policy" data-i18n="nav.policy">정책</a></li>
-       <li><a href="#faq" data-section="faq">FAQ</a></li>
-       <li><a href="#comms" data-section="comms">VOLT Comms</a></li>
-      </ul>
+     <button id="mobile-search-toggle" class="mobile-search-toggle" type="button" aria-label="검색 열기" data-i18n-aria-label="nav.searchMobile" data-i18n="nav.searchMobile">검색 열기</button>
+     <h2 class="mobile-menu-group-label" id="mobile-group-fleet" data-i18n="nav.fleet">함대</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-fleet">
+      <li><a href="#about" data-section="about" data-i18n="nav.about">소개</a></li>
+      <li><a href="#notices" data-section="notices" data-i18n="nav.notices">공지</a></li>
+      <li><a href="#schedule" data-section="schedule" data-i18n="nav.schedule">일정</a></li>
+     </ul>
+     <h2 class="mobile-menu-group-label" id="mobile-group-ships" data-i18n="nav.shipsGroup">함선</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-ships">
+      <li><a href="#ships" data-section="ships" data-i18n="nav.ships">함선DB</a></li>
+      <li><a href="#loadout" data-section="loadout" data-i18n="nav.loadout">함선 로드아웃</a></li>
+      <li><a href="#gear" data-section="gear" data-i18n="nav.gear">개인 장비</a></li>
+     </ul>
+     <h2 class="mobile-menu-group-label" id="mobile-group-trade" data-i18n="nav.trade">무역</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-trade">
+      <li><a href="#trade-planner" data-section="trade-planner" data-i18n="nav.tradePlanner">무역플래너</a></li>
+      <li><a href="#routes" data-section="routes" data-i18n="nav.routes">무역 경로</a></li>
+      <li><a href="#market" data-section="market" data-i18n="nav.market">시세</a></li>
+      <li><a href="#hub" data-section="hub" data-i18n="nav.tradeHub">무역허브</a></li>
+      <li><a href="#guide" data-section="guide" data-i18n="nav.tradeGuide">무역가이드</a></li>
+     </ul>
+     <h2 class="mobile-menu-group-label" id="mobile-group-work" data-i18n="nav.activity">활동</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-work">
+      <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a></li>
+      <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a></li>
+      <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a></li>
+      <li><a href="#missions?tab=hauling" data-section="hauling" data-i18n="nav.hauling">운송 계약</a></li>
+     </ul>
+     <h2 class="mobile-menu-group-label" id="mobile-group-map" data-i18n="nav.map">지도</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-map">
+      <li><a href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
+      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
+     </ul>
+     <h2 class="mobile-menu-group-label" id="mobile-group-more" data-i18n="nav.fleetMore">함대 더 알아보기</h2>
+     <ul class="mobile-menu-group" aria-labelledby="mobile-group-more">
+      <li><a href="#leadership" data-section="leadership" data-i18n="nav.leadership">임원진</a></li>
+      <li><a href="#timeline" data-section="timeline" data-i18n="nav.history">연혁</a></li>
+      <li><a href="#policy" data-section="policy" data-i18n="nav.policy">정책</a></li>
+      <li><a href="#partner-fleets" data-section="partner-fleets" data-i18n="nav.partners">협력함대</a></li>
+      <li><a href="#streamers" data-section="streamers" data-i18n="nav.streamers">스트리머</a></li>
+      <li><a href="#gallery" data-section="gallery" data-i18n="nav.gallery">갤러리</a></li>
+      <li><a href="#faq" data-section="faq">FAQ</a></li>
+      <li><a href="#comms" data-section="comms">VOLT Comms</a></li>
+     </ul>
      <div class="mobile-menu-actions">
-      <div class="lang-switch lang-switch-mobile" role="group" aria-label="언어 / Language"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div>
+      <a class="mobile-menu-join" href="#join" data-section="join" data-i18n="nav.join">가입하기</a>
+      <a class="mobile-discord-link" href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" data-i18n="nav.discordJoin">Discord 참여</a>
       <div class="volt-auth-mobile" id="volt-auth-mobile" aria-live="polite">
        <a class="volt-auth-login" href="/auth/discord/login" data-i18n="nav.discordLogin">Discord 로그인</a>
       </div>
-      <button id="mobile-search-toggle" class="mobile-search-toggle" type="button" aria-label="검색 열기" data-i18n-aria-label="nav.searchMobile" data-i18n="nav.searchMobile">검색 열기</button>
-      <a class="mobile-discord-link" href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" data-i18n="nav.discordJoin">Discord 참여</a>
+      <div class="lang-switch lang-switch-mobile" role="group" aria-label="언어 / Language"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div>
       <button class="mobile-menu-close-secondary" type="button" data-mobile-menu-close data-i18n="nav.menuCloseSecondary">메뉴 닫기</button>
      </div>
     </nav>
@@ -499,8 +524,8 @@
    <div class="section-content" data-community-content hidden inert>
     <div class="section-header">
      <h2 data-i18n-html="ships.titleHtml">함선 <span class="accent">데이터베이스</span></h2>
-     <a class="helper-ship-link" href="#market?tab=ships" data-i18n="helper.chooseShip">이 돈으로 살 수 있는 화물선 보기</a>
      <p data-i18n="ships.subtitle">Star Citizen 주요 함선 정보</p>
+     <a class="helper-ship-link section-action v-btn" href="#market?tab=ships" data-i18n="helper.chooseShip">이 돈으로 살 수 있는 화물선 보기</a>
     </div>
     <div class="ships-controls">
      <div class="ships-toolbar">
@@ -1119,32 +1144,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261130-02" defer></script>
-<script src="js/shipdb-canonical.js?v=20261130-02" defer></script>
-<script src="data/volt-data.js?v=20261130-02" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261201-01" defer></script>
+<script src="js/shipdb-canonical.js?v=20261201-01" defer></script>
+<script src="data/volt-data.js?v=20261201-01" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261130-02" defer></script>
-<script src="js/i18n.js?v=20261130-02" defer></script>
-<script src="js/helper-common.js?v=20261130-02" defer></script>
-<script src="js/table-sort.js?v=20261130-02" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261130-02" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261130-02" defer></script>
-<script src="js/cinematic-motion.js?v=20261130-02" defer></script>
-<script src="js/motion.js?v=20261130-02" defer></script>
-<script src="js/navigation.js?v=20261130-02" defer></script>
-<script src="js/notices.js?v=20261130-02" defer></script>
-<script src="js/schedule.js?v=20261130-02" defer></script>
-<script src="js/leadership.js?v=20261130-02" defer></script>
-<script src="js/landing.js?v=20261130-02" defer></script>
-<script src="js/site-content.js?v=20261130-02" defer></script>
-<script src="js/journey.js?v=20261130-02" defer></script>
-<script src="js/search-render.js?v=20261130-02" defer></script>
+<script src="data/volt-localization.js?v=20261201-01" defer></script>
+<script src="js/i18n.js?v=20261201-01" defer></script>
+<script src="js/helper-common.js?v=20261201-01" defer></script>
+<script src="js/table-sort.js?v=20261201-01" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261201-01" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261201-01" defer></script>
+<script src="js/cinematic-motion.js?v=20261201-01" defer></script>
+<script src="js/motion.js?v=20261201-01" defer></script>
+<script src="js/navigation.js?v=20261201-01" defer></script>
+<script src="js/notices.js?v=20261201-01" defer></script>
+<script src="js/schedule.js?v=20261201-01" defer></script>
+<script src="js/leadership.js?v=20261201-01" defer></script>
+<script src="js/landing.js?v=20261201-01" defer></script>
+<script src="js/site-content.js?v=20261201-01" defer></script>
+<script src="js/journey.js?v=20261201-01" defer></script>
+<script src="js/search-render.js?v=20261201-01" defer></script>
 
-<script src="js/starmap-links.js?v=20261130-02" defer></script>
-<script src="js/search-modal.js?v=20261130-02" defer></script>
-<script src="js/community-access.js?v=20261130-02" defer></script>
- <script src="js/auth-ui.js?v=20261130-02" defer></script>
-<script src="js/mypage.js?v=20261130-02" defer></script>
-<script src="js/main.js?v=20261130-02" defer></script>
+<script src="js/starmap-links.js?v=20261201-01" defer></script>
+<script src="js/search-modal.js?v=20261201-01" defer></script>
+<script src="js/community-access.js?v=20261201-01" defer></script>
+ <script src="js/auth-ui.js?v=20261201-01" defer></script>
+<script src="js/mypage.js?v=20261201-01" defer></script>
+<script src="js/main.js?v=20261201-01" defer></script>
  </body>
 </html>

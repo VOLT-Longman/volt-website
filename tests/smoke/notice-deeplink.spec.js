@@ -36,6 +36,7 @@ test('a notice query waits for navigation to the notices section', async ({ page
   await page.goto('/?notice=cms-only-new#home');
   await expect(page.locator('#loading-splash')).toBeHidden();
   await expect(page.locator('.modal-title')).toHaveCount(0);
-  await page.locator('.nav-links a[href="#notices"]').click();
+  await page.locator('#nav-fleet-toggle').click();
+  await page.locator('#nav-fleet-menu a[href="#notices"]').click();
   await expect(page.locator('.modal-title')).toHaveText(notice.title);
 });

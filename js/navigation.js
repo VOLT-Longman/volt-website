@@ -1,7 +1,7 @@
 /**
  * VOLT Navigation / Router (main.js에서 분리)
  *
- * 섹션 전환, hash 라우팅, active nav 표시, 데스크톱 드롭다운/모바일 메뉴를 담당한다.
+ * 섹션 전환, hash 라우팅, active nav 표시(화면 + 묶음), 데스크톱 묶음 메뉴/모바일 메뉴를 담당한다.
  * main.js와는 전역 `window.VOLT_NAV`로 연결되며, main.js의 기능 함수는
  * `init(deps)`로 주입받는다: trackEvent, observeNewReveals, openNoticeFromQuery,
  * trapFocus, getFocusableElements.
@@ -18,6 +18,14 @@
     // 도우미 도구 섹션은 주소 뒤에 화면 상태를 붙일 수 있다: #routes?from=...  (형식: docs/helper-tools.md)
     const PARAM_SECTIONS = ['gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap'];
 
+    // 상단 묶음(함대 · 함선 · 무역 · 활동)과 그 안의 화면. 묶음에 속한 화면이 열리면 묶음 버튼도 함께 표시한다.
+    const NAV_GROUPS = {
+        fleet: ['about', 'notices', 'schedule', 'leadership', 'timeline', 'policy', 'partner-fleets', 'streamers', 'gallery', 'faq', 'comms'],
+        ships: ['ships', 'loadout', 'gear'],
+        trade: ['trade-planner', 'routes', 'market', 'tours', 'hub', 'guide'],
+        work: ['missions', 'hauling', 'mining', 'fabricator']
+    };
+
     function updateActiveNav(id) {
         document.querySelectorAll('.nav-links [data-section], #mobileMenu [data-section]').forEach((link) => {
             const active = link.dataset.section === id;
@@ -25,10 +33,14 @@
             if (active) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
         });
-        document.getElementById('nav-trade-toggle')?.classList.toggle('nav-active', ['trade-planner', 'routes', 'market', 'tours', 'hub', 'guide'].includes(id));
-        document.getElementById('nav-work-toggle')?.classList.toggle('nav-active', ['missions', 'hauling', 'mining', 'fabricator', 'starmap'].includes(id));
-        document.getElementById('nav-ships-toggle')?.classList.toggle('nav-active', ['ships', 'loadout', 'gear'].includes(id));
-        document.getElementById('nav-more-toggle')?.classList.toggle('nav-active', ['timeline', 'leadership', 'partner-fleets', 'streamers', 'gallery', 'policy', 'faq', 'comms'].includes(id));
+        for (const [group, sections] of Object.entries(NAV_GROUPS)) {
+            const active = sections.includes(id);
+            const toggle = document.getElementById(`nav-${group}-toggle`);
+            toggle?.classList.toggle('nav-active', active);
+            // 색만으로 알리지 않는다: 보조 기술에는 "현재 위치가 이 묶음 안" 임을 알린다.
+            if (active) toggle?.setAttribute('aria-current', 'true');
+            else toggle?.removeAttribute('aria-current');
+        }
     }
 
     // 뒤로·앞으로 가기인지 알아 둔다 (Navigation API 가 있는 브라우저만. 없으면 예전처럼 동작한다).
@@ -136,125 +148,93 @@
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 event.preventDefault();
                 showSection(link.getAttribute('data-section'));
-                closeMoreMenu();
-                closeTradeMenu();
-                closeShipsMenu();
-                closeWorkMenu();
+                closeNavMenus();
             });
         });
-        setupMoreMenu();
-        setupTradeMenu();
-        setupShipsMenu();
-        setupWorkMenu();
+        setupNavGroups();
     }
 
-    function setupMoreMenu() {
-        setupDropdownMenu({
-            rootSelector: '.nav-more',
-            toggleId: 'nav-more-toggle',
-            menuId: 'nav-more-menu',
-            bodyClass: 'nav-more-open',
-            closeOther: () => { closeTradeMenu(); closeShipsMenu(); closeWorkMenu(); }
-        });
-        document.addEventListener('click', (event) => {
-            if (!event.target.closest('.nav-more')) closeMoreMenu();
-        });
+    // 데스크톱 묶음 메뉴: 버튼(aria-expanded) + 링크 목록인 "펼침" 패턴이다(role=menu 를 쓰지 않는다 — 사이트 내비게이션은
+    // 링크 목록이 맞고, 스크린 리더가 링크로 읽는다). 한 번에 하나만 열린다.
+    //   버튼: Enter/Space/클릭 = 열고 닫기, ↓ = 열고 첫 링크로, ↑ = 열고 마지막 링크로, ←/→ = 옆 묶음 버튼으로
+    //   패널: ↑/↓ = 링크 이동, Home/End = 처음/끝, Esc = 닫고 버튼으로, Tab 으로 벗어나면 닫힘
+    function navGroups() {
+        return [...document.querySelectorAll('.nav-links .nav-group')].map((root) => ({
+            root,
+            toggle: root.querySelector('.nav-group-toggle'),
+            panel: root.querySelector('.nav-panel')
+        })).filter((group) => group.toggle && group.panel);
     }
 
-    function setupTradeMenu() {
-        setupDropdownMenu({
-            rootSelector: '.nav-trade',
-            toggleId: 'nav-trade-toggle',
-            menuId: 'nav-trade-menu',
-            bodyClass: 'nav-trade-open',
-            closeOther: () => { closeMoreMenu(); closeShipsMenu(); closeWorkMenu(); }
-        });
-        document.addEventListener('click', (event) => {
-            if (!event.target.closest('.nav-trade:not(.nav-ships):not(.nav-work)')) closeTradeMenu();
+    const isNavGroupOpen = (group) => group.toggle.getAttribute('aria-expanded') === 'true';
+
+    function setNavGroupState(group, isOpen) {
+        group.toggle.setAttribute('aria-expanded', String(isOpen));
+        group.panel.classList.toggle('active', isOpen);
+        document.body.classList.toggle('nav-menu-open', navGroups().some(isNavGroupOpen));
+    }
+
+    function closeNavMenus(except) {
+        navGroups().forEach((group) => {
+            if (group !== except && isNavGroupOpen(group)) setNavGroupState(group, false);
         });
     }
 
-    // 「함선」 묶음(함선 DB · 함선 로드아웃). 무역 메뉴와 같은 모양·동작을 쓴다.
-    function setupShipsMenu() {
-        setupDropdownMenu({
-            toggleId: 'nav-ships-toggle',
-            menuId: 'nav-ships-menu',
-            bodyClass: 'nav-ships-open',
-            closeOther: () => { closeMoreMenu(); closeTradeMenu(); closeWorkMenu(); }
+    function setupNavGroups() {
+        const groups = navGroups();
+        if (!groups.length) return;
+        const open = (group) => {
+            closeNavMenus(group);
+            setNavGroupState(group, true);
+        };
+        groups.forEach((group, index) => {
+            const links = () => [...group.panel.querySelectorAll('a[href]')];
+            group.toggle.addEventListener('click', () => {
+                if (isNavGroupOpen(group)) setNavGroupState(group, false);
+                else open(group);
+            });
+            group.toggle.addEventListener('keydown', (event) => {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    open(group);
+                    links().at(event.key === 'ArrowDown' ? 0 : -1)?.focus();
+                } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                    const next = groups[(index + (event.key === 'ArrowRight' ? 1 : groups.length - 1)) % groups.length];
+                    const wasOpen = isNavGroupOpen(group);
+                    event.preventDefault();
+                    next.toggle.focus();
+                    if (wasOpen) open(next);
+                }
+            });
+            group.panel.addEventListener('keydown', (event) => {
+                const items = links();
+                const at = items.indexOf(document.activeElement);
+                let target = null;
+                if (event.key === 'ArrowDown') target = items[(at + 1) % items.length];
+                else if (event.key === 'ArrowUp') target = items[(at - 1 + items.length) % items.length];
+                else if (event.key === 'Home') target = items[0];
+                else if (event.key === 'End') target = items.at(-1);
+                if (!target) return;
+                event.preventDefault();
+                target.focus();
+            });
+            group.root.addEventListener('keydown', (event) => {
+                if (event.key !== 'Escape' || !isNavGroupOpen(group)) return;
+                event.stopPropagation();
+                setNavGroupState(group, false);
+                group.toggle.focus();
+            });
+            // 키보드 초점이 묶음 밖으로 나가면 닫는다. 마우스로 다른 곳을 누른 경우는 아래 document click 이 처리한다.
+            group.root.addEventListener('focusout', (event) => {
+                if (isNavGroupOpen(group) && event.relatedTarget && !group.root.contains(event.relatedTarget)) setNavGroupState(group, false);
+            });
         });
         document.addEventListener('click', (event) => {
-            if (!event.target.closest('.nav-ships')) closeShipsMenu();
-        });
-    }
-
-    // 「임무 · 자원」 묶음(임무 찾기 · 운송 계약 · 채광 안내 · 제작 설계도). 무역 메뉴와 같은 모양·동작을 쓴다.
-    function setupWorkMenu() {
-        setupDropdownMenu({
-            toggleId: 'nav-work-toggle',
-            menuId: 'nav-work-menu',
-            bodyClass: 'nav-work-open',
-            closeOther: () => { closeMoreMenu(); closeTradeMenu(); closeShipsMenu(); }
-        });
-        document.addEventListener('click', (event) => {
-            if (!event.target.closest('.nav-work')) closeWorkMenu();
+            if (!event.target.closest?.('.nav-links .nav-group')) closeNavMenus();
         });
         document.addEventListener('keydown', (event) => {
-            const toggle = document.getElementById('nav-work-toggle');
-            if (event.key !== 'Escape' || toggle?.getAttribute('aria-expanded') !== 'true') return;
-            closeWorkMenu();
-            toggle.focus();
+            if (event.key === 'Escape') closeNavMenus();
         });
-    }
-
-    function closeWorkMenu() {
-        const toggle = document.getElementById('nav-work-toggle');
-        const menu = document.getElementById('nav-work-menu');
-        if (!toggle || !menu) return;
-        setDropdownState(toggle, menu, 'nav-work-open', false);
-    }
-
-    function closeShipsMenu() {
-        const toggle = document.getElementById('nav-ships-toggle');
-        const menu = document.getElementById('nav-ships-menu');
-        if (!toggle || !menu) return;
-        setDropdownState(toggle, menu, 'nav-ships-open', false);
-    }
-
-    function setupDropdownMenu({ toggleId, menuId, bodyClass, closeOther }) {
-        const toggle = document.getElementById(toggleId);
-        const menu = document.getElementById(menuId);
-        if (!toggle || !menu) return;
-        menu.parentElement.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
-            event.stopPropagation();
-            setDropdownState(toggle, menu, bodyClass, false);
-            toggle.focus();
-        });
-        toggle.addEventListener('click', () => {
-            const expanded = toggle.getAttribute('aria-expanded') === 'true';
-            if (!expanded) closeOther?.();
-            setDropdownState(toggle, menu, bodyClass, !expanded);
-        });
-    }
-
-    function setDropdownState(toggle, menu, bodyClass, isOpen) {
-        toggle.setAttribute('aria-expanded', String(isOpen));
-        menu.classList.toggle('active', isOpen);
-        document.body.classList.toggle(bodyClass, isOpen);
-    }
-
-    function closeMoreMenu() {
-        const toggle = document.getElementById('nav-more-toggle');
-        const menu = document.getElementById('nav-more-menu');
-        if (!toggle || !menu) return;
-        setDropdownState(toggle, menu, 'nav-more-open', false);
-    }
-
-    function closeTradeMenu() {
-        const toggle = document.getElementById('nav-trade-toggle');
-        const menu = document.getElementById('nav-trade-menu');
-        if (!toggle || !menu) return;
-        setDropdownState(toggle, menu, 'nav-trade-open', false);
     }
 
     function setupMobileMenu() {
@@ -288,12 +268,7 @@
     }
 
     function setMobileMenuState(menu, button, isOpen) {
-        if (isOpen) {
-            closeMoreMenu();
-            closeTradeMenu();
-            closeShipsMenu();
-            closeWorkMenu();
-        }
+        if (isOpen) closeNavMenus();
         menu.inert = !isOpen;
         if (isOpen) { menu.removeAttribute('aria-hidden'); menu.setAttribute('aria-modal', 'true'); }
         else { menu.setAttribute('aria-hidden', 'true'); menu.removeAttribute('aria-modal'); }
@@ -324,7 +299,9 @@
         setupNavLinks,
         setupMobileMenu,
         setMobileMenuState,
-        closeMoreMenu,
-        closeTradeMenu
+        closeNavMenus,
+        // 예전 이름: main.js · search-modal.js 가 쓴다. 지금은 열린 묶음 메뉴를 모두 닫는다.
+        closeMoreMenu: () => closeNavMenus(),
+        closeTradeMenu: () => closeNavMenus()
     };
 })();

@@ -130,7 +130,8 @@
 
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];
-        const links = document.querySelectorAll('#nav .nav-links a[data-section][href^="#"]');
+        // 모바일 메뉴는 모든 화면을 본래 이름으로 한 번씩 담고 있다(데스크톱 상단은 '지도'처럼 줄인 이름을 쓴다).
+        const links = document.querySelectorAll('#mobileMenu .mobile-menu-scroll a[data-section][href^="#"]');
         const shortcuts = Array.from(links, link => {
             const section = link.dataset.section;
             const title = link.textContent.trim();

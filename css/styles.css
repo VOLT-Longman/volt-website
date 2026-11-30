@@ -19,74 +19,151 @@
    ========================================================================== */
 
 :root {
-    /* Shared restrained surfaces; keep semantic warning/success colors separate. */
-    --surface-canvas: #171719;
-    --surface-card: #1c1c1e;
-    --surface-hover: #232326;
-    --text-muted-bright: #c3c3c8;
-    --border-subtle: #ffffff0a;
-    --action-primary: #b73825;
-    --action-primary-hover: #982e20;
-    /* VOLT Brand Colors */
-    --volt-orange: #E8482F;
-    --volt-orange-light: #FF5F44;
-    --volt-orange-dark: #C13A24;
-    --volt-orange-glow: rgba(232, 72, 47, 0.15);
+    /* ------------------------------------------------------------------
+       VOLT design system v2 — 기준 문서: docs/design-system.md
+       새 코드는 아래 "v2" 이름을 쓴다. 예전 이름은 맨 아래에서 v2 로 이어 둔다.
+       ------------------------------------------------------------------ */
 
-    /* Base Colors */
-    --color-bg-primary: #000000;
-    --color-bg-secondary: #0a0a0a;
-    --color-bg-card: rgba(255, 255, 255, 0.03);
-    --color-bg-card-hover: rgba(255, 255, 255, 0.05);
-    --color-text-primary: #f5f5f7;
-    --color-text-secondary: #a1a1a6;
-    --color-text-tertiary: #86868b;
-    --color-border: rgba(255, 255, 255, 0.08);
-    --color-border-accent: rgba(232, 72, 47, 0.3);
-    --color-border-hover: rgba(255, 255, 255, 0.15);
+    /* Surfaces: 테두리 대신 밝기 단계로 층을 나눈다 */
+    --surface-0: #000000;   /* page */
+    --surface-1: #111113;   /* sunken band, table header */
+    --surface-2: #19191c;   /* card, panel */
+    --surface-3: #222226;   /* control, raised row */
+    --surface-4: #2d2d32;   /* control hover, segmented selection */
+    --surface-overlay: #1b1b1e;   /* popover, sheet, dialog */
+    --surface-scrim: rgba(0, 0, 0, 0.56);
 
-    /* Spacing */
-    --spacing-xs: 8px;
-    --spacing-sm: 16px;
-    --spacing-md: 24px;
-    --spacing-lg: 32px;
-    --spacing-xl: 48px;
-    --spacing-2xl: 60px;
+    /* Text levels (모두 --surface-3 위에서 AA 이상) */
+    --text-1: #f5f5f7;
+    --text-2: #c3c3c8;
+    --text-3: #9a9aa1;
+    --text-on-accent: #ffffff;
+    --text-on-light: #111113;
 
-    /* Border Radius — 콘센트릭 라운딩 (I-1 도입, I-2 글래스 제거 후에도 유지) */
-    --radius-sm: 14px;
-    --radius-md: 22px;
+    /* Hairlines */
+    --line-1: rgba(255, 255, 255, 0.08);
+    --line-2: rgba(255, 255, 255, 0.14);
+    --line-3: rgba(255, 255, 255, 0.26);
+
+    /* Accent: 주요 실행과 현재 상태에만 쓴다 */
+    --accent: #E8482F;            /* 선·아이콘·포커스 */
+    --accent-fill: #b73825;       /* 흰 글자가 올라가는 채움 (5.6:1) */
+    --accent-fill-hover: #982e20;
+    --accent-text: #ff7a61;       /* 어두운 면 위의 작은 강조 글자 (AA) */
+    --accent-soft: rgba(232, 72, 47, 0.14);
+    --accent-line: rgba(232, 72, 47, 0.45);
+
+    /* Semantic */
+    --success: #7fd88a;
+    --warning: #ffb300;
+    --danger: #ff8f7a;
+    --info: #9cc2ff;
+
+    /* Spacing: 4 / 8 scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+
+    /* Radius: 안쪽일수록 작게(콘센트릭) */
+    --radius-xs: 8px;       /* tag, small inner tile */
+    --radius-sm: 12px;      /* control: button, field, row */
+    --radius-md: 18px;      /* card, panel, table frame */
+    --radius-lg: 26px;      /* sheet, dialog, hero card */
     --radius-full: 980px;
-    --ship-card-action-height: 48px;
+    --radius-control: var(--radius-sm);
+    --radius-card: var(--radius-md);
+    --radius-sheet: var(--radius-lg);
+
+    /* Control heights */
+    --control-h-sm: 36px;
+    --control-h: 44px;
+    --control-h-lg: 52px;
+
+    /* Page shell */
+    --nav-h: 56px;
+    --page-max: 1400px;
+    --page-gutter: clamp(16px, 3vw, 40px);
+    --page-top: calc(var(--nav-h) + 40px);
+    --section-gap: clamp(20px, 2.4vw, 32px);
 
     /* Typography */
     --font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     --font-mono: "SF Mono", "Menlo", "Consolas", "Courier New", monospace;
+    --text-xs: 0.75rem;         /* 12 */
+    --text-sm: 0.8125rem;       /* 13 */
+    --text-md: 0.9375rem;       /* 15: 도구 화면 본문 */
     --text-eyebrow: 0.8125rem;
-    --text-body: 1.0625rem;
+    --text-body: 1.0625rem;     /* 17: 읽는 글 */
     --text-lead: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
     --text-h3: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
     --text-h2: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+    --text-title: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);   /* 화면 제목 */
     --text-display: clamp(2.5rem, 1.6rem + 4.5vw, 5rem);
     --tracking-tight: -0.022em;
     --tracking-snug: -0.014em;
     --tracking-normal: -0.006em;
     --tracking-label: 0.06em;
 
+    /* Elevation */
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-1: 150ms;
+    --dur-2: 220ms;
+
     /* Z-index Layers */
     --z-nav: 1000;
     --z-mobile-menu: 1200;
     --z-modal: 1300;
 
-    --transition-fast: 0.2s ease;
-    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
-    /* 카드/플로팅 요소용 보조 토큰 (협력함대·임원진 카드 등에서 참조) */
-    --radius-lg: 30px;
-    --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.22);
-    --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.5);
+    /* VOLT Brand Colors */
+    --volt-orange: #E8482F;
+    --volt-orange-light: #FF5F44;
+    --volt-orange-dark: #C13A24;
+    --volt-orange-glow: rgba(232, 72, 47, 0.15);
+
+    /* ---------------- 예전 이름 → v2 (지우지 않는다: 화면 CSS·JS 가 쓴다) ---------------- */
+    --surface-canvas: var(--surface-1);
+    --surface-card: var(--surface-2);
+    --surface-hover: var(--surface-3);
+    --text-muted-bright: var(--text-2);
+    --border-subtle: #ffffff0a;
+    --action-primary: var(--accent-fill);
+    --action-primary-hover: var(--accent-fill-hover);
+    --color-bg-primary: var(--surface-0);
+    --color-bg-secondary: #0a0a0a;
+    --color-bg-card: rgba(255, 255, 255, 0.03);
+    --color-bg-card-hover: rgba(255, 255, 255, 0.05);
     --color-bg-elevated: rgba(255, 255, 255, 0.06);
+    --color-text-primary: var(--text-1);
+    --color-text-secondary: #a1a1a6;
+    --color-text-tertiary: #86868b;
+    --color-border: var(--line-1);
+    --color-border-accent: rgba(232, 72, 47, 0.3);
+    --color-border-hover: rgba(255, 255, 255, 0.15);
+    --color-warning: var(--warning);
+    --spacing-xs: var(--space-2);
+    --spacing-sm: var(--space-4);
+    --spacing-md: var(--space-6);
+    --spacing-lg: var(--space-8);
+    --spacing-xl: var(--space-12);
+    --spacing-2xl: 60px;
+    --ship-card-action-height: 48px;
+    --transition-fast: 0.2s ease;
+    --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.22);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.5);
     --font-primary: var(--font-family);
-    --color-warning: #ffb300;
 }
 
 /* Connected tools: a compact shared selection and explicit next actions. */
@@ -201,7 +278,9 @@ body {
 }
 
 /* ==========================================================================
-   3. Layout - Navigation
+   3. Layout - Navigation (design system v2)
+   상단 바: 로고 · 묶음(함대/함선/무역/활동) · 지도 · VOLT AI ‖ 검색 · 언어 · 계정 · 가입.
+   묶음 메뉴 동작은 js/navigation.js(setupNavGroups), 구조는 docs/design-system.md.
    ========================================================================== */
 
 .nav {
@@ -209,34 +288,39 @@ body {
     top: 0;
     left: 0;
     right: 0;
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: saturate(180%) blur(20px);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    /* 반투명은 상단 바·시트에만 쓴다. blur 를 지원하지 않으면 아래 @supports 가 불투명하게 바꾼다. */
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: saturate(160%) blur(20px);
+    -webkit-backdrop-filter: saturate(160%) blur(20px);
     z-index: var(--z-nav);
-    transition: background 0.3s ease;
-    border-bottom: 1px solid transparent;
+    border-bottom: 1px solid var(--line-1);
+    transition: background var(--dur-2) ease;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .nav { background: #050505; }
 }
 
 .nav.scrolled {
-    background: rgba(0, 0, 0, 0.95);
-    border-bottom-color: var(--color-border);
+    background: rgba(0, 0, 0, 0.92);
 }
 
 .nav-container {
-    max-width: 1400px;
+    max-width: var(--page-max);
     margin: 0 auto;
     padding: 0 22px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    height: 56px;
+    gap: var(--space-3);
+    height: var(--nav-h);
 }
 
 .nav-logo {
     display: flex;
     align-items: center;
+    flex: none;
     gap: 8px;
-    color: var(--color-text-primary);
+    min-height: 44px;
+    color: var(--text-1);
     text-decoration: none;
     cursor: pointer;
 }
@@ -256,164 +340,333 @@ body {
 
 .nav-links {
     display: flex;
-    gap: 20px;
-    list-style: none;
+    flex: 1;
+    min-width: 0;
     align-items: center;
+    gap: 2px;
+    margin-left: var(--space-5);
+    list-style: none;
 }
-.nav-more,
-.nav-trade {
-    position: relative;
-}
+.nav-links > li { flex: none; }
+.nav-links > .nav-spacer { flex: 1; }
+.nav-group { position: relative; }
 
-.nav-more-toggle,
-.nav-trade-toggle {
+/* 최상위 항목: 묶음 버튼과 바로 가는 링크가 같은 모양이다 */
+.nav-group-toggle,
+.nav-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
     border: 0;
+    border-radius: 10px;
     background: transparent;
-    color: var(--color-text-primary);
+    color: var(--text-2);
+    font: inherit;
     font-size: 14px;
     font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    position: relative;
+    transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
 }
-
-.nav-more-toggle:hover,
-.nav-trade-toggle:hover,
-.nav-more-toggle.nav-active,
-.nav-trade-toggle.nav-active {
-    color: var(--volt-orange);
+.nav-group-toggle::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    opacity: 0.7;
+    transform: rotate(45deg);
+    transition: transform var(--dur-2) var(--ease-out);
 }
-
-.nav-more-menu,
-.nav-trade-menu {
+.nav-group-toggle[aria-expanded="true"]::after {
+    margin-top: 3px;
+    transform: rotate(-135deg);
+}
+.nav-group-toggle[aria-expanded="true"] {
+    color: var(--text-1);
+    background: rgba(255, 255, 255, 0.09);
+}
+/* 현재 위치: 글자 밝기 + 아래 막대(모양). 색만으로 알리지 않는다. */
+.nav-group-toggle.nav-active,
+.nav-link.nav-active {
+    color: var(--text-1);
+}
+.nav-group-toggle.nav-active::before,
+.nav-link.nav-active::before {
+    content: '';
     position: absolute;
-    top: calc(100% + 14px);
-    right: 0;
-    display: none;
-    min-width: 160px;
-    padding: 10px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-card);
-    box-shadow: var(--shadow-lg);
-    list-style: none;
+    left: 12px;
+    right: 12px;
+    bottom: -10px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+@media (hover: hover) {
+    .nav-group-toggle:hover,
+    .nav-link:hover {
+        color: var(--text-1);
+        background: rgba(255, 255, 255, 0.07);
+    }
+}
+
+/* 묶음 패널 */
+.nav-panel {
+    position: absolute;
+    top: calc(100% + 11px);
+    left: -8px;
     z-index: 20;
+    display: none;
+    width: max-content;
+    min-width: 280px;
+    max-width: min(560px, calc(100vw - 32px));
+    padding: var(--space-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-2);
 }
-
-.nav-trade-menu {
-    left: 0;
-    right: auto;
-    min-width: 180px;
-}
-
-.nav-more-menu.active,
-.nav-trade-menu.active {
+.nav-panel.active { display: block; }
+.nav-panel-wide.active {
     display: grid;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(168px, 1fr));
+    gap: 0 var(--space-2);
+}
+.nav-panel-list {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    list-style: none;
+}
+.nav-panel-list > li {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 9px 12px 9px 16px;
+    border-radius: 10px;
+    transition: background-color var(--dur-1) ease;
+}
+.nav-panel-list a {
+    color: var(--text-1);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    text-decoration: none;
+}
+/* 줄 전체가 링크의 누를 자리다. 설명 글은 링크 이름에 넣지 않는다(이름은 화면 이름 그대로). */
+.nav-panel-list a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+.nav-panel-list small {
+    color: var(--text-3);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+.nav-panel-list > li:has(> a.nav-active) { background: var(--surface-3); }
+.nav-panel-list > li:has(> a.nav-active)::before {
+    content: '';
+    position: absolute;
+    left: 6px;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+}
+@media (hover: hover) {
+    .nav-panel-list > li:hover { background: var(--surface-3); }
+}
+.nav-panel-list a:focus-visible { outline: none; }
+.nav-panel-list a:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
-.nav-more-menu a,
-.nav-trade-menu a {
-    display: block;
-    padding: 8px 10px;
-    border-radius: 8px;
-}
-
-.nav-more-menu a:hover,
-.nav-trade-menu a:hover {
-    background: var(--color-bg-card-hover);
-}
-
-body.nav-more-open::before,
-body.nav-ships-open::before,
-body.nav-work-open::before,
-body.nav-trade-open::before {
+body.nav-menu-open::before {
     position: fixed;
     inset: 0;
     z-index: calc(var(--z-nav) - 1);
-    background: rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: rgba(0, 0, 0, 0.42);
     content: '';
 }
 
-.nav-links a {
-    color: var(--color-text-primary);
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    transition: color 0.2s ease;
-    letter-spacing: -0.01em;
-    cursor: pointer;
-    position: relative;
-}
-
-.nav-links a:hover {
-    color: var(--volt-orange);
-}
-
-.nav-links a:focus-visible,
-.nav-more-toggle:focus-visible,
-.nav-trade-toggle:focus-visible,
-.mobile-menu a:focus-visible,
-.mobile-menu button:focus-visible,
+.nav-group-toggle:focus-visible,
+.nav-link:focus-visible,
+.nav-logo:focus-visible,
+.nav-join-cta:focus-visible,
 .footer-section a:focus-visible {
-    outline: 2px solid var(--volt-orange);
-    outline-offset: 4px;
-    border-radius: 4px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* 오른쪽 묶음: 검색 · 언어 · 계정 · 가입 */
+.nav-icon-button {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-1);
+    cursor: pointer;
+    font: inherit;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+}
+.nav-icon-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+@media (hover: hover) {
+    .nav-icon-button:hover { background: rgba(255, 255, 255, 0.09); }
+}
+
+.nav-lang {
+    display: flex;
+    align-items: center;
+    margin-inline: var(--space-1);
+}
+
+/* 언어 전환: 세그먼트 컨트롤(중립색). 강조색은 주요 실행에만 쓴다. */
+.lang-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-full);
+    background: var(--surface-3);
+}
+
+.lang-btn {
+    min-width: 38px;
+    height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+}
+
+.lang-btn.lang-active {
+    background: var(--text-1);
+    color: var(--text-on-light);
+}
+
+.lang-btn:not(.lang-active):hover {
+    color: var(--text-1);
+}
+
+.lang-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 
 .nav-discord,
 .nav-join-cta {
-    /* a11y: 14px 흰 글자 + 브랜드 오렌지(3.88:1) → 다크 오렌지(5.39:1)로 대비 확보 */
-    background: var(--volt-orange-dark);
-    color: #fff !important;
-    padding: 6px 16px;
-    border-radius: var(--radius-full);
-    font-weight: 500;
-    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    margin-left: var(--space-2);
+    padding: 0 16px;
+    border-radius: 10px;
+    background: var(--accent-fill);
+    color: var(--text-on-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--dur-1) ease;
 }
-
-.nav-discord:hover,
-.nav-join-cta:hover {
-    background: var(--volt-orange-light);
-    color: #fff !important;
-    transform: scale(1.03);
+@media (hover: hover) {
+    .nav-discord:hover,
+    .nav-join-cta:hover { background: var(--accent-fill-hover); }
 }
+.nav-join-cta.nav-active { box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 3px var(--accent); }
 
 /* Hamburger Menu */
+.header-search-toggle,
 .hamburger {
     display: none;
+}
+
+.hamburger {
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 5px;
+    width: 44px;
+    height: 44px;
     cursor: pointer;
-    padding: 8px;
     background: transparent;
     border: none;
+    border-radius: 50%;
+}
+.hamburger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 .hamburger span {
-    width: 22px;
+    width: 20px;
     height: 2px;
-    background: var(--color-text-primary);
-    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
+    border-radius: 2px;
+    background: var(--text-1);
 }
 
+@media (max-width: 1200px) {
+    .nav-container { gap: 0; }
+    .nav-links { display: none; }
+    .header-search-toggle {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        margin-inline: auto 2px;
+    }
+    .hamburger {
+        display: flex;
+        margin-right: -10px;
+    }
+}
+@media (max-width: 480px) {
+    .nav-container { padding: 0 16px; }
+}
+
+/* 휴대폰 메뉴: 오른쪽에서 들어오는 시트. 묶음마다 한 장의 목록, 줄은 52px. */
 .mobile-menu {
     position: fixed;
     top: 0;
     right: -100%;
     width: 100%;
     height: 100dvh;
-    background: rgba(0, 0, 0, 0.72);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: var(--surface-scrim);
     z-index: var(--z-mobile-menu);
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: right var(--dur-2) var(--ease-out);
     overflow: hidden;
 }
 
@@ -427,138 +680,202 @@ body.nav-trade-open::before {
     width: min(440px, 100%);
     height: 100%;
     margin-left: auto;
-    padding: max(16px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
-    border-left: 1px solid var(--color-border);
-    background: #090909;
-    box-shadow: -24px 0 80px rgba(0, 0, 0, 0.45);
+    padding: env(safe-area-inset-top) 0 0;
+    border-left: 1px solid var(--line-1);
+    background: var(--surface-1);
+    box-shadow: var(--shadow-3);
 }
 
 .mobile-menu-header {
-    display: grid;
-    grid-template-columns: minmax(78px, 1fr) auto minmax(44px, 1fr);
+    display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    min-height: 56px;
-    margin-bottom: 12px;
+    min-height: var(--nav-h);
+    padding: 0 6px 0 var(--space-5);
+    border-bottom: 1px solid var(--line-1);
 }
 
 .mobile-menu-header strong {
-    color: var(--color-text-primary);
-    font-size: 18px;
-}
-
-.mobile-menu-close,
-.mobile-menu-back,
-.mobile-menu-close-secondary,
-.mobile-search-toggle {
-    min-width: 44px;
-    min-height: 44px;
-    color: var(--color-text-primary);
-    cursor: pointer;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-card-hover);
-    border-radius: var(--radius-full);
-    font: inherit;
+    color: var(--text-1);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
 }
 
 .mobile-menu-close {
-    justify-self: end;
+    display: grid;
+    place-items: center;
     width: 44px;
     height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
     font-size: 28px;
+    font-weight: 300;
     line-height: 1;
-}
-
-.mobile-menu-back {
-    justify-self: start;
-    padding: 0 14px;
-    color: var(--color-text-secondary);
-    font-size: 14px;
+    cursor: pointer;
 }
 
 .mobile-menu-scroll {
     flex: 1;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 4px 0 calc(32px + env(safe-area-inset-bottom));
+    padding: var(--space-4) var(--space-4) calc(32px + env(safe-area-inset-bottom));
     -webkit-overflow-scrolling: touch;
 }
 
-.mobile-menu ul {
-    list-style: none;
-    display: grid;
-    gap: 8px;
-    align-items: stretch;
-}
-/* 도구 묶음(무역, 임무 · 자원)은 두 칸으로 놓아 메뉴 길이를 늘리지 않는다. */
-.mobile-menu-primary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.mobile-menu-primary > li {
-    grid-column: 1 / -1;
-    min-width: 0;
-}
-.mobile-menu-primary > li.mobile-menu-half {
-    grid-column: auto;
-}
-.mobile-menu .mobile-menu-half a {
-    height: 100%;
-    padding: 6px 12px;
-    font-size: 16px;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-.mobile-menu-group-label {
-    margin: 18px 0 4px;
-    color: var(--color-text-tertiary);
-    font-family: var(--font-family);
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.mobile-menu a {
+/* 검색: 입력 칸처럼 보이는 버튼 */
+.mobile-search-toggle {
+    position: relative;
     display: flex;
     align-items: center;
+    gap: 10px;
+    width: 100%;
     min-height: 48px;
-    padding: 0 16px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-1);
     border-radius: var(--radius-sm);
-    color: var(--color-text-primary);
-    text-decoration: none;
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    transition: color 0.2s ease, background 0.2s ease;
+    background: var(--surface-3);
+    color: var(--text-2);
+    font: inherit;
+    font-size: 16px;
+    text-align: left;
     cursor: pointer;
 }
+.mobile-search-toggle::before {
+    content: '';
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+.mobile-search-toggle::after {
+    content: '';
+    position: absolute;
+    left: 28px;
+    top: 50%;
+    width: 7px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transform: translateY(5px) rotate(45deg);
+}
 
-.mobile-menu a:hover,
-.mobile-menu a.active {
-    color: var(--volt-orange);
-    background: rgba(232, 72, 47, 0.12);
+.mobile-menu-group-label {
+    margin: var(--space-6) var(--space-4) var(--space-2);
+    color: var(--text-3);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+}
+
+.mobile-menu-group {
+    list-style: none;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+.mobile-menu-group > li + li { border-top: 1px solid var(--line-1); }
+
+.mobile-menu-group a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 6px 40px 6px var(--space-4);
+    color: var(--text-1);
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    cursor: pointer;
+}
+/* 줄 끝 화살표 */
+.mobile-menu-group a::after {
+    content: '';
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -4px;
+    border-top: 1.5px solid var(--text-3);
+    border-right: 1.5px solid var(--text-3);
+    transform: rotate(45deg);
+}
+.mobile-menu-group a.nav-active { background: var(--surface-3); }
+.mobile-menu-group a.nav-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--accent);
+}
+@media (hover: hover) {
+    .mobile-menu-group a:hover { background: var(--surface-3); }
+}
+
+.mobile-menu a:focus-visible,
+.mobile-menu button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
 }
 
 .mobile-menu-actions {
     display: grid;
-    gap: 10px;
-    margin-top: 18px;
+    gap: var(--space-3);
+    margin-top: var(--space-8);
 }
 
-.mobile-menu-actions a,
-.mobile-menu-actions button {
+.mobile-menu-join,
+.mobile-discord-link,
+.mobile-menu-close-secondary {
+    display: flex;
+    align-items: center;
     justify-content: center;
     width: 100%;
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
 }
-
-.mobile-discord-link {
-    border: 1px solid var(--color-border-accent);
+.mobile-menu-join {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: var(--text-on-accent);
 }
-
 .mobile-menu-close-secondary {
-    color: #fff;
-    background: var(--action-primary);
-    border-color: var(--action-primary);
-    font-weight: 700;
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-2);
+}
+
+.lang-switch-mobile {
+    width: 100%;
+    justify-content: center;
+}
+
+.lang-switch-mobile .lang-btn {
+    flex: 1;
+    height: 40px;
+    font-size: 13px;
 }
 
 /* ==========================================================================
@@ -1530,36 +1847,6 @@ body.nav-trade-open::before {
     font-family: var(--font-family);
 }
 
-.nav-icon-button,
-.mobile-search-toggle {
-    border: 1px solid var(--color-border);
-    background: transparent;
-    color: var(--color-text-primary);
-    cursor: pointer;
-    font: inherit;
-    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.nav-icon-button {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    font-size: 18px;
-}
-
-.mobile-search-toggle {
-    border-radius: var(--radius-full);
-    padding: 10px 18px;
-    font-size: 18px;
-}
-
-.nav-icon-button:hover,
-.mobile-search-toggle:hover {
-    border-color: var(--volt-orange);
-    color: var(--volt-orange);
-    background: var(--volt-orange-glow);
-}
-
 .sr-only {
     position: absolute;
     width: 1px;
@@ -2184,28 +2471,6 @@ body.nav-trade-open::before {
    6. Responsive
    ========================================================================== */
 
-.header-search-toggle {
-    display: none;
-}
-
-@media (max-width: 1200px) {
-    .header-search-toggle {
-        display: grid;
-        place-items: center;
-        width: 44px;
-        height: 44px;
-        margin-inline: auto 6px;
-    }
-
-    .nav-links {
-        display: none;
-    }
-
-    .hamburger {
-        display: flex;
-    }
-}
-
 @media (max-width: 768px) {
     .hero {
         padding: 90px 22px 60px;
@@ -2289,10 +2554,6 @@ body.nav-trade-open::before {
 }
 
 @media (max-width: 480px) {
-    .nav-container {
-        padding: 0 16px;
-    }
-
     .hero {
         padding: 80px 16px 48px;
     }
@@ -2640,7 +2901,6 @@ body.nav-trade-open::before {
 /* ?? ?뚮쭏 ?좉? 踰꾪듉 ?? */
 
 /* ?? ?쒖꽦 nav + ?뱀뀡 ?꾪솚 ?? */
-.nav-links a.nav-active { color: var(--volt-orange); }
 .section.active { display: block; animation: sectionFadeIn 0.4s ease; }
 
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.55s ease, transform 0.55s ease; }
@@ -4184,15 +4444,15 @@ body.nav-trade-open::before {
 .modal-card:has(.notice-reader-header),
 .modal-card:has(.ship-reader-header) {
     width: min(1120px, 100%);
-    background: #11151b;
-    border-color: #303640;
-    box-shadow: 0 24px 100px #0009;
+    background: var(--surface-overlay);
+    border-color: var(--line-2);
+    box-shadow: var(--shadow-3);
 }
 .notice-reader-header, .ship-reader-header {
     flex-shrink: 0;
     padding: 28px 36px 24px;
-    border-bottom: 1px solid #303640;
-    background: linear-gradient(110deg, #1c222b, #14171d);
+    border-bottom: 1px solid var(--line-1);
+    background: transparent;
 }
 .notice-reader-header > div, .ship-reader-header > div { min-width: 0; }
 .notice-reader-header .modal-title, .ship-reader-header .modal-title {
@@ -4202,17 +4462,17 @@ body.nav-trade-open::before {
     text-wrap: balance;
 }
 .reader-eyebrow, .ship-reader-header .ship-mfr {
-    color: #f18b72;
+    color: var(--text-2);
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: .1em;
+    font-weight: 600;
+    letter-spacing: .06em;
     margin-bottom: 10px;
 }
 .notice-reader-header .modal-close, .ship-reader-header .modal-close {
     flex: 0 0 44px;
     height: 44px;
-    background: #ffffff0a;
-    border: 1px solid #ffffff26;
+    background: var(--surface-4);
+    border: 0;
 }
 .notice-reader-layout {
     grid-template-columns: 180px minmax(0, 1fr);
@@ -4230,7 +4490,7 @@ body.nav-trade-open::before {
 .notice-reader-sidebar .notice-meta { align-items: flex-start; flex-direction: column; gap: 12px; }
 .notice-reader-sidebar .notice-copy-link { width: 100%; font-size: 13px; padding: 12px; }
 .notice-reader-article { min-width: 0; max-width: 72ch; overflow-wrap: anywhere; }
-.notice-reader-article p { font-size: 16px; line-height: 1.85; margin: 0 0 1.25em; color: #cbd1da; }
+.notice-reader-article p { font-size: 16px; line-height: 1.85; margin: 0 0 1.25em; color: var(--text-2); }
 .notice-reader-article h3 {
     font-size: 19px;
     margin: 1.6em 0 .9em;
@@ -4257,7 +4517,7 @@ body.nav-trade-open::before {
 }
 .ship-reader-body .ship-live-summary, .ship-reader-body .ship-market-panel { margin-top: 0; }
 .ship-reader-body .ship-live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ship-reader-body .ship-modal-stat { background: #1a2029; border: 1px solid #ffffff08; }
+.ship-reader-body .ship-modal-stat { background: var(--surface-3); border: 1px solid var(--line-1); }
 .ship-reader-body .ship-modal-stat strong { font-size: 16px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .ship-reader-body .ship-live-meta { white-space: normal; line-height: 1.7; }
 .ship-reader-body .ship-live-meta,
@@ -4266,20 +4526,20 @@ body.nav-trade-open::before {
 .ship-reader-body .ship-market-stock,
 .ship-reader-body .ship-market-empty,
 .ship-reader-body .ship-live-detail-row span,
-.ship-reader-body .ship-live-detail-group h4 { color: #a6afbd; }
+.ship-reader-body .ship-live-detail-group h4 { color: var(--text-2); }
 .ship-reader-body .ship-market-price { color: #ff987f; }
 .ship-reader-body p.ship-live-meta { margin-top: 12px; }
-.ship-reader-market { padding: 20px; border: 1px solid #303640; border-radius: 14px; background: #171c24; }
+.ship-reader-market { padding: 20px; border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-2); }
 .ship-reader-market:empty { display: none; }
-.ship-reader-description { grid-column: 1 / -1; margin: 0; color: #cbd1da; line-height: 1.85; max-width: 88ch; }
+.ship-reader-description { grid-column: 1 / -1; margin: 0; color: var(--text-2); line-height: 1.85; max-width: 88ch; }
 .ship-reader-body .ship-live-details { grid-column: 1 / -1; width: 100%; margin: 0; }
 .ship-reader-body .ship-live-details summary { min-height: 48px; }
 .ship-reader-actions {
     flex-shrink: 0;
     margin: 0;
     padding: 18px 36px;
-    border-top: 1px solid #303640;
-    background: #171c24;
+    border-top: 1px solid var(--line-2);
+    background: var(--surface-2);
     gap: 10px;
 }
 .ship-reader-actions .btn, .ship-reader-actions .modal-hangar-btn { min-height: 44px; margin: 0; }
@@ -4705,12 +4965,6 @@ body.nav-trade-open::before {
     }
 }
 /* UI polish: CSS-only icons and tighter system styling */
-.nav-links a,
-.nav-links button {
-    font-size: 14px;
-    letter-spacing: -0.01em;
-}
-
 .nav-svg-icon,
 .copy-feedback-icon,
 .inline-svg-icon {
@@ -4964,13 +5218,6 @@ body.nav-trade-open::before {
     font-feature-settings: "tnum" 1, "kern" 1;
 }
 
-/* Nav active state: text color only, no underline artifact. */
-.nav-links a.nav-active::after,
-.nav-more-toggle.nav-active::after,
-.nav-trade-toggle.nav-active::after {
-    display: none;
-}
-
 /* PWA install prompt */
 .pwa-install-prompt {
     position: fixed;
@@ -5187,44 +5434,29 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 /* ==========================================================================
    VOLT DISCORD AUTH UI
+   상단 바 오른쪽(#volt-auth-desktop)과 휴대폰 메뉴 아래(#volt-auth-mobile). 내용은 js/auth-ui.js 가 그린다.
    ========================================================================== */
 
 .volt-auth-slot {
     display: inline-flex;
     align-items: center;
-}
-
-.nav-more-menu .volt-auth-slot {
-    display: block;
-    width: 100%;
-}
-
-.nav-more-menu .volt-auth-slot .volt-auth-login,
-.nav-more-menu .volt-auth-slot .volt-auth-logout {
-    display: flex;
-    width: 100%;
-    justify-content: center;
-    margin-top: 4px;
+    min-width: 0;
 }
 
 .volt-auth-user,
 .volt-auth-mobile-card {
     display: flex;
     align-items: center;
-    gap: 12px;
-}
-
-.volt-auth-user {
-    padding: 4px 0;
+    gap: 10px;
+    min-width: 0;
 }
 
 .volt-auth-mobile-card {
     justify-content: space-between;
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-card);
+    padding: 10px 12px 10px 16px;
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
 }
 
 .volt-auth-mobile-user {
@@ -5232,40 +5464,55 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     align-items: center;
     gap: 12px;
     min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
 }
 
 .volt-auth-avatar {
-    width: 36px;
-    height: 36px;
-    flex: 0 0 36px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     border-radius: 50%;
     object-fit: cover;
-    border: 1px solid var(--color-border);
-    background: var(--color-bg-card);
+    border: 1px solid var(--line-2);
+    background: var(--surface-3);
+}
+.volt-auth-mobile-card .volt-auth-avatar {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
 }
 
 .volt-auth-avatar-fallback {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #fff;
-    background: var(--volt-orange);
-    font-weight: 800;
+    color: var(--text-on-accent);
+    background: var(--accent-fill);
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .volt-auth-user-text,
 .volt-auth-mobile-user span {
     display: flex;
     flex-direction: column;
+    justify-content: center;
     gap: 2px;
     min-width: 0;
+    text-decoration: none;
+}
+.volt-auth-user-text {
+    max-width: 132px;
+    min-height: 44px;
 }
 
 .volt-auth-user-text strong,
 .volt-auth-mobile-user strong {
-    color: var(--color-text-primary);
+    color: var(--text-1);
     font-size: 13px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -5274,40 +5521,51 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .volt-auth-user-text small,
 .volt-auth-mobile-user small {
-    color: var(--color-text-tertiary);
+    color: var(--text-3);
     font-size: 11px;
     line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
+/* 로그인·로그아웃: 보조(secondary) 버튼. 주요 실행(가입하기)과 겨루지 않는다. */
 .volt-auth-login,
 .volt-auth-logout {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 36px;
-    padding: 0 14px;
-    border: 1px solid var(--color-border-accent);
-    border-radius: var(--radius-full);
-    background: rgba(232, 72, 47, 0.08);
-    color: var(--volt-orange);
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-1);
+    font: inherit;
     text-decoration: none;
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
-    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease;
 }
 
 .volt-auth-login:hover,
-.volt-auth-logout:hover,
+.volt-auth-logout:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: var(--line-3);
+}
 .volt-auth-login:focus-visible,
-.volt-auth-logout:focus-visible {
-    background: rgba(232, 72, 47, 0.16);
-    border-color: var(--volt-orange);
-    color: var(--volt-orange);
+.volt-auth-logout:focus-visible,
+.volt-auth-user-text:focus-visible,
+.volt-auth-mobile-user:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 10px;
 }
 
 .volt-auth-warning {
-    color: var(--color-warning);
+    color: var(--warning);
     border-color: rgba(255, 179, 0, 0.45);
     background: rgba(255, 179, 0, 0.08);
 }
@@ -5316,8 +5574,9 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     display: inline-flex;
     align-items: center;
     min-height: 36px;
-    color: var(--color-text-tertiary);
+    color: var(--text-3);
     font-size: 12px;
+    white-space: nowrap;
 }
 
 .volt-auth-mobile {
@@ -5325,15 +5584,13 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     width: 100%;
 }
 
-.volt-auth-mobile .volt-auth-login,
-.volt-auth-mobile .volt-auth-logout {
+.volt-auth-mobile > .volt-auth-login,
+.volt-auth-mobile > .volt-auth-logout {
     width: 100%;
-}
-
-@media (max-width: 1200px) {
-    .nav-more-menu .volt-auth-slot {
-        display: none;
-    }
+    min-height: 48px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-3);
+    font-size: 16px;
 }
 
 /* Member features: RSVP, auth gates, My Page */
@@ -5911,16 +6168,15 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .nav-soon-tag {
     display: inline-block;
-    vertical-align: 2px;
-    margin-left: 4px;
-    padding: 1px 6px;
-    border: 1px solid var(--color-border-accent);
-    border-radius: 4px;
-    background: rgba(232, 72, 47, 0.08);
-    color: var(--volt-orange);
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    margin-left: 2px;
+    padding: 2px 5px;
+    border: 1px solid var(--line-2);
+    border-radius: 5px;
+    color: var(--text-2);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
 }
 
 .volt-ai-tool-button:disabled,
@@ -6588,76 +6844,6 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 /* ==========================================================================
    언어 토글 (KO/EN)
    ========================================================================== */
-
-.nav-lang {
-    display: flex;
-    align-items: center;
-}
-
-/* 프리미엄 세그먼트 토글 (F-2): 다크 글래스 필 + 오렌지 active */
-.lang-switch {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 3px;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: var(--radius-full);
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03)),
-        rgba(10, 10, 12, 0.72);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.06),
-        0 6px 16px rgba(0, 0, 0, 0.16);
-}
-
-.lang-btn {
-    min-width: 38px;
-    height: 32px;
-    padding: 0 11px;
-    border: 0;
-    border-radius: var(--radius-full);
-    background: transparent;
-    color: var(--color-text-tertiary);
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
-}
-
-.lang-btn.lang-active {
-    /* CTA 오렌지(--volt-orange)는 흰 12px 글자와 3.5:1로 a11y serious 래칫에 걸린다 —
-       다크 오렌지(5.39:1) 유지, 대신 글로우를 줄여 CTA 톤에 가깝게 */
-    background: var(--volt-orange-dark);
-    color: #fff;
-    box-shadow:
-        0 0 0 1px rgba(255, 255, 255, 0.06) inset,
-        0 5px 12px rgba(232, 72, 47, 0.18);
-}
-
-.lang-btn:not(.lang-active):hover {
-    color: var(--color-text-primary);
-    background: rgba(255, 255, 255, 0.06);
-}
-
-.lang-btn:focus-visible {
-    outline: 2px solid var(--volt-orange-light);
-    outline-offset: 3px;
-}
-
-.lang-switch-mobile {
-    width: 100%;
-    justify-content: center;
-    margin-bottom: 10px;
-}
-
-.lang-switch-mobile .lang-btn {
-    flex: 1;
-    height: 38px;
-}
 
 /* ==========================================================================
    UEX 거래 위치 유형 필터 + 배지 (스테이션/도시 vs 지상기지)
@@ -9489,7 +9675,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
    ========================================================================== */
 #loadout.has-ship .section-header { display: none; }
 #loadout.has-ship { padding-top: 84px; }
-.loadout-app { gap: 14px; --lo-bg: #131417; --lo-card: #1a1b1f; --lo-card-2: #212329; --lo-line: rgba(255, 255, 255, 0.09); --lo-warn: #ffb84d; --lo-radius: 8px; }
+.loadout-app { gap: 14px; --lo-bg: var(--surface-1); --lo-card: var(--surface-2); --lo-card-2: var(--surface-3); --lo-line: var(--line-1); --lo-warn: #ffb84d; --lo-radius: 8px; }
 .loadout-app .btn { border-radius: var(--lo-radius); }
 
 @media (max-width: 720px) {
@@ -9546,7 +9732,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 }
 
 /* 채광 안내 (js/mining.js) */
-.mining-app { display: grid; gap: 16px; --mi-card: #1a1b1f; --mi-card-2: #212329; --mi-line: rgba(255, 255, 255, 0.09); }
+.mining-app { display: grid; gap: 16px; --mi-card: var(--surface-2); --mi-card-2: var(--surface-3); --mi-line: var(--line-1); }
 .mining-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mining-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .mining-tabs { display: inline-flex; border: 1px solid var(--mi-line); border-radius: 10px; overflow: hidden; }
@@ -9597,7 +9783,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 @media (max-width: 640px) { .mining-tabs, .mining-tab { flex: 1 1 auto; } .mining-tabs { width: 100%; } .mining-table th, .mining-table td { padding: 8px 10px; } }
 
 /* 운송 계약 안내 (js/hauling.js) */
-.hauling-app { display: grid; gap: 16px; --ha-card: #1a1b1f; --ha-card-2: #212329; --ha-line: rgba(255, 255, 255, 0.09); }
+.hauling-app { display: grid; gap: 16px; --ha-card: var(--surface-2); --ha-card-2: var(--surface-3); --ha-line: var(--line-1); }
 .hauling-ranks h3 { margin: 0 0 10px; font-size: 16px; }
 .hauling-ladder { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .hauling-rank { width: 100%; min-height: 84px; display: grid; gap: 2px; align-content: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ha-line); background: var(--ha-card); color: var(--color-text-primary); font: inherit; text-align: left; cursor: pointer; }
@@ -9670,11 +9856,11 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 }
 
 /* Readable calculator hierarchy: controls, primary values, then supporting facts. */
-.loadout-app { --lo-dim: #b9bcc5; --lo-line: #363941; --lo-card: #1b1e24; --lo-card-2: #23272f; }
+.loadout-app { --lo-dim: var(--text-2); --lo-line: var(--line-2); --lo-card: var(--surface-2); --lo-card-2: var(--surface-3); }
 #loadout-power-title { scroll-margin-block: 180px 24px; }
 .mining-table, .hauling-table { line-height: 1.6; }
-.mining-table thead th, .hauling-table thead th { font-size: 13px; color: #d5d8df; }
-.mining-table tbody tr:nth-child(even), .hauling-table tbody tr:nth-child(even) { background: #20242b; }
+.mining-table thead th, .hauling-table thead th { font-size: 13px; color: var(--text-2); }
+.mining-table tbody tr:nth-child(even), .hauling-table tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
 .mining-rowbtn { min-height: 36px; font-weight: 650; }
 .mining-place.is-selected, .hauling-rank.is-selected { background: #35271f; border-color: #e19470; }
 @media (max-width: 720px) {
@@ -9697,11 +9883,11 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .volt-ai-review { margin-top: 20px; --lo-up: #a3d7ad; --lo-down: #ffab9c; }
 .volt-ai-review h4 { margin: 16px 0 10px; font-size: 16px; color: #fff0e6; }
 .volt-ai-review-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.volt-ai-review-metrics > div { padding: 12px; border: 1px solid #424854; border-radius: 7px; background: #20242b; }
+.volt-ai-review-metrics > div { padding: 12px; border: 1px solid var(--line-2); border-radius: 7px; background: var(--surface-3); }
 .volt-ai-review-metrics dt, .volt-ai-review-metrics small { display: block; color: #c6cbd5; font-size: 12px; line-height: 1.5; }
 .volt-ai-review-metrics dd { margin: 5px 0; font-size: 20px; font-weight: 650; color: #f4f5f8; font-variant-numeric: tabular-nums; }
 .volt-ai-review-checks { padding: 0; list-style: none; }
-.volt-ai-review-checks li { margin: 10px 0; padding: 12px 14px; border-left: 3px solid #686f7b; background: #20242b; }
+.volt-ai-review-checks li { margin: 10px 0; padding: 12px 14px; border-left: 3px solid var(--line-3); background: var(--surface-3); }
 .volt-ai-review-checks li.is-warning { border-color: #e8ac65; }
 .volt-ai-review-checks strong { color: #ffe5c7; }
 .volt-ai-review-checks p { margin: 6px 0 0; line-height: 1.65; color: #d9dce2; }
@@ -9712,7 +9898,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 }
 
 /* 개인 장비 안내 (js/gear.js) */
-.gear-app { display: grid; gap: 16px; --ge-card: #1a1b1f; --ge-card-2: #212329; --ge-line: rgba(255, 255, 255, 0.09); }
+.gear-app { display: grid; gap: 16px; --ge-card: var(--surface-2); --ge-card-2: var(--surface-3); --ge-line: var(--line-1); }
 /* 열 정의가 없으면 줄바꿈 없는 탭 줄이 트랙을 밀어 좁은 폰에서 화면 밖으로 넘친다(채광·운송과 같은 처리). */
 .loadout-app, .gear-app { grid-template-columns: minmax(0, 1fr); }
 .gear-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -9793,87 +9979,16 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
 
 /* Shared hierarchy for the data tools. Keep the site's existing typefaces and theme. */
 .tool-workspace {
-    --tool-surface: #17181b;
-    --tool-control: #232428;
-    --tool-selected: #414247;
-    --tool-hairline: rgb(255 255 255 / 11%);
-}
-.section.tool-workspace .section-content > .section-header {
-    margin-block-end: clamp(18px, 2vw, 30px);
-    text-align: start;
-}
-.section.tool-workspace .section-header h2 {
-    margin-block-end: 6px;
-    font-size: clamp(28px, 2.8vw, 42px);
-    line-height: 1.18;
-    letter-spacing: -.035em;
-}
-.section.tool-workspace .section-header h2 .accent { color: inherit; }
-.section.tool-workspace .section-header p {
-    margin: 0;
-    max-width: 65ch;
-    font-size: clamp(14px, 1.2vw, 17px);
-    line-height: 1.55;
-    text-wrap: pretty;
-}
-.tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs) {
-    box-sizing: border-box;
-    max-width: 100%;
-    padding: 3px;
-    gap: 3px;
-    border: 1px solid var(--tool-hairline);
-    border-radius: 14px;
-    background: var(--tool-control);
-}
-.tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs) > :is(button, a) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    margin: 0;
-    padding-inline: clamp(10px, 1.1vw, 17px);
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: #c6c7cc;
-    font-weight: 600;
-    line-height: 1.35;
-    text-align: center;
-    text-decoration: none;
-}
-.tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs) > :is(.is-active, .is-on, [aria-selected="true"], [aria-current="page"], [aria-pressed="true"]),
-#routes.tool-workspace .tool-view-links a[href="#routes"],
-#hauling.tool-workspace .tool-view-links a[href="#missions?tab=hauling"] {
-    background: var(--tool-selected);
-    color: #fff;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 14%), 0 1px 3px rgb(0 0 0 / 24%);
-}
-.tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs) > :focus-visible {
-    outline: 2px solid var(--volt-orange-light);
-    outline-offset: -2px;
+    --tool-surface: var(--surface-2);
+    --tool-control: var(--surface-3);
+    --tool-selected: var(--surface-4);
+    --tool-hairline: var(--line-1);
 }
 .tool-workspace .section-content :is(.gear-toolbar, .gear-filters, .gear-tablewrap, .mining-tablewrap, .hauling-tablewrap, .missions-tablewrap, .fab-tablewrap) {
     border-color: var(--tool-hairline);
     border-radius: 14px;
     background-color: var(--tool-surface);
 }
-.tool-workspace .section-content input[type="search"] {
-    min-height: 44px;
-    border: 1px solid var(--tool-hairline);
-    border-radius: 11px;
-    background-color: var(--tool-control);
-    color: var(--color-text-primary);
-}
-.tool-workspace .section-content input[type="search"]:focus-visible {
-    outline: 2px solid var(--volt-orange-light);
-    outline-offset: 1px;
-}
-@media (max-width: 640px) {
-    .tool-workspace .section-content input[type="search"] { font-size: 16px; }
-    .tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .missions-tabs) { flex-wrap: wrap; }
-    .tool-workspace .section-content :is(.gear-tabs, .mining-tabs, .missions-tabs) > :is(button, a) { flex: 1 1 auto; }
-}
-
 .tool-workspace .section-content :is(.gear-list, .mining-table, .market-table, .routes-table, .missions-table, .fab-table) small {
     line-height: 1.45;
 }
@@ -10067,3 +10182,623 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
 @media (max-width: 768px) {
     .hauling-filters select { font-size: 16px; }
 }
+
+/* ==========================================================================
+   VOLT design system v2 — 공용 층 (기준 문서: docs/design-system.md)
+   --------------------------------------------------------------------------
+   화면마다 따로 만들던 버튼·입력·칩·탭·표·빈 상태를 여기서 한 번에 맞춘다.
+   - 선택자는 #main-content 로 시작한다. 도구 CSS(css/<화면>.css)는 이 파일보다 늦게 오지만
+     클래스 선택자(0,2,0 ~ 0,3,0)라서 이 층(1,x,x)을 덮지 못한다 — 화면 CSS 를 나중에 받아도 모양이 같다.
+   - 이 층이 정하는 것: 높이·모서리·글자 크기·기본/선택/비활성 색. 화면 CSS 에는 배치(grid, 너비)만 남긴다.
+   - 새 화면은 여기의 선택자 목록에 클래스를 더하지 말고 .v-btn · .v-chip · .v-field · .v-empty 를 쓴다.
+   ========================================================================== */
+
+/* 이 층의 선택자는 #main-content 로 특이도가 높다. 그래서 display 는 여기서 정하지 않는다:
+   화면 CSS 가 상태에 따라 display: none 으로 숨기는 것을 되살리면 안 된다. display 는 아래 :where()(특이도 0) 규칙에만 둔다. */
+#main-content [hidden] { display: none !important; }
+.v-btn,
+:where(#main-content) :is(.btn, .routes-btn, .market-btn, .tours-btn, .fab-btn, .starmap-btn, .starmap-exit, .missions-more, .gear-more, .hauling-more, .ships-more, .notice-load-more, .loadout-more, .mining-sites-toggle, .uex-error-retry, .planner-reset-btn, .notice-pinned-toggle, .ship-advanced-toggle, .helper-soon button, .tool-load-notice button, .volt-tool-links button, .journey-bar button, .journey-crafts button, .journey-trade-plan button, .journey-mining-next button),
+:where(.modal-card) .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+}
+.v-chip,
+:where(#main-content) :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .market-chip, .missions-chip, .fab-chip, .mining-chip, .starmap-chip, button.routes-chip, .missions-toggle:not(.missions-viewswitch *), .helper-related-link) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+/* 세그먼트 틀은 화면 CSS 가 숨기는 일이 없으므로(확인함) 여기서 flex 로 고정한다: 좁은 화면에서 2칸 grid 로 바뀌던 화면별 규칙을 하나로 맞춘다. */
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch):not([hidden]) { display: flex; }
+:where(#main-content) :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.v-empty,
+:where(#main-content) :is(.helper-soon, .routes-empty, .market-empty, .market-error, .missions-empty, .fab-empty, .fab-hint, .fab-status, .tours-empty, .gear-empty, .gear-hint, .gear-status, .mining-empty, .mining-hint, .mining-status, .hauling-empty, .ships-empty, .notice-empty, .gallery-empty, .content-empty, .mypage-empty, .ledger-empty, .uex-empty, .uex-loading, .uex-error, .partner-fleets-empty, .ship-market-empty, .planner-picker-empty, .loadout-error, .mining-ref-error, .tool-load-notice),
+.search-empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+}
+
+/* ---- A. Page shell ------------------------------------------------------ */
+:root { --page-gutter: 22px; }
+@media (max-width: 768px) {
+    :root { --page-gutter: 16px; --page-top: calc(var(--nav-h) + 12px); }
+}
+@media (min-width: 1400px) {
+    :root { --page-gutter: clamp(32px, 3vw, 132px); }
+}
+.nav-container { padding-inline: var(--page-gutter); }
+main > .section {
+    padding: var(--page-top) var(--page-gutter) var(--space-16);
+    border-top: 0;
+}
+
+/* 화면 머리: 제목 → 한 줄 설명 → (있으면) 주요 실행. 모든 화면이 같은 자리·같은 크기를 쓴다. */
+#main-content .section-header {
+    max-width: var(--section-measure, none);
+    margin: 0 auto var(--section-gap);
+    padding: 0;
+    text-align: start;
+}
+#main-content .section-header h2 {
+    margin: 0;
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+}
+#main-content .section-header h2 .accent { color: inherit; }
+#main-content .section-header p {
+    max-width: 62ch;
+    margin: var(--space-2) 0 0;
+    color: var(--text-2);
+    font-size: clamp(15px, 0.6rem + 0.55vw, 17px);
+    font-weight: 400;
+    line-height: 1.55;
+    letter-spacing: var(--tracking-normal);
+    text-wrap: pretty;
+}
+/* 읽는 화면(공지·일정·정책·FAQ)은 본문 폭에 머리를 맞춘다 */
+#notices, #schedule { --section-measure: 920px; }
+
+/* 하위 탭 줄: 머리 바로 아래, 왼쪽 정렬 */
+#main-content .tool-view-links { margin: 0 0 var(--space-4); }
+
+/* ---- B. Buttons --------------------------------------------------------- */
+/* 한 가족: primary / secondary(기본) / quiet / destructive, 높이 44(기본) · 36(sm) · 52(lg) */
+.v-btn,
+#main-content :is(.btn, .routes-btn, .market-btn, .tours-btn, .fab-btn, .starmap-btn, .starmap-exit, .missions-more, .gear-more, .hauling-more, .ships-more, .notice-load-more, .loadout-more, .mining-sites-toggle, .uex-error-retry, .planner-reset-btn, .notice-pinned-toggle, .ship-advanced-toggle, .helper-soon button, .tool-load-notice button, .volt-tool-links button, .journey-bar button, .journey-crafts button, .journey-trade-plan button, .journey-mining-next button),
+.modal-card .btn {
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    box-shadow: none;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease;
+}
+@media (hover: hover) {
+    .v-btn:hover:not(:disabled, [aria-disabled="true"]),
+    #main-content :is(.btn, .routes-btn, .market-btn, .tours-btn, .fab-btn, .starmap-btn, .starmap-exit, .missions-more, .gear-more, .hauling-more, .ships-more, .notice-load-more, .loadout-more, .mining-sites-toggle, .uex-error-retry, .planner-reset-btn, .notice-pinned-toggle, .ship-advanced-toggle, .helper-soon button, .tool-load-notice button, .volt-tool-links button, .journey-bar button, .journey-crafts button, .journey-trade-plan button, .journey-mining-next button):hover:not(:disabled, [aria-disabled="true"]),
+    .modal-card .btn:hover:not(:disabled, [aria-disabled="true"]) {
+        border-color: var(--line-3);
+        background: var(--surface-4);
+        color: var(--text-1);
+    }
+}
+/* primary: 화면에서 가장 중요한 실행 하나 */
+.v-btn.is-primary,
+#main-content :is(.btn-primary, .routes-btn.is-primary, .market-btn.is-primary, .tours-btn.is-primary, .fab-btn-main, button.journey-primary, .journey-bar button[aria-current], .starmap-jump .starmap-btn),
+.modal-card .btn-primary {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    box-shadow: none;
+    color: var(--text-on-accent);
+}
+@media (hover: hover) {
+    .v-btn.is-primary:hover:not(:disabled, [aria-disabled="true"]),
+    #main-content :is(.btn-primary, .routes-btn.is-primary, .market-btn.is-primary, .tours-btn.is-primary, .fab-btn-main, button.journey-primary, .journey-bar button[aria-current], .starmap-jump .starmap-btn):hover:not(:disabled, [aria-disabled="true"]),
+    .modal-card .btn-primary:hover:not(:disabled, [aria-disabled="true"]) {
+        border-color: var(--accent-fill-hover);
+        background: var(--accent-fill-hover);
+        color: var(--text-on-accent);
+    }
+}
+/* quiet: 테두리·바탕 없이 글자만 */
+.v-btn.is-quiet,
+#main-content :is(.fab-btn-quiet, .notice-load-more, .mining-sites-toggle) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-2);
+}
+/* destructive */
+.v-btn.is-danger {
+    border-color: rgba(255, 143, 122, 0.4);
+    background: rgba(255, 143, 122, 0.1);
+    color: var(--danger);
+}
+/* sizes */
+.v-btn.is-sm,
+#main-content :is(.market-btn.is-small, .tours-btn.is-small) {
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border-radius: 10px;
+    font-size: 13px;
+}
+.v-btn.is-lg,
+#main-content :is(.hero-buttons .btn, .join-buttons .btn, .join-buttons-top .btn) {
+    min-height: var(--control-h-lg);
+    padding: 0 var(--space-6);
+    border-radius: 14px;
+    font-size: 16px;
+}
+#main-content .fab-btn-icon { min-width: var(--control-h); padding: 0; font-size: 18px; }
+.v-btn:is(:disabled, [aria-disabled="true"]),
+#main-content :is(.btn, .routes-btn, .market-btn, .tours-btn, .fab-btn, .starmap-btn, .missions-more, .gear-more, .hauling-more, .ships-more, .gear-add, .planner-reset-btn):is(:disabled, [aria-disabled="true"]) {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---- C. Text fields · selects ------------------------------------------- */
+.v-field,
+#main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select, textarea):not(.volt-ai-input, .loadout-app *, .starmap-app .starmap-stage *) {
+    min-height: var(--control-h);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-3);
+    box-shadow: none;
+    color: var(--text-1);
+    font-family: inherit;
+    font-size: var(--field-font, 15px);
+    line-height: 1.3;
+    transition: border-color var(--dur-1) ease, background-color var(--dur-1) ease;
+}
+#main-content :is(input, textarea)::placeholder {
+    color: var(--text-3);
+    font-size: inherit;
+    opacity: 1;
+}
+@media (hover: hover) {
+    #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.volt-ai-input, .loadout-app *):hover:not(:disabled, :focus-visible) { border-color: var(--line-3); }
+}
+#main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.loadout-app *):focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+#main-content :is(input, select, textarea):disabled { opacity: 0.5; cursor: not-allowed; }
+/* 16px 미만 입력은 iOS 가 확대한다 */
+@media (max-width: 768px) {
+    #main-content { --field-font: 16px; }
+}
+/* 체크박스 · 라디오 · 슬라이더: 강조색 하나 */
+#main-content :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--accent); }
+#main-content :is(input[type="checkbox"], input[type="radio"]) { width: 20px; height: 20px; flex: none; }
+#main-content :is(input[type="checkbox"], input[type="radio"]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---- E. Filter chips ---------------------------------------------------- */
+.v-chip,
+#main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .market-chip, .missions-chip, .fab-chip, .mining-chip, .starmap-chip, button.routes-chip, .missions-toggle:not(.missions-viewswitch *), .helper-related-link) {
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-full);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease;
+}
+@media (hover: hover) {
+    .v-chip:hover,
+    #main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .market-chip, .missions-chip, .fab-chip, .mining-chip, .starmap-chip, button.routes-chip, .missions-toggle:not(.missions-viewswitch *), .helper-related-link):hover:not(:disabled) {
+        border-color: var(--line-3);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--text-1);
+    }
+}
+/* 선택됨: 밝은 채움(색이 아니라 명도 반전으로 구분) */
+.v-chip:is(.is-active, [aria-pressed="true"]),
+#main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .fab-chip, .mining-chip, .starmap-chip, .missions-toggle:not(.missions-viewswitch *)):is(.active, .is-active, .is-on, [aria-pressed="true"]) {
+    border-color: var(--text-1);
+    background: var(--text-1);
+    color: var(--text-on-light);
+    font-weight: 600;
+}
+/* 세 가지 상태 칩: 포함(강조 테두리 + 표시 글자) / 제외(점선 + 취소선) */
+#main-content :is(.market-chip, .missions-chip, .fab-chip, .mining-chip).is-include {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text-1);
+    font-weight: 600;
+}
+#main-content :is(.market-chip, .missions-chip, .fab-chip, .mining-chip).is-exclude {
+    border-style: dashed;
+    border-color: var(--line-3);
+    background: transparent;
+    color: var(--text-2);
+    text-decoration: line-through;
+}
+#main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .market-chip, .missions-chip, .fab-chip, .mining-chip, .starmap-chip, button.routes-chip, .missions-toggle:not(.missions-viewswitch *), .helper-related-link):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+#main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .missions-toggle):disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---- D. Segmented control (화면 안의 탭 · 보기 전환) ----------------------- */
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) {
+    flex-wrap: nowrap;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    overflow-x: auto;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--surface-2);
+    scrollbar-width: none;
+}
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button, a) {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    min-height: var(--control-h);
+    margin: 0;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+}
+@media (hover: hover) {
+    #main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button, a):hover { color: var(--text-1); }
+}
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(.is-active, .is-on, [aria-selected="true"], [aria-current="page"], [aria-pressed="true"]),
+#routes .tool-view-links a[href="#routes"],
+#hauling .tool-view-links a[href="#missions?tab=hauling"] {
+    border: 0;
+    background: var(--surface-4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line-2);
+    color: var(--text-1);
+}
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+}
+/* 탭 안의 개수 배지 */
+#main-content .fab-tab .fab-badge {
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+    background: var(--accent-fill);
+    color: var(--text-on-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+/* 좁은 화면에서는 탭을 고르게 늘리고, 넘치면 옆으로 민다. */
+@media (max-width: 720px) {
+    #main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) {
+        width: 100%;
+    }
+    #main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button, a) {
+        flex: 1 0 auto;
+        padding: 0 var(--space-3);
+    }
+}
+
+/* ---- F. Tags · badges (읽기만 하는 꼬리표) --------------------------------- */
+/* 모양만 맞춘다. 뜻을 담은 테두리색(.is-warn 등)은 화면 CSS 가 정한다. */
+.v-tag,
+#main-content :is(.routes-tag, .market-tag, .missions-tag, .fab-tag, .mining-tag, .hauling-tag, .starmap-tag, .gear-tag, .loadout-badge, .ship-tag, .notice-tag, .schedule-type-badge, .uex-loc-badge) {
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.5;
+}
+
+/* ---- G. Cards · panels -------------------------------------------------- */
+/* 테두리보다 면의 밝기로 구분한다: 페이지(0) → 카드(2) → 카드 안 컨트롤(3) */
+.v-card {
+    padding: var(--space-5);
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+}
+
+/* ---- H. Tables ---------------------------------------------------------- */
+#main-content :is(.routes-tablewrap, .market-tablewrap, .missions-tablewrap, .fab-tablewrap, .mining-tablewrap, .hauling-tablewrap, .gear-tablewrap, .ledger-table-wrap, .ship-compare-table-wrap) {
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+}
+#main-content :is(.routes-table, .market-table, .missions-table, .missions-ranktable, .fab-table, .mining-table, .hauling-table, .gear-table, .ledger-table, .ship-compare-table) {
+    font-variant-numeric: tabular-nums;
+}
+#main-content :is(.routes-table, .market-table, .missions-table, .missions-ranktable, .fab-table, .mining-table, .hauling-table, .gear-table, .ledger-table, .ship-compare-table) thead th {
+    border-top: 0;
+    background: var(--surface-1);
+    color: var(--text-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+#main-content :is(.routes-table, .market-table, .missions-table, .missions-ranktable, .fab-table, .mining-table, .hauling-table, .gear-table, .ledger-table) :is(th, td) { border-color: var(--line-1); }
+#main-content :is(.mining-table, .hauling-table) tbody tr:nth-child(even) { background: transparent; }
+#main-content :is(.routes-table, .market-table, .missions-table, .fab-table, .mining-table, .hauling-table, .gear-table) :is(.is-num, td[data-num], .num) {
+    text-align: right;
+    white-space: nowrap;
+}
+@media (hover: hover) {
+    #main-content :is(.routes-table, .market-table, .missions-table, .missions-ranktable, .fab-table, .mining-table, .hauling-table, .gear-table, .ledger-table) tbody tr:hover { background: rgba(255, 255, 255, 0.035); }
+}
+/* 넓은 화면: 화면 폭 전체를 쓰는 표(임무 표 · 운송 계약)는 머리를 상단 바 아래에 붙인다. clip 은 스크롤 상자를 만들지 않아
+   sticky 가 페이지 기준으로 동작한다. 옆에 상세 패널이 붙는 목록(장비·채광·제작·시세·경로)은 폭이 상태에 따라 달라
+   표 틀 안에서 옆으로 미는 기존 방식을 유지한다. */
+@media (min-width: 1201px) {
+    #main-content :is(.missions-tablewrap, .hauling-tablewrap) {
+        overflow: visible;
+        overflow-x: clip;
+    }
+    #main-content :is(.missions-tablewrap, .hauling-tablewrap) > table > thead th {
+        position: sticky;
+        top: var(--nav-h);
+        z-index: 3;
+        box-shadow: inset 0 -1px 0 var(--line-1);
+    }
+    #main-content :is(.missions-tablewrap, .hauling-tablewrap) > table > thead th:first-child { border-top-left-radius: calc(var(--radius-card) - 1px); }
+    #main-content :is(.missions-tablewrap, .hauling-tablewrap) > table > thead th:last-child { border-top-right-radius: calc(var(--radius-card) - 1px); }
+}
+
+/* ---- I. Empty · loading · error ----------------------------------------- */
+/* 한 가지 모양: 가운데 정렬, 한 단계 가라앉은 면, 테두리 없음. 오류는 왼쪽 막대 + 글자로 알린다(색만 쓰지 않는다). */
+.v-empty,
+#main-content :is(.helper-soon, .routes-empty, .market-empty, .market-error, .missions-empty, .fab-empty, .fab-hint, .fab-status, .tours-empty, .gear-empty, .gear-hint, .gear-status, .mining-empty, .mining-hint, .mining-status, .hauling-empty, .ships-empty, .notice-empty, .gallery-empty, .content-empty, .mypage-empty, .ledger-empty, .uex-empty, .uex-loading, .uex-error, .partner-fleets-empty, .ship-market-empty, .planner-picker-empty, .loadout-error, .mining-ref-error, .tool-load-notice),
+.search-empty {
+    margin: 0;
+    padding: var(--space-10) var(--space-5);
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    box-shadow: none;
+    color: var(--text-2);
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    text-align: center;
+}
+#main-content :is(.market-error, .uex-error, .loadout-error, .mining-ref-error, .helper-soon:has(.helper-soon-error)) {
+    box-shadow: inset 3px 0 0 var(--danger);
+    color: var(--text-1);
+}
+#main-content .helper-soon-title { color: var(--text-1); font-size: 16px; font-weight: 600; }
+
+/* ---- J. Dialog · sheet · toast ------------------------------------------ */
+.modal-backdrop,
+.search-overlay {
+    background: var(--surface-scrim);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .modal-backdrop, .search-overlay { background: rgba(0, 0, 0, 0.82); }
+}
+.modal-card,
+.search-panel {
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sheet);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-3);
+}
+.modal-close,
+.search-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--surface-4);
+    color: var(--text-1);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.modal-close:focus-visible,
+.search-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.global-search-input {
+    min-height: var(--control-h-lg);
+    padding: 0 var(--space-5);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font-size: 17px;
+}
+.global-search-input:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+/* 휴대폰: 대화상자는 아래에서 올라오는 시트 */
+@media (max-width: 640px) {
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal-card,
+    .modal-card.modal-card-wide {
+        width: 100%;
+        max-height: calc(100dvh - 24px);
+        border-width: 1px 0 0;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .search-overlay { padding: 12px 12px 0; }
+}
+.toast {
+    padding: 12px 18px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-4);
+    box-shadow: var(--shadow-2);
+    color: var(--text-1);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+}
+
+/* ---- K. Focus ----------------------------------------------------------- */
+/* 키보드 초점은 어디서나 강조색 2px 고리 */
+#main-content :is(a, button, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---- L. Layout fixes that belong to the shell ---------------------------- */
+/* 브라우저 기본 컨트롤(체크박스·선택 목록·스크롤바)도 어두운 테마로 그린다 */
+:root { color-scheme: dark; }
+/* 도구 화면은 자료를 받기 전에도 한 화면 높이를 잡아 둔다(푸터가 튀지 않게). 그 높이를 줄 사이에 나눠 주지 않는다:
+   나눠 주면 #routes 처럼 함선을 고르기 전 화면에 빈 띠가 생긴다. */
+#main-content .helper-app { align-content: start; }
+/* 세그먼트·칩이 grid 칸에 놓여도 내용 너비만 차지한다 */
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch),
+#main-content :is(.fab-chip, .mining-chip, .market-chip, .missions-chip, .starmap-chip) { justify-self: start; }
+
+/* 화면 머리의 실행 버튼: 넓은 화면은 제목 오른쪽 아래, 좁은 화면은 설명 아래 */
+#main-content .section-header:has(> .section-action) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+    align-items: end;
+}
+#main-content .section-header:has(> .section-action) > :is(h2, p) { grid-column: 1; }
+#main-content .section-header > .section-action {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+}
+@media (max-width: 720px) {
+    #main-content .section-header:has(> .section-action) { grid-template-columns: minmax(0, 1fr); }
+    #main-content .section-header > .section-action {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: start;
+        margin-top: var(--space-4);
+    }
+}
+
+/* 아이콘이 든 검색 칸: 바깥 틀이 입력 칸 모양을 그리고, 안쪽 input 은 투명하게 둔다 */
+#main-content .notice-search {
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    color: var(--text-3);
+}
+#main-content .notice-search:focus-within {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+#main-content #notice-search,
+#main-content #notice-search:focus-visible {
+    min-height: 42px;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+}
+
+@media (max-width: 700px) {
+    /* 함선DB: 검색은 한 줄 전체, 그 아래 정렬 + 상세 필터 */
+    #ships .ships-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+    #ships #ship-search { grid-column: 1 / -1; grid-row: 1; }
+    #ships #ship-sort { grid-column: 1; grid-row: 2; }
+    #ships #ship-advanced-toggle { grid-column: 2; grid-row: 2; padding-inline: var(--space-4); }
+    #ships #ship-manufacturer { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* ---- M. Accent restraint ------------------------------------------------- */
+/* 강조색은 주요 실행과 현재 위치에만 쓴다. 제목·라벨·꼬리표에 쓰이던 주황은 글자 단계로 바꾼다. */
+#faq { --section-measure: 800px; }
+#mypage { --section-measure: 1100px; }
+
+#main-content :is(.policy-section h3, .policy-section-title, .join-checklist-card h4, .streamer-sub-section h4, .leader-duties strong, .leader-details-item strong) { color: var(--text-1); }
+#main-content :is(.info-label, .timeline-date, .schedule-date, .streamer-platform, .hub-notice-label, .landing-kicker, .landing-card-eyebrow, .profit-selection-eyebrow, .hauling-rank small) { color: var(--text-2); }
+#main-content :is(.doc-tag, .leader-role, .policy-num, .notice-category, .volt-ai-status-badge, .volt-ai-chat-badge, .landing-notice-tag) {
+    border-color: var(--line-2);
+    background: var(--surface-3);
+    color: var(--text-2);
+}
+#main-content .volt-ai-chat-title span { color: inherit; }
+#main-content :is(.content-empty-mark, .notice-empty-mark) { color: var(--text-3); }
+.footer .footer-section h2 { color: var(--text-3); }
+
+/* Comms 소개: 다른 화면 머리와 같은 왼쪽 정렬 */
+#main-content .comms-hero { max-width: 760px; margin-inline: 0; text-align: start; }
+#main-content .comms-hero-actions { justify-content: flex-start; }
+
+/* VOLT AI 입력 줄: 공용 입력·버튼 모양 */
+#main-content .volt-ai-input { border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--surface-3); }
+#main-content :is(.volt-ai-send-button, .volt-ai-icon-button, .volt-ai-tool-button) { border-radius: var(--radius-control); }
+
+/* 검색 결과의 종류 꼬리표: 강조색 대신 보조 글자(대화상자 면 위에서 AA) */
+.search-result-type { color: var(--text-2); }
+
+/* 함선DB 도구막대: 네 컨트롤이 같은 높이 */
+#main-content .ships-toolbar > * { height: var(--control-h); min-height: var(--control-h); }
+
+/* 글자 링크 버튼: 강조색 대신 밑줄로 구분 */
+#main-content .routes-link { color: var(--text-1); }
+
+/* ---- N. Home (히어로 아래) ------------------------------------------------- */
+/* 사진 위의 주요 버튼은 흰 채움(히어로와 같은 기존 결정). 그 밖의 화면은 강조색 채움. */
+#main-content #home .landing-cta .btn-primary { border-color: #f5f5f7; background: #f5f5f7; color: #1d1d1f; }
+@media (hover: hover) {
+    #main-content #home .landing-cta .btn-primary:hover { border-color: #dedee3; background: #dedee3; color: #1d1d1f; }
+}
+/* 구역 머리는 다른 화면과 같이 왼쪽 정렬 */
+#main-content #home .landing-header { text-align: start; }
+#main-content #home .landing-header p { margin: var(--space-3) 0 0; color: var(--text-2); }
+#main-content .policy-section { border-left-color: var(--line-2); }

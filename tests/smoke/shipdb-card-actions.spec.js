@@ -116,7 +116,8 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
         await page.waitForSelector('.ship-card');
         const heights = await page.$$eval('.ships-toolbar > *', (controls) => controls
             .map((control) => Math.round(control.getBoundingClientRect().height)));
-        expect(heights).toEqual([48, 48, 48, 48]);
+        // 공용 컨트롤 높이(--control-h 44px). 카드 액션 버튼의 48px 계약은 위 테스트가 그대로 지킨다.
+        expect(heights).toEqual([44, 44, 44, 44]);
         await expect(page.locator('#ship-results-summary')).toContainText(/\d+척/);
     });
 
