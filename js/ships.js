@@ -106,8 +106,8 @@
     // 값은 219척 전부 레거시와 일치(불일치 0)이므로 표시 불변, 출처만 canonical.
     function cargoDisplay(ship) {
         const c = canonicalShip(ship);
-        if (c?.source === 'rsi-official') return Number.isFinite(c.cargoScu) ? `${c.cargoScu.toLocaleString('en-US')} SCU` : officialMissingValue();
-        return c && c.cargoScu != null ? `${c.cargoScu.toLocaleString('en-US')} SCU` : '—';
+        if (c?.source === 'rsi-official') return Number.isFinite(c.cargoScu) ? `${c.cargoScu.toLocaleString('en-US')}\u00a0SCU` : officialMissingValue();
+        return c && c.cargoScu != null ? `${c.cargoScu.toLocaleString('en-US')}\u00a0SCU` : '—';
     }
     function cargoValueNum(ship) {
         const c = canonicalShip(ship);
@@ -865,7 +865,7 @@
         if (shipState.activity) add('act', shipState.activity, taxoTagLabel('activity', shipState.activity));
         for (const key of shipState.roleTags) add('role', key, taxoTagLabel('role', key));
         if (shipState.detailRole) add('drole', shipState.detailRole, roleLabel(shipState.detailRole));
-        if (shipState.cargoMin > 0) add('cargo', shipState.cargoMin, `${shipState.cargoMin} SCU+`);
+        if (shipState.cargoMin > 0) add('cargo', shipState.cargoMin, `${shipState.cargoMin}\u00a0SCU+`);
         if (shipState.hideUnreleased) add('unrel', 1, i18nT('ships.hideUnreleased', '미구현 제외'));
         if (shipState.hangarOnly) add('hangar', 1, i18nT('ships.hangarOnly', '내 격납고만'));
         if (shipState.marketOnly) add('market', 1, i18nT('ships.marketOnly', '인게임 구매/렌탈 가능'));
@@ -1463,10 +1463,10 @@
     function getShipLiveStats(ship) { return (window.VOLT_SHIP_LIVE_STATS || {})[ship.id] || null; }
     function getShipLiveMarket(ship) { return (window.VOLT_SHIP_MARKET || {})[ship.id] || null; }
     function fmtInt(value) { return typeof value === 'number' && Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : null; }
-    function fmtAuec(value) { const n = fmtInt(value); return n === null ? null : `${n} aUEC`; }
+    function fmtAuec(value) { const n = fmtInt(value); return n === null ? null : `${n}\u00a0aUEC`; }
     function fmtSpeed(value) { return typeof value === 'number' ? `${value} m/s` : null; }
     function fmtDegSec(value) { return typeof value === 'number' ? `${value} °/s` : null; }
-    function fmtScu(value) { return typeof value === 'number' ? `${value} SCU` : null; }
+    function fmtScu(value) { return typeof value === 'number' ? `${value}\u00a0SCU` : null; }
     // 배율 원본(1=감소 없음) → "n%" 감소 표기. A-2 damageReduction 정책.
     function fmtReduction(value) { return typeof value === 'number' ? `${Math.round((1 - value) * 100)}%` : null; }
     function fmtMinutesHms(minutes) {

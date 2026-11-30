@@ -395,7 +395,7 @@
             ${stale}
             ${renderUexSummaryGrid(model)}
             ${warning}
-            <p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.quantityEstimate', '입력 {cargo} SCU · 재고·수요 반영 {usable} SCU. 미보고 수량은 제한에 포함하지 않습니다. 가격·수량은 보고 시점의 참고값입니다.', { cargo: formatCount(model.cargoTarget), usable: formatCount(model.usableScu) }))}</p>
+            <p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.quantityEstimate', '입력 {cargo}\u00a0SCU · 재고·수요 반영 {usable}\u00a0SCU. 미보고 수량은 제한에 포함하지 않습니다. 가격·수량은 보고 시점의 참고값입니다.', { cargo: formatCount(model.cargoTarget), usable: formatCount(model.usableScu) }))}</p>
             <div class="uex-candidate-layout">
                 ${renderUexCandidateColumn(model, 'buy')}
                 ${renderUexCandidateColumn(model, 'sell')}
@@ -431,8 +431,8 @@
             ? t('planner.uex.emptyFiltered', '선택한 필터 조건에 해당하는 후보가 없습니다.')
             : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 매수 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 매도 후보가 없습니다.'));
         const summary = isBuy
-            ? t('planner.uex.buySummary', '선택 화물량 {scu} SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
-            : t('planner.uex.sellSummary', '선택 화물량 {scu} SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
+            ? t('planner.uex.buySummary', '선택 화물량 {scu}\u00a0SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
+            : t('planner.uex.sellSummary', '선택 화물량 {scu}\u00a0SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
         const cards = rows.length
             ? rows.slice(0, 8).map((row, index) => renderUexCandidateOption(row, side, selectedKey, index)).join('')
             : `<div class="uex-empty">${escapeHtml(empty)}</div>`;
@@ -535,6 +535,8 @@
         </section>`;
         document.body.appendChild(modal);
         document.body.classList.add('uex-location-modal-open');
+        // 뒤로 가기는 화면을 떠나기 전에 이 창부터 닫는다. 내용만 다시 그릴 때(closeLocationTradeModal(false))는 그대로 둔다.
+        if (!locationModalToken) locationModalToken = window.VOLT_HELPER?.overlay?.(() => closeLocationTradeModal(true)) || null;
         modal.querySelector('[data-uex-location-close]')?.focus();
     }
 
@@ -616,7 +618,9 @@
         }
     }
 
+    let locationModalToken = null;
     function closeLocationTradeModal(restoreFocus) {
+        if (restoreFocus) { locationModalToken?.done(); locationModalToken = null; }
         // 사용자가 닫은 경우(restoreFocus) 진행 중인 요청을 무효로 한다. 내부 재그리기(false)는 토큰을 유지한다.
         if (restoreFocus) locationModalRequest += 1;
         document.querySelector('.uex-location-modal-backdrop')?.remove();
@@ -695,7 +699,7 @@
             <dl>
                 <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이율'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.profitPerScu', 'SCU당 예상 수익'))}</dt><dd>${escapeHtml(formatCredits(model.profitPerScu))}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu} SCU 기준 예상 수익', { scu: formatCount(projectedScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu}\u00a0SCU 기준 예상 수익', { scu: formatCount(projectedScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.buy', '매수'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.sell', '매도'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.availableQty', '거래 가능 수량'))}</dt><dd>${escapeHtml(formatUexQuantity(model.bestBuy, 'buy') || '-')} / ${escapeHtml(formatUexQuantity(model.bestSell, 'sell') || '-')}</dd></div>

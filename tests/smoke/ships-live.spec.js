@@ -59,7 +59,7 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await expect(row).toContainText('Astro Armada');
         await expect(row).toContainText('Area 18');
         // 가격/재고는 동기화로 바뀔 수 있어 형식만 검증
-        await expect(row).toContainText(/[\d,]+ aUEC/);
+        await expect(row).toContainText(/[\d,]+\saUEC/);
         await expect(row).not.toContainText(/재고 \d+/); // new price catalog does not report ship stock
     });
 
@@ -88,7 +88,7 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         const prices = [];
         for (let i = 0; i < count; i += 1) {
             const text = await rows.nth(i).locator('.ship-market-price').textContent();
-            expect(text).toMatch(/[\d,]+ aUEC/);
+            expect(text).toMatch(/[\d,]+\saUEC/);
             prices.push(Number(text.replace(/[^\d]/g, '')));
         }
         expect([...prices].sort((a, b) => a - b)).toEqual(prices);

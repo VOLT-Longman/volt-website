@@ -142,7 +142,7 @@
             : '';
         return `<ul class="mypage-list">${visible.map((ship) => `<li>
             <button type="button" class="mypage-ship-name" data-mypage-ship-id="${escapeHtml(ship.id)}">${escapeHtml(ship.name)}</button>
-            <span>${escapeHtml(ship.cargo || '0 SCU')}</span>
+            <span>${escapeHtml(ship.cargo || '0\u00a0SCU')}</span>
             <button type="button" class="mypage-ship-remove" data-mypage-hangar-remove="${escapeHtml(ship.id)}" aria-label="${escapeHtml(`${ship.name} · ${removeLabel}`)}" title="${escapeHtml(removeLabel)}">×</button>
         </li>`).join('')}</ul>${toggle}`;
     }
@@ -151,7 +151,7 @@
         if (!planner || !planner.hasValue) return `<p class="mypage-empty-note">${escapeHtml(t('mypage.plannerEmpty'))}</p>`;
         return `<dl class="mypage-planner">
             <dt>${escapeHtml(t('mypage.plannerShip'))}</dt><dd>${escapeHtml(planner.shipName || t('mypage.plannerShipNone'))}</dd>
-            <dt>${escapeHtml(t('mypage.plannerCargo'))}</dt><dd>${escapeHtml(planner.cargo || '0')} SCU</dd>
+            <dt>${escapeHtml(t('mypage.plannerCargo'))}</dt><dd>${escapeHtml(planner.cargo || '0')}\u00a0SCU</dd>
             <dt>${escapeHtml(t('mypage.plannerCrew'))}</dt><dd>${escapeHtml(planner.crew || '1')}</dd>
         </dl>`;
     }

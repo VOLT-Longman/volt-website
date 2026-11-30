@@ -197,7 +197,7 @@
     const table = (name) => TEXT[lang()][name] || {};
     const esc = (value) => (deps.escapeHtml ? deps.escapeHtml(String(value ?? '')) : String(value ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
     const num = (value, digits = 0) => (Number(value) || 0).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR', { maximumFractionDigits: digits });
-    const credits = (value) => `${num(value)} aUEC`;
+    const credits = (value) => `${num(value)}\u00a0aUEC`;
     const root = () => document.getElementById('loadout-app');
     // 한국어 화면은 게임 한국어 패치의 표기를 먼저 쓴다(퀀텀 드라이브, 파워 플랜트, 쿨러 …).
     const patch = (group) => (lang() === 'ko' && state.ko?.[group]) || {};
@@ -431,6 +431,8 @@
                 if (ok && state.shipCls === canonicalShip(shared)) { state.sharedApplied = true; clearShareParams(); }
                 return undefined;
             }
+            const mine = contextShipToOpen();
+            if (mine) return selectShip(mine);
             if (state.shipCls && known(state.shipCls)) { state.loading = false; draw(); return undefined; }
             if (stored.ship && known(stored.ship)) return selectShip(stored.ship);
         } catch (error) {
@@ -439,6 +441,24 @@
         }
         state.loading = false; draw();
         return undefined;
+    }
+
+    // 내 함선(공용 선택, js/journey.js)이 이 화면이 마지막으로 본 뒤에 다른 화면에서 바뀌었으면 그 함선의 로드아웃 id 를 돌려준다.
+    // 이 화면에서 직접 고른 함선(함선DB 에 없는 변형 포함)은 그대로 둔다: 바뀐 적이 없으면 ''.
+    function contextShipToOpen() {
+        const mine = window.VOLT_JOURNEY?.context?.get().ship || '';
+        if (mine === state.seenContextShip) return '';
+        state.seenContextShip = mine;
+        const match = mine ? state.index.filter((ship) => ship.volt === mine) : [];
+        return match.length === 1 && match[0].cls !== state.shipCls ? match[0].cls : '';
+    }
+    // 화면에 다시 들어올 때(js/main.js renderSectionOnShow). 받은 구성을 보는 중이거나 창이 열려 있으면 건드리지 않는다.
+    async function followContext() {
+        if (!state.index || state.loading || state.visiting || state.openPath || state.detailId || state.cartOpen || !deps.canUse?.()) return;
+        const mine = contextShipToOpen();
+        if (!mine) return;
+        state.browsing = false;
+        await selectShip(mine);
     }
 
     async function openShip(id) {
@@ -750,7 +770,7 @@ ${drawHull(row, totals, stock)}${fold('quantum', 'loadout-quantum', text('quantu
                     ${stat(text('qdSpeedLabel'), text('qdSpeed', { value: num(quantum.speed / 1000) }), stockQuantum ? drawChange(quantum.speed / 1000, stockQuantum.speed / 1000) : '')}
                     ${stat(text('spoolLabel'), `${num(quantum.spool, 1)}${text('seconds')}`, stockQuantum ? drawChange(quantum.spool, stockQuantum.spool, 1, 'low') : '')}
                 </div>
-                <dl class="loadout-rows">${row(text('equipped'), itemName(quantum.id, quantum))}${row(text('cooldownLabel'), `${num(quantum.cooldown, 1)}${text('seconds')}`)}${quantum.range ? row(text('rangeLabel'), `${num(quantum.range)} Gm`, stockQuantum?.range ? drawChange(quantum.range, stockQuantum.range) : '') : ''}${fuel.qt ? row(text('qtFuel'), `${num(fuel.qt, 1)} SCU`) : ''}${fuel.h2 ? row(text('h2Fuel'), `${num(fuel.h2, 1)} SCU`) : ''}</dl>
+                <dl class="loadout-rows">${row(text('equipped'), itemName(quantum.id, quantum))}${row(text('cooldownLabel'), `${num(quantum.cooldown, 1)}${text('seconds')}`)}${quantum.range ? row(text('rangeLabel'), `${num(quantum.range)} Gm`, stockQuantum?.range ? drawChange(quantum.range, stockQuantum.range) : '') : ''}${fuel.qt ? row(text('qtFuel'), `${num(fuel.qt, 1)}\u00a0SCU`) : ''}${fuel.h2 ? row(text('h2Fuel'), `${num(fuel.h2, 1)}\u00a0SCU`) : ''}</dl>
                 <div class="loadout-travel"><label for="loadout-qt-distance">${esc(text('travelFor'))}</label><input type="number" id="loadout-qt-distance" inputmode="decimal" min="1" max="999" step="1" value="${esc(state.qtDistance)}"><span class="loadout-travel-result"><span class="loadout-stat-label">${esc(text('travelTime'))}</span><strong id="loadout-qt-time">${esc(travelText(quantum))}</strong></span></div><p id="loadout-qt-warning" class="loadout-travel-warning" role="status" ${travelWarning(quantum) ? '' : 'hidden'}>${esc(travelWarning(quantum))}</p>
                 <p class="loadout-note">${esc(text('travelNote'))}</p>` : `<p class="loadout-note">${esc(text('quantumNone'))}</p>`, true)}
 </div></section>`;
@@ -932,7 +952,7 @@ ${section(text('cost'), `
         const craft = recipe ? `<p class="loadout-note">${esc(text('craftNote'))}</p>
             <button type="button" class="btn btn-primary" data-loadout-craft-plan="${esc(item.cls)}">${esc(lang() === 'ko' ? '제작 계획에 추가 · 재료 모으기' : 'Add to craft plan · gather materials')}</button>
             ${recipe.s ? `<dl class="loadout-detail-stats"><div><dt>${esc(text('craftTime'))}</dt><dd>${esc(craftDuration(recipe.s))}</dd></div></dl>` : ''}
-            ${recipe.m ? `<section><h4>${esc(text('craftMaterials'))}</h4>${craftRows(recipe.m, (value) => `${num(value, 3)} SCU`)}</section>` : ''}
+            ${recipe.m ? `<section><h4>${esc(text('craftMaterials'))}</h4>${craftRows(recipe.m, (value) => `${num(value, 3)}\u00a0SCU`)}</section>` : ''}
             ${recipe.p ? `<section><h4>${esc(text('craftPieces'))}</h4>${craftRows(recipe.p, (value) => text('craftCount', { count: num(value) }))}</section>` : ''}` : '';
         const stats = `${item.miningModule || item.radar ? `<p class="loadout-note">${esc(text(item.miningModule ? 'moduleNote' : 'radarNote'))}</p>` : ''}<p class="loadout-note">${esc(text('detailBasis'))}</p>${current ? `<p class="loadout-detail-baseline">${esc(text('previewCompare'))}: <strong>${esc(itemName(node.itemId, current))}</strong></p>` : ''}
             <dl class="loadout-detail-stats">${rows.map((m) => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.binary ? text(m.value ? 'detectionYes' : 'detectionNo') : num(m.value, m.digits))}${m.unit ? ` <small>${esc(m.unit)}</small>` : ''}${!m.binary && baseline.has(m.label) ? drawChange(m.value, baseline.get(m.label).value, m.digits, m.better) : ''}</dd></div>`).join('')}</dl>
@@ -1643,6 +1663,7 @@ ${section(text('cost'), `
         if (!container || !deps.canUse?.() || composingInput?.isConnected) return;
         state.mining = state.ship ? calc.miningHeads(state.ship, state.items, state.overrides, { off: state.off, operation: state.operation }) : [];
         const focusId = document.activeElement?.id;
+        const focusMark = focusId ? null : focusMarkOf(document.activeElement, container);
         const caret = document.activeElement?.selectionStart;
         const scrolled = container.querySelector('.loadout-optwrap')?.scrollTop || 0;
         const detailScroll = container.querySelector('.loadout-detail-content')?.scrollTop || 0;
@@ -1687,7 +1708,10 @@ ${section(text('cost'), `
             body += drawSources();
         }
         window.VOLT_SEARCH_RENDER(container, body);
-        if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext());
+        if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) {
+            state.seenContextShip = state.ship.volt; // 여기서 고른 함선이 내 함선이 된다
+            window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext());
+        }
         summaryObserver?.disconnect();
         const toolbar = container.querySelector('.loadout-topbar');
         const identity = container.querySelector('.loadout-identity');
@@ -1720,7 +1744,34 @@ ${section(text('cost'), `
         if (focusId) {
             const target = document.getElementById(focusId);
             if (target && target !== document.activeElement) { target.focus({ preventScroll: true }); if (typeof caret === 'number' && target.setSelectionRange) { try { target.setSelectionRange(caret, caret); } catch (_error) { /* search 입력이 아닌 경우 */ } } }
+        } else if (focusMark && (!document.activeElement || document.activeElement === document.body)) {
+            // id 가 없는 단추(탭 · 구성 A/B · 후보 줄의 '선택' 등)를 누른 뒤에도 초점이 문서로 빠지지 않게, 같은 단추를 다시 찾아 준다.
+            // 창이 열려 있으면 창 안의 것만 찾는다(창 뒤의 단추로 초점을 보내지 않는다).
+            const scope = container.querySelector('.loadout-picker') || container;
+            const same = scope.querySelectorAll(focusMark.selector);
+            (same[focusMark.index] || same[0])?.focus({ preventScroll: true });
         }
+        syncLayers();
+    }
+
+    // 다시 그리기 전에 초점이 있던 단추를 다시 찾기 위한 표시: 태그 + data-loadout-* 속성 + 같은 것 중 몇 번째.
+    function focusMarkOf(node, container) {
+        if (!node || node === document.body || !container.contains(node)) return null;
+        const attrs = [...node.attributes].filter((attr) => attr.name.startsWith('data-loadout-'));
+        if (!attrs.length) return null;
+        const selector = node.tagName.toLowerCase() + attrs.map((attr) => `[${attr.name}="${CSS.escape(attr.value)}"]`).join('');
+        return { selector, index: [...container.querySelectorAll(selector)].indexOf(node) };
+    }
+
+    // 부품 선택 창 · 부품 상세 · 장바구니가 열려 있는 동안에는 뒤로 가기가 화면을 떠나지 않고 맨 위 창부터 닫는다
+    // (js/helper-common.js overlay). 다른 방법으로 닫히면 그 수만큼 표시를 거둔다.
+    const layerTokens = [];
+    function syncLayers() {
+        const overlay = window.VOLT_HELPER?.overlay;
+        if (!overlay) return;
+        const layers = (state.openPath && state.ship ? 1 : 0) + (state.detailId ? 1 : 0) + (state.cartOpen ? 1 : 0);
+        while (layerTokens.length < layers) layerTokens.push(overlay(() => { layerTokens.pop(); dismissPicker(); }));
+        while (layerTokens.length > layers) layerTokens.pop().done();
     }
 
     // ---- 동작 -------------------------------------------------------------
@@ -2152,5 +2203,5 @@ ${section(text('cost'), `
         if (event.target.open) folds.add(key); else folds.delete(key);
     }, true);
 
-    window.VOLT_LOADOUT = { init, render, openShip, aiContext, onLanguageChange: draw };
+    window.VOLT_LOADOUT = { init, render, openShip, followContext, aiContext, onLanguageChange: draw };
 })();

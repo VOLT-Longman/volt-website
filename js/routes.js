@@ -61,7 +61,7 @@
             shipGroupUnknown: '화물칸 크기가 게임 자료에 없는 함선',
             shipGroupOther: '지금 고른 함선',
             shipInfo: '함선 DB로 이동',
-            holdLine: '쓸 수 있는 화물칸 {use} / 게임 자료 {total} · 가장 큰 상자 {box} SCU',
+            holdLine: '쓸 수 있는 화물칸 {use} / 게임 자료 {total} · 가장 큰 상자 {box}\u00a0SCU',
             holdTyped: '직접 넣은 화물칸 {use} 기준으로 계산합니다 (칸 모양과 상자 크기 제한은 반영하지 않음)',
             holdUnknown: '이 함선의 화물칸 크기는 게임 자료에 없습니다. 아래에 직접 넣으면 계산할 수 있습니다.',
             holdNone: '이 함선은 기본 장착에 화물칸이 없거나, 켜 둔 상자 크기가 하나도 들어가지 않습니다.',
@@ -147,7 +147,7 @@
             colReturn: '돌아오는 길',
             colBest: '가장 잘 맞는 함선',
             estimate: '추정',
-            fill: '화물칸 {q} / {cap} SCU',
+            fill: '화물칸 {q} / {cap}\u00a0SCU',
             open: '자세히',
             openHint: '경로 자세히 보기',
             timeUnknown: '계산할 수 없음',
@@ -217,7 +217,7 @@
             buyLine: '{name} {q} · SCU당 {p} · 합계 {sum}',
             sellLine: '{name} {q} · SCU당 {p} · 합계 {sum}',
             boxLine: '상자: {list}',
-            boxItem: '{scu} SCU × {n}',
+            boxItem: '{scu}\u00a0SCU × {n}',
             boxesAssumed: '상자 크기 보고가 없어 가정한 값',
             loadAutoShort: '자동 적재 약 {v}',
             loadManualShort: '손으로 약 {v}',
@@ -316,7 +316,7 @@
             shipGroupUnknown: 'Ships whose hold size is not in the game files',
             shipGroupOther: 'Currently chosen',
             shipInfo: 'Go to the ship database',
-            holdLine: 'Usable hold {use} / game data {total} · largest box {box} SCU',
+            holdLine: 'Usable hold {use} / game data {total} · largest box {box}\u00a0SCU',
             holdTyped: 'Calculated with the hold size you typed, {use} (grid shape and box limits are not considered)',
             holdUnknown: 'The hold size of this ship is not in the game files. Type it in below to calculate.',
             holdNone: 'This ship has no cargo grid in its default loadout, or none of the enabled box sizes fits.',
@@ -402,7 +402,7 @@
             colReturn: 'Trip back',
             colBest: 'Best-fitting ship',
             estimate: 'estimate',
-            fill: 'Hold {q} / {cap} SCU',
+            fill: 'Hold {q} / {cap}\u00a0SCU',
             open: 'Details',
             openHint: 'Open route details',
             timeUnknown: 'Cannot be calculated',
@@ -472,7 +472,7 @@
             buyLine: '{name} {q} · {p} per SCU · total {sum}',
             sellLine: '{name} {q} · {p} per SCU · total {sum}',
             boxLine: 'Boxes: {list}',
-            boxItem: '{scu} SCU × {n}',
+            boxItem: '{scu}\u00a0SCU × {n}',
             boxesAssumed: 'box sizes not reported, assumed',
             loadAutoShort: 'auto-loading about {v}',
             loadManualShort: 'by hand about {v}',
@@ -1236,7 +1236,8 @@
     }
 
     function syncHash(push) {
-        if (H.parseHash().section === SECTION) H.writeHash(SECTION, hashParams(), { push: push === true });
+        // 자세히를 열 때만 기록을 쌓는다(push). 그 기록에는 '상세' 표시가 붙어, 닫기 단추가 뒤로 가기로 되돌릴 수 있다.
+        if (H.parseHash().section === SECTION) H.writeHash(SECTION, hashParams(), { push: push === true, detail: push === true });
     }
 
     // ── 그리기: 내 조건 ─────────────────────────────────────────────────────
@@ -2047,6 +2048,8 @@
         ui.notice = '';
         focusAfterDraw = 'routes-detail-title';
         scrollAfterDraw = { detail: true };
+        // 닫기(= 뒤로 가기)로 목록에 돌아올 때 보던 자리는 이 화면이 직접 되돌린다(listScroll). 브라우저의 자동 복원과 겹치지 않게 끈다.
+        try { history.scrollRestoration = 'manual'; } catch (_error) { /* 지원하지 않는 브라우저 */ }
         syncHash(true);
         requestDraw();
     }
@@ -2060,6 +2063,9 @@
 
     function closeDetail() {
         const pair = detailPair();
+        ui.edit = null;
+        // 목록에서 연 자세히: 뒤로 가기와 같다(onRoute 가 목록을 그리고 보던 줄로 돌아간다). 열고 닫기를 되풀이해도 기록이 겹치지 않는다.
+        if (H.closeDetail(SECTION)) return;
         view.d = null;
         ui.edit = null;
         backToList(pair);

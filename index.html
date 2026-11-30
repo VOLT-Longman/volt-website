@@ -33,9 +33,9 @@
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
   <link rel="preload" href="assets/images/landing/hercules-hero-1920.webp" as="image" imagesrcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" imagesizes="100vw" fetchpriority="high">
-  <script src="js/theme-init.js?v=20261201-02"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261201-02">
-  <link rel="stylesheet" href="css/motion.css?v=20261201-02">
+  <script src="js/theme-init.js?v=20261201-03"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261201-03">
+  <link rel="stylesheet" href="css/motion.css?v=20261201-03">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261201-02">
+   <link rel="stylesheet" href="css/noscript.css?v=20261201-03">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -409,6 +409,43 @@
     <div class="section-header">
      <h2 data-i18n-html="hub.title">VOLT <span class="accent">무역허브</span></h2>
      <p data-i18n="hub.subtitle">함대 전용 통합 교역 시스템</p>
+     <div class="v-context" data-context-bar hidden></div>
+    </div>
+    <div class="hub-launch" role="region" aria-labelledby="hub-launch-title">
+     <h3 class="hub-launch-title" id="hub-launch-title" data-i18n="hub.tools">도구 바로가기</h3>
+     <section class="hub-group" aria-labelledby="hub-group-ships">
+      <h4 id="hub-group-ships" data-i18n="nav.shipsGroup">함선</h4>
+      <ul class="hub-tools">
+       <li><a class="hub-tool" href="#ships"><strong data-i18n="nav.ships">함선DB</strong><span data-i18n="nav.desc.ships">제원·가격·구매처 비교</span></a></li>
+       <li><a class="hub-tool" href="#loadout"><strong data-i18n="nav.loadout">함선 로드아웃</strong><span data-i18n="nav.desc.loadout">부품을 바꿔 성능 계산</span></a></li>
+       <li><a class="hub-tool" href="#gear"><strong data-i18n="nav.gear">개인 장비</strong><span data-i18n="nav.desc.gear">개인 무기·아머 비교</span></a></li>
+      </ul>
+     </section>
+     <section class="hub-group" aria-labelledby="hub-group-trade">
+      <h4 id="hub-group-trade" data-i18n="nav.trade">무역</h4>
+      <ul class="hub-tools">
+       <li><a class="hub-tool" href="#trade-planner"><strong data-i18n="nav.tradePlanner">무역플래너</strong><span data-i18n="nav.desc.tradePlanner">여러 상품의 예상 수익 비교</span></a></li>
+       <li><a class="hub-tool" href="#routes"><strong data-i18n="nav.routes">무역 경로</strong><span data-i18n="nav.desc.routes">내 함선과 예산에 맞는 경로</span></a></li>
+       <li><a class="hub-tool" href="#market"><strong data-i18n="nav.market">시세</strong><span data-i18n="nav.desc.market">상품 가격과 거래소</span></a></li>
+       <li><a class="hub-tool" href="#guide"><strong data-i18n="nav.tradeGuide">무역가이드</strong><span data-i18n="nav.desc.guide">처음 무역하는 순서</span></a></li>
+      </ul>
+     </section>
+     <section class="hub-group" aria-labelledby="hub-group-work">
+      <h4 id="hub-group-work" data-i18n="nav.activity">활동</h4>
+      <ul class="hub-tools">
+       <li><a class="hub-tool" href="#missions"><strong data-i18n="nav.missions">임무</strong><span data-i18n="nav.desc.missions">보상·조건·평판 등급</span></a></li>
+       <li><a class="hub-tool" href="#mining"><strong data-i18n="nav.mining">채광</strong><span data-i18n="nav.desc.mining">캐는 곳과 정제 후 시세</span></a></li>
+       <li><a class="hub-tool" href="#fabricator"><strong data-i18n="nav.fabricator">제작</strong><span data-i18n="nav.desc.fabricator">설계도와 필요한 재료</span></a></li>
+       <li><a class="hub-tool" href="#missions?tab=hauling"><strong data-i18n="nav.hauling">운송 계약</strong><span data-i18n="nav.desc.hauling">운송 임무와 등급별 보수</span></a></li>
+      </ul>
+     </section>
+     <section class="hub-group" aria-labelledby="hub-group-more">
+      <h4 id="hub-group-more" data-i18n="hub.toolsMore">지도 · AI</h4>
+      <ul class="hub-tools">
+       <li><a class="hub-tool" href="#starmap"><strong data-i18n="nav.starmap">성계지도</strong><span data-i18n="nav.desc.starmap">장소의 위치와 이동 거리</span></a></li>
+       <li><a class="hub-tool" href="#ai"><strong data-i18n="nav.aiName">VOLT AI</strong><span data-i18n="nav.desc.ai">함선·구성·운송 계획 검토</span></a></li>
+      </ul>
+     </section>
     </div>
     <div class="hub-content">
      <h3 data-i18n="hub.about">VOLT-무역허브란?</h3>
@@ -525,6 +562,7 @@
     <div class="section-header">
      <h2 data-i18n-html="ships.titleHtml">함선 <span class="accent">데이터베이스</span></h2>
      <p data-i18n="ships.subtitle">Star Citizen 주요 함선 정보</p>
+     <div class="v-context" data-context-bar hidden></div>
      <a class="helper-ship-link section-action v-btn" href="#market?tab=ships" data-i18n="helper.chooseShip">이 돈으로 살 수 있는 화물선 보기</a>
     </div>
     <div class="ships-controls">
@@ -712,6 +750,7 @@
     <div class="section-header">
      <h2 data-i18n-html="mining.titleHtml">채광 <span class="accent">안내</span></h2>
      <p data-i18n="mining.subtitle">광물마다 캐는 곳과 암석 함량, 정제 후 시세를 확인합니다.</p>
+     <div class="v-context" data-context-bar hidden></div>
     </div>
     <div class="mining-app" id="mining-app"></div>
    </div>
@@ -791,6 +830,7 @@
     <div class="section-header">
      <h2 data-i18n-html="starmap.titleHtml">성계 <span class="accent">지도</span></h2>
      <p data-i18n="starmap.subtitle">무역·임무·채광 화면에 나오는 장소가 실제로 어디에 있는지 지도에서 확인합니다.</p>
+     <div class="v-context" data-context-bar hidden></div>
     </div>
     <div class="helper-app starmap-app" id="starmap-app"></div>
    </div>
@@ -1164,32 +1204,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261201-02" defer></script>
-<script src="js/shipdb-canonical.js?v=20261201-02" defer></script>
-<script src="data/volt-data.js?v=20261201-02" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261201-03" defer></script>
+<script src="js/shipdb-canonical.js?v=20261201-03" defer></script>
+<script src="data/volt-data.js?v=20261201-03" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261201-02" defer></script>
-<script src="js/i18n.js?v=20261201-02" defer></script>
-<script src="js/helper-common.js?v=20261201-02" defer></script>
-<script src="js/table-sort.js?v=20261201-02" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261201-02" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261201-02" defer></script>
-<script src="js/cinematic-motion.js?v=20261201-02" defer></script>
-<script src="js/motion.js?v=20261201-02" defer></script>
-<script src="js/navigation.js?v=20261201-02" defer></script>
-<script src="js/notices.js?v=20261201-02" defer></script>
-<script src="js/schedule.js?v=20261201-02" defer></script>
-<script src="js/leadership.js?v=20261201-02" defer></script>
-<script src="js/landing.js?v=20261201-02" defer></script>
-<script src="js/site-content.js?v=20261201-02" defer></script>
-<script src="js/journey.js?v=20261201-02" defer></script>
-<script src="js/search-render.js?v=20261201-02" defer></script>
+<script src="data/volt-localization.js?v=20261201-03" defer></script>
+<script src="js/i18n.js?v=20261201-03" defer></script>
+<script src="js/helper-common.js?v=20261201-03" defer></script>
+<script src="js/table-sort.js?v=20261201-03" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261201-03" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261201-03" defer></script>
+<script src="js/cinematic-motion.js?v=20261201-03" defer></script>
+<script src="js/motion.js?v=20261201-03" defer></script>
+<script src="js/navigation.js?v=20261201-03" defer></script>
+<script src="js/notices.js?v=20261201-03" defer></script>
+<script src="js/schedule.js?v=20261201-03" defer></script>
+<script src="js/leadership.js?v=20261201-03" defer></script>
+<script src="js/landing.js?v=20261201-03" defer></script>
+<script src="js/site-content.js?v=20261201-03" defer></script>
+<script src="js/journey.js?v=20261201-03" defer></script>
+<script src="js/search-render.js?v=20261201-03" defer></script>
 
-<script src="js/starmap-links.js?v=20261201-02" defer></script>
-<script src="js/search-modal.js?v=20261201-02" defer></script>
-<script src="js/community-access.js?v=20261201-02" defer></script>
- <script src="js/auth-ui.js?v=20261201-02" defer></script>
-<script src="js/mypage.js?v=20261201-02" defer></script>
-<script src="js/main.js?v=20261201-02" defer></script>
+<script src="js/starmap-links.js?v=20261201-03" defer></script>
+<script src="js/search-modal.js?v=20261201-03" defer></script>
+<script src="js/community-access.js?v=20261201-03" defer></script>
+ <script src="js/auth-ui.js?v=20261201-03" defer></script>
+<script src="js/mypage.js?v=20261201-03" defer></script>
+<script src="js/main.js?v=20261201-03" defer></script>
  </body>
 </html>

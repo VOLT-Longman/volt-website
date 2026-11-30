@@ -154,11 +154,19 @@
         const search = document.getElementById('notice-search');
         const pinned = document.getElementById('notice-pinned-toggle');
         const reset = document.getElementById('notice-reset');
-        if (search) search.addEventListener('input', () => {
+        // 한글 조합 중(자모만 있는 상태)에는 목록을 다시 거르지 않는다: "표시할 공지가 없습니다"가 깜빡이지 않게.
+        // 조합이 끝나면(compositionend) 그 값으로 거른다. js/gear.js 와 같은 방식이다.
+        let composing = false;
+        const applySearch = () => {
             noticeState.query = search.value;
             noticeState.visibleCount = PAGE_SIZE;
             renderAnnouncements();
-        });
+        };
+        if (search) {
+            search.addEventListener('compositionstart', () => { composing = true; });
+            search.addEventListener('compositionend', () => { composing = false; applySearch(); });
+            search.addEventListener('input', (event) => { if (!composing && !event.isComposing) applySearch(); });
+        }
         if (pinned) pinned.addEventListener('click', () => {
             noticeState.pinnedOnly = !noticeState.pinnedOnly;
             pinned.setAttribute('aria-pressed', String(noticeState.pinnedOnly));
@@ -179,10 +187,13 @@
         filters.addEventListener('click', (event) => {
             const button = event.target.closest('[data-tag]');
             if (!button) return;
+            const hadFocus = filters.contains(document.activeElement);
             noticeState.tag = button.getAttribute('data-tag');
             noticeState.visibleCount = PAGE_SIZE;
             renderNoticeFilters();
             renderAnnouncements();
+            // 단추 줄을 다시 그리므로 초점을 같은 태그의 새 단추로 돌려준다(문서로 빠지지 않게).
+            if (hadFocus) [...filters.querySelectorAll('[data-tag]')].find((node) => node.getAttribute('data-tag') === noticeState.tag)?.focus({ preventScroll: true });
         });
         loadMore.addEventListener('click', () => {
             noticeState.visibleCount += PAGE_SIZE;

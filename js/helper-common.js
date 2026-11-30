@@ -218,6 +218,13 @@
         return Number(value).toLocaleString(locale(), { minimumFractionDigits: options.fixed ? digits : 0, maximumFractionDigits: digits });
     }
 
+    // 숫자와 단위(SCU · aUEC)는 줄바꿈으로 갈라지지 않게 줄바꿈 없는 공백(U+00A0)으로 잇는다.
+    // unit('184 SCU · 12,500 aUEC') 는 이미 만든 문장 안의 "숫자 + 공백 + 단위"를 같은 공백으로 바꾼다.
+    const NBSP = ' ';
+    function unit(textValue) {
+        return String(textValue ?? '').replace(/(\d) (?=(?:SCU|aUEC)(?![A-Za-z]))/g, (_match, digit) => digit + NBSP);
+    }
+
     // price(12500) → "12,500 aUEC". { compact: true } → "1.3만 aUEC" / "12.5K aUEC". { unit: false } → 숫자만.
     function price(value, options = {}) {
         if (!isKnown(value)) return unknown(options.unknown || 'uex');
@@ -225,12 +232,12 @@
         const body = options.compact
             ? amount.toLocaleString(locale(), { notation: 'compact', maximumFractionDigits: 1 })
             : amount.toLocaleString(locale(), { maximumFractionDigits: Number.isInteger(options.digits) ? options.digits : 0 });
-        return options.unit === false ? body : `${body} aUEC`;
+        return options.unit === false ? body : `${body}${NBSP}aUEC`;
     }
 
     function scu(value, options = {}) {
         if (!isKnown(value)) return unknown(options.unknown);
-        return `${num(value, { digits: Number.isInteger(options.digits) ? options.digits : 0 })} SCU`;
+        return `${num(value, { digits: Number.isInteger(options.digits) ? options.digits : 0 })}${NBSP}SCU`;
     }
 
     function percent(value, options = {}) {
@@ -386,10 +393,21 @@
         const hash = buildHash(section, params);
         delivered.set(section, JSON.stringify(Object.entries(parseHash(hash).params).sort()));
         if (window.location.hash === hash) return hash;
-        const state = { section };
+        // detail: 목록에서 상세를 열며 쌓은 기록이라는 표시. 같은 기록 안에서 주소만 고칠 때(replace)는 표시를 그대로 둔다.
+        const kept = !options.push && history.state?.section === section && history.state.detail ? { detail: true } : {};
+        const state = { section, ...(options.push && options.detail ? { detail: true } : {}), ...kept };
         if (options.push) history.pushState(state, '', hash);
         else history.replaceState(state, '', hash);
         return hash;
+    }
+
+    // 상세의 "닫기 · 목록으로" 단추: 목록에서 연 상세(writeHash 의 push + detail 로 쌓은 기록)면 브라우저 '뒤로'와 같게 되돌리고
+    // true 를 돌려준다(onRoute 가 목록을 그린다). 주소로 바로 들어온 상세면 false — 부른 쪽이 기록을 쌓지 않고 주소를 바꾼다(replace).
+    // 어느 쪽이든 열고 닫기를 되풀이해도 기록이 겹치지 않고, 닫은 뒤의 '뒤로'가 상세를 다시 열지 않는다.
+    function closeDetail(section) {
+        if (history.state?.section !== section || !history.state.detail || parseHash().section !== section) return false;
+        history.back();
+        return true;
     }
 
     function shareUrl(section, params) {
@@ -784,7 +802,9 @@
             if (!host.classList.contains('active') || !host.hasAttribute('data-helper-allowed') || host.hasAttribute('data-helper-checking')) dialog.close();
         });
         guard.observe(host, { attributes: true, attributeFilter: ['class', 'data-helper-allowed', 'data-helper-checking'] });
+        const token = overlay(() => dialog.close());
         dialog.onclose = () => {
+            token.done();
             guard.disconnect();
             dialog.remove();
             if (link.isConnected && host.classList.contains('active')) link.focus({ preventScroll: true });
@@ -824,7 +844,7 @@
     }
 
     function parseMoney(input, round = Math.round) {
-        const textValue = String(input ?? '').trim().toLowerCase().replace(/[\s,_']/g, '').replace(/(?:auec|원)$/, '');
+        const textValue = String(input ?? '').normalize('NFKC').trim().toLowerCase().replace(/[\s,_']/g, '').replace(/(?:auec|원)$/, '');
         if (!textValue) return null;
         const match = /^(\d+(?:\.\d+)?)(k|m|b|천|만|억)?$/.exec(textValue);
         const raw = match
@@ -913,6 +933,100 @@
         window.setTimeout(() => host.querySelector(`[data-cond-field="${chip.dataset.cond}"]`)?.focus(), 0);
     });
 
+    // ── 겹침 창과 뒤로 가기 ─────────────────────────────────────────────────
+    // 대화상자 · 검색 · 휴대폰 메뉴 · 필터 창 · 부품 선택 창처럼 화면 위에 겹쳐 뜨는 것은 열 때 기록을 한 칸 쓴다(주소는 그대로).
+    // 브라우저 '뒤로'는 화면을 떠나기 전에 맨 위의 겹침 창부터 닫는다.
+    //   const token = H.overlay(() => closeIt());   // closeIt: 뒤로 가기로 닫힐 때 불린다
+    //   token.done();                               // 다른 방법(닫기 단추 · Esc · 바깥 누르기)으로 닫혔을 때. 뒤로 가기로 닫힌 뒤에 불러도 된다
+    // 기록은 겹쳐 쌓지 않는다: 겹침 창용 칸에는 깊이 표시(state.voltOverlay = 1, 2 …)를 적어 두고, 닫힌 뒤 남은 빈 칸은
+    // 다음 겹침 창이 다시 쓰며(새로 쌓지 않는다), 아무 창도 없을 때 '뒤로'를 누르면 빈 칸은 건너뛰고 한 번에 이전 화면으로 간다.
+    // 닫을 때 history.back() 을 부르지 않는 까닭: 주소에 #화면 이 있는 기록 사이를 오가면 브라우저가 초점을 문서로 되돌려
+    // 닫으면서 돌려준 초점(연 단추)을 잃는다.
+    const overlays = [];
+    const depthOf = (state) => (Number.isInteger(state?.voltOverlay) && state.voltOverlay > 0 ? state.voltOverlay : 0);
+    let depthNow = depthOf(history.state); // 지금 서 있는 기록의 깊이 표시(겹침 창용 칸이 아니면 0)
+    let hrefNow = window.location.href;
+    let swallowHashUntil = 0;
+    // 몇 칸을 어느 쪽으로 갔는지는 Navigation API 가 있는 브라우저에서만 정확히 안다. 없으면 깊이 표시로 어림한다.
+    const navIndex = () => { try { return window.navigation?.currentEntry?.index ?? null; } catch (_error) { return null; } };
+    let lastIndex = navIndex();
+    const nativePush = history.pushState.bind(history);
+    const nativeReplace = history.replaceState.bind(history);
+    history.pushState = (state, title, url) => {
+        nativePush(state, title, url);
+        depthNow = depthOf(history.state);
+        hrefNow = window.location.href;
+        lastIndex = navIndex();
+    };
+    history.replaceState = (state, title, url) => {
+        // 화면이 주소를 고쳐 써도(replace) 그 기록이 겹침 창용 칸이라는 표시는 남긴다.
+        nativeReplace(depthNow && !depthOf(state) ? { ...(state || {}), voltOverlay: depthNow } : state, title, url);
+        hrefNow = window.location.href;
+    };
+    function overlay(close) {
+        const entry = { close };
+        overlays.push(entry);
+        // 이미 그 깊이의 칸 위에 있으면(먼저 닫힌 창이 남긴 빈 칸) 다시 쓰고, 아니면 한 칸 쌓는다.
+        if (depthNow < overlays.length) {
+            try { history.pushState({ ...(history.state || {}), voltOverlay: overlays.length }, '', window.location.href); } catch (_error) { /* 기록을 못 쌓아도 창은 열린다 */ }
+        }
+        return {
+            done() {
+                const index = overlays.indexOf(entry);
+                if (index >= 0) overlays.splice(index, 1);
+            },
+        };
+    }
+    function closeOverlaysTo(count) {
+        overlays.splice(count).reverse().forEach((entry) => {
+            try { entry.close(); } catch (error) { console.error('[helper] overlay close failed', error); }
+        });
+    }
+    window.addEventListener('popstate', (event) => {
+        const was = hrefNow;
+        const from = depthNow;
+        const landed = depthOf(event.state);
+        const index = navIndex();
+        // moved: 뒤로 간 칸 수(앞으로 갔으면 음수). Navigation API 가 없으면 깊이 표시가 줄었을 때 한 칸 뒤로 간 것으로 본다.
+        const moved = index !== null && lastIndex !== null ? lastIndex - index : (landed < from ? 1 : landed > from ? -1 : 0);
+        lastIndex = index;
+        depthNow = landed;
+        hrefNow = window.location.href;
+        if (!from && !overlays.length) return; // 겹침 창과 상관없는 이동
+        if (moved <= 0) return;                // 앞으로 가기: 빈 칸 위에 설 뿐이다(창을 다시 열지 않는다)
+        if (moved > from) { closeOverlaysTo(0); return; } // 이 화면의 기록을 지나 더 뒤로 갔다: 창을 닫고 라우터에 맡긴다
+        // 여기부터는 같은 화면 안이다(주소가 같은 칸 사이). 라우터에 넘기지 않는다.
+        event.stopImmediatePropagation();
+        if (overlays.length > landed) {
+            closeOverlaysTo(landed);
+            // 창이 닫히며 초점을 연 단추로 돌려준다. 주소에 #화면 이 있으면 브라우저가 기록 이동을 마치며 초점을 문서로 되돌리므로,
+            // 그 뒤에 한 번 더 돌려준다.
+            const focused = document.activeElement;
+            window.setTimeout(() => {
+                const lost = !document.activeElement || document.activeElement === document.body;
+                if (lost && focused && focused !== document.body && focused.isConnected) focused.focus({ preventScroll: true });
+            }, 0);
+            // 겹침 창이 열려 있는 동안 화면이 고쳐 쓴 주소(필터 값 · ?notice= 정리 등)를 아래 칸에도 옮겨 적는다. 화면은 그대로다.
+            if (was !== window.location.href) {
+                let hashMoved = true;
+                try { hashMoved = new URL(was).hash !== window.location.hash; } catch (_error) { /* 그대로 */ }
+                nativeReplace(history.state, '', was);
+                hrefNow = window.location.href;
+                if (hashMoved) swallowHashUntil = Date.now() + 500;
+            }
+            return;
+        }
+        // 닫을 창이 없었다: 빈 칸을 지난 것이므로 한 칸 더 뒤로 간다(화면의 첫 기록이면 이전 화면으로 떠난다).
+        if (was !== window.location.href) swallowHashUntil = Date.now() + 500;
+        history.back();
+    }, true);
+    window.addEventListener('hashchange', (event) => {
+        lastIndex = navIndex();
+        depthNow = depthOf(history.state);
+        hrefNow = window.location.href;
+        if (Date.now() < swallowHashUntil) { swallowHashUntil = 0; event.stopImmediatePropagation(); }
+    }, true);
+
     // ── 필터 창(.v-sheet) ───────────────────────────────────────────────────
     // 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래에서 올라오는 시트다(모양은 css/styles.css 공용 층 O).
     // panel 은 data-open 이 있을 때만 보인다. .v-sheet--phone 을 붙인 panel 은 넓은 화면에서 늘 펼쳐진 채 그 자리에 있고 휴대폰에서만 시트가 된다.
@@ -921,6 +1035,7 @@
     const sheetPhone = window.matchMedia('(max-width: 768px)');
     function sheet(panel, opener, options = {}) {
         let backdrop = null;
+        let token = null;
         // 넓은 화면의 팝오버는 뒤 화면을 막지 않는다: 바깥을 누르면 닫히고 그 누름은 그대로 전달된다.
         const outside = (event) => {
             if (panel.contains(event.target) || openerNode()?.contains(event.target)) return;
@@ -931,8 +1046,10 @@
         const isOpen = () => panel.hasAttribute('data-open');
         const focusable = () => [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])')]
             .filter((node) => node.getClientRects().length > 0);
-        function close(restore = true) {
+        function close(restore = true, fromHistory = false) {
             if (!isOpen()) return;
+            if (!fromHistory) token?.done();
+            token = null;
             panel.removeAttribute('data-open');
             panel.removeAttribute('aria-modal');
             backdrop?.remove();
@@ -958,6 +1075,7 @@
             }
             sheetPhone.addEventListener('change', onResize);
             panel.setAttribute('data-open', '');
+            token = overlay(() => close(true, true)); // 뒤로 가기는 화면을 떠나기 전에 이 창부터 닫는다
             openerNode()?.setAttribute('aria-expanded', 'true');
             options.onOpen?.();
             panel.focus({ preventScroll: true });
@@ -996,6 +1114,18 @@
     sheetPhone.addEventListener('change', () => {
         if (sheetPhone.matches) document.querySelectorAll('details.v-sheet-details[open]').forEach((details) => { details.open = false; });
     });
+    // 휴대폰 시트로 열려 있는 동안에는 뒤로 가기가 시트부터 닫는다.
+    const sheetTokens = new WeakMap();
+    document.addEventListener('toggle', (event) => {
+        const details = event.target;
+        if (!details?.matches?.('details.v-sheet-details')) return;
+        if (details.open && sheetPhone.matches && !sheetTokens.has(details)) {
+            sheetTokens.set(details, overlay(() => { sheetTokens.delete(details); if (details.open) closeSheetDetails(details); }));
+        } else if (!details.open && sheetTokens.has(details)) {
+            sheetTokens.get(details).done();
+            sheetTokens.delete(details);
+        }
+    }, true);
     let swallowClick = 0;
     document.addEventListener('pointerdown', (event) => {
         const details = openSheetDetails();
@@ -1031,11 +1161,11 @@
         conditionSummary, systemLabel,
         SECTIONS, HASH_SECTIONS, DEFAULT_PRICE_AGE_DAYS, CACHE_VERSION,
         lang, text, translator, name, esc,
-        isKnown, unknown, num, price, scu, percent, age, ageSeconds, ageLevel, duration, sourceLine,
+        isKnown, unknown, num, price, scu, unit, percent, age, ageSeconds, ageLevel, duration, sourceLine,
         chips,
-        parseHash, buildHash, readHash, writeHash, shareUrl, copyShareUrl, go,
+        parseHash, buildHash, readHash, writeHash, closeDetail, shareUrl, copyShareUrl, go,
         loadJson, uex, errorType, errorText, fetchHelperData,
-        el, comingSoon, sheet, sheetDone, phone: () => sheetPhone.matches,
+        el, comingSoon, overlay, sheet, sheetDone, phone: () => sheetPhone.matches,
         onSectionShow, updateTitle, loadTool, showTool, onToolLoad, TABS, toolReady: (section) => Boolean(readyModule(section)),
         safeStorage, timeoutSignal,
     };

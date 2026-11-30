@@ -230,7 +230,7 @@ test('상품 하나: 거래소별 표, 오래된 보고 표시, 내 함선 추�
     // 기록은 누른 줄 바로 아래에 열린다.
     await expect(detail.locator('tr:has([data-k="h-12-5"]) + tr.market-historyrow [data-market-history]')).toHaveCount(1);
     await expect(history.locator('svg.market-chart .market-chart-dot')).toHaveCount(3);
-    await expect(history.locator('svg.market-chart')).toHaveAttribute('aria-label', /보고 3건 · 최저 370 aUEC · 최고 380 aUEC/);
+    await expect(history.locator('svg.market-chart')).toHaveAttribute('aria-label', /보고 3건 · 최저 370\saUEC · 최고 380\saUEC/);
     await expect(history).toContainText('지금 게임 버전의 보고만');
     await expect(history.locator('.market-table tbody tr')).toHaveCount(3);
     await expect(history.locator('[data-k="history-close"]')).toBeFocused();
@@ -367,9 +367,9 @@ for (const width of [375, 1440]) {
         await expect(hold.locator('.market-traits')).toContainText('64 SCU');
         await expect(hold.locator('.market-traits')).toContainText('16 SCU');
         await expect(hold.locator('tr', { hasText: '2 × 4 × 2' })).toContainText('4');
-        await expect(hold.locator('tbody tr', { hasText: /^\s*16 SCU/ })).toContainText('4개 (64 SCU)');
-        await expect(hold.locator('tbody tr', { hasText: /^\s*32 SCU/ })).toContainText('안 들어감');
-        await expect(hold.locator('tbody tr', { hasText: /^\s*1 SCU/ })).toContainText('64개 (64 SCU)');
+        await expect(hold.locator('tbody tr', { hasText: /^\s*16\sSCU/ })).toContainText('4개 (64 SCU)');
+        await expect(hold.locator('tbody tr', { hasText: /^\s*32\sSCU/ })).toContainText('안 들어감');
+        await expect(hold.locator('tbody tr', { hasText: /^\s*1\sSCU/ })).toContainText('64개 (64 SCU)');
         await expectNoSidewaysScroll(page);
 
         // 화물칸 크기가 게임 자료에 없는 함선은 0 이 아니라 "없음"으로.

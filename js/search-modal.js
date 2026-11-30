@@ -13,12 +13,12 @@
 
     // main.js 주입 의존성(이름 동일 → 이동 코드 무수정).
     let data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-        resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen;
+        resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen, openCommodity;
 
     function init(deps) {
         ({
             data, localization, escapeHtml, i18nT, trackEvent, getShipById, getShipSearchEntries,
-            resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen,
+            resetShipState, openShipModal, whenShipsReady, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState, onOpen, openCommodity,
         } = deps || {});
     }
 
@@ -102,14 +102,19 @@
         }
         overlay.classList.add('active');
         overlay.setAttribute('aria-hidden', 'false');
+        // 뒤로 가기는 화면을 떠나기 전에 검색 창부터 닫는다.
+        if (!searchToken) searchToken = window.VOLT_HELPER?.overlay?.(() => closeSearch(overlay, input)) || null;
         document.body.style.overflow = 'hidden';
         input.value = '';
         renderSearchResults('');
         input.focus();
     }
 
+    let searchToken = null;
     function closeSearch(overlay, input) {
         if (!overlay || !input) return;
+        searchToken?.done();
+        searchToken = null;
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
@@ -186,7 +191,8 @@
             const readable = readableKey(name);
             const title = en ? readable : korean || readable;
             const summary = en ? '' : [korean ? readable : '', description].filter(Boolean).join(' · ');
-            return makeSearchItem('search.type.commodity', 'trade-planner', title, [name, readable, korean, description].filter(Boolean).join(' '), '', summary);
+            // itemId = 상품의 영문 이름: 고르면 무역플래너가 그 상품을 골라 연다(selectSearchResult).
+            return makeSearchItem('search.type.commodity', 'trade-planner', title, [name, readable, korean, description].filter(Boolean).join(' '), readable, summary);
         });
         // 장소 이름은 고유명사라 원문을 제목으로 둔다. 영어 화면에는 한글 병기를 요약에 보이지 않는다.
         const locations = Object.entries(localization.locations || {}).map(([name, value]) => makeSearchItem('search.type.location', 'trade-planner', name, String(value), '', en ? '' : String(value)));
@@ -258,6 +264,7 @@
             target?.focus({ preventScroll: true });
             target?.scrollIntoView({ block: 'center', behavior: 'instant' });
         }
+        if (section === 'trade-planner' && itemId) openCommodity?.(itemId);
         if (section === 'notices' && itemId) {
             const notice = window.VOLT_NOTICES?.findAnnouncement(itemId);
             if (notice) window.VOLT_NOTICES.openNoticeModal(notice);

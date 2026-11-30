@@ -235,7 +235,7 @@
         return mat ? H.name(mat.name) || mat.id : '';
     }
     function amountText(option) {
-        return option.scu !== undefined ? `${fmt(option.scu)} SCU` : t('pieces', { n: fmt(option.pc) });
+        return option.scu !== undefined ? `${fmt(option.scu)}\u00a0SCU` : t('pieces', { n: fmt(option.pc) });
     }
     function slotLabel(slot) {
         const entry = D.slotNames[slot.n];
@@ -471,10 +471,12 @@
             tt: S.tab === 'trades' ? (TRADE_TYPES.find(([, type]) => type === S.tradeType) || ['', ''])[0] : '',
         };
     }
-    function sync(push) {
+    // detail: 목록에서 상세(설계도 · 보상 묶음)를 열며 쌓는 기록. '목록으로'가 뒤로 가기로 되돌릴 수 있다.
+    function sync(push, detail) {
         if (S.tab !== 'cart') shared = null; // 받은 목록은 준비물 탭에서만 본다
-        if (D) H.writeHash(SECTION, hashParams(), { push: Boolean(push) });
+        if (D) H.writeHash(SECTION, hashParams(), { push: Boolean(push), detail: Boolean(detail) });
     }
+    let returnKey = ''; // '목록으로' 뒤에 초점을 돌려줄 줄
 
     // ── 임무 자료 (눌렀을 때만) ──────────────────────────────────────────────
     function loadMissions() {
@@ -769,7 +771,7 @@
     function needText(row) {
         if (row.res !== undefined) {
             const mat = X.matById.get(row.res);
-            const amount = H.isKnown(row.maxScu) && row.maxScu > row.minScu ? `${fmt(row.minScu)} ~ ${fmt(row.maxScu)} SCU` : `${fmt(row.minScu)} SCU`;
+            const amount = H.isKnown(row.maxScu) && row.maxScu > row.minScu ? `${fmt(row.minScu)} ~ ${fmt(row.maxScu)}\u00a0SCU` : `${fmt(row.minScu)}\u00a0SCU`;
             return `${mat === undefined ? row.res : matName(mat)} ${H.isKnown(row.minScu) ? amount : H.unknown()}`;
         }
         // max 0 은 게임 파일에 그렇게 적힌 값이다 (위쪽 한도 없음인지 확인 안 됨). min 을 수량으로 쓴다.
@@ -842,7 +844,7 @@
         return { rows, choices, seconds: timeKnown ? seconds : null };
     }
     function totalAmount(row) {
-        return row.unit === 'scu' ? `${fmt(row.amount)} SCU` : t('pieces', { n: fmt(row.amount) });
+        return row.unit === 'scu' ? `${fmt(row.amount)}\u00a0SCU` : t('pieces', { n: fmt(row.amount) });
     }
     function choiceText(choice) {
         const entry = D.slotNames[choice.slot.n];
@@ -947,6 +949,11 @@
     }
 
     // ── 동작 ─────────────────────────────────────────────────────────────────
+    // 좁은 화면: 보던 줄로 돌아간다 (맨 위로 튀지 않게).
+    function backToRow(key) {
+        const row = document.activeElement;
+        if (isNarrow() && row && root.contains(row) && row.getAttribute('data-fk') === key) row.scrollIntoView({ block: 'center' });
+    }
     function openBlueprint(id) {
         const index = X.byId.get(id);
         if (index === undefined) return;
@@ -956,7 +963,7 @@
         S.bpId = id;
         S.missionsShown = MISSION_PAGE;
         S.status = '';
-        sync(true);
+        sync(true, true);
         render();
         focusDetail();
     }
@@ -967,7 +974,7 @@
         S.pool = id;
         S.missionsShown = MISSION_PAGE;
         S.status = '';
-        sync(true);
+        sync(true, true);
         render();
         focusDetail();
     }
@@ -985,7 +992,8 @@
     async function copyText(value, okKey, failKey) {
         let ok = false;
         try {
-            await navigator.clipboard.writeText(value);
+            // 붙여 넣을 글자에는 보통 공백을 쓴다(화면의 줄바꿈 없는 공백은 화면용이다).
+            await navigator.clipboard.writeText(String(value).replace(/\u00a0/g, ' '));
             ok = true;
         } catch (_error) {
             ok = false;
@@ -1017,13 +1025,15 @@
         pool(id) { openPool(id); },
         back() {
             const key = S.tab === 'pools' ? `pool:${S.pool}` : `bp:${S.bpId}`;
+            // 목록에서 연 상세: 뒤로 가기와 같다(onRoute 가 목록을 그리고 보던 줄로 돌아간다). 닫은 뒤의 '뒤로'가 상세를 다시 열지 않는다.
+            returnKey = key;
+            if (H.closeDetail(SECTION)) return;
+            returnKey = '';
             if (S.tab === 'pools') S.pool = '';
             else { S.bp = null; S.bpId = ''; }
-            sync(true);
+            sync(false);
             render(key);
-            // 좁은 화면: 보던 줄로 돌아간다 (맨 위로 튀지 않게).
-            const row = document.activeElement;
-            if (isNarrow() && row && root.contains(row) && row.getAttribute('data-fk') === key) row.scrollIntoView({ block: 'center' });
+            backToRow(key);
         },
         add(id) {
             // 담기는 언제나 내 목록에 한다. 화면 전체를 다시 그리지 않고 탭의 숫자와 안내만 바꾼다.
@@ -1145,8 +1155,20 @@
             render();
         },
         onRoute(params) {
+            const key = returnKey;
+            const shown = S.shown;
             applyParams(params || {});
-            render();
+            if (key) S.shown = Math.max(S.shown, shown); // '목록으로': 늘려 둔 줄 수를 그대로 둔다(보던 줄이 목록에 남게)
+            returnKey = '';
+            render(key || undefined);
+            if (!key) return;
+            backToRow(key);
+            // 브라우저는 기록 이동을 마치며 초점을 문서로 되돌린다. 그 뒤에 보던 줄로 한 번 더 돌려준다.
+            window.setTimeout(() => {
+                if (root.contains(document.activeElement)) return;
+                render(key);
+                backToRow(key);
+            }, 0);
         },
     };
 })();

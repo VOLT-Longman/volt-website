@@ -12,6 +12,7 @@
     window.VOLT_JOURNEY?.attach?.((core) => {
         const calc = window.VOLT_JOURNEY_CALC;
         const { state, update, priceDays, currentContext } = core;
+        const NBSP = '\u00a0'; // 숫자와 단위(SCU · aUEC)는 줄바꿈으로 갈라지지 않게 잇는다
         let mining = null, crafting = null, items = null, korean = null, pendingCatalog = null;
         const tr = (ko, en) => window.VOLT_I18N?.getLang?.() === 'en' ? en : ko;
         const name = value => value?.[window.VOLT_I18N?.getLang?.() === 'en' ? 'en' : 'ko'] || value?.en || '';
@@ -150,7 +151,7 @@
             const result = calc.materials(crafting, state.crafts), rows = el('div', undefined, 'journey-materials');
             for (const material of result.materials) {
                 const row = el('article', undefined, 'journey-material'); row.dataset.journeyResource = material.id;
-                row.append(el('strong', resource(material.id)), el('b', `${number(material.amount)} ${material.unit === 'SCU' ? 'SCU' : tr('개', 'pieces')}`));
+                row.append(el('strong', resource(material.id)), el('b', `${number(material.amount)}${NBSP}${material.unit === 'SCU' ? 'SCU' : tr('개', 'pieces')}`));
                 const mineral = findMineral(material.id), links = el('div', undefined, 'journey-links');
                 if (mineral) links.append(button(tr('캐는 곳', 'Where to mine'), () => { update({ mineralId: mineral.id, locationId: '' }); useTool('mining', 'VOLT_MINING', (mining) => mining.open?.(mineral.id)); panel.hidden = true; }));
                 else row.append(note('채집 장소 자료 없음', 'No verified gathering locations'));
@@ -217,8 +218,19 @@
             ageLabel.append(ageInput); root.append(ageLabel);
             const routes = el('a', tr('더 좋은 경로 찾기', 'Find trade routes')); routes.href = '#routes'; root.append(routes);
             for (const [key, ko, en] of [['budget', '사용할 자금 (aUEC)', 'Budget (aUEC)'], ['quantity', '운송할 양 (SCU)', 'Quantity (SCU)']]) {
-                const label = el('label', tr(ko, en)), input = el('input'); input.type = 'number'; input.min = '0'; input.max = key === 'budget' ? '10000000000' : '100000'; input.step = key === 'budget' ? '1' : '.001'; input.id = `journey-${key}`; input.placeholder = tr('직접 입력', 'Enter amount'); input.value = state[key] ?? '';
-                input.addEventListener('input', () => { const value = calc.amount(input.value); update({ [key]: input.validity.valid ? value : null }); renderTrade(); });
+                const label = el('label', tr(ko, en)), input = el('input'); input.id = `journey-${key}`; input.value = state[key] ?? '';
+                if (key === 'budget') {
+                    // 내 예산(공용 선택)과 같은 값이다. "100만", "1억 5천만", "200만원" 같은 표기도 읽는다(VOLT_HELPER.parseMoney).
+                    input.type = 'text'; input.inputMode = 'decimal'; input.autocomplete = 'off'; input.placeholder = tr('예: 100만', 'e.g. 1.5m');
+                    input.addEventListener('input', () => {
+                        const value = readBudget(input.value);
+                        input.toggleAttribute('aria-invalid', value === undefined);
+                        if (value !== undefined) { update({ budget: value }); renderTrade(); }
+                    });
+                } else {
+                    input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('직접 입력', 'Enter amount');
+                    input.addEventListener('input', () => { const value = calc.amount(input.value); update({ [key]: input.validity.valid ? value : null }); renderTrade(); });
+                }
                 label.append(input); root.append(label);
             }
             root.append(button(tr('가능한 양 채우기', 'Fill available capacity'), () => {
@@ -226,6 +238,104 @@
                 update({ quantity: capacity }); document.getElementById('journey-quantity').value = capacity ?? ''; renderTrade();
             }));
         }
+        // 예산 글자 → 수. 빈칸은 null(제한 없음), 읽을 수 없거나 너무 크면 undefined.
+        function readBudget(text) {
+            const parse = window.VOLT_HELPER?.parseMoney;
+            const value = parse ? parse(text) : (String(text).trim() === '' ? null : calc.amount(text) ?? undefined);
+            return value !== null && value !== undefined && value > 1e10 ? undefined : value;
+        }
+        // 다른 화면에서 예산을 바꾸면 이 화면의 입력 칸과 계산도 따라온다(입력 중인 칸은 건드리지 않는다).
+        function syncBudget() {
+            const input = document.getElementById('journey-budget');
+            if (input && document.activeElement !== input) { input.value = state.budget ?? ''; input.removeAttribute('aria-invalid'); }
+            if (input) renderTrade();
+            if (contextPanel?.hasAttribute('data-open')) fillContext();
+        }
+
+        // ── "내 함선 · 예산" 창 ───────────────────────────────────────────────
+        // 도구 화면 머리의 단추(js/journey.js)가 연다. 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래 시트다(VOLT_HELPER.sheet:
+        // 초점 가둠 · Esc · 바깥 누르기 · 뒤로 가기로 닫힘, 닫으면 단추로 초점). 고른 값은 바로 공용 선택에 적는다.
+        let contextPanel = null, contextSheet = null, contextOpener = null;
+        function buildContext(H) {
+            const close = H.el('button', { type: 'button', class: 'v-sheet-close', 'data-sheet-close': true }, '×');
+            const title = H.el('h3', { id: 'v-context-title' });
+            const note = H.el('p', { class: 'v-context-note' });
+            const shipLabel = H.el('label', { for: 'v-context-ship' });
+            const shipSelect = H.el('select', { id: 'v-context-ship' });
+            const budgetLabel = H.el('label', { for: 'v-context-budget' });
+            const budgetInput = H.el('input', { id: 'v-context-budget', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-describedby': 'v-context-budget-hint' });
+            const quick = H.el('div', { class: 'trade-budget-actions', role: 'group' },
+                [100000, 1000000, 0].map((step) => H.el('button', { type: 'button', 'data-budget-for': 'v-context-budget', 'data-increment': step })));
+            const hint = H.el('p', { class: 'v-context-hint', id: 'v-context-budget-hint' });
+            const clear = H.el('button', { type: 'button', class: 'v-btn is-quiet', 'data-context-clear': true });
+            const done = H.el('button', { type: 'button', class: 'v-btn is-primary', 'data-sheet-close': true });
+            contextPanel = H.el('div', { class: 'v-sheet v-context-sheet', id: 'v-context-sheet', role: 'dialog', 'aria-labelledby': 'v-context-title', tabindex: '-1' },
+                H.el('div', { class: 'v-sheet-head' }, title, close),
+                H.el('div', { class: 'v-sheet-body' }, note,
+                    H.el('div', { class: 'v-context-field' }, shipLabel, shipSelect),
+                    H.el('div', { class: 'v-context-field' }, budgetLabel, budgetInput, quick, hint)),
+                H.el('div', { class: 'v-sheet-foot' }, clear, done));
+            contextSheet = H.sheet(contextPanel, null, { getOpener: () => contextOpener });
+            H.bindBudgetButtons(contextPanel);
+            shipSelect.addEventListener('change', () => core.setContext({ ship: shipSelect.value || null }));
+            budgetInput.addEventListener('change', () => {
+                const value = readBudget(budgetInput.value);
+                contextPanel.dataset.budgetError = value === undefined ? '1' : '';
+                if (value !== undefined) core.setContext({ budget: value });
+                fillContext();
+            });
+            budgetInput.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' || event.isComposing) return;
+                event.preventDefault();
+                budgetInput.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            clear.addEventListener('click', () => { contextPanel.dataset.budgetError = ''; core.setContext({ ship: null, budget: null }); fillContext(); shipSelect.focus(); });
+        }
+        function fillContext() {
+            const H = window.VOLT_HELPER, now = core.context(), panel = contextPanel;
+            if (!panel) return;
+            const find = (selector) => panel.querySelector(selector);
+            find('#v-context-title').textContent = tr('내 함선 · 예산', 'My ship and budget');
+            find('.v-sheet-close').setAttribute('aria-label', tr('내 함선 · 예산 닫기', 'Close my ship and budget'));
+            find('.v-context-note').textContent = tr('여기서 정한 함선과 예산을 무역 · 로드아웃 · 지도 등 모든 도구가 함께 씁니다.', 'Every tool — trade, loadout, map — uses the ship and budget chosen here.');
+            find('label[for="v-context-ship"]').textContent = tr('내 함선', 'My ship');
+            find('label[for="v-context-budget"]').textContent = tr('예산 (aUEC)', 'Budget (aUEC)');
+            const ships = (window.VOLT_TOOLS?.ships?.() || []).sort((a, b) => a.name.localeCompare(b.name));
+            if (now.ship && !ships.some((ship) => ship.id === now.ship)) ships.unshift({ id: now.ship, name: shipLabel() || now.ship, cargo: null });
+            const select = find('#v-context-ship');
+            select.replaceChildren(H.el('option', { value: '' }, tr('함선 고르지 않음', 'No ship chosen')),
+                ...ships.map((ship) => H.el('option', { value: ship.id }, ship.cargo > 0 ? `${ship.name} · ${H.scu(ship.cargo)}` : ship.name)));
+            select.value = now.ship || '';
+            const bad = panel.dataset.budgetError === '1', input = find('#v-context-budget');
+            if (!bad) input.value = now.budget === null ? '' : H.num(now.budget);
+            input.toggleAttribute('aria-invalid', bad);
+            const quick = find('.trade-budget-actions');
+            quick.setAttribute('aria-label', tr('예산 빠른 설정', 'Quick budget settings'));
+            [tr('+10만', '+100k'), tr('+100만', '+1m'), tr('제한 없음', 'No limit')].forEach((label, index) => { quick.children[index].textContent = label; });
+            const hint = find('#v-context-budget-hint');
+            hint.textContent = bad ? tr('금액을 읽지 못했습니다. 예: 100만, 1억 5천만, 2500000', 'That amount could not be read. Examples: 2.5m, 750k, 2500000')
+                : tr('예: 100만, 1억 5천만. 비워 두면 제한이 없습니다.', 'Examples: 2.5m, 750k. Leave empty for no limit.');
+            hint.classList.toggle('is-error', bad);
+            if (bad) hint.setAttribute('role', 'alert'); else hint.removeAttribute('role');
+            find('[data-context-clear]').textContent = tr('모두 지우기', 'Clear both');
+            find('.v-sheet-foot [data-sheet-close]').textContent = tr('완료', 'Done');
+        }
+        function openContext(opener) {
+            const H = window.VOLT_HELPER;
+            if (!H?.sheet || !opener) return;
+            if (!contextPanel) buildContext(H);
+            if (contextSheet.isOpen()) {
+                const same = contextOpener === opener;
+                contextSheet.close();
+                if (same) return;
+            }
+            contextOpener = opener;
+            opener.after(contextPanel); // 그 화면의 단추 옆에 둔다: 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래 시트
+            contextPanel.dataset.budgetError = '';
+            fillContext();
+            contextSheet.open();
+        }
+
         function tradeChoices() { return { maxAgeDays: priceDays(), mode: state.mode, budget: state.budget, quantity: state.quantity, capacity: calc.amount(document.getElementById('logistics-cargo')?.value) }; }
         function renderTrade() {
             const root = document.querySelector('.journey-trade-result'); if (!root) return;
@@ -241,7 +351,7 @@
             const steps = el('ol', undefined, 'journey-steps');
             for (const [title, detail] of [
                 [state.mode === 'sell' ? tr('보유 상품', 'Cargo held') : tr('구매', 'Buy'), state.mode === 'sell' ? tr('채광·정제 후 실제 보유량을 입력하세요.', 'Enter the amount actually held after mining or refining.') : formatLocation(model.bestBuy)],
-                [tr('적재', 'Load'), `${document.getElementById('logistics-ship-search')?.value || tr('운송 함선 선택 필요', 'Select a transport ship')} · ${number(result.quantity)} SCU`],
+                [tr('적재', 'Load'), `${document.getElementById('logistics-ship-search')?.value || tr('운송 함선 선택 필요', 'Select a transport ship')} · ${number(result.quantity)}${NBSP}SCU`],
                 [tr('판매', 'Sell'), formatLocation(model.bestSell)],
             ]) { const li = el('li'); li.append(el('span', title), el('strong', detail)); steps.append(li); }
             root.append(steps);
@@ -252,12 +362,12 @@
                 const stats = el('dl', undefined, 'journey-totals');
                 for (const [label, value, unit] of [[tr('계산 수량', 'Planned quantity'), result.quantity, 'SCU'], [tr('구매 금액', 'Purchase cost'), result.cost, 'aUEC'], [tr('판매 금액', 'Sale value'), result.revenue, 'aUEC'], [tr('매매 차익', 'Trade margin'), result.profit, 'aUEC']]) {
                     if (state.mode === 'sell' && value === null) continue;
-                    const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)} ${unit}`)); stats.append(entry);
+                    const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)}${NBSP}${unit}`)); stats.append(entry);
                 } root.append(stats);
                 if (result.limited) root.append(note('자금·화물량·보고된 재고와 수요에 맞춰 수량을 줄였습니다.', 'Quantity was reduced to fit budget, capacity and reported stock/demand.'));
                 if (state.mode === 'sell') root.append(note('구매 원가를 모르므로 이익이 아닌 판매 금액만 표시합니다.', 'Only sale value is shown; profit requires a known acquisition cost.'));
             }
-            root.append(note(`UEX 시세·재고 제보 · 재고 ${number(result.stock)} / 수요 ${number(result.demand)} SCU. —는 자료 없음입니다. 실제 거래 가능량을 보장하지 않습니다.`, `UEX price/stock reports · stock ${number(result.stock)} / demand ${number(result.demand)} SCU. — means unknown. Availability is not guaranteed.`));
+            root.append(note(`UEX 시세·재고 제보 · 재고 ${number(result.stock)} / 수요 ${number(result.demand)}${NBSP}SCU. —는 자료 없음입니다. 실제 거래 가능량을 보장하지 않습니다.`, `UEX price/stock reports · stock ${number(result.stock)} / demand ${number(result.demand)}${NBSP}SCU. — means unknown. Availability is not guaranteed.`));
             root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 자금을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
             const actions = el('div', undefined, 'journey-links');
             if (model.bestSell?.id_terminal) actions.append(button(tr('판매한 곳에서 다음 운송 찾기', 'Find next cargo at destination'), () => nextCargo(model.bestSell)));
@@ -282,7 +392,7 @@
                 panel.replaceChildren(el('h4', tr('다음 운송 · 출발지 유지', 'Next trip · keep this departure')));
                 const fresh = rows.filter(row => Number(row.id_commodity) > 0 && Number(row.price_buy) > 0 && calc.fresh(row, Date.now(), priceDays()));
                 if (!fresh.length) panel.append(note('선택한 기간 안에 보고된 구매 가능 상품이 없습니다.', 'No buyable commodities reported within the selected period.'));
-                for (const row of fresh.slice(0, 20)) panel.append(button(`${row.commodity_name} · ${number(Number(row.price_buy))} aUEC/SCU`, async () => {
+                for (const row of fresh.slice(0, 20)) panel.append(button(`${row.commodity_name} · ${number(Number(row.price_buy))}${NBSP}aUEC/SCU`, async () => {
                     update({ mode: 'buy', quantity: null }); renderTradeControls();
                     await window.VOLT_UEX_PANEL.openCommodity({ id: row.id_commodity, buyTerminal: place.id_terminal });
                 }));
@@ -300,11 +410,11 @@
         // 상태 파일의 init 이 끝난 뒤(이미 끝났으면 이 파일을 받은 직후) 한 번 부른다.
         function start() {
             renderBars(); mountTrade();
-            window.VOLT_I18N?.onChange?.(() => { renderBars(); renderTradeControls(); renderTrade(); renderCrafts(); });
+            window.VOLT_I18N?.onChange?.(() => { renderBars(); renderTradeControls(); renderTrade(); renderCrafts(); if (contextPanel) fillContext(); });
         }
         return {
-            start, renderBars, renderTrade,
-            api: { ask, open, addCraft, showCrafts, drawMiningActions, openRoute, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
+            start, renderBars, renderTrade, syncBudget,
+            api: { openContext, ask, open, addCraft, showCrafts, drawMiningActions, openRoute, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
         };
     });
 })();

@@ -383,6 +383,7 @@
         } catch (error) {
             console.error('Planner restore render failed (saved state kept)', error);
         }
+        syncPlannerWithContext();
     }
 
     function observeNewReveals(container) {
@@ -657,7 +658,7 @@
     function shipCargoLabel(ship) {
         if (!ship) return '';
         if (ship.cargo) return String(ship.cargo);
-        return `${shipCargoValue(ship).toLocaleString(currentLang() === 'en' ? 'en-US' : 'ko-KR')} SCU`;
+        return `${shipCargoValue(ship).toLocaleString(currentLang() === 'en' ? 'en-US' : 'ko-KR')}\u00a0SCU`;
     }
     // role 이관(PM): ON이면 canonical role(Erkul EN)만 사용. career 조합·VOLT 수기·추론 금지.
     // {en, ko} 반환(ko는 사실 불변 UI 번역, 없으면 en 폴백). canonical role 없으면 null → 배지·필터 제외.
@@ -805,6 +806,7 @@
             renderPlannerShipResults(input.value);
             if (focusedOption) document.querySelector(`[data-planner-ship-id="${CSS.escape(focusedOption)}"]`)?.focus({ preventScroll: true });
         }
+        syncPlannerWithContext();
     }
 
     let plannerCargoShips = new Map();
@@ -906,10 +908,11 @@
         </button>`;
     }
 
-    function selectPlannerShip(shipId, setCargo = false) {
+    // quiet: 다른 화면에서 고른 내 함선을 따라올 때 — 기록 · 읽어 주기 없이 값만 맞춘다.
+    function selectPlannerShip(shipId, setCargo = false, { quiet = false } = {}) {
         const ship = shipById.get(shipId);
         if (!ship || !isPlannerEligibleShip(ship)) return;
-        trackEvent('planner_ship_select', { shipId: ship.id, shipName: ship.name });
+        if (!quiet) trackEvent('planner_ship_select', { shipId: ship.id, shipName: ship.name });
         setPlannerControlValue('logistics-ship', ship.id);
         const input = document.getElementById('logistics-ship-search');
         const cargoInput = document.getElementById('logistics-cargo');
@@ -924,7 +927,7 @@
         }
         renderPlannerShipSummary(ship);
         window.VOLT_JOURNEY?.transport?.(ship.id, getShipDisplayName(ship));
-        announcePickerSelection(i18nT('planner.shipSelectedAnnounce', '{name} 함선을 선택했습니다.').replace('{name}', getShipDisplayName(ship)));
+        if (!quiet) announcePickerSelection(i18nT('planner.shipSelectedAnnounce', '{name} 함선을 선택했습니다.').replace('{name}', getShipDisplayName(ship)));
         closePicker(input, document.getElementById('logistics-ship-results'));
         savePlannerState();
     }
@@ -1140,6 +1143,7 @@
     function rebuildShipIndex() {
         shipById = new Map(publicShips.map((ship) => [ship.id, ship]));
         window.VOLT_SEARCH?.invalidateCache?.();
+        window.VOLT_JOURNEY?.refreshContext?.();
     }
 
     function getMemberCount() {
@@ -1357,6 +1361,8 @@
         if (id === 'trade-planner') setupCommunityPanel();
         if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
         const render = LAZY_SECTIONS[id];
+        // 다시 들어온 로드아웃: 다른 화면에서 내 함선을 바꿨으면 그 함선을 연다.
+        if (id === 'loadout' && renderedLazySections.has(id)) window.VOLT_LOADOUT?.followContext?.();
         if (!render || renderedLazySections.has(id)) return;
         renderedLazySections.add(id);
         render();
@@ -1430,7 +1436,8 @@
             return;
         }
         const ship = shipById.get(shipId);
-        if (ship && action !== 'ai' && action !== 'planner') window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
+        // 함선 상세를 보는 것('ship')만으로는 내 함선을 바꾸지 않는다. 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
+        if (ship && !['ai', 'planner', 'ship'].includes(action)) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
         if (action === 'loadout') {
             try {
                 // 자료가 늦게 오면 그사이 사용자가 옮겨 간 화면을 덮어쓰지 않는다.
@@ -1485,7 +1492,42 @@
     });
     window.VOLT_TOOLS = { open: openTool, canPlan: (id) => Boolean(shipById.has(id) && isPlannerEligibleShip(shipById.get(id))),
         // 현재 언어의 함선 표시명. 목록에 없으면 ''(호출부가 자기 대체값을 쓴다).
-        shipName: (id) => (shipById.has(id) ? getShipDisplayName(shipById.get(id)) : '') };
+        shipName: (id) => (shipById.has(id) ? getShipDisplayName(shipById.get(id)) : ''),
+        // "내 함선 · 예산"(js/journey.js)이 쓰는 값. 목록을 아직 받지 않았거나 목록에 없으면 null.
+        canUse: () => canUseCommunityTools(),
+        shipInfo: (id) => (shipById.has(id) ? { name: getShipDisplayName(shipById.get(id)), cargo: shipCargoValue(shipById.get(id)) } : null),
+        ships: () => publicShips.map((ship) => ({ id: ship.id, name: getShipDisplayName(ship), cargo: shipCargoValue(ship) })),
+        // 무역플래너에서 운송 함선을 고르면 내 함선을 그것으로 바꿔도 되는가: 채광선은 그대로 두고 운송 함선을 따로 쓴다.
+        replaceable: (id) => Boolean(shipById.has(id) && !/mining/i.test(canonicalShip(shipById.get(id))?.role || '')) };
+
+    // 내 함선(공용 선택)과 무역플래너의 운송 함선을 맞춘다. 내 함선이 일반 화물을 싣는 함선이면 플래너도 그 함선을 쓰고,
+    // 플래너에만 함선이 있으면(예전에 저장해 둔 값) 그것을 내 함선으로 올린다.
+    // changed: 내 함선이 방금 바뀌어서 부른 것이면 true — 내 함선을 지웠을 때 플래너의 함선도 함께 비운다.
+    function syncPlannerWithContext(changed = false) {
+        const shared = window.VOLT_JOURNEY?.context;
+        const field = document.getElementById('logistics-ship');
+        if (!shared || !field || !shipById.size || !canUseCommunityTools()) return;
+        const mine = shared.get().ship;
+        // 플래너의 함선 목록(화물을 싣는 함선만, renderLogisticsShipOptions 가 채운다)에 있는 함선만 따라간다.
+        const listed = Boolean(mine) && [...field.options].some((option) => option.value === mine);
+        if (changed) {
+            // 다른 화면에서 내 함선을 방금 바꿨다: 플래너가 따라간다.
+            if (listed && mine !== field.value) selectPlannerShip(mine, true, { quiet: true });
+            else if (!mine && field.value) clearPlannerShip();
+        } else if (shipById.has(field.value)) {
+            // 저장해 둔 플래너 상태를 되살린 때(계정마다 따로 저장된다): 그 운송 함선이 내 함선이 된다(채광선이 내 함선이면 그대로 둔다).
+            if (mine !== field.value) window.VOLT_JOURNEY.transport(field.value, getShipDisplayName(shipById.get(field.value)));
+        } else if (listed) selectPlannerShip(mine, true, { quiet: true });
+    }
+    function clearPlannerShip() {
+        plannerCargoConfig = '';
+        showPlannerCargoOptions(null);
+        setPlannerControlValue('logistics-ship', '');
+        setPlannerControlValue('logistics-ship-search', '');
+        const summary = document.getElementById('logistics-ship-summary');
+        if (summary) { summary.hidden = true; summary.replaceChildren(); }
+        savePlannerState();
+    }
 
 
 
@@ -1518,11 +1560,15 @@
     }
 
     function resetPlannerInputs() {
+        // 플래너의 함선이 내 함선(공용 선택)이면 그것도 함께 지운다: 한 곳에서 지운 선택이 다른 화면에 남지 않게.
+        const shared = window.VOLT_JOURNEY?.context;
+        const had = document.getElementById('logistics-ship')?.value;
         plannerCargoConfig = '';
         showPlannerCargoOptions(null);
         setPlannerControlValue('logistics-ship', '');
         setPlannerControlValue('logistics-ship-search', '');
         setPlannerControlValue('logistics-cargo', '0');
+        if (had && shared?.get().ship === had) shared.set({ ship: null });
         const summary = document.getElementById('logistics-ship-summary');
         if (summary) {
             summary.hidden = true;
@@ -1594,7 +1640,7 @@
     }
 
     function formatCredits(value) {
-        return `${Math.round(value).toLocaleString('ko-KR')} aUEC`;
+        return `${Math.round(value).toLocaleString('ko-KR')}\u00a0aUEC`;
     }
 
     function formatPercent(value) {
@@ -1653,6 +1699,8 @@
         const restoreDialogFocus = refresh && modal.contains(focused);
         const scrollTop = refresh ? activeModal?.scrollTop || 0 : 0;
         if (!refresh) lastModalTrigger = focused instanceof HTMLElement ? focused : null;
+        // 뒤로 가기는 화면을 떠나기 전에 이 창부터 닫는다(js/helper-common.js overlay). 열린 창의 내용을 바꿀 때는 그대로 둔다.
+        if (!modalToken) modalToken = window.VOLT_HELPER?.overlay?.(() => closeModal()) || null;
         modal.innerHTML = `<div class="modal-card${wide ? ' modal-card-wide' : ''}" role="dialog" aria-modal="true">${content}</div>`;
         modal.classList.add('active');
         modal.setAttribute('aria-hidden', 'false');
@@ -1679,8 +1727,11 @@
         }
     }
 
+    let modalToken = null;
     function closeModal() {
         if (!activeModal) return;
+        modalToken?.done();
+        modalToken = null;
         const modal = document.getElementById('global-modal');
         // 공지 딥링크(?notice=)는 공지 창을 닫으면 주소에서 지운다 — 남으면 새로고침 때 다시 열린다.
         if (modal?.querySelector('[data-notice-reader-id]')) dropNoticeQuery();
@@ -1987,6 +2038,7 @@
 
     function applyCommunityGates() {
         updateHelperAccess();
+        window.VOLT_JOURNEY?.refreshContext?.();
         window.VOLT_GEAR?.setAccess?.(gearAccess());
         const allowed = canUseCommunityTools();
         const changed = communityAllowed !== allowed;
@@ -2574,7 +2626,7 @@
             if (document.getElementById('trade-planner')?.classList.contains('active') && canUseCommunityTools()) setupCommunityPanel();
         });
         // 공용 선택값(가격 기준일)은 계산 파일에 있다. 받은 뒤 운송 계획의 입력칸을 그 값으로 다시 그린다.
-        window.VOLT_HELPER?.onToolLoad?.('trade-engine', () => window.VOLT_JOURNEY?.refreshTrade?.());
+        window.VOLT_HELPER?.onToolLoad?.('trade-engine', () => { window.VOLT_JOURNEY?.refreshContext?.(); window.VOLT_JOURNEY?.refreshTrade?.(); });
         // 로드아웃 편집기 — 함선 한국어 표시명은 함선DB와 같은 규칙을 쓴다.
         // 편집기 파일은 처음 열 때 받는다(js/helper-common.js TABS). 받은 직후 그리기 전에 한 번 주입한다.
         window.VOLT_HELPER?.onToolLoad?.('loadout', (loadout) => loadout.init?.({
@@ -2646,6 +2698,8 @@
             resetShipState, openShipModal, showSection, closeMoreMenu, closeTradeMenu, setMobileMenuState,
             whenShipsReady: (use) => { if (canUseCommunityTools()) whenTool('ships', use); },
             onOpen: loadSearchData,
+            // 검색에서 고른 상품: 무역플래너 파일을 받은 뒤 그 상품을 고른다(이름이 하나로 맞을 때만).
+            openCommodity: (name) => { if (canUseCommunityTools()) whenTool('trade-planner', () => window.VOLT_UEX_PANEL?.openCommodity?.({ name })); },
         });
         // 헤더 인증 UI 렌더 계층 — i18n·escapeHtml 주입(상태 계산은 main.js).
         window.VOLT_AUTH_UI?.init?.({ t: i18nT, escapeHtml, retry: () => recheckAccessNow({ refresh: true }) });
@@ -2690,6 +2744,8 @@
         setupScheduleAccordion();
         setupLogisticsCalculator();
         window.VOLT_JOURNEY?.init?.({ toast: showToast });
+        // 어느 화면에서든 내 함선을 바꾸면 무역플래너의 운송 함선도 따라온다.
+        window.VOLT_JOURNEY?.context?.subscribe?.(() => syncPlannerWithContext(true));
         setupGalleryInteractions();
         setupModalControls();
         setupPolicyAnchors();

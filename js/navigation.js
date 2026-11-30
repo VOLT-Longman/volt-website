@@ -79,6 +79,8 @@
         window.VOLT_HELPER?.updateTitle?.(id);
         if (anchorId) scrollToAnchor(anchorId);
         if (push) updateHistory(id);
+        // 도구 화면 머리의 "내 함선 · 예산" 단추는 보이는 화면의 것만 그린다 (js/journey.js).
+        window.VOLT_JOURNEY?.refreshContext?.();
         if (id === 'notices') deps.openNoticeFromQuery?.();
     }
 
@@ -268,8 +270,12 @@
         });
     }
 
+    let mobileMenuToken = null;
     function setMobileMenuState(menu, button, isOpen) {
         if (isOpen) closeNavMenus();
+        // 뒤로 가기는 화면을 떠나기 전에 메뉴부터 닫는다(js/helper-common.js overlay).
+        if (isOpen && !mobileMenuToken) mobileMenuToken = window.VOLT_HELPER?.overlay?.(() => setMobileMenuState(menu, button, false)) || null;
+        if (!isOpen) { mobileMenuToken?.done(); mobileMenuToken = null; }
         menu.inert = !isOpen;
         if (isOpen) { menu.removeAttribute('aria-hidden'); menu.setAttribute('aria-modal', 'true'); }
         else { menu.setAttribute('aria-hidden', 'true'); menu.removeAttribute('aria-modal'); }

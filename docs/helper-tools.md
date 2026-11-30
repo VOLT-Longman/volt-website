@@ -317,6 +317,35 @@ The calculation functions of `js/trade-engine.js` are described in `docs/trade-e
 The existing trade planner (`#trade-planner`, `js/journey-ui.js`) does **not** read this store yet: it still uses the 60-minute rule of
 `js/journey-calc.js`. The calculation accepts the cut-off since 2026-11-19 (`choices.maxAgeDays`), see `docs/connected-tools.md`.
 
+### 5.1 My ship and budget on every tool (2026-12, UI phase 3)
+
+`ship` and `budget` of this store are the one "내 함선 · 예산" choice of the whole site (`docs/design-system.md` 8). Because the engine file is
+lazy, the eager `js/journey.js` exposes the same two fields before the engine is fetched:
+
+```js
+const mine = window.VOLT_JOURNEY.context;
+mine.get();                       // { ship, budget } — reads the engine state when loaded, else the same localStorage key
+mine.set({ ship: 'hull-c' });     // writes through the engine state when loaded (its subscribers fire), else the key; changing ship clears cargoConfig
+mine.subscribe(({ ship, budget }) => {});
+```
+
+- Screens built on the engine (routes, market, tours, starmap) keep using `VOLT_TRADE_ENGINE.state`; they need no change.
+- Screens without the engine (ship DB, loadout, trade planner, hub) use `VOLT_JOURNEY.context`. The journey selection (`shipId`, `budget`) follows it.
+- The header control is a placeholder `<div class="v-context" data-context-bar hidden></div>` inside `.section-header`; `js/journey.js` fills the one in
+  the visible section, the popover lives in the lazy `js/journey-ui.js` (`VOLT_JOURNEY.openContext`). Do not add it to a screen that already shows
+  the same fields inline.
+- `js/main.js` supplies ship names and cargo through `VOLT_TOOLS.shipInfo(id)`, `VOLT_TOOLS.ships()`, `VOLT_TOOLS.canUse()`, `VOLT_TOOLS.replaceable(id)`.
+
+### 5.2 Overlays, the back button and detail screens (2026-12, UI phase 3)
+
+| Call | Use |
+|---|---|
+| `overlay(close)` → `{ done() }` | Call when a dialog / sheet / picker opens. Back closes it (calls `close`) before leaving the screen. Call `done()` when it closes any other way. `sheet()` and `details.v-sheet-details` already do this. |
+| `writeHash(section, params, { push: true, detail: true })` | Open a detail view from a list (one history entry, marked as a detail). |
+| `closeDetail(section)` → boolean | The detail's close / "back to list" button: `true` = it went back in history (your `onRoute` draws the list); `false` = deep link, replace the hash yourself. |
+| `unit(text)` | Joins "number + SCU/aUEC" in a finished sentence with a no-break space. `scu()` and `price()` already do. |
+| `parseMoney(text)` | Budget text → number. Reads `100만`, `1억 5천만`, `200만원`, `2.5m`, `750k`; empty → `null`, unreadable → `undefined`. |
+
 ## 6. Rules
 
 1. Edit only the files in your row of the table in section 1 (plus your own test files). No `git commit`, `stash`, branch switch or push.

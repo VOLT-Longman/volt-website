@@ -254,7 +254,7 @@ test('공용 도우미: 모르는 값은 0이 아니고, 가격 나이와 UEX �
             seen, stored: [stored.ship, stored.budget, stored.maxAgeDays], afterReset: state.get().ship,
         };
     });
-    expect(result.ko).toEqual(['게임 자료에 없음', '0', '보고 없음', '12,500 aUEC', '게임 자료에 없음', '46 SCU', '금', 'Gold',
+    expect(result.ko).toEqual(['게임 자료에 없음', '0', '보고 없음', '12,500\u00a0aUEC', '게임 자료에 없음', '46\u00a0SCU', '금', 'Gold',
         '30분 전', '5시간 전', '3일 전', '보고 시각 모름', '1시간 20분', '&lt;b a=&quot;1&quot;&gt;&amp;&#39;']);
     expect(result.levels).toEqual(['ok', 'old', 'ok', 'unknown']);
     expect(result.source).toBe('');

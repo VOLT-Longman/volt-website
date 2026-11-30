@@ -14,9 +14,9 @@
             filters: '계약 걸러 보기', contractor: '의뢰처', allContractors: '의뢰처 전체', kind: '종류', allKinds: '종류 전체', myRank: '내 등급', anyRank: '등급 무관',
             local: '지역 내', planetary: '행성권', solar: '성계 내', interstellar: '성계 간', recover: '화물 회수', other: '입문·기타',
             place: '지역', rankRange: '필요 등급', minutes: '예상 소요 시간', cargo: '화물', biggestBox: '가장 큰 상자', rep: '평판 보상', combat: '교전 가능',
-            minutesValue: '{count}분', noCargo: '자료에 화물 내역 없음', boxValue: '{size} SCU 상자', count: '{count}건', noResult: '맞는 계약이 없습니다.', more: '{count}건 더 보기',
+            minutesValue: '{count}분', noCargo: '자료에 화물 내역 없음', boxValue: '{size}\u00a0SCU 상자', count: '{count}건', noResult: '맞는 계약이 없습니다.', more: '{count}건 더 보기',
             showMissing: '화물 내역 미확인 계약도 보기', hiddenCount: '화물 내역 미확인 {count}건 숨김', includedCount: '화물 내역 미확인 {count}건 포함', placesMore: '{name} 외 {count}곳', availability: '계약 발급 가능 지역입니다. 실제 출발·도착 경로와는 다릅니다.', rankHint: '등급을 옆으로 넘겨 선택하세요.',
-            sourceNote: '보상 금액은 이 계약 정의에서 확인되지 않았습니다. 화물 내역 미확인은 화물 없음이 아닙니다.', rawRegion: '지역 미확인', cargoOrder: '주문 {n}', atLeast: '최소 {n} SCU (상한 미확인)', unknownAmount: '수량 미확인', cargoNote: '원본 주문별 수량입니다. 같은 재료라도 서로 다른 주문을 합치거나 제거하지 않습니다.',
+            sourceNote: '보상 금액은 이 계약 정의에서 확인되지 않았습니다. 화물 내역 미확인은 화물 없음이 아닙니다.', rawRegion: '지역 미확인', cargoOrder: '주문 {n}', atLeast: '최소 {n}\u00a0SCU (상한 미확인)', unknownAmount: '수량 미확인', cargoNote: '원본 주문별 수량입니다. 같은 재료라도 서로 다른 주문을 합치거나 제거하지 않습니다.',
         },
         en: {
             loading: 'Loading hauling contracts…', loadError: 'Hauling contract data could not be loaded.', retry: 'Retry',
@@ -24,9 +24,9 @@
             filters: 'Filter contracts', contractor: 'Contractor', allContractors: 'All contractors', kind: 'Type', allKinds: 'All types', myRank: 'My rank', anyRank: 'Any rank',
             local: 'Local', planetary: 'Planetary', solar: 'In-system', interstellar: 'Interstellar', recover: 'Cargo recovery', other: 'Intro & other',
             place: 'Region', rankRange: 'Rank needed', minutes: 'Estimated duration', cargo: 'Cargo', biggestBox: 'Largest box', rep: 'Reputation', combat: 'May involve combat',
-            minutesValue: '{count} min', noCargo: 'No cargo listed in the data', boxValue: '{size} SCU box', count: '{count} contracts', noResult: 'No contracts match.', more: 'Show {count} more',
+            minutesValue: '{count} min', noCargo: 'No cargo listed in the data', boxValue: '{size}\u00a0SCU box', count: '{count} contracts', noResult: 'No contracts match.', more: 'Show {count} more',
             showMissing: 'Include contracts with unverified cargo', hiddenCount: '{count} contracts with unverified cargo hidden', includedCount: 'Includes {count} contracts with unverified cargo', placesMore: '{name} and {count} more', availability: 'Contract availability areas, not actual pickup and delivery routes.', rankHint: 'Swipe across to choose a rank.',
-            sourceNote: 'Payouts are unavailable in these contract definitions. Missing cargo data does not mean no cargo.', rawRegion: 'Region unverified', cargoOrder: 'Order {n}', atLeast: 'At least {n} SCU (upper bound unverified)', unknownAmount: 'Quantity unavailable', cargoNote: 'Quantities are listed per source order. Identical materials in separate orders are not merged or removed.',
+            sourceNote: 'Payouts are unavailable in these contract definitions. Missing cargo data does not mean no cargo.', rawRegion: 'Region unverified', cargoOrder: 'Order {n}', atLeast: 'At least {n}\u00a0SCU (upper bound unverified)', unknownAmount: 'Quantity unavailable', cargoNote: 'Quantities are listed per source order. Identical materials in separate orders are not merged or removed.',
         },
     };
     // 휴대폰은 한 번에 10건, 넓은 화면은 20건씩 보여 준다.
@@ -109,7 +109,7 @@
         const count = `<p class="hauling-count" role="status">${esc(text('count', { count: num(rows.length) }))}${missing ? ` · ${esc(text(state.includeMissing ? 'includedCount' : 'hiddenCount', { count: num(missing) }))}` : ''}</p>`;
         if (!rows.length) return `${count}<p class="hauling-empty">${esc(text('noResult'))}</p>`;
         const rankName = (index) => label(list[index]?.name) || '';
-        const amount = (row) => !Number.isFinite(row.min) ? text('unknownAmount') : row.max > row.min ? `${num(row.min)}–${num(row.max)} SCU` : row.max === row.min ? `${num(row.min)} SCU` : text('atLeast', { n: num(row.min) });
+        const amount = (row) => !Number.isFinite(row.min) ? text('unknownAmount') : row.max > row.min ? `${num(row.min)}–${num(row.max)}\u00a0SCU` : row.max === row.min ? `${num(row.min)}\u00a0SCU` : text('atLeast', { n: num(row.min) });
         const shipLink = (contract) => {
             if (!contract.maxBox) return '';
             const amounts = (contract.cargo || []).map((row) => row.max);

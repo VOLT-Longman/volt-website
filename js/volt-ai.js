@@ -55,9 +55,9 @@
         panel.replaceChildren(); panel.hidden = !state.context;
         if (!state.context) return;
         const journey = state.context.kind === 'journey';
-        const description = journey ? tr(`연결된 계획 · ${state.context.origin === 'trade' ? `운송 입력 ${state.context.cargoScu ?? '—'} SCU` : state.context.origin === 'craft' ? '제작 재료' : state.context.origin === 'mining' ? '채광 장소' : '함선·장착 구성'}`, `Connected plan · ${state.context.origin} · ${state.context.cargoScu ?? '—'} SCU`)
+        const description = journey ? tr(`연결된 계획 · ${state.context.origin === 'trade' ? `운송 입력 ${state.context.cargoScu ?? '—'}\u00a0SCU` : state.context.origin === 'craft' ? '제작 재료' : state.context.origin === 'mining' ? '채광 장소' : '함선·장착 구성'}`, `Connected plan · ${state.context.origin} · ${state.context.cargoScu ?? '—'}\u00a0SCU`)
             : state.context.kind === 'loadout' ? tr(`로드아웃 · 구성 ${state.context.slot}`, `Loadout · build ${state.context.slot}`)
-            : state.context.kind === 'trade' ? tr(`운송 준비 · 기본 구성 · 입력 ${state.context.cargoScu} SCU`, `Hauling preparation · stock build · input ${state.context.cargoScu} SCU`) : tr('함선 DB · 기본 구성', 'ShipDB · stock build');
+            : state.context.kind === 'trade' ? tr(`운송 준비 · 기본 구성 · 입력 ${state.context.cargoScu}\u00a0SCU`, `Hauling preparation · stock build · input ${state.context.cargoScu}\u00a0SCU`) : tr('함선 DB · 기본 구성', 'ShipDB · stock build');
         const heading = el('div', 'volt-ai-context-heading');
         heading.append(el('strong', '', state.contextLabel || state.context.shipId || state.context.ship), el('span', '', description));
         const remove = el('button', 'loadout-link', tr('선택 해제', 'Clear selection')); remove.type = 'button'; remove.disabled = state.sending; remove.addEventListener('click', clearContext);
@@ -70,8 +70,8 @@
         if (journey) {
             const summary = [];
             if (state.context.loadout) summary.push(tr(`장착 구성 ${state.context.loadout.slot}`, `Equipment build ${state.context.loadout.slot}`));
-            if (state.context.budget !== null) summary.push(`${Number(state.context.budget).toLocaleString(english() ? 'en-US' : 'ko-KR')} aUEC`);
-            if (state.context.quantity !== null) summary.push(`${Number(state.context.quantity).toLocaleString(english() ? 'en-US' : 'ko-KR')} SCU`);
+            if (state.context.budget !== null) summary.push(`${Number(state.context.budget).toLocaleString(english() ? 'en-US' : 'ko-KR')}\u00a0aUEC`);
+            if (state.context.quantity !== null) summary.push(`${Number(state.context.quantity).toLocaleString(english() ? 'en-US' : 'ko-KR')}\u00a0SCU`);
             if (state.context.crafts?.length) summary.push(tr(`제작 부품 ${state.context.crafts.length}종`, `${state.context.crafts.length} craft items`));
             panel.append(el('p', '', summary.join(' · ')));
         }
@@ -180,7 +180,7 @@
             control.disabled = !enabled;
             if (enabled) control.removeAttribute('title');
         });
-        if (input && enabled) input.placeholder = tr('예: 화물 96 SCU 이상 함선 추천', 'Try: recommend cargo ships with 96 SCU');
+        if (input && enabled) input.placeholder = tr('예: 화물 96\u00a0SCU 이상 함선 추천', 'Try: recommend cargo ships with 96\u00a0SCU');
     }
 
     function setBadges(text) {

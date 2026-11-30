@@ -56,9 +56,9 @@
             mineHint: '다른 무역 화면과 함께 쓰는 값입니다. 이 브라우저에만 저장됩니다.',
             ship: '내 함선',
             shipNone: '함선을 고르세요',
-            shipCargo: '{name} ({scu} SCU)',
+            shipCargo: '{name} ({scu}\u00a0SCU)',
             shipCargoUnknown: '{name} (화물칸: 게임 자료에 없음)',
-            shipHold: '화물칸 {scu} · 가장 큰 상자 {box} SCU',
+            shipHold: '화물칸 {scu} · 가장 큰 상자 {box}\u00a0SCU',
             budget: '쓸 수 있는 돈 (aUEC)',
             budgetHint: '비워 두면 돈으로 수량을 줄이지 않습니다.',
             age: '가격 보고를 며칠 전 것까지 쓸까요',
@@ -256,9 +256,9 @@
             mineHint: 'Shared with the other trade screens. Stored in this browser only.',
             ship: 'My ship',
             shipNone: 'Choose a ship',
-            shipCargo: '{name} ({scu} SCU)',
+            shipCargo: '{name} ({scu}\u00a0SCU)',
             shipCargoUnknown: '{name} (hold: not in the game files)',
-            shipHold: 'Hold {scu} · largest box {box} SCU',
+            shipHold: 'Hold {scu} · largest box {box}\u00a0SCU',
             budget: 'Money I can spend (aUEC)',
             budgetHint: 'Leave empty to not limit quantities by money.',
             age: 'Use price reports up to how many days old',
@@ -564,7 +564,7 @@
     const money = (value, options) => H.price(value, options);
     const unitPrice = (value) => H.price(value, { digits: 2 });
     const signed = (value) => (H.isKnown(value) && Number(value) > 0 ? `+${money(value)}` : money(value));
-    const boxText = (boxes) => (boxes || []).map((box) => `${H.num(box.scu, { digits: 3 })} SCU × ${H.num(box.count)}`).join(', ');
+    const boxText = (boxes) => (boxes || []).map((box) => `${H.num(box.scu, { digits: 3 })}\u00a0SCU × ${H.num(box.count)}`).join(', ');
 
     // ── 자료 불러오기 ───────────────────────────────────────────────────────
     async function load(refresh, refocus) {
@@ -2038,10 +2038,13 @@
             draw();
         } else if (act === 'open') {
             view.stops = String(button.dataset.stops || '').split(',').map(toId).filter(Boolean);
-            H.writeHash(SECTION, toParams(), { push: true });
+            H.writeHash(SECTION, toParams(), { push: true, detail: true });
             focusNext = '[data-results]';
             draw();
         } else if (act === 'back') {
+            // 목록에서 연 계획: 뒤로 가기와 같다(기록이 겹치지 않는다). 주소로 바로 들어온 계획은 주소만 바꾼다.
+            focusNext = '[data-results]';
+            if (H.closeDetail(SECTION)) return;
             leavePlan('[data-results]');
         } else if (act === 'copy') {
             H.copyShareUrl(SECTION, toParams()).then((ok) => {

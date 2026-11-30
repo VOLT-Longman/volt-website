@@ -513,7 +513,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(hull).toContainText(/에너지 피해 받는 비율\s*50%/);
         const quantum = page.locator('.loadout-panel-section', { hasText: '퀀텀 속도' });
         await expect(quantum).toContainText(/최대 이동 거리\s*706 Gm/);
-        await expect(quantum).toContainText(/퀀텀 연료\s*7\.7 SCU/);
+        await expect(quantum).toContainText(/퀀텀 연료\s*7\.7\sSCU/);
         // 거리를 바꾸면 예상 이동 시간이 바로 바뀌고, 입력 중인 칸은 그대로 유지된다.
         await expect(page.locator('#loadout-qt-time')).toHaveText('2분 40초');
         await page.locator('.loadout-quantum summary').click();

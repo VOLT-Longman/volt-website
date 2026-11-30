@@ -204,8 +204,8 @@
         }
         const key = over ? 'ledger.cargoHintOver' : 'ledger.cargoHint';
         const fallback = over
-            ? '과적 상태입니다. 현재 수익표 사용량은 {used} / {capacity} SCU이며, 그래도 추가할 수 있습니다.'
-            : '남은 카고 {remaining} / {capacity} SCU · 수익표 사용 {used} SCU';
+            ? '과적 상태입니다. 현재 수익표 사용량은 {used} / {capacity}\u00a0SCU이며, 그래도 추가할 수 있습니다.'
+            : '남은 카고 {remaining} / {capacity}\u00a0SCU · 수익표 사용 {used}\u00a0SCU';
         hint.textContent = t(key, fallback, {
             capacity: formatCount(capacity),
             used: formatCount(used),
@@ -235,10 +235,10 @@
         }
         if (detailEl) {
             detailEl.textContent = ready && qty > 0
-                ? `${t('ledger.selectionQtyHint', '{qty} SCU 기준', { qty: formatCount(qty) })} · ${t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) })}`
+                ? `${t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(qty) })} · ${t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) })}`
                 : t('ledger.selectionNoQty', '수량을 입력하면 총 이윤이 계산됩니다.');
             if (ready && Number.isFinite(model.tradeLimitScu) && qty > model.tradeLimitScu) {
-                detailEl.textContent += ` · ${t('ledger.stockWarning', '보고된 재고·수요 한도 {limit} SCU 초과 · 이론 수익', { limit: formatCount(model.tradeLimitScu) })}`;
+                detailEl.textContent += ` · ${t('ledger.stockWarning', '보고된 재고·수요 한도 {limit}\u00a0SCU 초과 · 이론 수익', { limit: formatCount(model.tradeLimitScu) })}`;
             }
         }
     }
@@ -315,7 +315,7 @@
 
     function qtyErrorMessage(reason) {
         if (reason === 'tooLarge') {
-            return t('ledger.errQtyTooLarge', '수량이 너무 큽니다. {max} SCU 이하로 입력하세요.', { max: formatCount(MAX_LEDGER_QTY) });
+            return t('ledger.errQtyTooLarge', '수량이 너무 큽니다. {max}\u00a0SCU 이하로 입력하세요.', { max: formatCount(MAX_LEDGER_QTY) });
         }
         return i18nT('ledger.errQty', '수량(SCU)을 1 이상 입력하세요.');
     }
@@ -377,8 +377,8 @@
     function renderTotalCards(total, totalProfit) {
         const usage = getCargoUsage();
         const cargoValue = usage.capacity > 0
-            ? `${formatCount(usage.used)} / ${formatCount(usage.capacity)} SCU`
-            : `${formatCount(total.qty)} SCU`;
+            ? `${formatCount(usage.used)} / ${formatCount(usage.capacity)}\u00a0SCU`
+            : `${formatCount(total.qty)}\u00a0SCU`;
         const cargoDetail = usage.capacity > 0
             ? renderCargoSummaryDetail(usage)
             : t('ledger.cargoSummaryNoLimit', '함선 또는 화물량 미지정');
@@ -392,12 +392,12 @@
 
     function renderCargoSummaryDetail(usage) {
         if (usage.isOver) {
-            return t('ledger.cargoSummaryOver', '최대 {capacity} SCU · 과적 {over} SCU', {
+            return t('ledger.cargoSummaryOver', '최대 {capacity}\u00a0SCU · 과적 {over}\u00a0SCU', {
                 capacity: formatCount(usage.capacity),
                 over: formatCount(usage.overBy),
             });
         }
-        return t('ledger.cargoSummaryDetail', '최대 {capacity} SCU · 남은 {remaining} SCU', {
+        return t('ledger.cargoSummaryDetail', '최대 {capacity}\u00a0SCU · 남은 {remaining}\u00a0SCU', {
             capacity: formatCount(usage.capacity),
             remaining: formatCount(usage.remaining),
         });
@@ -412,7 +412,7 @@
     function renderCargoWarning(totalQty) {
         const usage = getCargoUsage();
         if (!usage.capacity || totalQty <= usage.capacity) return '';
-        const message = t('ledger.cargoOverBanner', '수익표 총량이 현재 카고 한도보다 {over} SCU 많습니다. 과적 상태로 기록됩니다.', {
+        const message = t('ledger.cargoOverBanner', '수익표 총량이 현재 카고 한도보다 {over}\u00a0SCU 많습니다. 과적 상태로 기록됩니다.', {
             over: formatCount(usage.overBy),
         });
         return `<div class="ledger-cargo-warning" role="alert">${escapeHtml(message)}</div>`;
@@ -427,7 +427,7 @@
                 <td class="ledger-commodity">${escapeHtml(it.commodity)}</td>
                 <td>${escapeHtml(it.buyLoc)}<small>${escapeHtml(formatCredits(it.buyPrice))} / SCU</small></td>
                 <td>${escapeHtml(it.sellLoc)}<small>${escapeHtml(formatCredits(it.sellPrice))} / SCU</small></td>
-                <td class="ledger-num">${escapeHtml(formatCount(it.qty))} SCU</td>
+                <td class="ledger-num">${escapeHtml(formatCount(it.qty))}\u00a0SCU</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(buyTotal))}</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(sellTotal))}</td>
                 <td class="ledger-num ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</td>
@@ -448,7 +448,7 @@
             <tbody>${rows}</tbody>
             <tfoot><tr class="ledger-total-row">
                 <th colspan="3">${escapeHtml(i18nT('ledger.total', '합계'))}</th>
-                <td class="ledger-num">${escapeHtml(formatCount(total.qty))} SCU</td>
+                <td class="ledger-num">${escapeHtml(formatCount(total.qty))}\u00a0SCU</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(total.buy))}</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(total.sell))}</td>
                 <td class="ledger-num ledger-profit${profitClass(totalProfit)}">${escapeHtml(formatCredits(totalProfit))}</td>
@@ -465,7 +465,7 @@
                 <dl>
                     <div><dt>${escapeHtml(i18nT('ledger.col.buy', '구입처'))}</dt><dd>${escapeHtml(it.buyLoc)} · ${escapeHtml(formatCredits(it.buyPrice))}/SCU</dd></div>
                     <div><dt>${escapeHtml(i18nT('ledger.col.sell', '판매처'))}</dt><dd>${escapeHtml(it.sellLoc)} · ${escapeHtml(formatCredits(it.sellPrice))}/SCU</dd></div>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.qty', '수량'))}</dt><dd>${escapeHtml(formatCount(it.qty))} SCU</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.qty', '수량'))}</dt><dd>${escapeHtml(formatCount(it.qty))}\u00a0SCU</dd></div>
                     <div><dt>${escapeHtml(i18nT('ledger.col.profit', '이윤'))}</dt><dd class="ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</dd></div>
                 </dl>
             </article>`;
