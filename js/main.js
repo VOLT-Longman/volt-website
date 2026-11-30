@@ -476,7 +476,7 @@
             return;
         }
         container.innerHTML = data.gallery.map((item) => `
-            <button class="gallery-item reveal" type="button" data-gallery-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(tx(item, 'title'))} ${escapeHtml(i18nT('gallery.viewLarger', '크게 보기'))}">
+            <button class="gallery-item reveal" type="button" data-gallery-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(tx(item, 'title'))} ${escapeHtml(item.date)} ${escapeHtml(i18nT('gallery.viewLarger', '크게 보기'))}">
                 <img src="${escapeHtml(item.thumb || item.src)}" alt="${escapeHtml(tx(item, 'title'))}" loading="lazy" decoding="async">
                 <span class="gallery-item-overlay">
                     <span class="gallery-item-title">${escapeHtml(tx(item, 'title'))}</span>

@@ -118,7 +118,7 @@
         const reset = document.getElementById('notice-reset');
         if (reset) reset.hidden = noticeState.tag === 'all' && !noticeState.query && !noticeState.pinnedOnly;
         container.innerHTML = visibleItems.map((announcement) => `
-            <button class="notice-card${announcement.id === featuredId ? ' is-featured' : ''} reveal" type="button" data-notice-id="${escapeHtml(announcement.id)}" aria-label="${escapeHtml(noticeField(announcement, 'title'))} ${escapeHtml(i18nT('notices.detailAria', '상세 보기'))}">
+            <button class="notice-card${announcement.id === featuredId ? ' is-featured' : ''} reveal" type="button" data-notice-id="${escapeHtml(announcement.id)}">
                 <div class="notice-meta">
                     ${announcement.pinned ? `<span class="notice-pin">${escapeHtml(i18nT('notices.pinned', '고정'))}</span>` : ''}
                     <span class="notice-tag">${escapeHtml(noticeField(announcement, 'tag'))}</span>

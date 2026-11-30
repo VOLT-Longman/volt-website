@@ -1041,6 +1041,8 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-power-pips button.is-minimum b { font-size: 17px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .loadout-power-pips button.is-minimum span { position: static; width: auto; height: auto; clip-path: none; overflow: visible; line-height: 1.2; }
 .loadout-power-pips button.is-minimum span { font-size: 12px; margin-top: 2px; }
+/* Spoken-only words inside the labelled blocks stay hidden; the rule above would otherwise show every span. */
+.loadout-power-pips button.is-minimum span.visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .loadout-power-pips button:disabled:not(.is-filled) { opacity: 1; color: #b6bac4; border-color: #424751; background: repeating-linear-gradient(135deg, #242830 0 4px, #2d323b 4px 8px); }
 .loadout-power-adjust { grid-template-columns: 24px minmax(0, 1fr) 24px; }
 .loadout-power-adjust input { height: 36px; padding: 0 1px; font-size: 16px; font-weight: 650; border-color: #505763; }

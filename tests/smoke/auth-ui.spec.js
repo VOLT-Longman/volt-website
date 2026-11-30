@@ -16,7 +16,9 @@ test.describe('헤더 인증 UI (KO/EN)', () => {
         await mockApi(page, { loggedIn: false });
         await gotoSection(page, '');
         await expect(page.locator('#volt-auth-desktop')).toContainText('Sign in with Discord');
-        await expect(page.locator('#volt-auth-desktop .volt-auth-login')).toHaveAttribute('aria-label', 'Sign in');
+        // 이름은 보이는 글자에서 나온다(aria-label 로 덮어쓰지 않는다). 데스크톱 자리는 접힌 메뉴 안이라 글자로 확인한다.
+        await expect(page.locator('#volt-auth-desktop .volt-auth-login')).toHaveText('Sign in with Discord');
+        await expect(page.locator('#volt-auth-desktop .volt-auth-login')).not.toHaveAttribute('aria-label', /.*/);
         await ctx.close();
     });
 

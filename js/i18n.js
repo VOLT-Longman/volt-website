@@ -199,7 +199,6 @@
             // 인증(헤더/모바일 auth UI)
             'auth.loadingProfile': '인증 확인 중',
             'auth.loginWithDiscord': 'Discord 로그인',
-            'auth.login': '로그인',
             'auth.logout': '로그아웃',
             'auth.retry': '인증 재시도',
             'auth.authError': 'Discord 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.',
@@ -279,7 +278,6 @@
             'timeline.title': '함대 <span class="accent">연혁</span>',
             'timeline.subtitle': 'VOLT가 걸어온 길',
             // 공지(카드/모달 크롬)
-            'notices.detailAria': '상세 보기',
             'notices.pinned': '고정',
             'notices.readMore': '자세히 보기 →',
             'notices.modalClose': '모달 닫기',
@@ -553,7 +551,6 @@
             // 임원진·스트리머·협력함대 UI
             'leadership.keyCompetencies': '핵심 역량',
             'leadership.viewDetail': '자세히 보기 →',
-            'leadership.detailAria': '상세 보기',
             'leadership.duties': '주요 업무',
             'streamers.watch': '방송 보기',
             'partner.members': '멤버',
@@ -924,7 +921,6 @@
             // auth (header/mobile auth UI)
             'auth.loadingProfile': 'Checking sign-in…',
             'auth.loginWithDiscord': 'Sign in with Discord',
-            'auth.login': 'Sign in',
             'auth.logout': 'Sign out',
             'auth.retry': 'Retry sign-in',
             'auth.authError': 'Discord sign-in failed. Please try again shortly.',
@@ -1004,7 +1000,6 @@
             'timeline.title': 'Fleet <span class="accent">History</span>',
             'timeline.subtitle': "VOLT's journey so far",
             // notices (card/modal chrome)
-            'notices.detailAria': 'View details',
             'notices.pinned': 'Pinned',
             'notices.readMore': 'Read more →',
             'notices.modalClose': 'Close modal',
@@ -1278,7 +1273,6 @@
             // Leadership / streamers / partner UI
             'leadership.keyCompetencies': 'Key competencies',
             'leadership.viewDetail': 'View details →',
-            'leadership.detailAria': 'View details',
             'leadership.duties': 'Key duties',
             'streamers.watch': 'Watch stream',
             'partner.members': 'members',

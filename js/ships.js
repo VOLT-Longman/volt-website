@@ -674,7 +674,7 @@
         const owned = isInHangar(ship.id);
         const title = owned ? i18nT('ships.hangarRemove', '\uaca9\ub0a9\uace0\uc5d0\uc11c \uc81c\uac70') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00');
         const text = label ? (owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00')) : (owned ? '\u2605' : '\u2606');
-        return `<button class="hangar-toggle-btn${owned ? ' owned' : ''}${label ? ' modal-hangar-btn' : ''}" type="button" data-hangar-ship-id="${escapeHtml(ship.id)}" aria-label="${title}" title="${title}">${text}</button>`;
+        return `<button class="hangar-toggle-btn${owned ? ' owned' : ''}${label ? ' modal-hangar-btn' : ''}" type="button" data-hangar-ship-id="${escapeHtml(ship.id)}" aria-label="${label && owned ? `${text} · ${title}` : title}" title="${title}">${text}</button>`;
     }
     function setupShipControls() {
         const search = document.getElementById('ship-search');
@@ -823,7 +823,8 @@
             const label = item.classList.contains('modal-hangar-btn');
             item.textContent = label ? (owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00')) : (owned ? '\u2605' : '\u2606');
             const title = owned ? i18nT('ships.hangarRemove', '\uaca9\ub0a9\uace0\uc5d0\uc11c \uc81c\uac70') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00');
-            item.setAttribute('aria-label', title);
+            // 모달 버튼은 글자(격납고에 있음)가 보이므로 읽어 주는 이름도 그 글자로 시작한다 (WCAG 2.5.3).
+            item.setAttribute('aria-label', label && owned ? `${item.textContent} · ${title}` : title);
             item.setAttribute('title', title);
         });
         if (shipState.hangarOnly) renderShips();

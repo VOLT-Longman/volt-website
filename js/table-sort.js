@@ -132,7 +132,11 @@
             button.className = 'volt-sort-head';
             button.dataset.column = column;
             if (table.dataset.miningCsv && !th.hasAttribute('data-csv')) th.dataset.csv = th.textContent.trim();
-            const name = th.dataset.csv || th.textContent.trim();
+            // The spoken name must contain the heading text people see (WCAG 2.5.3). A CSV name that
+            // leaves part of it out (a second line, for example) gives way to the visible text.
+            const shown = th.textContent.replace(/\s+/g, ' ').trim();
+            const words = (value) => ' ' + value.toLowerCase().replace(/\([^()]*\)/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+            const name = th.dataset.csv && (placeButton || words(th.dataset.csv).includes(words(shown))) ? th.dataset.csv : shown;
             button.setAttribute('aria-label', lang() === 'ko' ? name + ' 정렬' : 'Sort by ' + name);
             if (!placeButton) while (th.firstChild) button.append(th.firstChild);
             const icon = document.createElement('span');

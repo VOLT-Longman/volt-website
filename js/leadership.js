@@ -30,8 +30,8 @@
     function renderLeaderCard(leader) {
         const id = escapeHtml(String(leader.id || leader.name || ''));
         const name = escapeHtml(tx(leader, 'name'));
-        return `<button class="leader-card streamer-card community-profile${leader.avatarStyle === 'ceo' ? ' is-primary' : ''} reveal" type="button" data-leader-id="${id}" aria-label="${name} ${escapeHtml(i18nT('leadership.detailAria', '상세 보기'))}">
-            <span class="streamer-icon">${renderLeaderAvatar(leader)}</span>
+        return `<button class="leader-card streamer-card community-profile${leader.avatarStyle === 'ceo' ? ' is-primary' : ''} reveal" type="button" data-leader-id="${id}">
+            <span class="streamer-icon">${renderLeaderAvatar(leader, true)}</span>
             <h3>${name}</h3>
             <span class="streamer-platform">${escapeHtml(tx(leader, 'role'))}</span>
             <p class="streamer-description">${escapeHtml(tx(leader, 'description'))}</p>
@@ -49,10 +49,11 @@
         return Array.isArray(fallback) ? fallback : [];
     }
 
-    function renderLeaderAvatar(leader) {
+    // decorative: 카드 버튼 안에서는 바로 옆에 이름이 보이므로 사진 설명을 비운다(버튼 이름에 이름이 두 번 들어가지 않게).
+    function renderLeaderAvatar(leader, decorative = false) {
         const avatarUrl = getLeaderAvatarUrl(leader);
         if (avatarUrl) {
-            return `<img class="leader-avatar leader-avatar-image" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(tx(leader, 'name') || 'Leader')} profile photo" loading="lazy" decoding="async">`;
+            return `<img class="leader-avatar leader-avatar-image" src="${escapeHtml(avatarUrl)}" alt="${decorative ? '' : `${escapeHtml(tx(leader, 'name') || 'Leader')} profile photo`}" loading="lazy" decoding="async">`;
         }
         // 아바타 배경은 CSS(charcoal + accent)로 통일한다. (브랜드 톤 정리)
         return `<div class="leader-avatar leader-avatar-fallback" aria-hidden="true">${escapeHtml(getLeaderInitial(leader))}</div>`;

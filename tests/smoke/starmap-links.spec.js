@@ -124,7 +124,7 @@ test('무역 경로: 목록의 줄과 경로 자세히에서 그 경로를 지�
     await page.locator('#routes-open-1-12').click();
     const head = page.locator('#routes-detail .routes-detail-head a.volt-map-link');
     await expect(head).toBeVisible();
-    await expect(head).toHaveAttribute('aria-label', /ARC-L1.*→.*지도에서 보기/);
+    await expect(head).toHaveAttribute('aria-label', /^지도에서 보기: .*ARC-L1.*→/); // 보이는 글자로 시작하고 장소 이름이 뒤따른다
     await expect(page.locator('#routes-detail .routes-block .routes-actions a.volt-map-link')).toHaveCount(1);
     const sourceHash = await page.evaluate(() => location.hash);
     const state = await follow(page, head);
@@ -342,7 +342,7 @@ test('영어 화면: 링크 글자가 영어로 나오고 언어를 바꾸면 �
     const link = page.locator('#mining-app a.volt-map-link.mining-maplink-location');
     await expect(link).toBeVisible({ timeout: 20000 });
     await expect(link).toHaveText('Show on the map');
-    await expect(link).toHaveAttribute('aria-label', 'Show Hurston on the map');
+    await expect(link).toHaveAttribute('aria-label', 'Show on the map: Hurston');
     await page.evaluate(() => window.VOLT_I18N.setLang('ko'));
     await expect(link).toHaveText('지도에서 보기');
     expect(await tracker.problems()).toEqual([]);

@@ -69,7 +69,7 @@
 
     function loggedOutHtml() {
         const label = tr('auth.loginWithDiscord', 'Discord 로그인');
-        return `<a class="volt-auth-login" href="${LOGIN_URL}" aria-label="${escapeHtml(tr('auth.login', '로그인'))}">${escapeHtml(label)}</a>`;
+        return `<a class="volt-auth-login" href="${LOGIN_URL}">${escapeHtml(label)}</a>`;
     }
 
     function errorHtml() {
@@ -80,21 +80,27 @@
     function avatarHtml(state) {
         return state.avatarUrl
             ? `<img class="volt-auth-avatar" src="${escapeHtml(state.avatarUrl)}" alt="" loading="lazy" decoding="async">`
-            : `<span class="volt-auth-avatar volt-auth-avatar-fallback">${escapeHtml(initial(state.displayName))}</span>`;
+            : `<span class="volt-auth-avatar volt-auth-avatar-fallback" aria-hidden="true">${escapeHtml(initial(state.displayName))}</span>`;
+    }
+
+    // 계정 링크의 이름은 보이는 글자(이름 · 역할)에서 나오고, 어디로 가는지는 숨긴 글자로 덧붙인다 (WCAG 2.5.3).
+    function myPageHint() {
+        return `<span class="visually-hidden"> · ${escapeHtml(tr('mypage.title', '마이페이지'))}</span>`;
     }
 
     function logoutLinkHtml() {
         const label = tr('auth.logout', '로그아웃');
-        return `<a class="volt-auth-logout" href="${LOGOUT_URL}" aria-label="${escapeHtml(label)}">${escapeHtml(label)}</a>`;
+        return `<a class="volt-auth-logout" href="${LOGOUT_URL}">${escapeHtml(label)}</a>`;
     }
 
     function loggedInDesktopHtml(state) {
         const account = tr('auth.loggedInAs', '{name}님으로 로그인됨', { name: state.displayName || '' });
         return `<div class="volt-auth-user" aria-label="${escapeHtml(account)}">
             ${avatarHtml(state)}
-            <a class="volt-auth-user-text" href="#mypage" aria-label="${escapeHtml(tr('mypage.title', '마이페이지'))}">
+            <a class="volt-auth-user-text" href="#mypage">
                 <strong>${escapeHtml(state.displayName || '')}</strong>
                 <small>${escapeHtml(state.roleLabel || '')}</small>
+                ${myPageHint()}
             </a>
             ${logoutLinkHtml()}
         </div>`;
@@ -102,12 +108,13 @@
 
     function loggedInMobileHtml(state) {
         return `<div class="volt-auth-mobile-card" aria-label="${escapeHtml(tr('auth.account', '계정'))}">
-            <a class="volt-auth-mobile-user" href="#mypage" aria-label="${escapeHtml(tr('mypage.title', '마이페이지'))}">
+            <a class="volt-auth-mobile-user" href="#mypage">
                 ${avatarHtml(state)}
                 <span>
                     <strong>${escapeHtml(state.displayName || '')}</strong>
                     <small>${escapeHtml(state.roleLabel || '')}</small>
                 </span>
+                ${myPageHint()}
             </a>
             ${logoutLinkHtml()}
         </div>`;

@@ -24,8 +24,8 @@
     });
 
     const TEXT = {
-        ko: { mapLinkName: '{name} 지도에서 보기', mapLinkCount: '{n}곳', actFocus: '지도에서 보기', guess: '추정' },
-        en: { mapLinkName: 'Show {name} on the map', mapLinkCount: '{n} places', mapLinkCount1: '1 place', actFocus: 'Show on the map', guess: 'Estimate' },
+        ko: { mapLinkCount: '{n}곳', actFocus: '지도에서 보기', guess: '추정' },
+        en: { mapLinkCount: '{n} places', mapLinkCount1: '1 place', actFocus: 'Show on the map', guess: 'Estimate' },
     };
     const t = H.translator(TEXT);
     // 개수가 들어가는 문구: 영어는 하나일 때 단수 문구(<key>1)를 쓴다. 한국어는 그대로.
@@ -154,20 +154,23 @@
         if (sys) out.sys = sys;
         return { params: out, href: H.buildHash(SECTION, normalize(out)), shown, total, guess, kind: Object.keys(out).find((key) => key !== 'sys') };
     }
+    // 읽어 주는 이름은 화면에 보이는 글자(지도에서 보기 · 옆의 작은 말 · N곳 · 추정)로 시작하고, 그 뒤에 장소 이름을 붙인다.
+    // 보이는 글자가 이름 안에 그대로 들어 있어야 음성 명령으로 누를 수 있다 (WCAG 2.5.3).
+    const linkLabel = (shown, name) => `${shown.filter(Boolean).join(', ')}${name && !shown.includes(name) ? `: ${name}` : ''}`;
     // 링크 한 개의 HTML. 지도에 보일 것이 없으면 ''. opts: { name: 읽어 주는 이름, note: 옆에 작게 보일 말, count: true 면 "N곳"을 붙인다, cls: 덧붙일 class }
     function linkButton(params, opts = {}) {
         const target = linkTarget(params);
         if (!target) return '';
-        const label = opts.name ? t('mapLinkName', { name: opts.name }) : t('actFocus');
         const count = opts.count ? tn('mapLinkCount', target.shown) : '';
-        return `<a class="volt-map-link${opts.cls ? ` ${esc(opts.cls)}` : ''}" href="${esc(target.href)}" data-map-link="${esc(target.kind)}" aria-label="${esc(count ? `${label} (${count})` : label)}">${PIN}<span>${esc(t('actFocus'))}</span>${opts.note ? `<small>${esc(opts.note)}</small>` : ''}${count ? `<small>${esc(count)}</small>` : ''}${target.guess ? `<small class="volt-map-link-guess">${esc(t('guess'))}</small>` : ''}</a>`;
+        const label = linkLabel([t('actFocus'), opts.note, count, target.guess && t('guess')], opts.name);
+        return `<a class="volt-map-link${opts.cls ? ` ${esc(opts.cls)}` : ''}" href="${esc(target.href)}" data-map-link="${esc(target.kind)}" aria-label="${esc(label)}">${PIN}<span>${esc(t('actFocus'))}</span>${opts.note ? ` <small>${esc(opts.note)}</small>` : ''}${count ? ` <small>${esc(count)}</small>` : ''}${target.guess ? ` <small class="volt-map-link-guess">${esc(t('guess'))}</small>` : ''}</a>`;
     }
 
     // 같은 링크를 요소로 만든다 (HTML 글자를 쓰지 않고 요소를 직접 붙이는 화면용: 무역플래너). 보일 것이 없으면 null.
     function linkNode(params, opts = {}) {
         const target = linkTarget(params);
         if (!target) return null;
-        const label = opts.name ? t('mapLinkName', { name: opts.name }) : t('actFocus');
+        const label = linkLabel([t('actFocus'), target.guess && t('guess')], opts.name);
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         for (const [key, value] of [['class', 'volt-map-link-icon'], ['viewBox', '0 0 16 16'], ['aria-hidden', 'true'], ['focusable', 'false']]) svg.setAttribute(key, value);
         const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -175,7 +178,7 @@
         shape.setAttribute('d', PIN_PATH);
         svg.append(shape);
         return H.el('a', { class: `volt-map-link${opts.cls ? ` ${opts.cls}` : ''}`, href: target.href, 'data-map-link': target.kind, 'aria-label': label }, svg, H.el('span', { text: t('actFocus') }),
-            ...(target.guess ? [H.el('small', { class: 'volt-map-link-guess', text: t('guess') })] : []));
+            ...(target.guess ? [' ', H.el('small', { class: 'volt-map-link-guess', text: t('guess') })] : []));
     }
 
     window.VOLT_STARMAP = Object.assign(window.VOLT_STARMAP || {}, {

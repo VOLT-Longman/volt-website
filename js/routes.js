@@ -149,7 +149,7 @@
             estimate: '추정',
             fill: '화물칸 {q} / {cap} SCU',
             open: '자세히',
-            openLabel: '{from}에서 {to}까지 경로 자세히 보기',
+            openHint: '경로 자세히 보기',
             timeUnknown: '계산할 수 없음',
             backEmpty: '빈 배로 돌아옴',
             backLoad: '{goods} · 이익 +{profit}',
@@ -404,7 +404,7 @@
             estimate: 'estimate',
             fill: 'Hold {q} / {cap} SCU',
             open: 'Details',
-            openLabel: 'Open route details from {from} to {to}',
+            openHint: 'Open route details',
             timeUnknown: 'Cannot be calculated',
             backEmpty: 'Flies back empty',
             backLoad: '{goods} · profit +{profit}',
@@ -1463,10 +1463,11 @@
         return `<tr class="${index < 3 ? 'is-top' : ''}" data-route="${key}">
             <td class="routes-rank" data-label="${esc(t('colRank'))}">${index + 1}</td>
             <th scope="row" data-label="${esc(t('colRoute'))}">
-                <button type="button" class="routes-open" id="routes-open-${key}" data-act="open" data-from="${route.from}" data-to="${route.to}" aria-label="${esc(t('openLabel', { from: placeName(route.from), to: placeName(route.to) }))}">
+                <button type="button" class="routes-open" id="routes-open-${key}" data-act="open" data-from="${route.from}" data-to="${route.to}">
                     <span class="routes-leg"><strong>${esc(placeName(route.from))}</strong><small>${esc(placeWhere(route.from))}</small></span>
-                    <span class="routes-arrow" aria-hidden="true">→</span>
+                    <span class="routes-arrow">→</span>
                     <span class="routes-leg"><strong>${esc(placeName(route.to))}</strong><small>${esc(placeWhere(route.to))}</small></span>
+                    <span class="visually-hidden"> · ${esc(t('openHint'))}</span>
                 </button>
                 ${mapLink({ route: [route.from, route.to] }, { name: `${placeName(route.from)} → ${placeName(route.to)}`, cls: 'routes-maplink' })}
             </th>
