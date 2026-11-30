@@ -37,7 +37,7 @@ jobs:
       - name: Regenerate linux baselines
         run: npx playwright test visual-regression --update-snapshots
       - name: Upload baselines for review
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-visual-baselines-${{ github.sha }}
           path: tests/smoke/visual-regression.spec.js-snapshots/*-linux.png
