@@ -178,3 +178,46 @@
     .routes-app #routes-table th::before, .routes-app #routes-table td:nth-child(3)::before { display: none; }
     .routes-app #routes-table td:nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* ==========================================================================
+   2단계(2026-12): 내 함선 · 예산 첫 줄, 조건 칩 줄, 결과의 강조 방식 (docs/design-system.md 7장)
+   선택자는 #routes-app 으로 시작해 위의 규칙을 이긴다.
+   ========================================================================== */
+#routes-app .routes-mine { gap: var(--space-3); }
+#routes-app .routes-quick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); }
+#routes-app .routes-quick .routes-field.is-wide { grid-column: auto; }
+#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) > :is(label, .routes-hint) { grid-column: 1 / -1; }
+#routes-app .routes-mine > details.routes-context { display: block; padding: 0; border: 0; border-top: 1px solid var(--line-1); border-radius: 0; background: none; }
+#routes-app .routes-mine > details.routes-context > summary { padding: var(--space-1) 0 0; }
+#routes-app .routes-mine > details.routes-context[open] > :not(summary) { margin-top: var(--space-3); }
+/* 결과: 순위 · 화살표 · 이름표는 글자 단계. 이익은 굵고 크게(색이 아니라 굵기와 자리로). 고른 줄은 밝은 면 + 막대. */
+#routes-app .routes-rank, #routes-app .routes-arrow, #routes-app .routes-kicker, #routes-app .routes-step span::before { color: var(--text-3); }
+#routes-app .routes-table tbody tr.is-top .routes-rank { color: var(--text-1); }
+#routes-app .routes-table td.is-num > strong { color: var(--text-1); font-size: 15px; font-weight: 700; }
+#routes-app .routes-table tbody tr.is-selected { background: var(--surface-4); box-shadow: inset 3px 0 0 var(--accent); }
+#routes-app .routes-fold > summary::before { color: var(--text-2); }
+#routes-app .routes-detail { border-color: var(--line-2); }
+#routes-app .routes-open:hover strong { text-decoration-color: currentColor; }
+#routes-app .routes-chip-x:hover { color: var(--text-1); }
+@media (hover: hover) {
+    #routes-app :is(.routes-btn, .routes-next):hover { border-color: var(--line-3); }
+}
+@media (max-width: 860px) {
+    #routes-app .routes-quick { grid-template-columns: minmax(0, 1fr); }
+    /* 입력 방법 안내는 좁은 화면에서 숨긴다(잘못 적으면 그 자리에 오류 문구가 나온다). */
+    #routes-app .routes-quick .routes-field:has(> .trade-budget-actions) > .routes-hint:not(.is-error) { display: none; }
+}
+@media (max-width: 700px) {
+    /* 휴대폰 카드: 핵심 숫자(시간당 이익 · 이익)가 맨 위, 그 아래 경로와 화물. */
+    #routes-app #routes-table tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
+    #routes-app #routes-table td:nth-child(6) { order: -2; }
+    #routes-app #routes-table td:nth-child(4) { order: -1; text-align: end; }
+    #routes-app #routes-table td:nth-child(6) > strong { font-size: 20px; letter-spacing: -0.02em; }
+    #routes-app #routes-table td:nth-child(4) > strong { font-size: 16px; }
+    #routes-app #routes-table :is(td:nth-child(4), td:nth-child(6))::before { color: var(--text-3); font-size: 12px; }
+    #routes-app #routes-table tbody th { padding-top: var(--space-2); border-top: 1px solid var(--line-1); }
+}
+/* 구역의 한 칸이 안의 칩 줄(줄바꿈 없음) 너비만큼 늘어나지 않게 한다 */
+#routes-app .routes-mine { grid-template-columns: minmax(0, 1fr); }
+#routes-app .routes-mine > details.routes-context { min-width: 0; }

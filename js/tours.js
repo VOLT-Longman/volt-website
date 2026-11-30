@@ -1545,14 +1545,18 @@
             }
             return field(t(`time.${key}`), numberInput(`time.${key}`, times[key], ' min="0" max="14400" step="10"'));
         }).join('');
-        return `<details class="tours-panel tours-mine" data-conditions${conditionsOpen ? ' open' : ''}>
-            <summary class="helper-condition">${H.conditionRow(state, state.ship && shipName(state.ship), profile?.scu)}</summary>
-            <p class="tours-hint">${esc(t('mineHint'))}</p>
-            <div class="tours-grid">
+        // 함선과 예산은 늘 보이는 첫 줄이다. 항성계 · 가격 기준 · 시간 설정은 칩 줄을 눌러 펼친다.
+        return `<section class="tours-panel tours-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
+            <div class="tours-grid tours-quick">
                 ${field(t('ship'), select('ship', state.ship, [{ value: '', label: t('shipNone') }, ...ships]), hold)}
                 <div class="tours-field"><label class="tours-label" for="tours-budget">${esc(t('budget'))}</label><input class="tours-input" id="tours-budget" type="text" inputmode="decimal" data-k="budget" value="${esc(state.budget == null ? '' : H.num(state.budget))}" aria-describedby="tours-budget-hint">${H.budgetButtons('tours-budget')}<span class="tours-hint" id="tours-budget-hint">${esc(t('budgetHint'))}</span></div>
-                ${field(H.lang() === 'ko' ? '항성계' : 'Star system', select('system', state.system, ['', ...new Set(data.terminals.map((row) => row.system).filter(Boolean))].map((value) => ({ value, label: H.systemLabel(value) }))))}
-                ${field(t('age'), numberInput('age', state.maxAgeDays, ' min="0.5" max="365" step="0.5"'), t('ageHint'))}
+            </div>
+            <details class="tours-conditions" data-conditions${conditionsOpen ? ' open' : ''}>
+            <summary class="helper-condition">${H.conditionRow(state)}</summary>
+            <p class="tours-hint">${esc(t('mineHint'))}</p>
+            <div class="tours-grid">
+                ${field(H.lang() === 'ko' ? '항성계' : 'Star system', select('system', state.system, ['', ...new Set(data.terminals.map((row) => row.system).filter(Boolean))].map((value) => ({ value, label: H.systemLabel(value) })), ' data-cond-field="system"'))}
+                ${field(t('age'), numberInput('age', state.maxAgeDays, ' min="0.5" max="365" step="0.5" data-cond-field="age"'), t('ageHint'))}
             </div>
             <details class="tours-times" data-times${timeOpen ? ' open' : ''}>
                 <summary>${esc(t('timeTitle'))}</summary>
@@ -1560,7 +1564,8 @@
                 <div class="tours-grid">${timeFields}</div>
                 <button type="button" class="tours-btn" data-act="time-reset" data-k="time-reset">${esc(t('timeReset'))}</button>
             </details>
-        </details>`;
+            </details>
+        </section>`;
     }
 
     // ── 그리기: 순회 ────────────────────────────────────────────────────────

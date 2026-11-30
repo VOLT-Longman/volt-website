@@ -187,3 +187,35 @@
     .market-app .market-chart { height: 180px; }
 }
 .market-app .market-table .market-place-link { display: flex; flex-direction: column; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; }
+
+/* ==========================================================================
+   2단계(2026-12): 내 함선 · 예산 첫 줄, 조건 칩 줄, 휴대폰 시세 카드 (docs/design-system.md 7장)
+   ========================================================================== */
+#market-app .market-mine { display: grid; gap: var(--space-3); }
+#market-app .market-quick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: start; }
+#market-app .market-quick .market-field:has(> .trade-budget-actions) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+#market-app .market-quick .market-field:has(> .trade-budget-actions) > :not(input, .trade-budget-actions) { grid-column: 1 / -1; }
+#market-app .market-mine > details.market-settings { border-top: 1px solid var(--line-1); }
+#market-app .market-mine > details.market-settings > summary { padding: var(--space-1) 0 0; }
+#market-app .market-settings .market-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#market-app .market-tag.is-key { border-color: var(--line-3); }
+#market-app .market-table .market-price { color: var(--text-1); font-weight: 700; }
+@media (hover: hover) {
+    #market-app .market-btn:hover:not(:disabled) { border-color: var(--line-3); }
+    #market-app .market-link:hover { text-decoration-color: currentColor; }
+}
+@media (max-width: 720px) {
+    #market-app .market-quick, #market-app .market-settings .market-fields { grid-template-columns: minmax(0, 1fr); }
+    /* 상품 시세 카드: 이름 옆에 핵심 숫자(1 SCU 차익), 그 아래 구매처 | 판매처를 나란히, 마지막 줄에 차익률 · 거래소 수. */
+    #market-app .market-table[data-sort-source="market-prices"] tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
+    #market-app .market-table[data-sort-source="market-prices"] tbody :is(th, td) { display: block; padding: 0; text-align: start; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody th::before { content: none; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td::before { display: block; margin-bottom: 2px; color: var(--text-3); font-size: 12px; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody th { grid-column: 1; align-self: center; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(4) { grid-column: 2; grid-row: 1; text-align: end; color: var(--text-1); font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(n+5) { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(6) { text-align: end; }
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link { min-height: var(--control-h); }
+}
+#market-app .market-mine { grid-template-columns: minmax(0, 1fr); }
+#market-app .market-mine > details.market-settings { min-width: 0; }

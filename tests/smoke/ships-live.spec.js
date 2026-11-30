@@ -7,9 +7,10 @@ const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 // Asgard 대표값이 동기화로 바뀌면 이 파일의 기준값도 함께 갱신한다.
 async function openShipModalByName(page, query) {
     await page.locator('#ship-search').fill(query);
-    const card = page.locator('#ships-grid .ship-card').first();
+    // 카드 보기의 카드든 목록 보기(휴대폰 기본)의 줄이든 누르면 상세가 열린다.
+    const card = page.locator('#ships-grid [data-ship-id]').first();
     await expect(card).toBeVisible();
-    await card.click();
+    await card.locator('.ship-name-btn').click();
     const modal = page.locator('#global-modal');
     await expect(modal).toHaveClass(/active/);
     return modal;

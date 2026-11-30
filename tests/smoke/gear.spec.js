@@ -367,6 +367,7 @@ test('개인 장비 DB: 구매 자료 실패를 품절로 단정하지 않고 �
 
 test('개인 장비 DB: 휴대폰 필터를 펼쳐 조작하고 부위 선택으로 보호 장비를 확인한다', async ({ page }) => {
     await page.setViewportSize({width:375,height:812});
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openGear(page);
     await expect(page.locator('.gear-filters')).not.toHaveAttribute('open');
     await page.locator('#gear-shop-only').check();
@@ -379,8 +380,15 @@ test('개인 장비 DB: 휴대폰 필터를 펼쳐 조작하고 부위 선택으
     await page.locator('[data-gear-back]').click();
     await expect(row).toBeFocused();
     await expect(page.locator('.gear-side')).toBeHidden();
+    // 휴대폰에서 상세 필터는 아래에서 올라오는 시트다: 머리를 눌러 열고, Esc 로 닫으면 초점이 머리로 돌아온다.
     await page.locator('.gear-filters summary').click();
     await expect(page.locator('#gear-maker')).toBeVisible();
+    const sheet = await page.locator('.gear-filters').boundingBox();
+    expect(Math.abs(sheet.y + sheet.height - 812)).toBeLessThanOrEqual(1);
+    await expect(page.locator('.gear-filters [data-sheet-done]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.gear-filters')).not.toHaveAttribute('open');
+    await expect(page.locator('.gear-filters summary')).toBeFocused();
     await page.locator('[data-gear-view="fit"]').click();
     await page.locator('[data-gear-preset="heavy"]').click();
     await page.locator('[data-gear-part="head"]').click();

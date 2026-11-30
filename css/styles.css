@@ -10130,21 +10130,11 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     .mypage-panel:has(.mypage-grid) { max-width: none; }
     .mypage-panel .mypage-grid { grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); }
 }
-.ship-mobile-selected { display: none; }
 .hauling-filter-panel > summary, .mining-price-help > summary { cursor: pointer; padding-block: 10px; min-height: 44px; }
 @media (max-width: 700px) {
-    #ships .ships-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,0.8fr) auto; gap: 6px; }
-    #ships .ships-toolbar > * { width: 100%; min-width: 0; }
-    #ship-search { grid-column: 1; grid-row: 1; }
-    #ship-sort { grid-column: 2; grid-row: 1; }
-    #ship-advanced-toggle { grid-column: 3; grid-row: 1; padding-inline: 8px; }
-    #ship-manufacturer { grid-column: 1 / -1; }
-    .ships-controls:has(#ship-advanced-toggle[aria-expanded="false"]) :is(#ship-manufacturer, #ship-tag-filters) { display: none; }
-    .ship-mobile-selected { display: inline; }
     .hauling-filter-panel[open] > summary { margin-bottom: 6px; }
     .mining-actions { flex-wrap: wrap; }
 }
-@media (max-width: 480px) { #ships .ships-grid { grid-template-columns: minmax(0, 1fr); } #ships .ship-card { min-width: 0; } }
 
 .trade-budget-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .trade-budget-actions button { min-width: 44px; min-height: 44px; padding: 4px 10px; border: 1px solid var(--color-border); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -10750,14 +10740,6 @@ main > .section {
     background: transparent;
 }
 
-@media (max-width: 700px) {
-    /* 함선DB: 검색은 한 줄 전체, 그 아래 정렬 + 상세 필터 */
-    #ships .ships-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
-    #ships #ship-search { grid-column: 1 / -1; grid-row: 1; }
-    #ships #ship-sort { grid-column: 1; grid-row: 2; }
-    #ships #ship-advanced-toggle { grid-column: 2; grid-row: 2; padding-inline: var(--space-4); }
-    #ships #ship-manufacturer { grid-column: 1 / -1; grid-row: 3; }
-}
 
 /* ---- M. Accent restraint ------------------------------------------------- */
 /* 강조색은 주요 실행과 현재 위치에만 쓴다. 제목·라벨·꼬리표에 쓰이던 주황은 글자 단계로 바꾼다. */
@@ -10786,8 +10768,6 @@ main > .section {
 /* 검색 결과의 종류 꼬리표: 강조색 대신 보조 글자(대화상자 면 위에서 AA) */
 .search-result-type { color: var(--text-2); }
 
-/* 함선DB 도구막대: 네 컨트롤이 같은 높이 */
-#main-content .ships-toolbar > * { height: var(--control-h); min-height: var(--control-h); }
 
 /* 글자 링크 버튼: 강조색 대신 밑줄로 구분 */
 #main-content .routes-link { color: var(--text-1); }
@@ -10802,3 +10782,627 @@ main > .section {
 #main-content #home .landing-header { text-align: start; }
 #main-content #home .landing-header p { margin: var(--space-3) 0 0; color: var(--text-2); }
 #main-content .policy-section { border-left-color: var(--line-2); }
+
+/* ==========================================================================
+   VOLT design system v2 — 2단계: 목록 밀도 · 필터 창 · 무거운 화면의 구조
+   (기준 문서: docs/design-system.md 7장)
+   ========================================================================== */
+
+/* ---- O. 공용: 세그먼트(.v-seg) · 지울 수 있는 칩 · 개수 배지 · 필터 창(.v-sheet) ---- */
+/* 도구막대에 놓는 세그먼트: 다른 컨트롤과 같은 44px. 선택 칸은 안쪽으로 3px 들어간 밝은 면. */
+#main-content .v-seg {
+    display: inline-flex;
+    flex: none;
+    box-sizing: border-box;
+    border-radius: 14px;
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--line-1);
+}
+#main-content .v-seg > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
+}
+@media (hover: hover) {
+    #main-content .v-seg > button:hover { color: var(--text-1); }
+}
+#main-content .v-seg > button:is([aria-pressed="true"], [aria-selected="true"], .is-active) {
+    background: var(--surface-4);
+    box-shadow: inset 0 0 0 3px var(--surface-2), inset 0 0 0 4px var(--line-2);
+    color: var(--text-1);
+}
+#main-content .v-seg > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* 적용한 필터 칩: 누르면 그 필터가 풀린다 */
+#main-content .v-chip.is-removable {
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-color: var(--line-2);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font-size: 13px;
+    font-weight: 600;
+}
+#main-content .v-chip.is-removable .v-chip-x { color: var(--text-3); font-size: 16px; line-height: 1; }
+#main-content .v-chip.is-removable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+    #main-content .v-chip.is-removable:hover { border-color: var(--line-3); background: var(--surface-4); }
+    #main-content .v-chip.is-removable:hover .v-chip-x { color: var(--text-1); }
+}
+/* 단추 안의 개수 배지(적용한 필터 수): 선택과 같은 밝은 채움 */
+#main-content .v-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: var(--text-1);
+    color: var(--text-on-light);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+/* 필터 창. data-open 이 있을 때만 보인다. 넓은 화면: 단추 아래 팝오버 / 휴대폰: 아래에서 올라오는 시트.
+   .v-sheet--phone 은 넓은 화면에서 늘 펼쳐진 채 제자리에 있고(머리·바닥 줄 없음) 휴대폰에서만 시트가 된다. */
+.v-sheet:not(.v-sheet--phone):not([data-open]) { display: none; }
+.v-sheet { box-sizing: border-box; outline: 0; }
+.v-sheet-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--line-1);
+}
+.v-sheet-head :is(h3, h4, strong) { margin: 0; color: var(--text-1); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.v-sheet-close {
+    display: inline-grid;
+    place-items: center;
+    width: var(--control-h);
+    height: var(--control-h);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.v-sheet-close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (hover: hover) { .v-sheet-close:hover { background: var(--surface-4); color: var(--text-1); } }
+.v-sheet-body { flex: 1 1 auto; min-height: 0; padding: var(--space-4) var(--space-5); overflow-y: auto; overscroll-behavior: contain; }
+.v-sheet-foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border-top: 1px solid var(--line-1);
+}
+.v-sheet-foot .v-btn.is-primary { min-width: 140px; }
+.v-sheet-backdrop { display: none; }
+@media (min-width: 769px) {
+    .v-sheet:not(.v-sheet--phone)[data-open] {
+        position: absolute;
+        z-index: 60;
+        top: calc(var(--control-h) + var(--space-2));
+        right: 0;
+        display: flex;
+        flex-direction: column;
+        width: min(760px, 100%);
+        max-height: min(72vh, 680px);
+        border: 1px solid var(--line-2);
+        border-radius: var(--radius-md);
+        background: var(--surface-overlay);
+        box-shadow: var(--shadow-3);
+    }
+    .v-sheet--phone > :is(.v-sheet-head, .v-sheet-foot) { display: none; }
+    .v-sheet--phone > .v-sheet-body { padding: 0; overflow: visible; }
+    /* 넓은 화면에서는 '필터' 단추 대신 조건이 그대로 펼쳐져 있다 */
+    #main-content .v-sheet-opener { display: none; }
+}
+@media (max-width: 768px) {
+    .v-sheet--phone:not([data-open]) { display: none; }
+    .v-sheet[data-open] {
+        position: fixed;
+        z-index: var(--z-modal);
+        inset: auto 0 0 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-height: min(86vh, 86dvh);
+        margin: 0;
+        border: 0;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+        background: var(--surface-overlay);
+        box-shadow: var(--shadow-3);
+    }
+    .v-sheet[data-open] > .v-sheet-foot { padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); }
+    .v-sheet[data-open] > .v-sheet-foot > * { flex: 1 1 0; }
+    .v-sheet-backdrop {
+        position: fixed;
+        z-index: calc(var(--z-modal) - 1);
+        inset: 0;
+        display: block;
+        background: var(--surface-scrim);
+    }
+    body.v-sheet-open { overflow: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    @media (max-width: 768px) {
+        .v-sheet[data-open] { animation: v-sheet-up var(--dur-2) var(--ease-out); }
+    }
+}
+@keyframes v-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* '필터' 단추(휴대폰에서 시트를 여는 단추) 안의 배지 간격 */
+#main-content .v-sheet-opener { gap: var(--space-2); }
+
+/* ---- P. 함선DB: 도구막대 한 줄 · 필터 창 · 카드/목록 · 나눠 보기 · 비교함 ---------------- */
+#ships .ships-controls { position: relative; display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }
+#ships .ships-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(160px, 220px) minmax(150px, 190px) auto auto;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+}
+#ships .ships-toolbar > :is(input, select, button) { box-sizing: border-box; width: 100%; height: var(--control-h); min-height: var(--control-h); min-width: 0; }
+#ships .ship-search { max-width: none; padding: 0 var(--space-4); border-radius: var(--radius-control); }
+#ships .ships-toolbar .ship-sort { padding: 0 var(--space-3); border-radius: var(--radius-control); }
+#ships .ship-advanced-toggle { gap: var(--space-2); padding: 0 var(--space-4); white-space: nowrap; }
+#ships .ship-advanced-toggle[aria-expanded="true"] { border-color: var(--line-3); background: var(--surface-4); }
+#ships .ship-filter-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--text-1);
+    color: var(--text-on-light);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+}
+#ships .ship-active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+#ships .ship-chip-clear, #ships .ship-compare-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-2);
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+#ships .ship-chip-clear { text-decoration: underline; text-underline-offset: 3px; }
+#ships :is(.ship-chip-clear, .ship-compare-chip):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { #ships :is(.ship-chip-clear, .ship-compare-chip):hover { color: var(--text-1); } }
+
+/* 필터 창 안: 이름표 + 칩 줄 */
+#ships .ship-filter-panel .ship-filters { padding: 0; border: 0; background: none; overflow: visible; }
+#ships .ship-filter-axes { display: grid; gap: var(--space-3); }
+#ships :is(.ship-filter-axis, .ship-advanced-row, .ship-filter-mfr) {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin: 0;
+    padding: 0;
+}
+#ships :is(.ship-filter-axis, .ship-advanced-row)[hidden] { display: none; }
+#ships :is(.ship-filter-axis-label, .ship-advanced-label) { padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+#ships .ship-filter-axis-options, #ships .ships-cargo-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow: visible; }
+#ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn) { min-height: 40px; padding: 0 14px; border-color: var(--line-2); color: var(--text-2); }
+#ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn):is(.active, [aria-pressed="true"]) { border-color: var(--text-1); background: var(--text-1); color: var(--text-on-light); }
+#ships .ship-advanced-panel {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 0;
+    padding: var(--space-4) 0 0;
+    border: 0;
+    border-top: 1px solid var(--line-1);
+    border-radius: 0;
+    background: none;
+}
+#ships .ship-advanced-checks { grid-template-columns: minmax(0, 1fr); }
+#ships .ship-advanced-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+#ships .ship-checkbox-label { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); color: var(--text-1); font-size: 14px; cursor: pointer; }
+#ships .ship-filter-mfr { margin-bottom: var(--space-3); }
+#ships .ship-filter-mfr:not(:has(select)) { display: none; }
+#ships .ship-filter-mfr select { width: 100%; }
+#ships .ship-role-select { max-width: 360px; }
+
+/* 결과 수 */
+#ships .ship-results-summary { display: flex; align-items: baseline; gap: var(--space-2); margin: 0 0 var(--space-3); color: var(--text-3); font-size: 13px; }
+#ships .ship-results-summary strong { color: var(--text-1); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 카드 보기: 사진(또는 빈 자리)이 위에 꽉 차고, 본문은 같은 여백. 실행 줄은 늘 카드 아래에 붙는다. */
+#ships .ships-grid { margin: 0; }
+#ships .ships-grid[data-view="cards"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-5); }
+#ships .ships-grid[data-view="list"] { display: block; }
+/* content-visibility: visible — 248장을 한꺼번에 그리던 때의 "화면 밖 카드는 어림 높이로" 최적화를 끈다.
+   어림 높이(390px)와 실제 높이(약 600px)가 달라 '더 보기'·'비교 추가' 때 목록이 1,500px 넘게 튀던 원인이다. 이제 24척씩만 그린다. */
+#ships .ship-card {
+    content-visibility: visible;
+    contain-intrinsic-size: none;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0 0 var(--space-5);
+    overflow: hidden;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+    cursor: pointer;
+}
+#ships .ship-card > :not(.ship-photo) { margin-inline: var(--space-5); }
+#ships .ship-card .ship-photo-card { margin: 0 0 var(--space-4); border-radius: 0; background: var(--surface-3); aspect-ratio: 16 / 9; }
+#ships .ship-card .ship-photo-card img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+#ships .ship-photo-empty { display: grid; place-items: center; background: var(--surface-3); }
+#ships .ship-photo-empty > span { max-width: 80%; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; overflow-wrap: anywhere; }
+#ships .ship-card-header { margin-bottom: var(--space-3); row-gap: var(--space-3); }
+#ships .ship-card .ship-desc {
+    display: -webkit-box;
+    min-height: calc(2 * 1.55em);
+    margin-bottom: var(--space-3);
+    overflow: hidden;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+#ships .ship-card .ship-stats { margin: auto 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line-1); }
+#ships .ship-card .ship-stats { margin-inline: var(--space-5); }
+#ships .ship-card .ship-stat-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#ships .ship-card-actions { flex-direction: row; flex-wrap: wrap; gap: var(--space-2); margin-top: 0; padding-top: var(--space-3); }
+#ships .ship-card .ship-stats + .ship-card-actions { margin-top: 0; }
+#ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle) {
+    flex: 1 1 auto;
+    width: auto;
+    block-size: var(--ship-card-action-height);
+    min-block-size: var(--ship-card-action-height);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font-size: 14px;
+    font-weight: 600;
+}
+#ships .ship-card .ship-compare-toggle { flex: 0 1 auto; background: transparent; color: var(--text-2); }
+#ships .ship-compare-toggle:is(.active, [aria-pressed="true"]) { border-color: var(--text-1); background: var(--text-1); color: var(--text-on-light); }
+@media (hover: hover) {
+    #ships .ship-card:hover { border-color: var(--line-2); background: var(--surface-2); transform: none; }
+    #ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle):hover:not(.active) { border-color: var(--line-3); background: var(--surface-4); color: var(--text-1); }
+}
+
+/* 목록 보기: 한 줄 56px */
+#ships .ship-list-wrap { overflow: hidden; border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#ships .ship-list { width: 100%; border-collapse: collapse; font-size: 14px; }
+#ships .ship-list :is(th, td) { padding: 6px var(--space-3); border-bottom: 1px solid var(--line-1); color: var(--text-2); font-weight: 400; text-align: start; vertical-align: middle; }
+#ships .ship-list :is(th, td):first-child { padding-inline-start: var(--space-4); }
+#ships .ship-list :is(th, td):last-child { padding-inline-end: var(--space-4); }
+#ships .ship-list thead th { height: var(--control-h); padding-block: 0; background: var(--surface-1); color: var(--text-3); font-size: 12px; font-weight: 600; white-space: nowrap; }
+#ships .ship-list tbody tr { height: 56px; cursor: pointer; }
+#ships .ship-list tbody tr:last-child :is(th, td) { border-bottom: 0; }
+#ships .ship-list .is-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ships .ship-list td.is-num { color: var(--text-1); }
+#ships .ship-list-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--control-h);
+    margin-inline: -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+#ships .ship-list-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#ships .ship-list th[aria-sort]:not([aria-sort="none"]) { color: var(--text-1); }
+#ships .ship-list-sort-mark { color: var(--text-3); font-size: 11px; }
+#ships .ship-list th[aria-sort]:not([aria-sort="none"]) .ship-list-sort-mark { color: var(--text-1); }
+#ships .ship-row-main { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+#ships .ship-row-thumb { flex: none; width: 64px; height: 40px; border-radius: var(--radius-xs); background: var(--surface-3); }
+#ships .ship-row-thumb img { width: 100%; height: 100%; object-fit: cover; }
+#ships .ship-row-title { display: grid; min-width: 0; }
+#ships .ship-list .ship-name-btn {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-1);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: start;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#ships .ship-list .ship-name-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+#ships :is(.ship-row-en, .ship-row-meta) { overflow: hidden; color: var(--text-3); font-size: 12px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+#ships .ship-row-meta { display: none; }
+#ships .ship-list-actions { width: 1%; text-align: end; white-space: nowrap; }
+#ships td.ship-list-actions > * { vertical-align: middle; }
+#ships .ship-list .hangar-toggle-btn { width: var(--control-h-sm); height: var(--control-h-sm); margin-inline-end: var(--space-1); }
+#ships .ship-compare-toggle.is-compact {
+    width: auto;
+    block-size: var(--control-h-sm);
+    min-block-size: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+}
+#ships .ship-compare-toggle.is-compact[aria-pressed="true"]::before { content: "✓"; margin-inline-end: 4px; }
+@media (hover: hover) {
+    #ships .ship-list tbody tr:hover { background: var(--surface-3); }
+    #ships .ship-compare-toggle.is-compact:hover:not([aria-pressed="true"]) { border-color: var(--line-3); color: var(--text-1); background: transparent; }
+}
+
+/* 나눠 보기: "248척 중 24척 표시" + 더 보기 */
+/* overflow-anchor: none — 이어 붙일 때 브라우저가 이 줄(더 보기)을 기준으로 스크롤을 따라 내리지 않게 한다(카드가 1,500px씩 튀던 원인). */
+#ships .ships-pager { overflow-anchor: none; display: grid; grid-column: 1 / -1; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0 var(--space-2); }
+#ships .ships-pager-count { margin: 0; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+#ships .ships-pager .btn { min-width: min(320px, 100%); }
+#ships .ships-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-12) var(--space-5); }
+#ships .ships-empty p { margin: 0; }
+
+/* 비교함: 목록 아래에 붙어 따라온다(고르자마자 목록이 밀리지 않는다) */
+#ships .ship-compare-bar {
+    position: sticky;
+    z-index: 40;
+    bottom: var(--space-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-2);
+}
+#ships .ship-compare-bar[hidden] { display: none; }
+#ships .ship-compare-info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; }
+#ships .ship-compare-bar strong { display: inline; margin: 0; color: var(--text-1); font-size: 15px; }
+#ships #ship-compare-summary { color: var(--text-2); font-size: 14px; font-variant-numeric: tabular-nums; }
+#ships .ship-compare-names { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; }
+#ships .ship-compare-chip { background: var(--surface-3); color: var(--text-1); }
+#ships .ship-compare-chip > span:last-child { color: var(--text-3); font-size: 15px; }
+#ships .ship-compare-actions { display: flex; flex: none; gap: var(--space-2); }
+
+@media (max-width: 1100px) {
+    #ships .ship-list .is-wide:nth-child(7) { display: none; }
+}
+@media (max-width: 768px) {
+    /* 검색 한 줄, 그 아래 정렬 · 필터 · 보기 방식. 제조사는 필터 시트 안으로 옮긴다(js/ships.js). */
+    #ships .ships-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
+    #ships #ship-search { grid-column: 1 / -1; }
+    #ships .ship-density > button { padding: 0 var(--space-3); }
+    #ships .ship-active-filters { flex-wrap: nowrap; margin-inline: calc(-1 * var(--page-gutter)); padding-inline: var(--page-gutter); overflow-x: auto; scrollbar-width: none; }
+    #ships .ship-active-filters > * { flex: none; }
+    #ships :is(.ship-filter-axis, .ship-advanced-row, .ship-filter-mfr) { grid-template-columns: minmax(0, 1fr); }
+    #ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn) { min-height: var(--control-h); }
+    #ships .ship-role-select { max-width: none; }
+    #ships .ships-grid[data-view="cards"] { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    #ships .ship-list-wrap { margin-inline: calc(-1 * var(--page-gutter)); border-inline: 0; border-radius: 0; }
+    #ships .ship-list :is(.is-wide, .is-mid), #ships .ship-row-thumb, #ships .ship-row-en, #ships .ship-list .hangar-toggle-btn { display: none; }
+    #ships .ship-row-meta { display: block; }
+    #ships .ship-list :is(th, td):first-child { padding-inline-start: var(--page-gutter); }
+    #ships .ship-list :is(th, td):last-child { padding-inline-end: var(--page-gutter); }
+    #ships .ship-list .ship-list-name { width: 100%; max-width: 0; }
+    #ships .ship-card .ship-desc, #ships .ship-card .ship-card-role-detail { display: none; }
+    #ships .ship-card .ship-photo-card { margin-bottom: var(--space-3); aspect-ratio: 2 / 1; }
+    #ships .ship-card { padding-bottom: var(--space-4); }
+    #ships .ship-card > :not(.ship-photo), #ships .ship-card .ship-stats { margin-inline: var(--space-4); }
+    #ships .ship-compare-bar { bottom: var(--space-2); flex-direction: row; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+    #ships .ship-compare-actions .btn { white-space: nowrap; }
+    #ships .ship-compare-names { display: none; }
+    #ships .ship-compare-info { gap: 0 var(--space-2); }
+    #ships .ship-compare-actions .btn { padding: 0 var(--space-3); }
+}
+
+/* ---- Q. 무역 화면 공통: "내 조건" 칩 줄 · 예산 빠른 단추 ----------------------------- */
+/* 함선과 예산은 화면 맨 위 입력 줄에 늘 보인다. 나머지 조건은 칩으로 요약하고, 줄(또는 칩)을 누르면 펼쳐서 고친다. */
+#main-content summary.helper-condition { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h); list-style: none; cursor: pointer; }
+#main-content summary.helper-condition::-webkit-details-marker { display: none; }
+#main-content .helper-condition > strong { flex: none; color: var(--text-2); font-size: 13px; font-weight: 600; }
+/* 접혀 있을 때는 한 줄: 넘치는 칩은 가장자리에서 흐려지며 잘린다(펼치면 모두 줄을 바꿔 보인다). 따로 스크롤되는 영역을 만들지 않는다. */
+#main-content .helper-condition-values {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent 100%);
+}
+#main-content details[open] > .helper-condition .helper-condition-values { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+#main-content .helper-cond-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-full);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font-size: 13px;
+    font-weight: 500;
+}
+#main-content .helper-condition-edit { flex: none; color: var(--text-2); font-size: 13px; font-weight: 600; text-decoration: none; }
+#main-content .helper-condition-edit::after { content: " ▾"; }
+#main-content details[open] > .helper-condition .helper-condition-edit::after { content: " ▴"; }
+@media (hover: hover) {
+    #main-content summary.helper-condition:hover .helper-condition-edit { color: var(--text-1); }
+    #main-content .helper-cond-chip:hover { border-color: var(--line-3); background: var(--surface-4); }
+}
+#main-content .trade-budget-actions { flex-wrap: nowrap; gap: var(--space-1); }
+#main-content .trade-budget-actions button {
+    min-width: var(--control-h);
+    min-height: var(--control-h);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#main-content .trade-budget-actions button:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (hover: hover) {
+    #main-content .trade-budget-actions button:hover:not(:disabled) { border-color: var(--line-3); background: var(--surface-4); }
+}
+
+/* ---- R. 무역플래너(#trade-planner): 휴대폰에서 겹치는 제목 · 안내 없애기, 값은 글자 단계로 ---- */
+/* 값·이름표에 쓰던 주황을 글자 단계로 바꾼다. 이익은 굵기와 자리로, 손실은 부호(−)와 낱말로 구분한다. */
+#trade-planner .uex-candidate-price { color: var(--text-1); font-variant-numeric: tabular-nums; }
+#trade-planner .uex-summary-card b { color: var(--text-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+#trade-planner .uex-candidate-selected { border: 1px solid var(--line-2); background: var(--surface-4); color: var(--text-1); }
+#trade-planner .profit-selection-panel { border-color: var(--line-2); }
+#trade-planner #profit-selection-status { border-color: rgba(255, 184, 77, 0.5); background: transparent; color: var(--warning); }
+#trade-planner .uex-recommend-disclaimer { border-left-color: var(--line-3); }
+#trade-planner .ledger-total-row :is(th, td) { border-top-color: var(--line-3); background: var(--surface-3); }
+#trade-planner .ledger-table :is(td, th).ledger-num { text-align: end; font-variant-numeric: tabular-nums; }
+#trade-planner .ledger-table td.ledger-profit { font-weight: 700; }
+@media (max-width: 768px) {
+    /* 화면 제목("무역 플래너")과 한 줄 설명이 이미 위에 있다: 같은 뜻의 안쪽 제목 · 단계 줄 · "데스크톱이 편하다" 안내는 휴대폰에서 숨긴다. */
+    #trade-planner .trade-planner-header > div > :is(h3, .planner-steps), #trade-planner .planner-mobile-hint { display: none; }
+    #trade-planner .trade-planner-header { margin: 0 0 var(--space-3); justify-content: flex-end; }
+    #trade-planner .trade-planner-header .planner-reset-btn { min-height: var(--control-h); }
+}
+@media (max-width: 768px) {
+    #trade-planner .trade-planner-header .planner-reset-btn { flex: none; width: auto; margin-inline-start: auto; }
+}
+
+/* ---- S. 휴대폰의 필터 시트: details.v-sheet-details (동작: js/helper-common.js) ---------------- */
+/* 넓은 화면에서는 예전처럼 그 자리에서 펼쳐진다. 768px 이하에서는 펼치면 아래에서 올라오는 시트가 되고,
+   머리(summary)는 시트의 제목 줄(오른쪽 × = 닫기)이 된다. 바깥은 어둡게 가린다. */
+.v-sheet-done { display: none; }
+@media (max-width: 768px) {
+    #main-content details.v-sheet-details[open] {
+        position: fixed;
+        z-index: var(--z-modal);
+        inset: auto 0 0 0;
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        max-height: min(84vh, 84dvh);
+        margin: 0;
+        padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border: 0;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+        background: var(--surface-overlay);
+        box-shadow: 0 0 0 100vmax var(--surface-scrim);
+    }
+    #main-content details.v-sheet-details[open] > summary {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        min-height: 56px;
+        margin: 0 0 var(--space-3);
+        padding: 0;
+        border-bottom: 1px solid var(--line-1);
+        background: var(--surface-overlay);
+        color: var(--text-1);
+        font-size: 16px;
+        font-weight: 700;
+        list-style: none;
+    }
+    #main-content details.v-sheet-details[open] > summary::-webkit-details-marker { display: none; }
+    #main-content details.v-sheet-details[open] > summary::before { content: none; }
+    #main-content details.v-sheet-details[open] > summary::after { content: "×"; flex: none; margin-inline-start: auto; color: var(--text-2); font-size: 24px; font-weight: 400; line-height: 1; }
+    #main-content details.v-sheet-details[open] .v-sheet-done { position: sticky; z-index: 2; bottom: 0; display: flex; width: 100%; margin-top: var(--space-4); }
+    body:has(details.v-sheet-details[open]) { overflow: hidden; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    @media (max-width: 768px) {
+        #main-content details.v-sheet-details[open] { animation: v-sheet-up var(--dur-2) var(--ease-out); }
+    }
+}
+
+/* ---- T. 운송 계약(#hauling): 휴대폰 한 줄 목록 ------------------------------------------------ */
+@media (max-width: 640px) {
+    /* 의뢰처 + 종류 한 줄, 그 아래 지역(펼침)과 지도 링크. 나머지 칸(등급 · 시간 · 화물 · 상자 · 평판)은 표 머리와 함께 옆으로 민다 → 줄을 누르지 않아도 읽게 줄 아래에 붙인다. */
+    #hauling .hauling-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #hauling .hauling-table, #hauling .hauling-table tbody { display: block; width: 100%; min-width: 0; }
+    #hauling .hauling-table tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--line-1); }
+    #hauling .hauling-table tbody tr:first-child { border-top: 0; }
+    #hauling .hauling-table tbody :is(th, td) { display: block; min-width: 0; padding: 0; border: 0; text-align: start; white-space: normal; }
+    #hauling .hauling-table tbody th { flex: 1 1 0; color: var(--text-1); font-size: 15px; font-weight: 600; }
+    #hauling .hauling-table tbody td:nth-child(2) { flex: none; }
+    #hauling .hauling-table tbody td:nth-child(3) { display: flex; flex: 1 0 100%; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); }
+    #hauling .hauling-table tbody td:nth-child(6) { flex: 1 0 100%; color: var(--text-1); font-size: 13px; }
+    #hauling .hauling-table tbody td:is(:nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8)) { flex: none; color: var(--text-2); font-size: 13px; }
+    #hauling .hauling-table tbody td:is(:nth-child(4), :nth-child(5), :nth-child(7), :nth-child(8)):not(:empty)::before { margin-inline-end: 6px; color: var(--text-3); font-size: 12px; }
+    #hauling .hauling-table tbody td:nth-child(4)::before { content: "필요 등급"; }
+    #hauling .hauling-table tbody td:nth-child(5)::before { content: "제한 시간"; }
+    #hauling .hauling-table tbody td:nth-child(7)::before { content: "가장 큰 상자"; }
+    #hauling .hauling-table tbody td:nth-child(8)::before { content: "평판"; }
+    html[lang="en"] #hauling .hauling-table tbody td:nth-child(4)::before { content: "Rank"; }
+    html[lang="en"] #hauling .hauling-table tbody td:nth-child(5)::before { content: "Time limit"; }
+    html[lang="en"] #hauling .hauling-table tbody td:nth-child(7)::before { content: "Largest box"; }
+    html[lang="en"] #hauling .hauling-table tbody td:nth-child(8)::before { content: "Reputation"; }
+    #hauling .hauling-cargo { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0; padding: 0; list-style: none; }
+    #hauling .hauling-table .hauling-link { display: inline-flex; align-items: center; min-height: var(--control-h-sm); }
+    #hauling .hauling-places { min-width: 0; max-width: none; }
+    #hauling .hauling-places summary { display: flex; align-items: center; min-height: var(--control-h); }
+    #hauling .hauling-maplink { min-height: var(--control-h); padding: 0 var(--space-2); border: 0; background: transparent; }
+}
+/* 비교함이 떠 있는 동안 '맨 위로' 단추는 그 위로 올린다(비교 보기 단추를 가리지 않게). */
+body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom: 96px; }
+#ships .ship-row-title { flex: 1 1 auto; }
+@media (max-width: 480px) {
+    /* 좁은 화면(영문 포함)에서 예산 입력과 빠른 단추가 한 줄에 들어가게 단추 안쪽 여백을 줄인다 */
+    #main-content .trade-budget-actions button { padding: 0 var(--space-2); }
+}

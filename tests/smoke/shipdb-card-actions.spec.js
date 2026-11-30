@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
+const { SHIPS_ALL, SHIPS_CARDS, mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 
 // 카드 액션 버튼(무역 플래너에서 사용 / 비교 추가)의 공통 높이 계약:
 // 두 버튼을 .ship-card-actions로 감싸고 --ship-card-action-height(48px)로 고정.
@@ -83,7 +83,7 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
 
     test('카드 정보: 역할군 태그는 최대 두 개, 메타·격납고가 헤더 안에서 정렬된다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await page.waitForSelector('[data-ship-id="350r"]');
         const result = await page.locator('[data-ship-id="350r"]').evaluate((card) => {
             const header = card.querySelector('.ship-card-header');
@@ -105,7 +105,7 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
 
     test('카드 헤더 전수: 제목·배지·즐겨찾기가 서로 침범하지 않는다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid .ship-card').count()).toBe(248);
         expect(await auditCardHeaders(page)).toEqual([]);
     });
@@ -116,8 +116,9 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
         await page.waitForSelector('.ship-card');
         const heights = await page.$$eval('.ships-toolbar > *', (controls) => controls
             .map((control) => Math.round(control.getBoundingClientRect().height)));
-        // 공용 컨트롤 높이(--control-h 44px). 카드 액션 버튼의 48px 계약은 위 테스트가 그대로 지킨다.
-        expect(heights).toEqual([44, 44, 44, 44]);
+        // 공용 컨트롤 높이(--control-h 44px): 검색 · 제조사 · 정렬 · 필터 · 보기 방식(카드/목록).
+        // 카드 액션 버튼의 48px 계약은 위 테스트가 그대로 지킨다.
+        expect(heights).toEqual([44, 44, 44, 44, 44]);
         await expect(page.locator('#ship-results-summary')).toContainText(/\d+척/);
     });
 
@@ -125,7 +126,8 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
         const page = await ctx.newPage();
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        // 휴대폰 폭의 기본 보기는 한 줄 목록이다. 카드 계약은 카드 보기로 열어서 잰다.
+        await gotoSection(page, SHIPS_CARDS);
         await page.waitForSelector('.ship-card-actions .ship-compare-toggle');
         const heights = await actionHeights(page);
         expect(heights.length).toBeGreaterThan(0);

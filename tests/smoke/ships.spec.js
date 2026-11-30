@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
+const { SHIPS_CARDS, mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 test.describe('함선 DB', () => {
     test('검색 입력 → 결과 갱신, 카드 모달 열기/닫기(Escape)', async ({ page }) => {
@@ -66,18 +66,21 @@ test.describe('함선 DB', () => {
         await expect(modal.locator('.modal-subtitle-en')).toHaveText(/Avenger Titan/i);
     });
 
-    test('모바일 390px: 긴 한글 함선명이 카드 밖으로 넘치지 않음', async ({ page }) => {
+    test('모바일 390px: 긴 한글 함선명이 카드·목록 줄 밖으로 넘치지 않음', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await mockApi(page);
-        await gotoSection(page, '#ships');
-
-        await page.locator('#ship-search').fill('이지스');
-        const cards = page.locator('#ships-grid .ship-card');
-        await expect(cards.first()).toBeVisible();
-        const count = Math.min(await cards.count(), 8);
-        for (let i = 0; i < count; i += 1) {
-            const overflow = await cards.nth(i).evaluate((el) => el.scrollWidth - el.clientWidth);
-            expect(overflow).toBeLessThanOrEqual(1);
+        // 휴대폰 기본 보기(한 줄 목록)와 카드 보기 모두.
+        for (const hash of ['#ships', SHIPS_CARDS]) {
+            await gotoSection(page, hash);
+            await page.locator('#ship-search').fill('이지스');
+            const cards = page.locator('#ships-grid [data-ship-id]');
+            await expect(cards.first()).toBeVisible();
+            const count = Math.min(await cards.count(), 8);
+            for (let i = 0; i < count; i += 1) {
+                const overflow = await cards.nth(i).evaluate((el) => el.scrollWidth - el.clientWidth);
+                expect(overflow, hash).toBeLessThanOrEqual(1);
+            }
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), hash).toBeLessThanOrEqual(1);
         }
     });
 

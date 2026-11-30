@@ -23,7 +23,8 @@
     const SLOTS = ['helmet', 'core', 'arms', 'legs', 'undersuit', 'backpack'];
     const CLASSES = ['light', 'medium', 'heavy'];
     const DAMAGE = ['physical', 'energy', 'distortion', 'thermal', 'biochemical', 'stun'];
-    const PAGE = 60;
+    // 휴대폰은 한 번에 20종(한 줄 목록 약 3화면), 넓은 화면은 60종씩 보여 준다.
+    const PAGE = window.matchMedia('(max-width: 700px)').matches ? 20 : 60;
     const TEXT = {
         ko: {
             loading: '개인 장비 자료를 불러오는 중입니다…', loadError: '개인 장비 자료를 불러오지 못했습니다.', retry: '다시 시도',
@@ -336,12 +337,13 @@
         const select = (id, title, entries, current) => `<label class="gear-select"><span>${esc(text(title))}</span><select id="gear-${id}">${option('', text('all'), current)}${entries.map(([value, name]) => option(value, name, current)).join('')}</select></label>`;
         const numeric = (id, title, current, min = '0') => `<label class="gear-select"><span>${esc(text(title))}</span><input id="gear-${id}" type="number" step="any"${min !== '' ? ` min="${min}"` : ''} value="${esc(current)}" placeholder="—" inputmode="decimal"></label>`;
         const makers = [...new Set(groupsOf(state.view).map((group) => group.mfr).filter(Boolean))].sort();
-        return `<details class="gear-filters"${state.filtersOpen ? ' open' : ''}><summary>${esc(text('filters'))}<span>${esc(text('filterCount', { count: filterCount() }))}</span></summary><div class="gear-filter-fields">
+        return `<details class="gear-filters v-sheet-details"${state.filtersOpen ? ' open' : ''}><summary>${esc(text('filters'))}<span>${esc(text('filterCount', { count: filterCount() }))}</span></summary><div class="gear-filter-fields">
             ${select('maker', 'maker', makers.map((maker) => [maker, maker]), state.maker)}
             ${weapon ? `${select('kind', 'kinds', KINDS.map((kind) => [kind, text(kind)]), state.kind)}${select('damage-type', 'damageType', DAMAGE.map((key) => [key, text(key)]), state.damageType)}${select('fire-mode', 'fireMode', ['single', 'rapid', 'burst', 'charged', 'beam', 'sequence'].map((key) => [key, text(key)]), state.fireMode)}${numeric('min-mag', 'minMag', state.minMag)}`
                 : `${select('slot', 'slot', SLOTS.map((slot) => [slot, text(slot)]), state.slot)}${select('class', 'armorClass', [...CLASSES.map((cls) => [cls, text(cls)]), ['none', text('noClass')]], state.cls)}${numeric('min-store', 'minStore', state.minStore)}${numeric('environment', 'environment', state.environment, '')}`}
             ${numeric('max-mass', 'maxMass', state.maxMass)}
             <button type="button" class="gear-add" data-gear-reset-filters>${esc(text('resetFilters'))}</button>
+            ${window.VOLT_HELPER?.sheetDone?.() || ''}
         </div></details>`;
     }
     function toolbar() {

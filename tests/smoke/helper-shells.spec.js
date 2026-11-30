@@ -522,7 +522,9 @@ test('운송 계약에서 화물선 크기를 확인하고 함선DB에서 고른
     await page.locator('#ship-search').fill('C2 Hercules');
     await page.locator('[data-ship-id="c2-hercules"] .ship-name-btn').click();
     await page.locator('#global-modal [data-volt-open="routes"]').click();
-    await expect(page.locator('#routes-context-title')).toContainText('696 SCU');
+    // 함선과 화물칸은 화면 위의 늘 보이는 입력 줄에 있다("내 조건" 줄은 나머지 조건의 칩).
+    await expect(page.locator('#routes-app .routes-mine')).toContainText('696 SCU');
+    await expect(page.locator('#routes-ship')).toBeVisible();
     await expect(page.locator('#routes-ship')).toHaveValue('c2-hercules');
     await expect(page.locator('#global-modal')).not.toHaveClass(/active/);
 });

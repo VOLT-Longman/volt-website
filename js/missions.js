@@ -24,7 +24,9 @@
     const H = window.VOLT_HELPER;
     const SECTION = 'missions';
     const DATA_URL = '/data/contracts/missions.json';
-    const PAGE = 30;
+    // 휴대폰은 한 번에 15건, 넓은 화면은 30건씩 그린다.
+    const PAGE = window.matchMedia('(max-width: 700px)').matches ? 15 : 30;
+    const phone = () => Boolean(H.phone?.());
     const PICK_PAGE = 12;
     const CHIP_KEYS = ['type', 'sys', 'org', 'con', 'scope', 'ev', 'flag'];
     const FLAGS = ['illegal', 'share', 'once', 'bp', 'cargo', 'combat', 'items', 'event'];
@@ -227,7 +229,7 @@
         view.pathRep = cleanNumber(p.prep);
         view.pathTo = /^\d+$/.test(p.pto || '') ? p.pto : '';
         view.pathSys = typeof p.psys === 'string' ? p.psys : '';
-        view.filtersOpen = activeFilters() > 0;
+        view.filtersOpen = activeFilters() > 0 && !phone();
     }
 
     // 주소에 적힌 조건 가운데 지금 자료에 없는 것(예전 주소, 잘못 친 값)을 뺀다. 뺀 개수를 돌려준다.
@@ -250,7 +252,7 @@
             dropped += 1;
         }
         if (dropped) {
-            view.filtersOpen = activeFilters() > 0;
+            view.filtersOpen = activeFilters() > 0 && !phone();
             statusText = t('dropped', { n: H.num(dropped) });
             if (H.parseHash().section === SECTION) syncHash();   // 자료를 받는 사이 다른 화면으로 갔으면 주소를 건드리지 않는다
         }
@@ -591,7 +593,7 @@
         const scope = rankScope();
         const ranks = scope ? data.scopes[scope]?.ranks || [] : [];
         const active = activeFilters();
-        return `<details class="missions-filters"${view.filtersOpen ? ' open' : ''} data-ms-filters>
+        return `<details class="missions-filters v-sheet-details"${view.filtersOpen ? ' open' : ''} data-ms-filters>
             <summary data-focus="filters">${esc(active ? t('filtersOn', { n: active }) : t('filters'))}</summary>
             <p class="missions-hint">${esc(t('chipHelp'))}</p>
             ${chipGroup('flag', t('fFlag'), FLAGS.map((flag) => [flag, t(`flag_${flag}`)]))}
@@ -612,6 +614,7 @@
             ${chipGroup('con', t('fCon'), sortByName([...ix.used.con].map((id) => [id, plain(textAt(ix.conText.get(id)))])))}
             ${chipGroup('ev', t('fEv'), [...ix.used.ev].sort().map((id) => [id, words(data.scenarios[id]?.name || id)]))}
             <button type="button" class="btn btn-secondary missions-clear" data-ms-clear data-focus="clear"${active ? '' : ' disabled'}>${esc(t('clear'))}</button>
+            ${H.sheetDone?.() || ''}
         </details>`;
     }
 

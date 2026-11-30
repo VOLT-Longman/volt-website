@@ -1,6 +1,6 @@
 const { typeKorean } = require('./korean-input');
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
+const { mockApi, gotoSection, trackConsoleErrors, openShipFilters, closeShipFilters } = require('./helpers');
 
 async function loadShip(page, cls, query) {
     await mockApi(page);
@@ -73,7 +73,9 @@ for (const width of [1440, 390]) test(`${width}px 함선 대분류에서 세부 
     await page.setViewportSize({ width, height: 900 });
     await mockApi(page);
     await gotoSection(page, '#ships');
-    if (width === 390) await page.locator('#ship-advanced-toggle').click();
+    // 필터는 '필터' 단추가 여는 창(넓은 화면 팝오버 · 휴대폰 시트) 안에 있다. 목록은 카드든 줄이든 [data-ship-id] 로 센다.
+    const cards = page.locator('#ships-grid [data-ship-id]');
+    await openShipFilters(page);
     await page.locator('[data-activity="combat"]').click();
     if (width === 390) {
         await page.locator('#ship-role-search').click();
@@ -82,20 +84,24 @@ for (const width of [1440, 390]) test(`${width}px 함선 대분류에서 세부 
         await page.locator('#ship-role-search').fill('Light Fighter');
         await page.locator('[data-role-option="Light Fighter"]').click();
     } else await page.locator('[data-activity-detail="Light Fighter"]').click();
-    await expect(page.locator('#ships-grid .ship-card').first()).toBeVisible();
-    expect(await page.locator('#ships-grid .ship-card').evaluateAll((cards) => cards.every((card) => card.dataset.canonicalRole === 'Light Fighter'))).toBe(true);
+    await expect(cards.first()).toBeVisible();
+    expect(await cards.evaluateAll((list) => list.every((card) => card.dataset.canonicalRole === 'Light Fighter'))).toBe(true);
     await page.locator('[data-activity="support"]').click();
     await expect(page.locator('[data-activity-detail="Light Fighter"]')).toHaveCount(0);
     await expect(page.locator('[data-activity-detail="Heavy Repair"]')).toBeVisible();
     await expect(page.locator('[data-activity-detail="Light Carrier"]')).toBeVisible();
     await page.locator('[data-activity-detail="Medical"]').click();
-    await expect(page.locator('#ships-grid .ship-card')).toHaveCount(6);
+    await expect(cards).toHaveCount(6);
+    await closeShipFilters(page);
     await changeLanguage(page, 'en', width);
+    await openShipFilters(page);
     await expect(page.locator('[data-activity="support"]')).toHaveText('Support');
     await expect(page.locator('[data-activity="support"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('[data-activity-detail="Medical"]')).toHaveText('Medical');
-    await expect(page.locator('#ships-grid .ship-card')).toHaveCount(6);
+    await expect(cards).toHaveCount(6);
+    await closeShipFilters(page);
     await changeLanguage(page, 'ko', width);
+    await openShipFilters(page);
     await page.locator('[data-activity="industry"]').click();
     await page.locator('[data-activity-detail="Light Mining"]').click();
     await expect(page.locator('#ships-grid [data-ship-id="prospector"]')).toBeVisible();
@@ -103,8 +109,12 @@ for (const width of [1440, 390]) test(`${width}px 함선 대분류에서 세부 
     await expect(page.locator('#ship-role-search')).toBeVisible();
     await expect(page.locator('.ship-activity-details')).toBeHidden();
     await page.locator('[data-role-tag="combat"]').click();
+    await closeShipFilters(page);
+    await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['전투×']);
+    // 역할군 꼬리표는 카드에 있다: 카드 보기로 바꿔 확인한다(휴대폰 기본은 목록).
+    await page.locator('[data-ship-density="cards"]').click();
     await expect(page.locator('#ships-grid .ship-card').first()).toBeVisible();
-    expect(await page.locator('#ships-grid .ship-card').evaluateAll((cards) => cards.every((card) => [...card.querySelectorAll('.ship-tag-role')].some((tag) => tag.textContent === '전투')))).toBe(true);
+    expect(await page.locator('#ships-grid .ship-card').evaluateAll((list) => list.every((card) => [...card.querySelectorAll('.ship-tag-role')].some((tag) => tag.textContent === '전투')))).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(errors).toEqual([]);
 });

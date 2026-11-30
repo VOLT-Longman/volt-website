@@ -893,10 +893,138 @@
         });
     }
 
-    function conditionRow(state, ship, capacity) {
+    // "내 조건" 줄(접는 구역의 summary 안). 함선과 예산은 화면 위의 입력 줄에 늘 보이므로 여기에는 나머지 조건을 칩으로 적는다.
+    // 칩을 누르면 구역이 펼쳐지고 그 조건의 입력([data-cond-field="<key>"])으로 초점이 간다(아래 클릭 처리).
+    // extra: 화면이 더 보여 줄 조건 [[key, label], …].
+    function conditionRow(state, _ship, _capacity, extra = []) {
         const ko = lang() === 'ko';
-        return `<strong>${ko ? '내 조건' : 'My settings'}</strong><span class="helper-condition-values">${esc(conditionSummary(state, ship, capacity))}</span><span class="helper-condition-edit">${ko ? '바꾸기' : 'Edit'}</span>`;
+        const age = ko ? `${num(state.maxAgeDays, { digits: 1 })}일 이내 가격` : `Prices within ${num(state.maxAgeDays, { digits: 1 })} days`;
+        const chips = [['system', systemLabel(state.system)], ['age', age], ...extra]
+            .map(([key, label]) => `<span class="helper-cond-chip" data-cond="${esc(key)}">${esc(label)}</span>`).join('');
+        return `<strong>${ko ? '내 조건' : 'My settings'}</strong><span class="helper-condition-values">${chips}</span><span class="helper-condition-edit">${ko ? '바꾸기' : 'Edit'}</span>`;
     }
+    document.addEventListener('click', (event) => {
+        const chip = event.target.closest?.('summary .helper-cond-chip[data-cond]');
+        const details = chip?.closest('details');
+        const host = details?.closest('.helper-app');
+        if (!details || !host) return;
+        // 이미 펼쳐져 있으면 접지 않고 그 입력으로 간다. 접혀 있으면 펼쳐진 뒤(화면이 다시 그려질 수 있다) 찾는다.
+        if (details.open) event.preventDefault();
+        window.setTimeout(() => host.querySelector(`[data-cond-field="${chip.dataset.cond}"]`)?.focus(), 0);
+    });
+
+    // ── 필터 창(.v-sheet) ───────────────────────────────────────────────────
+    // 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래에서 올라오는 시트다(모양은 css/styles.css 공용 층 O).
+    // panel 은 data-open 이 있을 때만 보인다. .v-sheet--phone 을 붙인 panel 은 넓은 화면에서 늘 펼쳐진 채 그 자리에 있고 휴대폰에서만 시트가 된다.
+    // 열면 초점을 창 안에 가두고, Esc · 바깥 누르기 · [data-sheet-close] 로 닫으며, 닫으면 연 단추로 초점을 돌려준다.
+    // opener 를 다시 그리는 화면은 opener 대신 getOpener() 를 넘긴다.
+    const sheetPhone = window.matchMedia('(max-width: 768px)');
+    function sheet(panel, opener, options = {}) {
+        let backdrop = null;
+        // 넓은 화면의 팝오버는 뒤 화면을 막지 않는다: 바깥을 누르면 닫히고 그 누름은 그대로 전달된다.
+        const outside = (event) => {
+            if (panel.contains(event.target) || openerNode()?.contains(event.target)) return;
+            close(false);
+        };
+        const onResize = () => close(false);
+        const openerNode = () => (typeof options.getOpener === 'function' ? options.getOpener() : opener);
+        const isOpen = () => panel.hasAttribute('data-open');
+        const focusable = () => [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])')]
+            .filter((node) => node.getClientRects().length > 0);
+        function close(restore = true) {
+            if (!isOpen()) return;
+            panel.removeAttribute('data-open');
+            panel.removeAttribute('aria-modal');
+            backdrop?.remove();
+            backdrop = null;
+            document.removeEventListener('pointerdown', outside, true);
+            sheetPhone.removeEventListener('change', onResize);
+            document.body.classList.remove('v-sheet-open');
+            openerNode()?.setAttribute('aria-expanded', 'false');
+            options.onClose?.();
+            if (restore) openerNode()?.focus({ preventScroll: true });
+        }
+        function open() {
+            if (isOpen()) return;
+            if (sheetPhone.matches) {
+                // 휴대폰 시트: 뒤 화면을 가리고(가림막) 스크롤을 잠근다.
+                backdrop = el('div', { class: 'v-sheet-backdrop' });
+                backdrop.addEventListener('click', () => close());
+                panel.before(backdrop);
+                panel.setAttribute('aria-modal', 'true');
+                document.body.classList.add('v-sheet-open');
+            } else {
+                document.addEventListener('pointerdown', outside, true);
+            }
+            sheetPhone.addEventListener('change', onResize);
+            panel.setAttribute('data-open', '');
+            openerNode()?.setAttribute('aria-expanded', 'true');
+            options.onOpen?.();
+            panel.focus({ preventScroll: true });
+        }
+        panel.addEventListener('keydown', (event) => {
+            if (!isOpen()) return;
+            if (event.key === 'Escape') {
+                if (event.defaultPrevented) return; // 창 안의 목록 상자가 먼저 닫혔다
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const list = focusable();
+            if (!list.length) { event.preventDefault(); return; }
+            const active = document.activeElement;
+            if (event.shiftKey && (active === list[0] || active === panel)) { event.preventDefault(); list[list.length - 1].focus(); }
+            else if (!event.shiftKey && active === list[list.length - 1]) { event.preventDefault(); list[0].focus(); }
+        });
+        panel.addEventListener('click', (event) => { if (isOpen() && event.target.closest('[data-sheet-close]')) close(); });
+        opener?.addEventListener('click', () => (isOpen() ? close() : open()));
+        return { open, close, isOpen, toggle: () => (isOpen() ? close() : open()) };
+    }
+
+    // ── 휴대폰의 필터 시트(details.v-sheet-details) ────────────────────────────
+    // 접는 필터 구역(<details>)에 v-sheet-details 를 붙이면 휴대폰(768px 이하)에서는 펼쳤을 때 아래에서 올라오는 시트가 된다
+    // (모양: css/styles.css 공용 층 S). 넓은 화면에서는 예전처럼 그 자리에서 펼쳐진다.
+    // 닫기: 머리(summary) · 바깥 누르기 · Esc · [data-sheet-done]. Tab 은 시트 안에서 돈다. 닫으면 초점은 머리로 간다.
+    const openSheetDetails = () => (sheetPhone.matches ? document.querySelector('details.v-sheet-details[open]') : null);
+    const closeSheetDetails = (details) => {
+        details.open = false; // toggle 이벤트로 화면 모듈이 상태를 맞춘다
+        details.querySelector('summary')?.focus({ preventScroll: true });
+    };
+    // 넓은 화면에서 펼쳐 둔 필터가 화면을 좁혔을 때(회전 등) 갑자기 시트로 화면을 덮지 않게 접는다.
+    sheetPhone.addEventListener('change', () => {
+        if (sheetPhone.matches) document.querySelectorAll('details.v-sheet-details[open]').forEach((details) => { details.open = false; });
+    });
+    let swallowClick = 0;
+    document.addEventListener('pointerdown', (event) => {
+        const details = openSheetDetails();
+        if (!details || details.contains(event.target)) return;
+        // 바깥 누름은 시트만 닫는다: 뒤 화면의 단추가 함께 눌리지 않게 이어지는 click 은 삼킨다.
+        swallowClick = Date.now();
+        closeSheetDetails(details);
+    }, true);
+    document.addEventListener('click', (event) => {
+        if (swallowClick && Date.now() - swallowClick < 500) { swallowClick = 0; event.preventDefault(); event.stopPropagation(); return; }
+        swallowClick = 0;
+        const done = event.target.closest?.('[data-sheet-done]');
+        const details = done?.closest('details.v-sheet-details');
+        if (details) closeSheetDetails(details);
+    }, true);
+    document.addEventListener('keydown', (event) => {
+        const details = openSheetDetails();
+        if (!details) return;
+        if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closeSheetDetails(details); return; }
+        if (event.key !== 'Tab') return;
+        const list = [...details.querySelectorAll('summary, a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+            .filter((node) => node.getClientRects().length > 0);
+        if (!list.length) return;
+        const active = document.activeElement;
+        if (!details.contains(active)) { event.preventDefault(); list[0].focus(); }
+        else if (event.shiftKey && active === list[0]) { event.preventDefault(); list[list.length - 1].focus(); }
+        else if (!event.shiftKey && active === list[list.length - 1]) { event.preventDefault(); list[0].focus(); }
+    });
+    const sheetDone = () => `<button type="button" class="v-btn is-primary v-sheet-done" data-sheet-done>${lang() === 'ko' ? '결과 보기' : 'Show results'}</button>`;
 
     window.VOLT_HELPER = {
         conditionRow, parseMoney, budgetButtons, bindBudgetButtons,
@@ -907,7 +1035,7 @@
         chips,
         parseHash, buildHash, readHash, writeHash, shareUrl, copyShareUrl, go,
         loadJson, uex, errorType, errorText, fetchHelperData,
-        el, comingSoon,
+        el, comingSoon, sheet, sheetDone, phone: () => sheetPhone.matches,
         onSectionShow, updateTitle, loadTool, showTool, onToolLoad, TABS, toolReady: (section) => Boolean(readyModule(section)),
         safeStorage, timeoutSignal,
     };

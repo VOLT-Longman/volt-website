@@ -1,10 +1,10 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { SHIPS_ALL, mockApi, gotoSection } = require('./helpers');
 
 test.describe('RSI 공식 함선 통합 목록', () => {
     test('ON: RSI 공식 29척이 메인 목록에 포함되고 별도 탭은 없다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         expect(await page.locator('[data-catalog-chip], #rsi-catalog-grid').count()).toBe(0);
         expect(await page.locator('#ships-grid [data-rsi-status="concept"]').count()).toBe(25);
@@ -13,18 +13,22 @@ test.describe('RSI 공식 함선 통합 목록', () => {
 
     test('ON: 컨셉은 미구현 제외에 숨고 출시 상태 RSI 함선은 남는다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect(page.locator('#ships-grid [data-ship-id="arrastra"]')).toHaveCount(1);
         await expect(page.locator('#ships-grid [data-ship-id="atls"]')).toHaveCount(1);
         await page.locator('#ship-advanced-toggle').click();
         await page.locator('#ship-hide-unreleased').check();
+        // 필터를 바꾸면 첫 24척부터 다시 보여 주므로 대상 함선은 검색으로 불러온다.
+        await page.locator('#ship-search').fill('Arrastra');
+        await expect(page.locator('#ship-results-summary strong')).toHaveText('0척');
         await expect(page.locator('#ships-grid [data-ship-id="arrastra"]')).toHaveCount(0);
+        await page.locator('#ship-search').fill('ATLS');
         await expect(page.locator('#ships-grid [data-ship-id="atls"]')).toHaveCount(1);
     });
 
     test('ON: 제조사 필터는 RSI 공식 제조사와 기존 약칭을 하나로 묶는다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
 
         const manufacturer = page.locator('#ship-manufacturer');
@@ -40,7 +44,7 @@ test.describe('RSI 공식 함선 통합 목록', () => {
 
     test('ON: RSI 공식 레코드는 레거시 설명·플래너 진입 없이 공식 값만 표시한다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         const expanse = page.locator('#ships-grid [data-ship-id="expanse"]');
         await expect(expanse).toContainText(/RSI 공식 미제공/);
         expect(await expanse.locator('[data-use-planner-ship-id]').count()).toBe(0);
@@ -53,7 +57,7 @@ test.describe('RSI 공식 함선 통합 목록', () => {
 
     test('ON: RSI 상태 배지는 카드 폭 안에 머물고 전체 상태는 접근 가능하다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         for (const id of ['e1-spirit', 'genesis']) {
             const card = page.locator(`#ships-grid [data-ship-id="${id}"]`);
             const status = card.locator('.ship-rsi-status');

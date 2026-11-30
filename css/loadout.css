@@ -1389,3 +1389,382 @@ details.loadout-panel-section.loadout-fold { display: block; }
     .loadout-dashboard .loadout-power-adjust input { grid-column: 1 / -1; grid-row: 1; }
     .loadout-dashboard .loadout-power-adjust button { grid-row: 2; }
 }
+
+/* ==========================================================================
+   2단계(2026-12) — 디자인 시스템 v2 에 맞춘 마지막 층 (docs/design-system.md 7장)
+   --------------------------------------------------------------------------
+   위의 규칙들은 여러 차례 덧쌓였다. 이 층이 최종 모양을 정한다: 선택자는 #loadout 으로 시작해 앞의 모든 규칙을 이긴다.
+   - 컨트롤 높이 44px(줄 안의 작은 실행은 36px, 휴대폰은 44px), 모서리는 --radius-* 토큰.
+   - 선택 = 밝은 면(tonal) 또는 밝은 채움. 주황은 주요 실행(공유 링크) · 바뀐 줄의 막대 · 전력 칸(현재 배분)에만 쓴다.
+   - 면의 단계: 화면 #000 → 구역 --surface-2 → 줄 --surface-3 → 고른 줄 --surface-4. 상자 안에 테두리 상자를 넣지 않는다.
+   - 계산 · 자료 · 공유 주소 · 단축키는 건드리지 않는다(모양만).
+   ========================================================================== */
+#loadout .loadout-app {
+    --lo-radius: var(--radius-sm);
+    --lo-bg: var(--surface-1);
+    --lo-card: var(--surface-2);
+    --lo-card-2: var(--surface-3);
+    --lo-line: var(--line-1);
+    --lo-dim: var(--text-2);
+    gap: var(--space-4);
+}
+
+/* ---- 1. 컨트롤 한 가족 ---------------------------------------------------- */
+#loadout .loadout-app .btn { min-height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-control); font-size: 14px; }
+#loadout .loadout-app :is(input[type="search"], input[type="text"], input[type="number"], select):not(.loadout-power-adjust input) {
+    min-height: var(--control-h);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background-color: var(--surface-3);
+    color: var(--text-1);
+    font-size: 15px;
+}
+#loadout .loadout-app :is(input[type="search"], input[type="text"], input[type="number"], select):focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+#loadout .loadout-app input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+#loadout .loadout-link { min-height: var(--control-h-sm); color: var(--text-2); font-size: 13px; }
+#loadout :is(.loadout-component-open, .loadout-part-link):hover { color: var(--text-1); text-decoration: underline; text-underline-offset: 4px; }
+#loadout :is(.loadout-component-open, .loadout-part-link, .loadout-category, .loadout-sortbtn, .loadout-equip, .loadout-powerbtn, .loadout-jump, .loadout-cart-shortcut, .loadout-ship-select, .loadout-chip, .loadout-tab, .loadout-close):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 값은 글자 단계로: 주황은 값·가격·장식에 쓰지 않는다 */
+#loadout :is(.loadout-price, .loadout-ship-sellers b, .loadout-kpi.is-primary strong, .loadout-metric b, .loadout-slot-label em, .loadout-shop-pick, .loadout-shipfacts .loadout-shipstate) { color: var(--text-1); }
+#loadout .loadout-price.is-muted { color: var(--text-3); }
+#loadout .loadout-price.is-loot, #loadout .loadout-bespoke { color: var(--warning); }
+#loadout .loadout-swap .loadout-optprice .loadout-price { color: var(--text-2); }
+#loadout .loadout-selector-mark { color: var(--text-3); }
+#loadout :is(.loadout-note, .loadout-help, .loadout-equipment-hint, .loadout-plan-help) { color: var(--text-2); font-size: 12px; }
+#loadout .loadout-origin { color: var(--text-3); }
+
+/* ---- 2. 상단: 함선 고르기 + 바로 가기 -------------------------------------- */
+#loadout .loadout-topbar { border: 0; border-radius: 0; background: var(--surface-0); box-shadow: none; }
+#loadout .loadout-selector-row { gap: var(--space-2); padding: 0; }
+#loadout .loadout-quickbar { display: contents; }
+#loadout .loadout-ship-select { min-height: var(--control-h); padding: 0 var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--surface-3); font-size: 15px; }
+#loadout :is(.loadout-jump, .loadout-cart-shortcut) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
+    color: var(--text-1);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#loadout .loadout-cart-shortcut b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: 0; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-4); color: var(--text-1); font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+    #loadout :is(.loadout-jump, .loadout-cart-shortcut, .loadout-ship-select):hover { border-color: var(--line-3); background: var(--surface-4); }
+}
+#loadout .loadout-kpis { border: 1px solid var(--line-1); border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: var(--surface-2); }
+#loadout .loadout-kpi { border-color: var(--line-1); }
+#loadout .loadout-kpi > span:first-child { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-kpi strong { color: var(--text-1); }
+
+/* 함선 고르기 목록 */
+#loadout .loadout-shippicker { gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#loadout .loadout-topbar > .loadout-shippicker { background: var(--surface-overlay); border-color: var(--line-2); box-shadow: var(--shadow-3); }
+#loadout .loadout-ship-results .loadout-shipcard { border: 1px solid var(--line-1); border-radius: var(--radius-sm); background: var(--surface-3); }
+#loadout .loadout-ship-results .loadout-shipcard[aria-selected="true"] { border-color: var(--text-1); background: var(--surface-4); box-shadow: inset 0 0 0 1px var(--text-1); }
+#loadout .loadout-shipcard-text { padding: var(--space-2) var(--space-3) var(--space-3); }
+@media (hover: hover) {
+    #loadout .loadout-ship-results .loadout-shipcard:hover { border-color: var(--line-3); }
+}
+
+/* ---- 3. 칩 · 세그먼트(선택 = 밝기) ----------------------------------------- */
+#loadout :is(.loadout-chip, .loadout-category) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control-h-sm);
+    padding: 0 14px;
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-full);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+#loadout :is(.loadout-chip, .loadout-category).is-active { border-color: var(--text-1); background: var(--text-1); box-shadow: none; color: var(--text-on-light); font-weight: 600; }
+@media (hover: hover) {
+    #loadout :is(.loadout-chip, .loadout-category):not(.is-active):hover { border-color: var(--line-3); background: rgba(255, 255, 255, 0.05); color: var(--text-1); }
+}
+#loadout .loadout-shipsearch .loadout-chip { min-height: var(--control-h); padding: 0 var(--space-4); font-size: 14px; }
+/* A/B 구성 · 탭: 공용 세그먼트와 같은 모양 */
+#loadout .loadout-tabs,
+#loadout .loadout-identity .loadout-ab {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 3px;
+    overflow-x: auto;
+    border: 1px solid var(--line-1);
+    border-radius: 14px;
+    background: var(--surface-2);
+    scrollbar-width: none;
+}
+#loadout .loadout-identity .loadout-ab { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; overflow: visible; }
+#loadout .loadout-tab,
+#loadout .loadout-identity .loadout-abbtn {
+    flex: 0 0 auto;
+    min-height: var(--control-h);
+    margin: 0;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+}
+#loadout .loadout-tab.is-active,
+#loadout .loadout-identity .loadout-abbtn.is-active {
+    border: 0;
+    background: var(--surface-4);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line-2);
+    color: var(--text-1);
+}
+#loadout :is(.loadout-tab, .loadout-abbtn):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#loadout .loadout-tab .loadout-badge, #loadout .loadout-actions .loadout-badge { min-width: 20px; height: 20px; margin-left: 2px; padding: 0 6px; border: 0; border-radius: var(--radius-full); background: var(--text-1); color: var(--text-on-light); font-size: 12px; font-weight: 700; }
+
+/* ---- 4. 함선 머리 · 요약 구역 ---------------------------------------------- */
+#loadout .loadout-shiphead { border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#loadout .loadout-shipinfo h3 { margin: 2px 0 var(--space-2); font-size: clamp(20px, 1.5vw, 28px); letter-spacing: -0.02em; }
+#loadout .loadout-maker { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-shipfacts > span { padding: 3px 8px; border: 0; border-radius: 6px; background: var(--surface-3); color: var(--text-2); font-size: 12px; }
+#loadout .loadout-shipfacts > .loadout-abstate { background: var(--surface-4); color: var(--text-1); }
+#loadout .loadout-shipstate { color: var(--text-3); font-size: 12px; font-weight: 400; }
+#loadout .loadout-identity .volt-tool-links { gap: var(--space-2); }
+#loadout .volt-tool-links button { min-height: var(--control-h-sm); padding: 0 var(--space-3); border-radius: 10px; font-size: 13px; }
+#loadout .loadout-dashboard .loadout-panel-section { padding: var(--space-4) var(--space-5); border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#loadout .loadout-dashboard .loadout-panel-section > h4,
+#loadout .loadout-dashboard .loadout-fold > summary h4 { margin: 0 0 var(--space-3); padding: 0; border: 0; color: var(--text-1); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.4; }
+#loadout .loadout-dashboard .loadout-fold > summary h4 { margin: 0; }
+#loadout .loadout-dashboard .loadout-power-plan { border-top: 1px solid var(--line-1) !important; }
+#loadout .loadout-dashboard .loadout-summary-numbers .loadout-stat { padding: var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--surface-3); box-shadow: none; }
+#loadout .loadout-dashboard .loadout-summary-numbers .loadout-stat:nth-child(2) { background: var(--surface-4); box-shadow: inset 0 0 0 1px var(--line-2); }
+#loadout .loadout-summary-numbers .loadout-stat-label { color: var(--text-2); font-size: 12px; }
+#loadout .loadout-firepower-table thead th { background: transparent; color: var(--text-3); font-size: 12px; }
+#loadout .loadout-firepower-table :is(tbody th, td) { color: var(--text-1); }
+#loadout .loadout-row dt { color: var(--text-2); }
+#loadout .loadout-row dd { color: var(--text-1); }
+#loadout :is(.loadout-travel-warning) { border-left-color: var(--warning); }
+#loadout .loadout-detail-baseline { border-left-color: var(--line-3); }
+#loadout .loadout-ship-impact { border: 0; border-radius: var(--radius-sm); background: var(--surface-3); }
+
+/* ---- 5. 구성 작업: 주요 실행 하나(공유 링크) + 묶음 -------------------------- */
+#loadout .loadout-dashboard .loadout-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+#loadout .loadout-dashboard .loadout-actions .btn { min-width: 0; min-height: var(--control-h); padding: 0 var(--space-3); font-size: 14px; }
+#loadout .loadout-dashboard .loadout-actions :is([data-loadout-share], [data-loadout-quick-cart-changed]) { grid-column: 1 / -1; }
+#loadout .loadout-actions .btn-primary { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--text-on-accent); }
+#loadout .loadout-board-tools { gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--line-1); }
+#loadout .loadout-dashboard .loadout-equipment-nav { gap: var(--space-2); }
+#loadout .loadout-dashboard .loadout-board-tools .loadout-category { padding: 0 var(--space-3); font-size: 13px; }
+#loadout .loadout-dashboard .loadout-view-tools { gap: var(--space-2) var(--space-4); color: var(--text-2); font-size: 13px; }
+#loadout .loadout-view-tools label { min-height: var(--control-h-sm); }
+
+/* ---- 6. 전력 분배 ---------------------------------------------------------- */
+#loadout .loadout-power-budget strong { color: var(--text-2); }
+#loadout .loadout-power-budget strong b { color: var(--text-1); }
+#loadout .loadout-power-budget.is-over strong, #loadout .loadout-power-budget.is-over strong b { color: var(--danger); }
+#loadout .loadout-power-meter::-webkit-meter-bar { border-radius: var(--radius-full); background: var(--surface-4); }
+#loadout .loadout-power-meter::-webkit-meter-optimum-value { border-radius: var(--radius-full); background: var(--accent); }
+#loadout .loadout-power-channel label { color: var(--text-1); font-size: 12px; }
+#loadout .loadout-power-channel small, #loadout .loadout-power-supply span, #loadout .loadout-power-guide { color: var(--text-2); font-size: 12px; }
+#loadout .loadout-power-pips button { border-color: var(--line-2); border-radius: 4px; background: var(--surface-3); color: var(--text-1); }
+#loadout .loadout-power-pips button.is-filled { border-color: var(--accent-line); background: var(--accent-fill); }
+#loadout .loadout-power-pips button.is-minimum.is-filled { border-color: var(--accent-line); background: var(--accent-fill-hover); }
+#loadout .loadout-power-pips .loadout-power-device.is-device-off { border-style: dashed; border-color: var(--line-3); background: var(--surface-1); color: var(--text-2); }
+#loadout .loadout-power-pips button:focus-visible { outline: 2px solid var(--text-1); outline-offset: 2px; }
+#loadout .loadout-power-adjust :is(input, button) { border: 1px solid var(--line-2); border-radius: var(--radius-xs); background: var(--surface-3); color: var(--text-1); }
+#loadout .loadout-dashboard .loadout-power-actions :is(.btn, .loadout-link) { min-height: var(--control-h-sm); font-size: 13px; }
+
+/* ---- 7. 장비 목록: 구역(surface-2) 안의 줄(surface-3) ------------------------ */
+#loadout .loadout-dashboard .loadout-group { border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#loadout .loadout-dashboard .loadout-group-toggle { min-height: 52px; padding: 0 var(--space-5); color: var(--text-1); font-size: 15px; }
+#loadout .loadout-dashboard .loadout-group-toggle > span:first-child::before { content: none; }
+#loadout .loadout-group-toggle > span:last-child { color: var(--text-3); font-size: 13px; }
+#loadout .loadout-panel-grip { border-color: var(--line-1); color: var(--text-3); }
+#loadout .loadout-panel-grip:is(:hover, :focus-visible) { color: var(--text-1); }
+#loadout .loadout-panel-menu button { border-color: var(--line-2); border-radius: var(--radius-control); background: var(--surface-3); }
+#loadout .loadout-dashboard .loadout-slotlist { padding: 0 var(--space-4) var(--space-4); }
+#loadout .loadout-dashboard .loadout-slot-row,
+#loadout .loadout-dashboard .loadout-mount-card { border: 0; border-radius: var(--radius-sm); background: var(--surface-3); }
+#loadout .loadout-dashboard .loadout-slot-row { padding: var(--space-3) 14px; }
+#loadout .loadout-slot-row::after { content: none; }
+#loadout .loadout-slot-row:focus-within { outline: 0; }
+#loadout .loadout-slot.is-changed > .loadout-slot-row { box-shadow: inset 3px 0 0 var(--accent); }
+#loadout .loadout-slot.is-open > .loadout-slot-row { background: var(--surface-4); box-shadow: inset 0 0 0 1px var(--line-3); }
+#loadout .loadout-slot.is-changed.is-open > .loadout-slot-row { box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px var(--line-3); }
+#loadout .loadout-mount-card::after { background: var(--line-3); }
+#loadout .loadout-assembly-descendants::before { border-color: var(--line-3); }
+#loadout .loadout-assembly-children { border-color: var(--line-2); }
+#loadout .loadout-dashboard .loadout-mount-card :is(.loadout-link, .loadout-swapbtn) { justify-self: start; }
+#loadout :is(.loadout-size, .loadout-mount-size) { width: auto; min-width: 34px; height: 28px; padding: 0 6px; white-space: nowrap; border: 0; border-radius: var(--radius-xs); background: var(--surface-4); color: var(--text-1); font-size: 12px; font-weight: 700; }
+#loadout .loadout-dashboard .loadout-item-name { color: var(--text-1); }
+#loadout .loadout-dashboard :is(.loadout-slot-label, .loadout-mount-label) { color: var(--text-2); font-size: 12px; }
+#loadout .loadout-dashboard .loadout-slot-facts { color: var(--text-2); font-size: 12px; }
+#loadout .loadout-dashboard .loadout-metric b { color: var(--text-1); font-size: 24px; letter-spacing: -0.02em; }
+#loadout .loadout-dashboard .loadout-metric small { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-dashboard .loadout-component-stats { border-top: 1px solid var(--line-1); border-bottom: 0; }
+#loadout .loadout-dashboard .loadout-component-stats span { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-dashboard .loadout-component-stats b { color: var(--text-1); font-size: 13px; }
+/* 줄 안의 실행: 36px 한 줄. '변경'만 채운 버튼, 나머지는 조용한 아이콘 */
+#loadout .loadout-dashboard .loadout-slot-actions { gap: var(--space-2); }
+#loadout .loadout-dashboard .loadout-slot-actions :is(.loadout-link, .btn, .loadout-powerbtn),
+#loadout .loadout-dashboard .loadout-mount-card :is(.loadout-link, .loadout-swapbtn) {
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    filter: none;
+}
+#loadout .loadout-dashboard .loadout-slot-actions .loadout-iconbtn { width: var(--control-h-sm); padding: 0; }
+#loadout .loadout-dashboard :is(.loadout-slot-actions, .loadout-mount-card) .loadout-swapbtn { border-color: var(--line-2); background: var(--surface-4); color: var(--text-1); }
+#loadout .loadout-app .loadout-powerbtn { min-height: var(--control-h-sm); border: 1px solid var(--line-2); border-radius: 10px; background: transparent; color: var(--success); font-size: 13px; font-weight: 600; filter: none; }
+#loadout .loadout-app .loadout-powerbtn.is-off { border-style: dashed; border-color: var(--line-3); background: transparent; color: var(--text-3); }
+@media (hover: hover) {
+    #loadout .loadout-dashboard .loadout-slot-actions :is(.loadout-link, .btn, .loadout-powerbtn):hover,
+    #loadout .loadout-dashboard .loadout-mount-card :is(.loadout-link, .loadout-swapbtn):hover { border-color: var(--line-3); background: var(--surface-4); color: var(--text-1); filter: none; }
+    #loadout .loadout-app .loadout-slot:hover { background: transparent; }
+}
+#loadout .loadout-fixed { color: var(--text-3); font-size: 12px; }
+
+/* ---- 8. 부품 선택 창 · 상세 · 장바구니 ---------------------------------------- */
+#loadout .loadout-drawer-backdrop { background: var(--surface-scrim); }
+#loadout .loadout-app .loadout-picker { border: 1px solid var(--line-2); background: var(--surface-overlay); box-shadow: var(--shadow-3); }
+#loadout .loadout-app .loadout-picker.loadout-swap { gap: var(--space-3); padding: var(--space-5) var(--space-6); border-radius: var(--radius-sheet); }
+#loadout .loadout-swap .loadout-picker-title strong { font-size: 18px; letter-spacing: -0.01em; }
+#loadout .loadout-swap .loadout-current-metrics small { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-swap .loadout-current-metrics b { font-size: 14px; }
+#loadout .loadout-close { border: 0; background: transparent; color: var(--text-2); }
+@media (hover: hover) { #loadout .loadout-close:hover { background: var(--surface-4); color: var(--text-1); } }
+#loadout .loadout-picker-head { align-items: stretch; gap: var(--space-2); }
+#loadout .loadout-picker .loadout-picker-head input { min-height: var(--control-h); padding: 0 var(--space-4); }
+#loadout .loadout-sort > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#loadout .loadout-sort select { min-height: var(--control-h); padding: 0 var(--space-3); font-size: 14px; }
+#loadout .loadout-swap > .loadout-filters { gap: var(--space-2); align-items: center; }
+#loadout .loadout-filtergroup { gap: var(--space-2); border-color: var(--line-1); }
+#loadout .loadout-filtergroup small { color: var(--text-3); font-size: 12px; }
+#loadout .loadout-app .loadout-swap .loadout-chip { min-height: var(--control-h-sm); padding: 0 14px; font-size: 13px; }
+#loadout .loadout-bulk { padding: var(--space-2) var(--space-3); border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--surface-3); font-size: 13px; }
+#loadout .loadout-swap :is(.loadout-mountnote, .loadout-bulk), #loadout .loadout-swap > .loadout-note:not(.loadout-picker-count) { font-size: 13px; }
+#loadout .loadout-picker-baseline > summary, #loadout .loadout-swap .loadout-picker-tools { color: var(--text-2); font-size: 13px; }
+#loadout .loadout-swap .loadout-opttable { border-collapse: collapse; border-spacing: 0; }
+#loadout .loadout-swap .loadout-opttable thead, #loadout .loadout-opttable thead th { background: var(--surface-overlay); color: var(--text-3); font-size: 12px; }
+#loadout .loadout-sortbtn.is-active { color: var(--text-1); text-decoration: none; }
+#loadout .loadout-app .loadout-swap .loadout-opttable tbody tr,
+#loadout .loadout-app .loadout-opttable tbody tr:nth-child(even):not(.is-current) { background: transparent; }
+#loadout .loadout-app .loadout-swap .loadout-opttable tbody :is(th, td) { padding: 10px var(--space-3); border-top: 1px solid var(--line-1); border-radius: 0; }
+#loadout .loadout-app .loadout-opttable tbody tr:hover { outline: 0; background: var(--surface-3); }
+/* 지금 장착한 부품: 밝은 면 + 왼쪽 막대(색만으로 알리지 않는다: '장착' 단추도 꺼져 있다) */
+#loadout .loadout-app .loadout-swap .loadout-opttable tbody tr.is-current { background: var(--surface-4); box-shadow: inset 3px 0 0 var(--accent); }
+#loadout .loadout-app .loadout-opttable tr.is-current th { box-shadow: none; }
+#loadout .loadout-app .loadout-opttable tr.is-variant th { border-left: 0; }
+#loadout .loadout-swap .loadout-opttable tbody th strong { font-size: 14px; }
+#loadout .loadout-swap .loadout-cmp-cell b { font-size: 14px; }
+#loadout .loadout-swap .loadout-equip { min-height: var(--control-h-sm); padding: 0 var(--space-4); border-radius: 10px; font-size: 13px; }
+#loadout .loadout-detail-shops li.is-selected { border-color: var(--text-1); background: var(--surface-4); }
+#loadout .loadout-shop-pick { border-color: var(--line-2); border-radius: 10px; background: var(--surface-3); }
+#loadout .loadout-shop-select { border-radius: var(--radius-control); }
+#loadout .loadout-cart-drawer .loadout-plan-controls button { min-height: var(--control-h-sm); font-size: 13px; }
+#loadout :is(.loadout-view, .loadout-shopping) { border: 1px solid var(--line-1); border-radius: var(--radius-card); background: var(--surface-2); }
+#loadout .loadout-cart-drawer .loadout-view { border: 0; background: transparent; }
+#loadout .loadout-shared-notice { border: 0; border-left: 3px solid var(--accent); border-radius: var(--radius-sm); background: var(--surface-2); }
+
+@media (min-width: 1001px) {
+    /* 넓은 화면에서 줄 안의 작은 숫자·버튼이 30px 아래로 내려가지 않게 */
+    #loadout .loadout-dashboard .loadout-tab { padding: 0 var(--space-3); }
+}
+@media (max-width: 1000px) {
+    #loadout .loadout-dashboard .loadout-slot-actions :is(.loadout-link, .btn, .loadout-powerbtn),
+    #loadout .loadout-dashboard .loadout-mount-card :is(.loadout-link, .loadout-swapbtn),
+    #loadout .volt-tool-links button,
+    #loadout :is(.loadout-chip, .loadout-category),
+    #loadout .loadout-app .loadout-swap .loadout-chip,
+    #loadout .loadout-swap .loadout-equip,
+    #loadout .loadout-dashboard .loadout-power-actions :is(.btn, .loadout-link) { min-height: var(--control-h); }
+    #loadout .loadout-dashboard .loadout-slot-actions .loadout-iconbtn { width: var(--control-h); }
+}
+@media (max-width: 720px) {
+    /* 한 열. 위에는 함선(스크롤하면 핵심 수치), 아래에는 바로 가기 줄이 붙어 따라온다. */
+    #loadout .loadout-tabs { width: 100%; }
+    #loadout .loadout-tab { flex: 1 0 auto; padding: 0 var(--space-3); }
+    #loadout .loadout-selector-row { grid-template-columns: minmax(0, 1fr); }
+    #loadout .loadout-ship-select { grid-column: auto; min-height: 48px; }
+    #loadout .loadout-quickbar {
+        position: fixed;
+        z-index: 35;
+        inset: auto 0 0 0;
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--page-gutter) calc(var(--space-2) + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--line-1);
+        background: var(--surface-1);
+    }
+    #loadout .loadout-quickbar :is(.loadout-jump, .loadout-cart-shortcut) { display: inline-flex; min-width: 0; padding: 0 var(--space-2); font-size: 13px; }
+    #loadout:has(.loadout-quickbar) { padding-bottom: 96px; }
+    body:has(#loadout.active .loadout-quickbar) #scroll-to-top { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+    #loadout .loadout-dashboard .loadout-panel-section { padding: var(--space-4); }
+    /* 다른 화면으로 가는 단추는 한 줄에 두고 옆으로 민다 */
+    #loadout .loadout-identity .volt-tool-links { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    #loadout .loadout-identity .volt-tool-links button { flex: none; }
+    #loadout .loadout-dashboard .loadout-slotlist { padding: 0 var(--space-3) var(--space-3); }
+    #loadout .loadout-dashboard .loadout-group-toggle { padding: 0 var(--space-4); }
+    /* 부품 선택 창: 아래에서 올라오는 시트. 필터 칩은 한 줄로 두고 옆으로 민다(가장자리가 흐려져 더 있음을 알린다). */
+    #loadout .loadout-app .loadout-picker.loadout-swap {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        transform: none;
+        width: 100%;
+        height: min(92dvh, 100dvh - 24px);
+        padding: var(--space-4) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+        border: 0;
+        border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    }
+    #loadout .loadout-swap > .loadout-filters {
+        flex-wrap: nowrap;
+        max-height: none;
+        margin-inline: calc(-1 * var(--space-4));
+        padding: 2px var(--space-4) 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent 100%);
+    }
+    #loadout .loadout-swap > .loadout-filters > *, #loadout .loadout-swap .loadout-filtergroup { flex: none; flex-wrap: nowrap; }
+    #loadout .loadout-swap .loadout-filtergroup { margin-right: var(--space-2); padding-right: var(--space-3); border-right: 1px solid var(--line-1); }
+    #loadout .loadout-swap .loadout-filtergroup:last-child { margin-right: 0; padding-right: 0; border-right: 0; }
+    #loadout .loadout-app .loadout-swap .loadout-opttable tbody tr { margin-bottom: var(--space-2); padding: var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--surface-3); }
+    #loadout .loadout-app .loadout-swap .loadout-opttable tbody tr.is-current { background: var(--surface-4); }
+    #loadout .loadout-app .loadout-swap .loadout-opttable tbody :is(th, td) { padding: 0; border: 0; }
+    #loadout .loadout-swap .loadout-opttable tbody th strong { font-size: 15px; }
+}
+@media (max-width: 768px) {
+    /* 16px 미만 입력은 iOS 가 확대한다 */
+    #loadout .loadout-app :is(input[type="search"], input[type="text"], input[type="number"], select):not(.loadout-power-adjust input),
+    #loadout .loadout-sort select { font-size: 16px; }
+}
+@media (max-height: 500px) {
+    #loadout .loadout-app .loadout-picker.loadout-swap { top: 0; bottom: auto; height: 100dvh; max-height: 100dvh; border-radius: 0; overflow-y: auto; }
+}
+/* 전력 칸 이름표(영문 포함): 낱말 중간에서 끊지 않는다 */
+#loadout .loadout-dashboard .loadout-power-channel label { font-size: 11px; letter-spacing: -0.03em; overflow-wrap: normal; word-break: keep-all; }

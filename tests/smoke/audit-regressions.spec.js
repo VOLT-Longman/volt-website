@@ -40,7 +40,8 @@ test('A4/A6: stalled gallery does not block notices, canonical ships, or authori
         const galleryRequested = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/gallery');
         await gotoSection(page, '#gallery');
         await galleryRequested;
-        await page.evaluate(() => { window.location.hash = '#ships'; });
+        // 함선DB는 24척씩 나눠 그린다. 전체가 왔는지는 주소 값(n)으로 모두 펼쳐서 센다.
+        await page.evaluate(() => { window.location.hash = '#ships?n=1000'; });
         await expect(page.locator('#ships-grid [data-compare-ship-id]')).toHaveCount(248);
         expect(await page.evaluate(() => window.VOLT_DATA.announcements[0].title)).toBe('Fresh audit notice');
         await page.evaluate(() => { window.location.hash = '#leadership'; });

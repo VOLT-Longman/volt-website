@@ -1292,10 +1292,10 @@
         const modules = E.cargoOptions(model?.ships.get(state.ship), H.lang());
         const what = [state.ship ? shipName(state.ship) : null, budgetText].filter(Boolean).join(' · ');
         const banner = linkSetup ? `<p class="routes-warn" id="routes-link-banner">${esc(t('linkBanner', { what }))} <button type="button" class="routes-link" id="routes-link-drop" data-act="link-drop">${esc(t('linkDrop'))}</button></p>` : '';
-        return `<details class="routes-card routes-context" data-fold="contextOpen"${ui.contextOpen || linkSetup ? ' open' : ''}>
-            <summary class="helper-condition" id="routes-context-title">${H.conditionRow(state, state.ship && shipName(state.ship), model && E.shipProfile(model, state).scu)}</summary>
+        // 함선과 예산은 늘 보이는 첫 줄이다. 나머지 조건(항성계 · 가격 기준 · 자세한 조건)은 칩 줄을 눌러 펼친다.
+        return `<section class="routes-card routes-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
             ${banner}
-            <div class="routes-fields">
+            <div class="routes-fields routes-quick">
                 <div class="routes-field is-wide">
                     <label for="routes-ship">${esc(t('ship'))}</label>
                     <select id="routes-ship" data-act="ship"${lock}>${shipOptions(state)}</select>
@@ -1308,9 +1308,13 @@
                     ${H.budgetButtons('routes-budget', Boolean(linkSetup))}
                     <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? t('budgetBad') : `${budgetText} · ${t('budgetHint')}`)}</p>
                 </div>
+            </div>
+            <details class="routes-context" data-fold="contextOpen"${ui.contextOpen || linkSetup ? ' open' : ''}>
+            <summary class="helper-condition" id="routes-context-title">${H.conditionRow(state, null, null, [...(o.legalOnly ? [] : [['options', H.lang() === 'ko' ? '불법 화물 포함' : 'Illegal cargo included']]), ...(o.capacityScu === null ? [] : [['capacity', `${H.lang() === 'ko' ? '화물칸' : 'Hold'} ${H.scu(o.capacityScu)}`]])])}</summary>
+            <div class="routes-fields">
                 <div class="routes-field">
                     <label for="routes-system">${esc(t('system'))}</label>
-                    <select id="routes-system" data-act="system"${lock}>${option('', t('systemAll'), !state.system)}${systems.map((system) => option(system, systemName(system), system === state.system)).join('')}</select>
+                    <select id="routes-system" data-act="system" data-cond-field="system"${lock}>${option('', t('systemAll'), !state.system)}${systems.map((system) => option(system, systemName(system), system === state.system)).join('')}</select>
                 </div>
             </div>
             <details class="routes-fold" id="routes-options" data-fold="optionsOpen"${ui.optionsOpen ? ' open' : ''}>
@@ -1322,7 +1326,7 @@
                     </div>
                     <div class="routes-field">
                         <label for="routes-age">${esc(t('age'))}</label>
-                        <select id="routes-age" data-act="age"${lock}>${ages.map((days) => option(days, ageLabel(days), days === state.maxAgeDays)).join('')}</select>
+                        <select id="routes-age" data-act="age" data-cond-field="age"${lock}>${ages.map((days) => option(days, ageLabel(days), days === state.maxAgeDays)).join('')}</select>
                     </div>
                     <div class="routes-field">
                         <label for="routes-capacity">${esc(t('capacity'))}</label>
@@ -1342,7 +1346,8 @@
                 </fieldset>
             </details>
             <p class="routes-hint">${esc(t('contextNote'))}</p>
-        </details>`;
+            </details>
+        </section>`;
     }
 
     // ── 그리기: 좁히기 ──────────────────────────────────────────────────────

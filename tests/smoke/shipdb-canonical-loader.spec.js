@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { SHIPS_ALL, mockApi, gotoSection } = require('./helpers');
 
 // ShipDB canonical 로더 — canonical이 유일 경로다(R2에서 듀얼리드 플래그 제거).
 // 핵심 계약: core 계층은 manifest SHA-256 검증을 통과해야만 함께 적용된다.
 test.describe('ShipDB canonical 로더', () => {
     test('함선DB가 canonical 데이터로 렌더된다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         // Every public canonical ship gets a card (not merely "at least one").
         const expected = await page.evaluate(() => window.VOLT_SHIPDB_CANONICAL.load().then(() => window.VOLT_SHIPDB_CANONICAL.publicShipIds().size));
         expect(expected).toBeGreaterThan(0);
@@ -15,7 +15,7 @@ test.describe('ShipDB canonical 로더', () => {
 
     test('core 8계층은 무결성 검증으로 함께 로드한다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         const store = await page.evaluate(() => window.VOLT_SHIPDB_CANONICAL.load().then((s) => ({
             canonical: s.canonical && s.canonical.count,
             localization: s.localization && s.localization.count,
@@ -37,7 +37,7 @@ test.describe('ShipDB canonical 로더', () => {
             if (failures === 0) { failures++; return route.fulfill({ status: 503, body: '' }); }
             return route.fallback();
         });
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         const retry = page.locator('#ships-grid [data-retry-canonical]');
         await expect(retry).toBeVisible();
         await expect(page.locator('#ships-grid [data-compare-ship-id]')).toHaveCount(0);
@@ -49,7 +49,7 @@ test.describe('ShipDB canonical 로더', () => {
 
     test('canonical 로드 후에도 함선 카드가 정상 렌더된다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         // 소비처 배선(price·crew·cargo·focus·tags·role 이관) 후에도 카드 렌더는 안정적이다.
         // A canonical-only field (role localization) must reach the card.
         const card = page.locator('[data-ship-id="freelancer"]');

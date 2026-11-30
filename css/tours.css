@@ -118,3 +118,27 @@
 @media (min-width: 1600px) {
     .tours-app .tours-layout { grid-template-columns: clamp(380px, 21%, 700px) minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   2단계(2026-12): 내 함선 · 예산 첫 줄, 조건 칩 줄 (docs/design-system.md 7장)
+   ========================================================================== */
+#tours-app .tours-mine { gap: var(--space-3); }
+#tours-app .tours-quick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: start; }
+#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
+#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > :not(input, .trade-budget-actions) { grid-column: 1 / -1; }
+#tours-app .tours-mine > details.tours-conditions { min-width: 0; border-top: 1px solid var(--line-1); }
+#tours-app .tours-mine > details.tours-conditions > summary { padding: var(--space-1) 0 0; }
+#tours-app .tours-mine > details.tours-conditions[open] > :not(summary) { margin-top: var(--space-3); }
+/* 선택 · 순번 · 화살표는 밝기로 */
+#tours-app .tours-switch-btn.is-active { background: var(--surface-4); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 1px var(--line-2); color: var(--text-1); }
+#tours-app .tours-leg-no { background: var(--surface-4); color: var(--text-1); }
+#tours-app .tours-arrow { color: var(--text-3); }
+#tours-app .tours-flag.is-must { border-color: var(--line-3); }
+@media (hover: hover) {
+    #tours-app .tours-btn:hover { border-color: var(--line-3); }
+    #tours-app .tours-link:hover { text-decoration-color: currentColor; }
+}
+@media (max-width: 720px) {
+    #tours-app .tours-quick { grid-template-columns: minmax(0, 1fr); }
+    #tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > .tours-hint { display: none; }
+}

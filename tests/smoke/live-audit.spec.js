@@ -153,8 +153,10 @@ for (const width of [1280, 390]) {
 
 test('감사: 함선 크기순 정렬이 S1–S6 수치를 따른다', async ({ page }) => {
     await mockApi(page);
-    await gotoSection(page, '#ships');
-    await page.locator('#ship-sort').selectOption('size-asc');
+    // 정렬을 바꾸면 첫 24척부터 다시 그리므로, 정렬과 전체 펼침을 주소 값으로 함께 연다(#ships?sort=…&n=…).
+    await gotoSection(page, '#ships?n=1000&sort=size-asc');
+    await expect(page.locator('#ship-sort')).toHaveValue('size-asc');
+    await expect(page.locator('#ships-grid [data-ship-id]')).toHaveCount(248);
     const sizes = await page.locator('#ships-grid [data-ship-id]').evaluateAll(cards => cards.map(card => window.VOLT_SHIPDB_CANONICAL.getShip(card.dataset.shipId)?.size).filter(size => /^S\d+$/.test(size)).map(size => Number(size.slice(1))));
     expect(sizes.length).toBeGreaterThan(200);
     expect(new Set(sizes).size).toBeGreaterThan(3);

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
+const { SHIPS_ALL, mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
 // 커밋 C: data/ship-en.js 제거. EN 표시는 canonical·presentation·localization이 직접 제공한다.
 // 언어를 전환해도 ship-en.js 요청이 발생하지 않아야 하고, KO/EN 모두 이름·설명·역할이 정상이어야 한다.
@@ -13,7 +13,7 @@ test.describe('ship-en 제거 (커밋 C)', () => {
     test('KO: 카드 이름·설명·역할 표시 + ship-en 요청 0', async ({ page }) => {
         const hits = trackShipEnRequests(page);
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         const card = page.locator('[data-ship-id="freelancer"]');
         await expect(card.locator('.ship-name')).toContainText(/프리랜서|Freelancer/);
@@ -25,7 +25,7 @@ test.describe('ship-en 제거 (커밋 C)', () => {
     test('EN 전환: 이름·역할 영문 표시 + ship-en 요청 0', async ({ page }) => {
         const hits = trackShipEnRequests(page);
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         await page.locator('.nav-lang [data-set-lang="en"]').click();
         const card = page.locator('[data-ship-id="freelancer"]');
@@ -40,7 +40,7 @@ test.describe('ship-en 제거 (커밋 C)', () => {
         const page = await ctx.newPage();
         const hits = trackShipEnRequests(page);
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         // 검색(영문명)
         await page.locator('#ship-search').fill('Freelancer');

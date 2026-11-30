@@ -50,7 +50,9 @@ test('이미지 요청 실패 시 카드·상세 사양과 조작 유지', async
     await page.locator('#ship-search').fill('C2 Hercules');
     const card = page.locator('[data-ship-id="c2-hercules"]');
     await card.scrollIntoViewIfNeeded();
-    await expect(card.locator('.ship-photo')).toHaveCount(0);
+    // 깨진 사진은 지우고 그 자리는 빈 자리 표시로 남긴다(사진 있는 카드와 높이가 같게).
+    await expect(card.locator('.ship-photo img')).toHaveCount(0);
+    await expect(card.locator('.ship-photo.ship-photo-empty')).toHaveCount(1);
     await card.locator('.ship-name-btn').click();
     await expect(page.locator('#global-modal .ship-photo')).toHaveCount(0);
     await expect(page.locator('#global-modal')).toContainText('696 SCU');

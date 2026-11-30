@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { SHIPS_ALL, openShipFilters, mockApi, gotoSection } = require('./helpers');
 const canonical = require('../../data/canonical/ships-canonical.json');
 const rsiOfficial = require('../../data/canonical/ships-rsi-official.json');
 
@@ -12,8 +12,10 @@ const ROLE_COUNT = new Set([
 
 async function onShips(page) {
     await mockApi(page);
-    await gotoSection(page, '#ships');
+    await gotoSection(page, SHIPS_ALL);
     await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
+    // 세부 역할 콤보박스는 '필터' 단추가 여는 창 안에 있다.
+    await openShipFilters(page);
 }
 async function allCanonicalRoles(page) {
     return page.$$eval('#ships-grid .ship-card', (cards) =>
@@ -73,14 +75,15 @@ test.describe('role 필터 UX — 단일 검색형 콤보박스 (ON 전용)', ()
         await expect.poll(async () => (await allCanonicalRoles(page)).every((role) => role === 'Light Fighter')).toBe(true);
         await page.locator('[data-role-clear]').click();
         await expect(input).toHaveValue('');
-        await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
+        // 필터가 바뀌면 첫 24척부터 다시 그린다. 전체로 돌아왔는지는 결과 수로 확인한다.
+        await expect(page.locator('#ship-results-summary strong')).toHaveText('248척');
+        await expect(page.locator('#ship-filter-count')).toBeHidden();
     });
 
     test('ON 모바일 390px: 콤보박스 검색·선택 동작 + 가로 overflow 없음', async ({ page }) => {
-        // 휴대폰 폭은 24척씩 보여주므로(더 보기), 전체 로드를 확인한 뒤 폭을 줄인다.
-        await onShips(page);
+        // 휴대폰 폭: 필터는 아래에서 올라오는 시트 안에 있다(onShips 가 전체 목록 · 카드 보기로 열고 시트를 연다).
         await page.setViewportSize({ width: 390, height: 800 });
-        await page.locator('#ship-advanced-toggle').click();
+        await onShips(page);
         const input = page.locator('#ship-role-search');
         await input.click();
         await input.fill('의료');

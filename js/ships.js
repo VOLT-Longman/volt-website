@@ -31,12 +31,16 @@
 
     function handleShipImageError(event) {
         if (event.target instanceof HTMLImageElement && event.target.matches('[data-ship-image]')) {
-            event.target.closest('.ship-photo')?.remove();
+            const figure = event.target.closest('.ship-photo');
+            // 목록(카드·줄)에서는 사진 자리를 비워 두지 않고 빈 자리 표시로 바꾼다 — 카드 높이가 같게 유지된다.
+            if (figure?.matches('.ship-photo-card, .ship-row-thumb')) { figure.classList.add('ship-photo-empty'); event.target.remove(); }
+            else figure?.remove();
         }
     }
     function renderShipPhoto(ship, detail = false) {
         const image = window.VOLT_SHIP_IMAGERY?.get(ship.id);
-        if (!image) return '';
+        // 사진이 없는 함선도 카드에서는 같은 자리(16:9)를 차지한다: 사진 있는 카드와 줄이 맞는다.
+        if (!image) return detail ? '' : `<figure class="ship-photo ship-photo-card ship-photo-empty" aria-hidden="true"><span>${escapeHtml(displayedManufacturer(ship))}</span></figure>`;
         const asset = detail ? image.detail : image.thumbnail;
         const alt = currentLang() === 'en' ? image.altEn : image.altKo;
         return `<figure class="ship-photo ${detail ? 'ship-photo-detail' : 'ship-photo-card'}">
@@ -566,52 +570,178 @@
         template.innerHTML = html;
         return template.content;
     }
+    // ── 목록 상태: 보기 방식(카드/목록) · 나눠 그리기 · 주소(#ships?…) ───────────────────────────
+    // 한 번에 SHIP_PAGE_SIZE척만 그리고 '더 보기'로 이어 붙인다(모든 화면 폭). 248척을 한꺼번에 그리면
+    // 데스크톱 34화면 · 휴대폰 10만 px 길이가 되어 찾기 어렵다. 검색·필터·정렬이 바뀌면 처음 묶음부터 다시 보여 준다.
+    const SHIP_PAGE_SIZE = 24;
+    const SHIP_DENSITY_KEY = 'volt-ship-density';
+    const compactShipList = window.matchMedia('(max-width: 768px)');
+    const el = (...args) => window.VOLT_HELPER.el(...args);
+    let shipView = '';
+    let shipPaging = { key: '', count: SHIP_PAGE_SIZE };
+    let shipTotal = 0;
     // 첫 그리기만 등장 효과(reveal)를 쓰고, 검색·필터 등으로 다시 그린 카드는 바로 보인다.
     let shipCardsRevealOnce = true;
+    // 휴대폰은 한 줄 목록, 넓은 화면은 사진 카드가 기본이다. 고른 방식은 기억한다.
+    function defaultShipView() { return compactShipList.matches ? 'list' : 'cards'; }
+    function savedShipView() {
+        try {
+            const saved = window.localStorage.getItem(SHIP_DENSITY_KEY);
+            return saved === 'cards' || saved === 'list' ? saved : '';
+        } catch { return ''; }
+    }
+    function currentShipView() { return shipView || savedShipView() || defaultShipView(); }
+    function setShipView(view, remember) {
+        shipView = view === 'list' ? 'list' : 'cards';
+        if (!remember) return;
+        try { window.localStorage.setItem(SHIP_DENSITY_KEY, shipView); } catch { /* 저장할 수 없으면 이번 방문에만 적용 */ }
+    }
+    // 주소에 적는 값. 기본값은 적지 않는다. 키: q 검색어 · mfr 제조사 · sort 정렬 · size/role 태그(쉼표) · act 활동 · drole 세부 역할
+    // · cargo 최소 화물 · unrel/hangar/market 체크 · view 보기 방식 · n 그린 척 수.
+    function shipFilterParams() {
+        return {
+            q: shipState.query.trim(),
+            mfr: shipState.manufacturer === 'all' ? '' : shipState.manufacturer,
+            sort: shipState.sort === 'name-asc' ? '' : shipState.sort,
+            size: shipState.sizeTags.join(','),
+            role: shipState.roleTags.join(','),
+            act: shipState.activity,
+            drole: shipState.detailRole,
+            cargo: shipState.cargoMin > 0 ? shipState.cargoMin : '',
+            unrel: shipState.hideUnreleased ? 1 : '',
+            hangar: shipState.hangarOnly ? 1 : '',
+            market: shipState.marketOnly ? 1 : '',
+        };
+    }
+    function shipListKey() { return JSON.stringify(shipFilterParams()); }
+    let writtenShipHash = '';
+    function writeShipHash() {
+        const helper = window.VOLT_HELPER;
+        if (!helper || helper.parseHash().section !== 'ships') return;
+        const view = currentShipView();
+        const count = Math.min(shipPaging.count, shipTotal || shipPaging.count);
+        writtenShipHash = helper.writeHash('ships', {
+            ...shipFilterParams(),
+            view: view === defaultShipView() ? '' : view,
+            n: count > SHIP_PAGE_SIZE ? count : '',
+        });
+    }
+    function applyShipHash(params) {
+        const list = (value) => String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
+        shipState.query = params.q || '';
+        shipState.manufacturer = params.mfr || 'all';
+        shipState.sort = /^(name|size|crew|cargo)-(asc|desc)$/.test(params.sort || '') ? params.sort : 'name-asc';
+        shipState.sizeTags = list(params.size);
+        shipState.roleTags = list(params.role);
+        shipState.activity = params.act || '';
+        shipState.detailRole = params.drole || '';
+        shipState.cargoMin = Math.max(0, Number(params.cargo) || 0);
+        shipState.hideUnreleased = params.unrel === '1';
+        shipState.hangarOnly = params.hangar === '1';
+        shipState.marketOnly = params.market === '1';
+        shipState.purpose = '';
+        shipState.selectedTags = [];
+        if (params.view === 'cards' || params.view === 'list') setShipView(params.view, false);
+        const count = Math.floor(Number(params.n) || 0);
+        shipPaging = { key: shipListKey(), count: count > SHIP_PAGE_SIZE ? Math.min(count, 1000) : SHIP_PAGE_SIZE };
+    }
+    // 주소가 바뀌었을 때(뒤로 가기 · 공유 주소 · 메뉴의 #ships). 값이 있으면 그 상태로, 없으면 지금 상태를 주소에 다시 적는다.
+    function onShipLocationChange() {
+        const parsed = window.VOLT_HELPER?.parseHash();
+        if (!parsed || parsed.section !== 'ships' || window.location.hash === writtenShipHash) return;
+        if (Object.keys(parsed.params).length === 0) { writeShipHash(); return; }
+        applyShipHash(parsed.params);
+        syncShipControls();
+        renderShips();
+    }
+    // 다시 그리기 전에 초점이 있던 조작 요소를 기억했다가 같은 것을 찾아 돌려준다(정렬 머리 · 비교 · 함선명).
+    function focusedShipControl(container) {
+        const active = document.activeElement;
+        if (!active || !container.contains(active)) return null;
+        const row = active.closest('[data-ship-id]');
+        if (active.dataset.shipSort) return `[data-ship-sort="${active.dataset.shipSort}"]`;
+        if (!row) return null;
+        const id = CSS.escape(row.getAttribute('data-ship-id'));
+        if (active.matches('[data-compare-ship-id]')) return `[data-ship-id="${id}"] [data-compare-ship-id]`;
+        if (active.matches('[data-hangar-ship-id]')) return `[data-ship-id="${id}"] [data-hangar-ship-id]`;
+        return `[data-ship-id="${id}"] .ship-name-btn`;
+    }
     function renderShips() {
         const container = document.getElementById('ships-grid');
         if (!container) return;
+        const view = currentShipView();
+        container.dataset.view = view;
+        document.querySelectorAll('[data-ship-density]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.shipDensity === view));
+        });
+        renderShipTagFilters();
         if (canonicalLoadFailed()) {
-            renderShipTagFilters();
             renderShipResultsSummary(0);
             renderShipPurposeSummary(0);
             renderCanonicalLoadError(container);
+            finishShipRender(0);
             return;
         }
         const ships = getVisibleShips();
-        renderShipTagFilters();
         if (ships.length === 0 && canonicalLoading()) {
             renderShipResultsSummary(null);
             renderShipPurposeSummary(0);
-            container.replaceChildren(shipFragment(`<div class="ships-empty" role="status">${escapeHtml(currentLang() === 'en' ? 'Loading ship data…' : '함선 자료를 불러오는 중…')}</div>`));
+            container.replaceChildren(el('div', { class: 'ships-empty', role: 'status' }, currentLang() === 'en' ? 'Loading ship data…' : '함선 자료를 불러오는 중…'));
+            finishShipRender(null);
             return;
         }
         renderShipResultsSummary(ships.length);
         renderShipPurposeSummary(ships.length);
         if (ships.length === 0) {
-            container.replaceChildren(shipFragment(`<div class="ships-empty">${escapeHtml(i18nT('ships.empty', '검색 결과가 없습니다.'))}</div>`));
-            renderShipCompareBar();
+            const empty = el('div', { class: 'ships-empty' }, el('p', null, i18nT('ships.empty', '검색 결과가 없습니다.')));
+            if (activeShipFilters().length || shipState.query.trim()) {
+                empty.append(el('button', { class: 'btn btn-secondary', type: 'button', 'data-ship-reset': '' }, currentLang() === 'en' ? 'Clear search and filters' : '검색·필터 지우기'));
+            }
+            container.replaceChildren(empty);
+            finishShipRender(0);
             return;
         }
-        // 휴대폰 폭에서는 한 번에 SHIP_PAGE_SIZE척만 그리고 '더 보기'로 이어 붙인다.
-        // 246척을 한 줄로 모두 그리면 화면 길이가 약 10만 px이 되어 탐색이 어렵다.
-        // 검색·필터·정렬로 결과 목록이 바뀌면 처음 묶음부터 다시 보여준다.
-        const listKey = ships.map((ship) => ship.id).join('|');
-        if (listKey !== shipPaging.key) shipPaging = { key: listKey, count: SHIP_PAGE_SIZE };
-        const shownShips = compactShipList.matches ? ships.slice(0, shipPaging.count) : ships;
-        const remaining = ships.length - shownShips.length;
-        const reveal = shipCardsRevealOnce;
+        const key = shipListKey();
+        if (key !== shipPaging.key) shipPaging = { key, count: SHIP_PAGE_SIZE };
+        const shownShips = ships.slice(0, shipPaging.count);
+        const reveal = shipCardsRevealOnce && view === 'cards';
         shipCardsRevealOnce = false;
-        container.replaceChildren(shipFragment(shownShips.map((ship) => shipCardHtml(ship, reveal)).join('') + shipMoreButtonHtml(remaining)));
-        renderShipCompareBar();
+        const focus = focusedShipControl(container);
+        if (view === 'list') container.replaceChildren(shipListTable(shownShips), shipPagerNode(shownShips.length, ships.length));
+        else container.replaceChildren(shipFragment(shownShips.map((ship) => shipCardHtml(ship, reveal)).join('')), shipPagerNode(shownShips.length, ships.length));
+        if (focus) container.querySelector(focus)?.focus({ preventScroll: true });
+        finishShipRender(ships.length);
         if (reveal) observeNewReveals(container);
     }
-    function shipMoreButtonHtml(remaining) {
-        return remaining > 0
-            ? `<div class="ships-more"><button class="btn btn-secondary" type="button" data-ships-more>${escapeHtml(i18nT('ships.showMore', '더 보기 ({count}척 남음)').replace('{count}', String(remaining)))}</button></div>`
-            : '';
+    // 목록을 그린 뒤 함께 맞추는 것: 적용한 필터 칩 · 필터 개수 · '보기' 단추 · 비교함 · 주소.
+    function finishShipRender(total) {
+        shipTotal = total || 0;
+        renderShipActiveFilters();
+        const apply = document.getElementById('ship-filter-apply');
+        if (apply) {
+            apply.textContent = total === null
+                ? (currentLang() === 'en' ? 'Show results' : '결과 보기')
+                : (currentLang() === 'en' ? `Show ${total} ships` : `${total}척 보기`);
+        }
+        const badge = document.getElementById('ship-filter-count');
+        const count = activeShipFilters().length;
+        if (badge) { badge.hidden = count === 0; badge.textContent = String(count); }
+        document.getElementById('ship-advanced-toggle')?.classList.toggle('has-active', count > 0);
+        renderShipCompareBar();
+        writeShipHash();
     }
-    function shipCardHtml(ship, reveal) {
+    // "248척 중 24척 표시" + 더 보기. 개수는 role=status 라서 이어 붙일 때 화면 낭독기가 읽는다.
+    function shipPagerNode(shown, total) {
+        const en = currentLang() === 'en';
+        const pager = el('div', { class: 'ships-pager' },
+            el('p', { class: 'ships-pager-count', role: 'status' }, en ? `Showing ${shown} of ${total}` : `${total}척 중 ${shown}척 표시`));
+        if (total > shown) {
+            pager.append(el('button', { class: 'btn btn-secondary', type: 'button', 'data-ships-more': '' },
+                i18nT('ships.showMore', '더 보기 ({count}척 남음)').replace('{count}', String(total - shown))));
+        }
+        return pager;
+    }
+        function shipCardHtml(ship, reveal) {
         return `
             <article class="ship-card${reveal ? ' reveal' : ''}${isRsiOfficialShip(ship) ? ' ship-card--rsi-official' : ''}" data-ship-id="${escapeHtml(ship.id)}" data-canonical-role="${escapeHtml(canonicalRole(ship) || '')}"${isRsiOfficialShip(ship) ? ` data-rsi-status="${escapeHtml(canonicalShip(ship).catalogStatus || 'concept')}"` : ''}>
                     ${renderShipPhoto(ship)}
@@ -638,33 +768,165 @@
                 </div>
             </article>`;
     }
-    const SHIP_PAGE_SIZE = 24;
-    const compactShipList = window.matchMedia('(max-width: 768px)');
-    let shipPaging = { key: '', count: SHIP_PAGE_SIZE };
+
+    // 목록 보기: 한 줄(약 56px)에 한 척. 머리를 누르면 그 기준으로 정렬한다(정렬 선택 상자와 같은 상태).
+    function shipLowestPrice(ship) {
+        const purchase = getShipLiveMarket(ship)?.purchase || [];
+        const prices = purchase.map((row) => row.price).filter((price) => typeof price === 'number' && Number.isFinite(price));
+        return prices.length ? Math.min(...prices) : null;
+    }
+    function shipListTable(ships) {
+        const en = currentLang() === 'en';
+        const [field, direction] = shipState.sort.split('-');
+        const head = (key, label, className, sortable) => {
+            const th = el('th', { scope: 'col', class: className || null });
+            // 정렬 머리가 아닌 칸은 js/table-sort.js 가 화면에 그린 줄만 정렬하는 단추를 붙이지 않게 한다(목록은 나눠 그린다).
+            if (!sortable) { th.textContent = label; th.setAttribute('data-no-sort', ''); return th; }
+            const active = field === key;
+            th.setAttribute('aria-sort', active ? (direction === 'desc' ? 'descending' : 'ascending') : 'none');
+            th.append(el('button', { type: 'button', class: 'ship-list-sort', 'data-ship-sort': key }, label,
+                el('span', { class: 'ship-list-sort-mark', 'aria-hidden': 'true' }, active ? (direction === 'desc' ? '↓' : '↑') : '↕')));
+            return th;
+        };
+        return el('div', { class: 'ship-list-wrap' }, el('table', { class: 'ship-list' },
+            el('caption', { class: 'sr-only' }, en ? 'Ship list' : '함선 목록'),
+            el('thead', null, el('tr', null,
+                head('name', en ? 'Ship' : '함선', 'ship-list-name', true),
+                head('mfr', i18nT('ships.mfr', '제조사'), 'is-wide', false),
+                head('size', i18nT('ships.size', '크기'), 'is-wide', true),
+                head('role', i18nT('ships.role', '역할'), 'is-wide', false),
+                head('cargo', i18nT('ships.cargo', '화물'), 'is-num', true),
+                head('crew', i18nT('ships.crew', '승무원'), 'is-num is-mid', true),
+                head('price', en ? 'Lowest price (aUEC)' : '최저 구매가 (aUEC)', 'is-num is-wide', false),
+                el('th', { scope: 'col', class: 'ship-list-actions', 'data-no-sort': '' }, el('span', { class: 'sr-only' }, en ? 'Hangar and compare' : '격납고 · 비교')))),
+            el('tbody', null, ships.map(shipRowNode))));
+    }
+    function shipRowNode(ship) {
+        const en = currentLang() === 'en';
+        const name = getShipDisplayName(ship);
+        const secondary = getShipSecondaryName(ship);
+        const sizeTag = shipSizeTag(ship);
+        const size = sizeTag ? taxoTagLabel('size', sizeTag) : '';
+        const role = roleDisplay(ship);
+        const maker = displayedManufacturer(ship);
+        const price = shipLowestPrice(ship);
+        const image = window.VOLT_SHIP_IMAGERY?.get(ship.id);
+        const owned = isInHangar(ship.id);
+        const hangarTitle = owned ? i18nT('ships.hangarRemove', '격납고에서 제거') : i18nT('ships.hangarAdd', '격납고에 추가');
+        const comparing = shipCompareState.has(ship.id);
+        return el('tr', { 'data-ship-id': ship.id, 'data-canonical-role': canonicalRole(ship) || '' },
+            el('th', { scope: 'row', class: 'ship-list-name' }, el('span', { class: 'ship-row-main' },
+                el('span', { class: `ship-photo ship-row-thumb${image ? '' : ' ship-photo-empty'}`, 'aria-hidden': 'true' },
+                    image ? el('img', { 'data-ship-image': '', src: image.thumbnail.path, width: image.thumbnail.width, height: image.thumbnail.height, alt: '', loading: 'lazy', decoding: 'async' }) : null),
+                el('span', { class: 'ship-row-title' },
+                    el('button', { type: 'button', class: 'ship-name-btn', 'data-open-ship-id': ship.id, 'aria-label': `${name} ${i18nT('ships.viewDetail', '상세 보기')}` }, name),
+                    secondary ? el('span', { class: 'ship-row-en' }, secondary) : null,
+                    el('span', { class: 'ship-row-meta' }, [maker, size, role].filter(Boolean).join(' · '))))),
+            el('td', { class: 'is-wide' }, maker),
+            el('td', { class: 'is-wide' }, size || '—'),
+            el('td', { class: 'is-wide' }, role || '—'),
+            el('td', { class: 'is-num' }, cargoDisplay(ship)),
+            el('td', { class: 'is-num is-mid' }, crewDisplay(ship)),
+            el('td', { class: 'is-num is-wide' }, price === null ? '—' : fmtInt(price)),
+            el('td', { class: 'ship-list-actions' },
+                el('button', { class: `hangar-toggle-btn${owned ? ' owned' : ''}`, type: 'button', 'data-hangar-ship-id': ship.id, 'aria-label': hangarTitle, title: hangarTitle }, owned ? '★' : '☆'),
+                el('button', { class: `ship-compare-toggle is-compact${comparing ? ' active' : ''}`, type: 'button', 'data-compare-ship-id': ship.id, 'aria-pressed': String(comparing), 'aria-label': `${en ? 'Compare' : '비교'}: ${name}` }, en ? 'Compare' : '비교')));
+    }
     function showMoreShips() {
         const container = document.getElementById('ships-grid');
-        const previousCount = container ? container.querySelectorAll('.ship-card').length : 0;
-        shipPaging.count += SHIP_PAGE_SIZE;
-        // 이미 그린 카드는 그대로 두고 새 묶음만 이어 붙인다 — 전체를 다시 그리면 카드 높이 추정이 바뀌어 화면이 튄다.
+        if (!container) return;
+        const previousCount = container.querySelectorAll('[data-ship-id]').length;
         const ships = getVisibleShips();
-        const more = container?.querySelector('.ships-more');
-        const listKey = ships.map((ship) => ship.id).join('|');
-        if (!container || !more || listKey !== shipPaging.key || !compactShipList.matches) { renderShips(); }
+        const pager = container.querySelector('.ships-pager');
+        shipPaging.count = previousCount + SHIP_PAGE_SIZE;
+        // 이미 그린 것은 그대로 두고 새 묶음만 이어 붙인다 — 전체를 다시 그리면 화면이 튄다.
+        if (!pager || shipListKey() !== shipPaging.key) { renderShips(); }
         else {
-            const shown = ships.slice(previousCount, shipPaging.count);
-            more.replaceWith(shipFragment(shown.map((ship) => shipCardHtml(ship, false)).join('') + shipMoreButtonHtml(ships.length - previousCount - shown.length)));
+            const next = ships.slice(previousCount, shipPaging.count);
+            const body = container.querySelector('.ship-list tbody');
+            if (body) body.append(...next.map(shipRowNode));
+            else pager.before(shipFragment(next.map((ship) => shipCardHtml(ship, false)).join('')));
+            pager.replaceWith(shipPagerNode(previousCount + next.length, ships.length));
+            shipTotal = ships.length;
+            writeShipHash();
         }
-        // 새로 나타난 첫 함선으로 초점을 옮겨 키보드·화면 낭독기 사용자가 이어서 볼 수 있게 한다.
-        container?.querySelectorAll('.ship-card')[previousCount]?.querySelector('.ship-name-btn')?.focus({ preventScroll: true });
+        // 새로 나타난 첫 함선으로 초점을 옮겨 키보드·화면 낭독기 사용자가 이어서 볼 수 있게 한다(화면은 움직이지 않는다).
+        container.querySelectorAll('[data-ship-id]')[previousCount]?.querySelector('.ship-name-btn')?.focus({ preventScroll: true });
+    }
+    // ── 적용한 필터: 지울 수 있는 칩(사람이 읽는 이름) ──────────────────────────────────────────
+    function activeShipFilters() {
+        const filters = [];
+        const add = (kind, value, label) => { filters.push({ kind, value: String(value), label }); };
+        if (shipState.manufacturer !== 'all') {
+            const maker = getShipManufacturers().find((entry) => entry.key === shipState.manufacturer);
+            add('mfr', shipState.manufacturer, maker ? maker.label : shipState.manufacturer);
+        }
+        for (const key of shipState.sizeTags) add('size', key, taxoTagLabel('size', key));
+        if (shipState.activity) add('act', shipState.activity, taxoTagLabel('activity', shipState.activity));
+        for (const key of shipState.roleTags) add('role', key, taxoTagLabel('role', key));
+        if (shipState.detailRole) add('drole', shipState.detailRole, roleLabel(shipState.detailRole));
+        if (shipState.cargoMin > 0) add('cargo', shipState.cargoMin, `${shipState.cargoMin} SCU+`);
+        if (shipState.hideUnreleased) add('unrel', 1, i18nT('ships.hideUnreleased', '미구현 제외'));
+        if (shipState.hangarOnly) add('hangar', 1, i18nT('ships.hangarOnly', '내 격납고만'));
+        if (shipState.marketOnly) add('market', 1, i18nT('ships.marketOnly', '인게임 구매/렌탈 가능'));
+        return filters;
+    }
+    function removeShipFilter(kind, value) {
+        if (kind === 'mfr') shipState.manufacturer = 'all';
+        else if (kind === 'size') shipState.sizeTags = shipState.sizeTags.filter((key) => key !== value);
+        else if (kind === 'role') shipState.roleTags = shipState.roleTags.filter((key) => key !== value);
+        else if (kind === 'act') { shipState.activity = ''; shipState.detailRole = ''; }
+        else if (kind === 'drole') shipState.detailRole = '';
+        else if (kind === 'cargo') shipState.cargoMin = 0;
+        else if (kind === 'unrel') shipState.hideUnreleased = false;
+        else if (kind === 'hangar') shipState.hangarOnly = false;
+        else if (kind === 'market') shipState.marketOnly = false;
+        else if (kind === 'all') {
+            Object.assign(shipState, { manufacturer: 'all', sizeTags: [], roleTags: [], activity: '', detailRole: '', cargoMin: 0, hideUnreleased: false, hangarOnly: false, marketOnly: false });
+        }
+    }
+    function renderShipActiveFilters() {
+        const host = document.getElementById('ship-active-filters');
+        if (!host) return;
+        const en = currentLang() === 'en';
+        const filters = activeShipFilters();
+        host.hidden = filters.length === 0;
+        const chips = filters.map((filter) => el('button', {
+            type: 'button', class: 'v-chip is-removable', 'data-ship-chip': filter.kind, 'data-ship-chip-value': filter.value,
+            'aria-label': en ? `${filter.label}: remove filter` : `${filter.label} 필터 해제`,
+        }, el('span', null, filter.label), el('span', { class: 'v-chip-x', 'aria-hidden': 'true' }, '×')));
+        if (filters.length > 1) chips.push(el('button', { type: 'button', class: 'ship-chip-clear', 'data-ship-chip': 'all', 'data-ship-chip-value': '' }, en ? 'Clear all' : '모두 지우기'));
+        host.replaceChildren(...chips);
+    }
+    function handleShipChipClick(event) {
+        const chip = event.target.closest('[data-ship-chip]');
+        if (!chip) return;
+        const host = chip.parentElement;
+        const index = [...host.children].indexOf(chip);
+        removeShipFilter(chip.dataset.shipChip, chip.dataset.shipChipValue);
+        syncShipControls();
+        renderShips();
+        // 지운 칩 자리의 다음 칩, 없으면 필터 단추로 초점을 옮긴다.
+        const next = host.children[Math.min(index, host.children.length - 1)];
+        (next || document.getElementById('ship-advanced-toggle'))?.focus({ preventScroll: true });
     }
     function renderShipCompareBar() {
         const bar = document.getElementById('ship-compare-bar');
         const summary = document.getElementById('ship-compare-summary');
         const openButton = document.getElementById('ship-compare-open');
         if (!bar || !summary || !openButton) return;
-        summary.textContent = currentLang() === 'en' ? `${shipCompareState.size} / 3 selected` : `${shipCompareState.size} / 3척 선택`;
+        const en = currentLang() === 'en';
+        summary.textContent = en ? `${shipCompareState.size} / 3 selected` : `${shipCompareState.size} / 3척 선택`;
         bar.hidden = shipCompareState.size === 0;
         openButton.disabled = shipCompareState.size < 2;
+        const names = document.getElementById('ship-compare-names');
+        names?.replaceChildren(...[...shipCompareState].map((id) => {
+            const ship = getShipById(id);
+            if (!ship) return null;
+            const name = getShipDisplayName(ship);
+            return el('button', { type: 'button', class: 'ship-compare-chip', 'data-compare-remove': id, 'aria-label': en ? `${name}: remove from compare` : `${name} 비교에서 빼기` },
+                el('span', null, name), el('span', { 'aria-hidden': 'true' }, '×'));
+        }));
     }
     function renderShipPlannerButton(ship) {
         if (!isPlannerEligibleShip(ship)) return '';
@@ -691,7 +953,6 @@
         const hangarOnly = document.getElementById('ship-hangar-only');
         const tagFilters = document.getElementById('ship-tag-filters');
         const advancedToggle = document.getElementById('ship-advanced-toggle');
-        const advancedPanel = document.getElementById('ship-advanced-panel');
         const filterReset = document.getElementById('ship-filter-reset');
         const cargoButtons = [...document.querySelectorAll('.cargo-filter-btn')];
         if (!search || !manufacturer || !hideUnreleased || !sort || !grid || !purpose) return;
@@ -699,9 +960,51 @@
         //   ON 필터는 canonical role 칩으로 대체된다(재구성은 새 VOLT 편집을 낳아 계약 위반). OFF는 완전 불변.
         (purpose.closest('.ship-advanced-row') || purpose).hidden = true;
         shipState.purpose = '';
-        grid.addEventListener('click', (event) => { if (event.target.closest('[data-ships-more]')) showMoreShips(); });
-        // 화면 폭이 휴대폰↔넓은 화면으로 바뀌면(회전 등) 목록 방식을 다시 맞춘다.
-        compactShipList.addEventListener('change', () => renderShips());
+        grid.addEventListener('click', (event) => {
+            if (event.target.closest('[data-ships-more]')) showMoreShips();
+            else if (event.target.closest('[data-ship-reset]')) { resetShipState(); search.focus({ preventScroll: true }); }
+            const sortButton = event.target.closest('[data-ship-sort]');
+            if (sortButton) {
+                // 같은 머리를 다시 누르면 방향을 뒤집는다. 정렬 선택 상자와 같은 상태를 쓴다.
+                const [field, direction] = shipState.sort.split('-');
+                const key = sortButton.dataset.shipSort;
+                shipState.sort = `${key}-${field === key && direction === 'asc' ? 'desc' : 'asc'}`;
+                syncShipControls();
+                renderShips();
+            }
+        });
+        // 보기 방식(카드/목록): 고른 값을 기억하고 주소에도 적는다.
+        document.querySelector('.ship-density')?.addEventListener('click', (event) => {
+            const button = event.target.closest('[data-ship-density]');
+            if (!button || button.dataset.shipDensity === currentShipView()) return;
+            setShipView(button.dataset.shipDensity, true);
+            renderShips();
+        });
+        // 필터 창: 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래에서 올라오는 시트(초점 가둠 · Esc · 닫으면 단추로 초점).
+        const filterPanel = document.getElementById('ship-filter-panel');
+        if (filterPanel && advancedToggle && window.VOLT_HELPER?.sheet) window.VOLT_HELPER.sheet(filterPanel, advancedToggle);
+        document.getElementById('ship-active-filters')?.addEventListener('click', handleShipChipClick);
+        document.getElementById('ship-compare-names')?.addEventListener('click', (event) => {
+            const chip = event.target.closest('[data-compare-remove]');
+            if (!chip) return;
+            shipCompareState.delete(chip.dataset.compareRemove);
+            syncCompareButtons();
+            (document.querySelector('#ship-compare-names button') || document.getElementById('ships-grid')?.querySelector('.ship-name-btn'))?.focus({ preventScroll: true });
+        });
+        // 제조사 선택은 넓은 화면에서는 도구막대, 휴대폰에서는 필터 시트 안에 둔다(같은 요소를 옮긴다).
+        const placeManufacturer = () => {
+            const slot = document.getElementById('ship-filter-mfr');
+            if (!slot) return;
+            if (compactShipList.matches) slot.append(manufacturer);
+            else search.after(manufacturer);
+        };
+        placeManufacturer();
+        // 화면 폭이 휴대폰↔넓은 화면으로 바뀌면(회전 등) 기본 보기 방식과 제조사 자리를 다시 맞춘다.
+        compactShipList.addEventListener('change', () => { placeManufacturer(); renderShips(); });
+        window.addEventListener('hashchange', onShipLocationChange);
+        window.addEventListener('popstate', onShipLocationChange);
+        const initial = window.VOLT_HELPER?.parseHash();
+        if (initial?.section === 'ships' && Object.keys(initial.params).length) { applyShipHash(initial.params); syncShipControls(); }
         tagFilters?.addEventListener('click', handleShipTagFilterClick);
         // ON 전용 역할 콤보박스: 위임 리스너(빌드는 renderRoleSelect가 1회). 타이핑=옵션 필터만(그리드 재렌더 없음).
         if (tagFilters) {
@@ -763,11 +1066,6 @@
             shipState.marketOnly = marketOnly.checked;
             syncShipControls();
             renderShips();
-        });
-        advancedToggle?.addEventListener('click', () => {
-            const expanded = advancedToggle.getAttribute('aria-expanded') === 'true';
-            advancedToggle.setAttribute('aria-expanded', String(!expanded));
-            if (advancedPanel) advancedPanel.hidden = expanded;
         });
         filterReset?.addEventListener('click', () => resetShipState());
         document.addEventListener('click', handleShipPlannerActions);
@@ -870,16 +1168,6 @@
         labelElement.textContent = label;
         countElement.textContent = count;
         container.replaceChildren(labelElement, countElement);
-        const selected = [...document.querySelectorAll('#ship-tag-filters [aria-pressed="true"]:not([data-axis-clear]):not([data-activity=""])')]
-            .map(button => button.textContent.trim()).filter(Boolean);
-        if (shipState.manufacturer !== 'all') selected.unshift(shipState.manufacturer);
-        if (shipState.detailRole && !selected.includes(shipState.detailRole)) selected.push(shipState.detailRole);
-        if (selected.length) {
-            const tags = document.createElement('span');
-            tags.className = 'ship-mobile-selected';
-            tags.textContent = [...new Set(selected)].join(' · ');
-            container.append(tags);
-        }
     }
     function setupShipCompareControls() {
         const grid = document.getElementById('ships-grid');
@@ -907,13 +1195,6 @@
         syncShipControls();
         renderShips();
     }
-    function countActiveAdvancedFilters() {
-        return (shipState.cargoMin > 0 ? 1 : 0)
-            + (shipState.purpose ? 1 : 0)
-            + (shipState.hideUnreleased ? 1 : 0)
-            + (shipState.hangarOnly ? 1 : 0)
-            + (shipState.marketOnly ? 1 : 0);
-    }
     function syncShipControls() {
         const search = document.getElementById('ship-search');
         const manufacturer = document.getElementById('ship-manufacturer');
@@ -932,15 +1213,8 @@
         document.querySelectorAll('.cargo-filter-btn').forEach((button) => {
             const isActive = Number(button.dataset.cargoMin) === shipState.cargoMin;
             button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
         });
-        const badge = document.getElementById('ship-filter-count');
-        const toggle = document.getElementById('ship-advanced-toggle');
-        const activeCount = countActiveAdvancedFilters();
-        if (badge) {
-            badge.hidden = activeCount === 0;
-            badge.textContent = String(activeCount);
-        }
-        toggle?.classList.toggle('has-active', activeCount > 0);
     }
     function openShipFromEvent(event) {
         // 함선명 버튼(data-open-ship-id)은 문서 레벨 핸들러가 처리하므로 이중 오픈 방지를 위해 제외
@@ -972,7 +1246,7 @@
             const selected = shipCompareState.has(button.getAttribute('data-compare-ship-id'));
             button.classList.toggle('active', selected);
             button.setAttribute('aria-pressed', String(selected));
-            button.textContent = selected ? i18nT('ships.compareRemove', '비교 제거') : i18nT('ships.compareAdd', '비교 추가');
+            if (!button.classList.contains('is-compact')) button.textContent = selected ? i18nT('ships.compareRemove', '비교 제거') : i18nT('ships.compareAdd', '비교 추가');
         });
         renderShipCompareBar();
     }

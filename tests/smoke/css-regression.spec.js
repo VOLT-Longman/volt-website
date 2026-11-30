@@ -67,7 +67,8 @@ test.describe('CSS 회귀 (P2-4)', () => {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
         const page = await ctx.newPage();
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        // 휴대폰 기본 보기(한 줄 목록)에는 격납고 단추가 없다(상세에서 누른다). 카드 보기에서 잰다.
+        await gotoSection(page, '#ships?view=cards');
         const box = await page.locator('#ships-grid .hangar-toggle-btn').first().boundingBox();
         expect(box.width).toBeGreaterThanOrEqual(36);
         expect(box.height).toBeGreaterThanOrEqual(36);
@@ -82,7 +83,7 @@ test.describe('CSS 회귀 (P2-4)', () => {
         { hash: '', selector: '.nav-lang .lang-switch', props: { display: 'flex', borderRadius: '980px' } },
         { hash: '', selector: '.hub-description', props: { fontSize: '16px', lineHeight: '28.8px' } },
         { hash: '#ships', selector: '.ship-search', props: { maxWidth: 'none', fontSize: '15px' } },   // 공용 입력 칸 글자 크기
-        { hash: '#ships', selector: '.ships-controls', props: { display: 'flex', flexDirection: 'column', marginBottom: '18px' } },
+        { hash: '#ships', selector: '.ships-controls', props: { display: 'flex', flexDirection: 'column', marginBottom: '16px' } },   // 간격 토큰(--space-4)
         { hash: '#ships', selector: '.ship-name', props: { fontSize: '21px', fontWeight: '600' } },
         { hash: '#notices', selector: '.notices-grid', props: { display: 'flex', maxWidth: '920px' } },
         { hash: '#notices', selector: '.notice-card', props: { display: 'block', cursor: 'pointer', textAlign: 'left' } },

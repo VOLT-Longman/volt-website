@@ -620,7 +620,7 @@
         const spare = totals.power.gen - totals.power.use;
         const kpi = (label, value, change = '', tone = '', hint = '') => `<div class="loadout-kpi${tone ? ` is-${tone}` : ''}"><span>${esc(label)}${hint ? ` <small>${esc(hint)}</small>` : ''}</span><strong>${esc(value)}</strong>${change}</div>`;
         return `<header class="loadout-topbar">
-            <div class="loadout-selector-row"><button type="button" class="loadout-ship-select" data-loadout-browse aria-expanded="${Boolean(state.browsing)}"><span class="loadout-selector-mark" aria-hidden="true">⌕</span><span>${esc(shipName(ship))}${originalName(ship.name, shipName(ship))}<small>${esc(makerName(ship))}</small><span class="visually-hidden"> · ${esc(state.browsing ? text('hideShips') : text('browseShips'))}</span></span><span aria-hidden="true">⌄</span></button><button type="button" class="loadout-jump is-primary" data-loadout-jump="equipment">${esc(text('jumpEquipment'))}</button>${ship.systems ? `<button type="button" class="loadout-jump" data-loadout-jump="power">${esc(text('jumpPower'))}</button>` : ''}<button type="button" class="loadout-cart-shortcut" data-loadout-cart-open>${esc(text('tab_cart'))} <b>${cartCount()}</b></button></div>
+            <div class="loadout-selector-row"><button type="button" class="loadout-ship-select" data-loadout-browse aria-expanded="${Boolean(state.browsing)}"><span class="loadout-selector-mark" aria-hidden="true">⌕</span><span>${esc(shipName(ship))}${originalName(ship.name, shipName(ship))}<small>${esc(makerName(ship))}</small><span class="visually-hidden"> · ${esc(state.browsing ? text('hideShips') : text('browseShips'))}</span></span><span aria-hidden="true">⌄</span></button><div class="loadout-quickbar"><button type="button" class="loadout-jump" data-loadout-jump="equipment">${esc(text('jumpEquipment'))}</button>${ship.systems ? `<button type="button" class="loadout-jump" data-loadout-jump="power">${esc(text('jumpPower'))}</button>` : ''}<button type="button" class="loadout-cart-shortcut" data-loadout-cart-open>${esc(text('tab_cart'))} <b>${cartCount()}</b></button></div></div>
             <div class="loadout-kpis" role="group" aria-label="${esc(text('kpiLabel'))}">
                 ${kpi(text('burstDps'), num(totals.dps.total), drawChange(totals.dps.total, stock.dps.total))}
                 ${kpi(text('sustainDps'), num(totals.sustain.total), drawChange(totals.sustain.total, stock.sustain.total))}
@@ -651,11 +651,11 @@
 
     function drawActions(cost, controls = '') {
         return `<section class="loadout-panel-section loadout-work-actions"><h4>${esc(text('actions'))}</h4><div class="loadout-actions">
+                    <button type="button" class="btn btn-primary" data-loadout-share>${esc(text('share'))}</button>
                     <button type="button" class="btn btn-secondary" data-loadout-builds-toggle aria-expanded="${Boolean(state.buildsOpen)}">${esc(text('buildsToggle'))}${readBuilds().length ? ` <span class="loadout-badge">${readBuilds().length}</span>` : ''}</button>
+                    <button type="button" class="btn btn-secondary" data-loadout-reset-all ${Object.keys(state.overrides).length || Object.keys(state.off).length || Object.keys(state.operation.power).length || Object.keys(state.operation.activeModules).length ? '' : 'disabled'}>${esc(text('resetAll'))}</button>
                     <button type="button" class="btn btn-secondary" data-loadout-undo ${state.history.length ? '' : 'disabled'}>${esc(text('undo'))}</button>
                     <button type="button" class="btn btn-secondary" data-loadout-redo ${state.redo.length ? '' : 'disabled'}>${esc(text('redo'))}</button>
-                    <button type="button" class="btn btn-secondary" data-loadout-share>${esc(text('share'))}</button>
-                    <button type="button" class="btn btn-secondary" data-loadout-reset-all ${Object.keys(state.overrides).length || Object.keys(state.off).length || Object.keys(state.operation.power).length || Object.keys(state.operation.activeModules).length ? '' : 'disabled'}>${esc(text('resetAll'))}</button>
             <button type="button" class="btn btn-secondary" data-loadout-quick-cart-changed ${cost.rows.length ? '' : 'disabled'}>${esc(text('cartAddChanged'))}</button>
         </div>${controls ? `<div class="loadout-board-tools">${controls}</div>` : ''}${state.buildsOpen ? drawBuilds() : ''}</section>`;
     }

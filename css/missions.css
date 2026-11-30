@@ -214,3 +214,16 @@
     .missions-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
     .missions-overview-facts, .missions-app .missions-blocks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
 }
+
+/* 2단계(2026-12): 휴대폰의 임무 카드 = 낮은 카드. 제목 · 의뢰처 · 꼬리표, 그 아래 조건을 한 흐름으로(이름표와 값이 한 줄에 이어진다). 전체 조건은 눌러서 본다. */
+@media (max-width: 640px) {
+    #missions-app .missions-tiles { gap: var(--space-2); }
+    #missions-app .missions-tile { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-4) var(--space-3); }
+    #missions-app .missions-tile h4 { margin: 0; }
+    #missions-app .missions-tile .missions-sub { margin: 0; }
+    #missions-app .missions-tile .missions-tags { margin: 0; }
+    #missions-app .missions-tile .missions-facts { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: 0; font-size: 13px; }
+    #missions-app .missions-tile .missions-facts > div { display: flex; gap: 6px; min-width: 0; padding: 0; border: 0; }
+    #missions-app .missions-tile .missions-facts dt { flex: none; color: var(--text-3); font-size: 12px; }
+    #missions-app .missions-tile .missions-facts dd { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

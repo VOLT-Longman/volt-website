@@ -33,9 +33,9 @@
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
   <link rel="preload" href="assets/images/landing/hercules-hero-1920.webp" as="image" imagesrcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" imagesizes="100vw" fetchpriority="high">
-  <script src="js/theme-init.js?v=20261201-01"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261201-01">
-  <link rel="stylesheet" href="css/motion.css?v=20261201-01">
+  <script src="js/theme-init.js?v=20261201-02"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261201-02">
+  <link rel="stylesheet" href="css/motion.css?v=20261201-02">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261201-01">
+   <link rel="stylesheet" href="css/noscript.css?v=20261201-02">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -543,61 +543,81 @@
        <option value="price-asc" data-i18n="ships.sortPriceAsc">가격 낮은순</option>
        <option value="price-desc" data-i18n="ships.sortPriceDesc">가격 높은순</option>
       </select>
-      <button id="ship-advanced-toggle" class="ship-advanced-toggle" type="button" aria-expanded="false" aria-controls="ship-advanced-panel ship-tag-filters ship-manufacturer"><span data-i18n="ships.advanced">상세 필터</span> <span class="ship-filter-count" id="ship-filter-count" hidden></span></button>
+      <button id="ship-advanced-toggle" class="ship-advanced-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="ship-filter-panel"><span data-i18n="ships.advanced">필터</span> <span class="ship-filter-count" id="ship-filter-count" hidden></span></button>
+      <div class="ship-density v-seg" role="group" aria-label="목록 보기 방식" data-i18n-aria-label="ships.densityAria">
+       <button type="button" data-ship-density="cards" aria-pressed="true" data-i18n="ships.densityCards">카드</button>
+       <button type="button" data-ship-density="list" aria-pressed="false" data-i18n="ships.densityList">목록</button>
+      </div>
      </div>
-     <div class="ship-filters" id="ship-tag-filters" role="group" aria-label="역할 태그 필터 (복수 선택 가능)" data-i18n-aria-label="ships.tagFilterAria"></div>
-     <div class="ship-advanced-panel" id="ship-advanced-panel" hidden>
-      <div class="ship-advanced-row">
-       <span class="ship-advanced-label" data-i18n="ships.cargoMin">최소 화물량</span>
-       <div class="ships-cargo-filter" role="group" aria-label="화물량 필터" data-i18n-aria-label="ships.cargoMin">
-        <button class="cargo-filter-btn active" type="button" data-cargo-min="0" data-i18n="ships.cargoAll">전체</button>
-        <button class="cargo-filter-btn" type="button" data-cargo-min="100">100 SCU+</button>
-        <button class="cargo-filter-btn" type="button" data-cargo-min="500">500 SCU+</button>
-        <button class="cargo-filter-btn" type="button" data-cargo-min="1000">1000 SCU+</button>
+     <div class="ship-active-filters" id="ship-active-filters" role="group" aria-label="적용한 필터" data-i18n-aria-label="ships.activeFilters" hidden></div>
+     <div class="ship-filter-panel v-sheet" id="ship-filter-panel" role="dialog" aria-labelledby="ship-filter-title" tabindex="-1">
+      <div class="v-sheet-head">
+       <h3 id="ship-filter-title" data-i18n="ships.advanced">필터</h3>
+       <button class="v-sheet-close" type="button" data-sheet-close aria-label="필터 닫기" data-i18n-aria-label="ships.filterClose">×</button>
+      </div>
+      <div class="v-sheet-body">
+       <div class="ship-filter-mfr" id="ship-filter-mfr">
+        <span class="ship-filter-axis-label" data-i18n="ships.mfr">제조사</span>
+       </div>
+       <div class="ship-filters" id="ship-tag-filters" role="group" aria-label="역할 태그 필터 (복수 선택 가능)" data-i18n-aria-label="ships.tagFilterAria"></div>
+       <div class="ship-advanced-panel" id="ship-advanced-panel">
+        <div class="ship-advanced-row">
+         <span class="ship-advanced-label" data-i18n="ships.cargoMin">최소 화물량</span>
+         <div class="ships-cargo-filter" role="group" aria-label="화물량 필터" data-i18n-aria-label="ships.cargoMin">
+          <button class="cargo-filter-btn active" type="button" data-cargo-min="0" aria-pressed="true" data-i18n="ships.cargoAll">전체</button>
+          <button class="cargo-filter-btn" type="button" data-cargo-min="100" aria-pressed="false">100 SCU+</button>
+          <button class="cargo-filter-btn" type="button" data-cargo-min="500" aria-pressed="false">500 SCU+</button>
+          <button class="cargo-filter-btn" type="button" data-cargo-min="1000" aria-pressed="false">1000 SCU+</button>
+         </div>
+        </div>
+        <div class="ship-advanced-row">
+         <span class="ship-advanced-label" data-i18n="ships.purposeLabel">목적별 추천</span>
+         <select id="ship-purpose" class="ship-sort" aria-label="목적별 추천" data-i18n-aria-label="ships.purposeLabel">
+          <option value="" data-i18n="ships.purposeNone">선택 안 함</option>
+          <option value="입문" data-i18n="ship.cat.입문">입문</option>
+          <option value="화물" data-i18n="ship.cat.화물">화물</option>
+          <option value="탐사" data-i18n="ship.cat.탐사">탐사</option>
+          <option value="인양" data-i18n="ship.cat.인양">인양</option>
+          <option value="채굴" data-i18n="ship.cat.채굴">채굴</option>
+          <option value="의료" data-i18n="ship.cat.의료">의료</option>
+         </select>
+        </div>
+        <div class="ship-advanced-row ship-advanced-checks">
+         <label class="ship-checkbox-label" for="ship-hide-unreleased">
+          <input id="ship-hide-unreleased" type="checkbox">
+          <span data-i18n="ships.hideUnreleased">미구현 제외</span>
+         </label>
+         <label class="ship-checkbox-label" for="ship-hangar-only">
+          <input id="ship-hangar-only" type="checkbox">
+          <span data-i18n="ships.hangarOnly">내 격납고만</span>
+         </label>
+         <label class="ship-checkbox-label" for="ship-market-only">
+          <input id="ship-market-only" type="checkbox">
+          <span data-i18n="ships.marketOnly">인게임 구매/렌탈 가능</span>
+         </label>
+        </div>
        </div>
       </div>
-      <div class="ship-advanced-row">
-       <span class="ship-advanced-label" data-i18n="ships.purposeLabel">목적별 추천</span>
-       <select id="ship-purpose" class="ship-sort" aria-label="목적별 추천" data-i18n-aria-label="ships.purposeLabel">
-        <option value="" data-i18n="ships.purposeNone">선택 안 함</option>
-        <option value="입문" data-i18n="ship.cat.입문">입문</option>
-        <option value="화물" data-i18n="ship.cat.화물">화물</option>
-        <option value="탐사" data-i18n="ship.cat.탐사">탐사</option>
-        <option value="인양" data-i18n="ship.cat.인양">인양</option>
-        <option value="채굴" data-i18n="ship.cat.채굴">채굴</option>
-        <option value="의료" data-i18n="ship.cat.의료">의료</option>
-       </select>
-      </div>
-      <div class="ship-advanced-row">
-       <label class="ship-checkbox-label" for="ship-hide-unreleased">
-        <input id="ship-hide-unreleased" type="checkbox">
-        <span data-i18n="ships.hideUnreleased">미구현 제외</span>
-       </label>
-       <label class="ship-checkbox-label" for="ship-hangar-only">
-        <input id="ship-hangar-only" type="checkbox">
-        <span data-i18n="ships.hangarOnly">내 격납고만</span>
-       </label>
-       <label class="ship-checkbox-label" for="ship-market-only">
-        <input id="ship-market-only" type="checkbox">
-        <span data-i18n="ships.marketOnly">인게임 구매/렌탈 가능</span>
-       </label>
-       <button id="ship-filter-reset" class="ship-filter-reset" type="button" data-i18n="ships.filterReset">필터 초기화</button>
+      <div class="v-sheet-foot">
+       <button id="ship-filter-reset" class="ship-filter-reset v-btn" type="button" data-i18n="ships.filterReset">초기화</button>
+       <button id="ship-filter-apply" class="v-btn is-primary" type="button" data-sheet-close data-ship-filter-apply>결과 보기</button>
       </div>
      </div>
     </div>
     <div class="ship-results-summary" id="ship-results-summary" aria-live="polite"></div>
     <div class="ship-recommendation-summary" id="ship-recommendation-summary" hidden aria-live="polite"></div>
-    <div class="ship-compare-bar" id="ship-compare-bar" hidden>
-     <div>
+    <div class="ships-grid" id="ships-grid"></div>
+    <div class="ship-compare-bar" id="ship-compare-bar" role="region" aria-label="비교함" data-i18n-aria-label="ships.compareBar" hidden>
+     <div class="ship-compare-info">
       <strong data-i18n="ships.compareBar">비교함</strong>
       <span id="ship-compare-summary">0 / 3척 선택</span>
+      <span class="ship-compare-names" id="ship-compare-names"></span>
      </div>
      <div class="ship-compare-actions">
       <button class="btn btn-secondary" id="ship-compare-clear" type="button" data-i18n="ships.compareClear">초기화</button>
       <button class="btn btn-primary" id="ship-compare-open" type="button" disabled data-i18n="ships.compareOpen">비교 보기</button>
      </div>
     </div>
-    <div class="ships-grid" id="ships-grid"></div>
    </div>
   </section>
 
@@ -1144,32 +1164,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261201-01" defer></script>
-<script src="js/shipdb-canonical.js?v=20261201-01" defer></script>
-<script src="data/volt-data.js?v=20261201-01" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261201-02" defer></script>
+<script src="js/shipdb-canonical.js?v=20261201-02" defer></script>
+<script src="data/volt-data.js?v=20261201-02" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261201-01" defer></script>
-<script src="js/i18n.js?v=20261201-01" defer></script>
-<script src="js/helper-common.js?v=20261201-01" defer></script>
-<script src="js/table-sort.js?v=20261201-01" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261201-01" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261201-01" defer></script>
-<script src="js/cinematic-motion.js?v=20261201-01" defer></script>
-<script src="js/motion.js?v=20261201-01" defer></script>
-<script src="js/navigation.js?v=20261201-01" defer></script>
-<script src="js/notices.js?v=20261201-01" defer></script>
-<script src="js/schedule.js?v=20261201-01" defer></script>
-<script src="js/leadership.js?v=20261201-01" defer></script>
-<script src="js/landing.js?v=20261201-01" defer></script>
-<script src="js/site-content.js?v=20261201-01" defer></script>
-<script src="js/journey.js?v=20261201-01" defer></script>
-<script src="js/search-render.js?v=20261201-01" defer></script>
+<script src="data/volt-localization.js?v=20261201-02" defer></script>
+<script src="js/i18n.js?v=20261201-02" defer></script>
+<script src="js/helper-common.js?v=20261201-02" defer></script>
+<script src="js/table-sort.js?v=20261201-02" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261201-02" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261201-02" defer></script>
+<script src="js/cinematic-motion.js?v=20261201-02" defer></script>
+<script src="js/motion.js?v=20261201-02" defer></script>
+<script src="js/navigation.js?v=20261201-02" defer></script>
+<script src="js/notices.js?v=20261201-02" defer></script>
+<script src="js/schedule.js?v=20261201-02" defer></script>
+<script src="js/leadership.js?v=20261201-02" defer></script>
+<script src="js/landing.js?v=20261201-02" defer></script>
+<script src="js/site-content.js?v=20261201-02" defer></script>
+<script src="js/journey.js?v=20261201-02" defer></script>
+<script src="js/search-render.js?v=20261201-02" defer></script>
 
-<script src="js/starmap-links.js?v=20261201-01" defer></script>
-<script src="js/search-modal.js?v=20261201-01" defer></script>
-<script src="js/community-access.js?v=20261201-01" defer></script>
- <script src="js/auth-ui.js?v=20261201-01" defer></script>
-<script src="js/mypage.js?v=20261201-01" defer></script>
-<script src="js/main.js?v=20261201-01" defer></script>
+<script src="js/starmap-links.js?v=20261201-02" defer></script>
+<script src="js/search-modal.js?v=20261201-02" defer></script>
+<script src="js/community-access.js?v=20261201-02" defer></script>
+ <script src="js/auth-ui.js?v=20261201-02" defer></script>
+<script src="js/mypage.js?v=20261201-02" defer></script>
+<script src="js/main.js?v=20261201-02" defer></script>
  </body>
 </html>

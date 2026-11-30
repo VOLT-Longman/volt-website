@@ -28,7 +28,7 @@
     const DATA_URL = '/data/crafting/blueprints.json';
     const MISSIONS_URL = '/data/contracts/missions.json';
     const CART_KEY = 'volt-fabricator-list-v1';
-    const pageSize = () => window.matchMedia('(max-width: 700px)').matches ? 15 : 60;
+    const pageSize = () => window.matchMedia('(max-width: 700px)').matches ? 10 : 60;
     const MISSION_PAGE = 20;
     const TABS = ['list', 'unavailable', 'mats', 'pools', 'trades', 'cart'];
     const KINDS = ['armor', 'fpsWeapon', 'shipComponent', 'shipWeapon', 'missionItem', 'other'];
@@ -601,7 +601,7 @@
             const state = S.mats.get(mat.id);
             return `<button type="button" class="fab-chip fab-matchip is-${e(state)}" data-act="mat" data-id="${e(mat.id)}" data-fk="${e(`mat:${mat.id}`)}" aria-label="${e(`${label}: ${S.mats.label(state)}`)}"><span class="fab-chipstate" aria-hidden="true">${state === 'include' ? '＋' : state === 'exclude' ? '－' : ''}</span>${e(label)}${state === 'any' ? '' : ` <small>${e(S.mats.label(state))}</small>`}</button>`;
         }).join('');
-        rows += `<details class="fab-matfilter" data-details="mats"${S.matsOpen ? ' open' : ''}><summary data-fk="matsummary">${e(chosen ? t('matFilterOn', { n: chosen }) : t('matFilter'))}</summary><p class="fab-note">${e(t('matHint'))}</p><div class="fab-chips">${matChips}</div></details>`;
+        rows += `<details class="fab-matfilter v-sheet-details" data-details="mats"${S.matsOpen ? ' open' : ''}><summary data-fk="matsummary">${e(chosen ? t('matFilterOn', { n: chosen }) : t('matFilter'))}</summary><p class="fab-note">${e(t('matHint'))}</p><div class="fab-chips">${matChips}</div>${H.sheetDone?.() || ''}</details>`;
         const active = S.q || S.cat || S.sub || S.sz || S.own || chosen;
         return `<div class="fab-filters">${searchHtml('search')}${rows}${active ? btn('clear', '', e(t('clear')), { cls: 'fab-btn fab-btn-quiet' }) : ''}</div>`;
     }

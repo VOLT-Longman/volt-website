@@ -423,8 +423,9 @@ test('1440px: 목록을 한참 내려 골라도 상세가 바로 옆에 보인�
 test('375px: 목록으로 돌아가면 보던 줄이 화면에 있다', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await open(page);
-    await expect(app(page).locator('.fab-list > li')).toHaveCount(15);
-    for (const count of [30, 45, 60]) {
+    // 휴대폰은 한 번에 10개씩 보여 준다(한 줄 목록).
+    await expect(app(page).locator('.fab-list > li')).toHaveCount(10);
+    for (const count of [20, 30, 40, 50]) {
         await app(page).locator('[data-act="more"]').click();
         await expect(app(page).locator('.fab-list > li')).toHaveCount(count);
     }

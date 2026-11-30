@@ -89,4 +89,19 @@ async function newEnglishContext(browser, options = {}) {
     return context;
 }
 
-module.exports = { mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource, seedLanguage, newEnglishContext };
+// 함선DB(#ships)는 24척씩 나눠 그리고(더 보기), 휴대폰 폭의 기본 보기는 한 줄 목록이다.
+// 전체 목록·카드 모양을 전제로 하는 검사는 주소 값(n = 그린 척 수, view = 보기 방식)으로 그 상태를 열어서 본다.
+const SHIPS_ALL = '#ships?n=1000&view=cards';
+const SHIPS_CARDS = '#ships?view=cards';
+// 함선DB 필터는 '필터' 단추가 여는 창(넓은 화면 팝오버 · 휴대폰 시트) 안에 있다.
+async function openShipFilters(page) {
+    const toggle = page.locator('#ship-advanced-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await page.locator('#ship-filter-panel[data-open]').waitFor();
+}
+async function closeShipFilters(page) {
+    if (await page.locator('#ship-filter-panel[data-open]').count()) await page.locator('#ship-filter-apply').click();
+    await page.locator('#ship-filter-panel[data-open]').waitFor({ state: 'detached' });
+}
+
+module.exports = { SHIPS_ALL, SHIPS_CARDS, openShipFilters, closeShipFilters, mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource, seedLanguage, newEnglishContext };

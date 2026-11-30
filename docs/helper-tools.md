@@ -157,6 +157,11 @@ Grammar, the same for every tool section: `#<section>` or `#<section>?<key>=<val
 Lists are comma-separated. Include / exclude chip sets use `VOLT_HELPER.chips().encode()`: included ids as they are, excluded ids with a leading `-`
 (`sys=stanton,-pyro`). Ids therefore must not contain `,` and must not start with `-`.
 
+The ship database uses the same grammar since 2026-12 (`js/ships.js`, section `ships` is in `PARAM_SECTIONS` of `js/navigation.js`):
+`q` search text · `mfr` manufacturer key · `sort` (`name|size|crew|cargo`-`asc|desc`, default `name-asc` left out) · `size` / `role` tag lists · `act` activity ·
+`drole` detailed role · `cargo` minimum SCU · `unrel` / `hangar` / `market` = `1` · `view` = `cards|list` (left out when it is the default for the width) ·
+`n` number of ships drawn (left out at the first 24). It is written with `writeHash` (replace, no history entry); a bare `#ships` keeps the current state.
+
 Only state that makes a view shareable goes in the hash. "My" selections (ship, budget, where I am, price age cut-off, time settings) go in the shared store (section 5),
 not in the hash — a shared link must not overwrite the other player's own ship or budget.
 
@@ -269,6 +274,16 @@ DOM
 |---|---|
 | `el(tag, attrs, ...children)` | element built without `innerHTML` (`class`, `text`, any attribute; children are nodes or strings) |
 | `comingSoon(mount, section)` | the placeholder the stub files draw; remove the call when your screen is real |
+| `sheet(panel, opener, { getOpener, onOpen, onClose })` | filter window for a `.v-sheet` element (added 2026-12, UI phase 2): a popover under the button on wide screens, a bottom sheet with a scrim at 768px and below. Adds `data-open`, traps Tab, closes on Esc / outside press / `[data-sheet-close]`, returns focus to the opener. Returns `{ open, close, toggle, isOpen }`. Used by the ship database |
+| `sheetDone()` | HTML of the "결과 보기 / Show results" button to put at the end of a `<details class="v-sheet-details">` filter block |
+| `phone()` | `true` at 768px and below (the width where filter blocks become sheets) |
+
+Filter blocks that are a `<details>` (gear, missions, hauling, the crafting material filter) get the class `v-sheet-details`: unchanged on wide screens,
+a bottom sheet on phones (CSS layer S in `css/styles.css`). `helper-common.js` handles Esc, outside press, the Tab loop and `[data-sheet-done]` for all of them and
+closes by setting `details.open = false`, so the screen's own `toggle` listener keeps its state in sync.
+
+`conditionRow(state, _ship, _capacity, extra)` now draws the remaining conditions (system, price age, plus `extra` `[[key, label], …]`) as chips inside the `<summary>`;
+ship and budget are an always-visible input row above it in routes / market / tours. A chip press opens the block and focuses `[data-cond-field="<key>"]`.
 
 Called by the shell, not by builders: `onSectionShow`, `updateTitle`. Constants: `SECTIONS`, `HASH_SECTIONS`, `DEFAULT_PRICE_AGE_DAYS`, `CACHE_VERSION`.
 

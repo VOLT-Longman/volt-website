@@ -1,11 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { SHIPS_ALL, mockApi, gotoSection } = require('./helpers');
 const excluded = require('../../data/ship-imagery-review.json').records.filter(row => row.status === 'excluded');
 
 test('영구 제외 8종: CMS 표시 요청에도 검색·공개 ID·플래너 목록에 복원되지 않는다', async ({ page }) => {
     await mockApi(page);
     await page.route('**/api/ship-overrides', route => route.fulfill({ json: { items: excluded.map(row => ({ shipId: row.id, hidden: false, name: row.catalogName })) } }));
-    await gotoSection(page, '#ships');
+    await gotoSection(page, SHIPS_ALL);
     await expect(page.locator('#ships-grid .ship-card')).toHaveCount(248);
     const state = await page.evaluate(ids => ({
         publicIds: window.VOLT_SHIPDB_CANONICAL.publicShips().map(ship => ship.id),

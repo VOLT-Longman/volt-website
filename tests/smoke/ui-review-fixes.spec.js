@@ -77,8 +77,10 @@ test.describe('화면 평가 보완', () => {
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#ships');
-        const cards = page.locator('#ships-grid .ship-card');
+        // 휴대폰 기본 보기는 한 줄 목록이다. 카드든 줄이든 [data-ship-id] 로 센다.
+        const cards = page.locator('#ships-grid [data-ship-id]');
         const more = page.locator('#ships-grid [data-ships-more]');
+        await expect(page.locator('#ships-grid')).toHaveAttribute('data-view', 'list');
         await expect(cards).toHaveCount(24);
         await expect(page.locator('#ship-results-summary')).toContainText('248');
         await expect(more).toHaveText('더 보기 (224척 남음)');
@@ -90,9 +92,14 @@ test.describe('화면 평가 보완', () => {
         // 앞서 보던 목록은 그대로 유지된다.
         await expect(cards.first()).toHaveAttribute('data-ship-id', firstId);
 
-        // 격납고 추가처럼 목록이 그대로인 다시 그리기는 펼친 개수를 유지한다.
+        await expect(page.locator('#ships-grid .ships-pager-count')).toHaveText('248척 중 48척 표시');
+        // 보기 방식을 바꾸거나 격납고에 추가하는 것처럼 목록이 그대로인 다시 그리기는 펼친 개수를 유지한다.
+        await page.locator('[data-ship-density="cards"]').click();
+        await expect(page.locator('#ships-grid .ship-card')).toHaveCount(48);
         await cards.first().locator('.hangar-toggle-btn').click();
         await expect(cards).toHaveCount(48);
+        await page.locator('[data-ship-density="list"]').click();
+        await expect(page.locator('#ships-grid .ship-list tbody tr')).toHaveCount(48);
 
         // 검색으로 결과가 바뀌면 첫 묶음부터 다시 보여주고, 남은 것이 없으면 버튼이 사라진다.
         await page.locator('#ship-search').fill('Hercules');
@@ -101,15 +108,21 @@ test.describe('화면 평가 보완', () => {
         await page.locator('#ship-search').fill('');
         await expect(cards).toHaveCount(24);
         const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-        expect(pageHeight).toBeLessThan(20000);
+        // 한 줄 목록 24척: 화면 약 5장(예전 카드 24장은 약 14,600px).
+        expect(pageHeight).toBeLessThan(5000);
         await ctx.close();
     });
 
-    test('함선DB 데스크톱: 전체 목록을 그대로 보여주고 더 보기 버튼이 없다', async ({ page }) => {
+    test('함선DB 데스크톱: 카드 24척씩 보여주고 "N척 중 M척"과 더 보기로 이어 붙인다', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#ships');
-        await expect(page.locator('#ships-grid .ship-card')).toHaveCount(248);
-        await expect(page.locator('#ships-grid [data-ships-more]')).toHaveCount(0);
+        const cards = page.locator('#ships-grid .ship-card');
+        await expect(page.locator('#ships-grid')).toHaveAttribute('data-view', 'cards');
+        await expect(cards).toHaveCount(24);
+        await expect(page.locator('#ships-grid .ships-pager-count')).toHaveText('248척 중 24척 표시');
+        await page.locator('#ships-grid [data-ships-more]').click();
+        await expect(cards).toHaveCount(48);
+        await expect(page.locator('#ships-grid .ships-pager-count')).toHaveText('248척 중 48척 표시');
     });
 
     test('가입: 제목 바로 아래에서 지원서·Discord 버튼을 바로 누를 수 있다', async ({ page }) => {

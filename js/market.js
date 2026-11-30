@@ -883,18 +883,24 @@
         const systems = ['', ...((game && game.world.systems) || [])].map((system) =>
             `<option value="${esc(system)}"${system === (state.system || '') ? ' selected' : ''}>${esc(H.systemLabel(system))}</option>`).join('');
         const now = H.conditionRow(state, state.ship && shipName(state.ship), model && E.shipProfile(model, state).scu);
-        return `<details class="market-panel market-settings"${detailsAttr('settings', false)}>
+        // 함선과 가진 돈은 늘 보이는 첫 줄이다. 가격 기준 · 항성계는 칩 줄을 눌러 펼친다.
+        return `<section class="market-panel market-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
+            <div class="market-fields market-quick">
+                <label class="market-field"><span>${esc(t('myShip'))}</span><select data-change="ship" data-k="my-ship">${shipOptions(state.ship, true)}</select></label>
+                ${moneyField('myMoney', 'my-money', t('moneyHint'))}
+            </div>
+            <details class="market-settings"${detailsAttr('settings', false)}>
             <summary class="helper-condition" data-k="sum-settings">${now}</summary>
             <div class="market-settings-body">
             <div class="market-fields">
-                <label class="market-field"><span>${esc(t('myShip'))}</span><select data-change="ship" data-k="my-ship">${shipOptions(state.ship, true)}</select></label>
-                ${moneyField('myMoney', 'my-money', t('moneyHint'))}
-                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age">${ages.map((days) => `<option value="${days}"${days === state.maxAgeDays ? ' selected' : ''}>${esc(t('maxAgeDays', { n: H.num(days, { digits: 1 }) }))}</option>`).join('')}</select></label>
+                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age" data-cond-field="age">${ages.map((days) => `<option value="${days}"${days === state.maxAgeDays ? ' selected' : ''}>${esc(t('maxAgeDays', { n: H.num(days, { digits: 1 }) }))}</option>`).join('')}</select></label>
             </div>
-            <label class="market-field"><span>${esc(t('systems'))}</span><select data-change="system" data-k="my-system">${systems}</select></label>
+                <label class="market-field"><span>${esc(t('systems'))}</span><select data-change="system" data-k="my-system" data-cond-field="system">${systems}</select></label>
+            </div>
             <p class="market-note">${esc(t('mineNote'))}</p>
             </div>
-        </details>`;
+            </details>
+        </section>`;
     }
 
     // 돈 입력 칸. 저장된 값은 천 단위 쉼표를 넣어 보여 주고, 잘못 적으면 칸 아래에 알린다.

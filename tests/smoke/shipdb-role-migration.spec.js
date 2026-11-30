@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { SHIPS_ALL, openShipFilters, mockApi, gotoSection } = require('./helpers');
 
 // ShipDB 재작성 — role 원자 이관(PM 계약).
 //  OFF: 카드 focus 배지, role=레거시 VOLT 수기, 필터=focus/tags 카테고리, purpose 노출 — 완전 불변.
@@ -11,7 +11,7 @@ const CARD = (id) => `[data-ship-id="${id}"]`;
 test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
     test('ON: 카드 role 배지=canonical KO · focus 배지 제거 · purpose 숨김', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         // 카드: role 배지=소규모 화물, focus 배지 없음
         await expect(page.locator(`${CARD('freelancer')} .ship-card-role-detail`)).toHaveText('소규모 화물');
@@ -25,9 +25,10 @@ test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
 
     test('ON 필터(콤보박스): 옵션 키=Erkul EN·라벨=KO · 선택 시 해당 role만 노출', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         // 옵션: 키=Erkul EN role, 라벨=roleKo
+        await openShipFilters(page);
         const opt = page.locator('#ship-tag-filters [data-role-option="Light Freight"]');
         await expect(opt).toHaveText('소규모 화물');
         // 콤보박스 열고 옵션 선택 → 보이는 모든 카드의 role 배지가 소규모 화물(= Light Freight)만
@@ -48,7 +49,7 @@ test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
 
     test('ON 모달: 역할 = canonical KO(소규모 화물)', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         await page.locator(`${CARD('freelancer')} .ship-name-btn`).click();
         await page.waitForSelector('.ship-modal-grid');
@@ -58,7 +59,7 @@ test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
 
     test('ON EN 로케일: role 배지 = Erkul EN 원문(Light Freight)', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
         await page.locator('.nav-lang [data-set-lang="en"]').click();
         await expect(page.locator(`${CARD('freelancer')} .ship-card-role-detail`)).toHaveText('Light Freight');

@@ -52,7 +52,8 @@ test('저장소 접근이 막힌 브라우저(SecurityError)에서도 함선DB�
         }
     });
     await mockApi(page);
-    await gotoSection(page, '#ships');
+    // 전체 목록을 펼쳐 연다(기본은 24척씩). 보기 방식 기억(localStorage)이 막혀 있어도 열려야 한다.
+    await gotoSection(page, '#ships?n=1000');
     expect(await page.evaluate(() => { try { return typeof window.localStorage.getItem; } catch (error) { return error.name; } })).toBe('SecurityError');
     await expect(page.locator('#ships')).toHaveClass(/active/);
     await expect(page.locator('#ships-grid [data-compare-ship-id]').first()).toBeVisible();

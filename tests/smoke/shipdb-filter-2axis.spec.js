@@ -1,11 +1,13 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, SHIPS_ALL, openShipFilters } = require('./helpers');
 
 // 커밋 C: 2축 태그 필터(규모·플랫폼 + 역할) + 세부 역할 검색. 같은 축 OR·축 간 AND·세부는 원문 role 단일.
 async function onShips(page) {
     await mockApi(page);
-    await gotoSection(page, '#ships');
+    // 전체 목록(248척)을 펼친 카드 보기로 열고, 필터 창을 연다(필터는 '필터' 단추 안에 있다).
+    await gotoSection(page, SHIPS_ALL);
     await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
+    await openShipFilters(page);
 }
 // 보이는 카드가 특정 태그(클래스+라벨)를 가졌는지: card 텍스트로 판별
 async function visibleCardTagTexts(page, sel) {
@@ -58,8 +60,10 @@ test.describe('2축 태그 필터 (규모·플랫폼 + 역할, 커밋 C)', () =>
             const sizes = await visibleCardTagTexts(page, '.ship-tag-size');
             return sizes.length > 0 && sizes.every((t) => t === '지상' || t === '소형');
         }).toBe(true);
-        // 순수 소형 우주선(freelancer는 중형이라 제외될 수 있음) — cyclone-tr(지상) 포함
-        expect(await page.locator('[data-ship-id="cyclone-tr"]').count()).toBe(1);
+        // 순수 소형 우주선(freelancer는 중형이라 제외될 수 있음) — cyclone-tr(지상) 포함.
+        // 필터를 바꾸면 첫 24척부터 다시 보여 주므로 대상 함선은 검색으로 불러온다.
+        await page.locator('#ship-search').fill('Cyclone TR');
+        await expect(page.locator('[data-ship-id="cyclone-tr"]')).toHaveCount(1);
     });
 
     test('ON 축 간 AND: 지상(규모) + 전투(역할) → 지상이면서 전투', async ({ page }) => {
@@ -107,16 +111,19 @@ test.describe('2축 태그 필터 (규모·플랫폼 + 역할, 커밋 C)', () =>
     });
 
     test('ON 모바일 390px: 축 가로 스크롤 + 태그 선택 동작', async ({ page }) => {
-        // 휴대폰 폭은 24척씩 보여주므로(더 보기), 전체 로드를 확인한 뒤 폭을 줄인다.
-        await onShips(page);
+        // 휴대폰에서는 필터가 아래에서 올라오는 시트 안에 있다: 닫혀 있을 때는 목록이 바로 보이고,
+        // 시트 안의 칩은 줄을 바꿔 모두 보인다(옆으로 밀어야 보이는 칩이 없다).
         await page.setViewportSize({ width: 390, height: 844 });
+        await mockApi(page);
+        await gotoSection(page, '#ships');
         await expect(page.locator('#ship-tag-filters')).toBeHidden();
-        await expect(page.locator('.ship-card').first()).toBeInViewport();
-        await page.locator('#ship-advanced-toggle').click();
+        await expect(page.locator('#ships-grid [data-ship-id]').first()).toBeInViewport();
+        await openShipFilters(page);
         const options = page.locator('.ship-filter-axis-options').first();
-        expect(await options.evaluate((el) => getComputedStyle(el).flexWrap)).toBe('nowrap');
-        expect(['auto', 'scroll']).toContain(await options.evaluate((el) => getComputedStyle(el).overflowX));
+        expect(await options.evaluate((el) => getComputedStyle(el).flexWrap)).toBe('wrap');
+        expect(await options.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
         await page.locator('[data-size-tag="ground"]').click();
+        await expect(page.locator('#ship-filter-count')).toHaveText('1');
         const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
         expect(noOverflow).toBe(true);
     });

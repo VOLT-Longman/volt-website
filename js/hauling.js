@@ -29,7 +29,8 @@
             sourceNote: 'Payouts are unavailable in these contract definitions. Missing cargo data does not mean no cargo.', rawRegion: 'Region unverified', cargoOrder: 'Order {n}', atLeast: 'At least {n} SCU (upper bound unverified)', unknownAmount: 'Quantity unavailable', cargoNote: 'Quantities are listed per source order. Identical materials in separate orders are not merged or removed.',
         },
     };
-    const PAGE = 20;
+    // 휴대폰은 한 번에 10건, 넓은 화면은 20건씩 보여 준다.
+    const PAGE = window.matchMedia('(max-width: 700px)').matches ? 10 : 20;
     const state = { data: null, error: false, by: '', kind: '', rank: '', includeMissing: false, limit: PAGE };
     let root = null;
     let started = false;
@@ -144,7 +145,7 @@
         // 화면 전체를 이 한 곳에서 다시 그린다. 모든 동적 값은 esc()를 거친다.
         if (state.error) html = `<div class="hauling-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-hauling-retry>${esc(text('retry'))}</button></div>`;
         else if (!state.data) html = `<p class="hauling-status" role="status">${esc(text('loading'))}</p>`;
-        else html = `${ranks()}<details class="hauling-filter-panel"${root.querySelector('.hauling-filter-panel')?.open || (!root.querySelector('.hauling-filter-panel') && !window.matchMedia('(max-width: 700px)').matches) ? ' open' : ''}><summary>${text('filters')}${state.rank ? ' · ' + esc(label(state.data.ranks[Number(state.rank)]?.name)) : ''}</summary>${controls()}</details><section aria-label="${esc(text('contractsAt'))}">${table()}</section><p class="hauling-note">${esc(text('cargoNote'))}</p>
+        else html = `${ranks()}<details class="hauling-filter-panel v-sheet-details"${root.querySelector('.hauling-filter-panel')?.open || (!root.querySelector('.hauling-filter-panel') && !window.matchMedia('(max-width: 700px)').matches) ? ' open' : ''}><summary>${text('filters')}${state.rank ? ' · ' + esc(label(state.data.ranks[Number(state.rank)]?.name)) : ''}</summary>${controls()}${window.VOLT_HELPER?.sheetDone?.() || ''}</details><section aria-label="${esc(text('contractsAt'))}">${table()}</section><p class="hauling-note">${esc(text('cargoNote'))}</p>
             <p class="hauling-sources">${esc(text('sourceNote'))}</p>`;
         root.innerHTML = html;
         if (focusId) (root.querySelector(focusId))?.focus();

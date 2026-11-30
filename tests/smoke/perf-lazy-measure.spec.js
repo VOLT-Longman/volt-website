@@ -54,7 +54,9 @@ test.describe('lazy init 개선폭 계측', () => {
         // 안정적 하한: 지연이 실제로 동작하고 절감이 유의미한지.
         expect(homeShipCards).toBe(0);
         expect(homeGalleryChildren).toBe(0);
-        expect(shipCards).toBeGreaterThan(200);
+        // 함선DB는 들어가도 첫 묶음 24척만 그린다(나머지는 "더 보기"). 248척 전부를 그리던 때보다 진입 비용도 작다.
+        expect(shipCards).toBe(24);
         expect(shipsDelta).toBeGreaterThan(500);
+        expect(shipsDelta).toBeLessThan(3000);
     });
 });
