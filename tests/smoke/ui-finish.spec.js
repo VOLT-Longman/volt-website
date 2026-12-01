@@ -170,3 +170,29 @@ test.describe('무너지던 줄', () => {
         expect(retry.width).toBeLessThan(400);
     });
 });
+
+// 다듬기(2026-12-02): 옆으로 밀리는 표는 가려진 쪽 가장자리를 흐리게 해 내용이 더 있음을 알린다.
+test.describe('옆으로 밀리는 표의 가장자리 표시', () => {
+    test('휴대폰 폭의 임무 표: 처음엔 오른쪽, 끝까지 밀면 왼쪽만 흐리다', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await mockApi(page, { fleet: true });
+        await gotoSection(page, '#missions?view=table');
+        const wrap = page.locator('#missions-app .missions-tablewrap').first();
+        await expect(wrap).toHaveAttribute('data-scroll-x', 'start');
+        expect(await wrap.evaluate((node) => getComputedStyle(node).maskImage || getComputedStyle(node).webkitMaskImage)).toContain('linear-gradient');
+        await wrap.evaluate((node) => { node.scrollLeft = node.scrollWidth; });
+        await expect(wrap).toHaveAttribute('data-scroll-x', 'end');
+        await wrap.evaluate((node) => { node.scrollLeft = 40; });
+        await expect(wrap).toHaveAttribute('data-scroll-x', 'mid');
+    });
+
+    test('넓은 화면에서 넘치지 않는 표에는 표시를 붙이지 않는다', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await mockApi(page, { fleet: true });
+        await gotoSection(page, '#missions?view=table');
+        const wrap = page.locator('#missions-app .missions-tablewrap').first();
+        await expect(wrap).toBeVisible();
+        await page.waitForTimeout(400);
+        await expect(wrap).not.toHaveAttribute('data-scroll-x', /.+/);
+    });
+});

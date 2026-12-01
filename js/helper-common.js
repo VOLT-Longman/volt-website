@@ -1148,6 +1148,38 @@
         }).observe(tabHost, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
     }
 
+    // ---- 옆으로 밀리는 표: 가려진 쪽 가장자리를 흐리게 해 내용이 더 있음을 알린다 ----
+    // data-scroll-x = start(오른쪽에 더 있음) · end(왼쪽에 더 있음) · mid(양쪽). 넘치지 않으면 속성을 뗀다.
+    const SCROLL_X = '.routes-tablewrap, .market-tablewrap, .missions-tablewrap, .fab-tablewrap, .mining-tablewrap, .hauling-tablewrap, .gear-tablewrap, .ledger-table-wrap, .ship-compare-table-wrap, .loadout-table-wrap';
+    function markScrollEdge(box) {
+        const extra = box.scrollWidth - box.clientWidth;
+        let state = '';
+        if (extra > 4 && box.clientWidth > 0 && /auto|scroll/.test(window.getComputedStyle(box).overflowX)) {
+            const left = Math.abs(box.scrollLeft);
+            state = left <= 2 ? 'start' : left >= extra - 2 ? 'end' : 'mid';
+        }
+        if (state) { if (box.dataset.scrollX !== state) box.dataset.scrollX = state; }
+        else if (box.dataset.scrollX) delete box.dataset.scrollX;
+    }
+    let scrollEdgeTimer = 0;
+    function markScrollEdges() {
+        scrollEdgeTimer = 0;
+        for (const box of document.querySelectorAll(SCROLL_X)) markScrollEdge(box);
+    }
+    function queueScrollEdges() {
+        if (!scrollEdgeTimer) scrollEdgeTimer = window.setTimeout(markScrollEdges, 120);
+    }
+    document.addEventListener('scroll', (event) => {
+        const box = event.target;
+        if (box?.matches?.(SCROLL_X)) markScrollEdge(box);
+    }, { capture: true, passive: true });
+    window.addEventListener('resize', queueScrollEdges, { passive: true });
+    window.addEventListener('hashchange', queueScrollEdges);
+    if (typeof MutationObserver === 'function') {
+        new MutationObserver(queueScrollEdges).observe(document.body, { childList: true, subtree: true });
+    }
+    queueScrollEdges();
+
     document.addEventListener('toggle', (event) => {
         const details = event.target;
         if (!details?.matches?.('details.v-sheet-details')) return;

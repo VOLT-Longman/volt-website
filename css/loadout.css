@@ -1089,8 +1089,8 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-dashboard .loadout-power-device > span:first-child { display: block; font-size: 11px; line-height: 1; }
 .loadout-dashboard .loadout-power-device > span:last-child { font-size: 11px; }
 .loadout-dashboard .loadout-power-adjust { grid-template-columns: 1fr; gap: 2px; }
-.loadout-dashboard .loadout-power-adjust input { grid-row: 1; height: 28px; font-size: 14px; }
-.loadout-dashboard .loadout-power-adjust button { height: 24px; width: 100%; }
+.loadout-dashboard .loadout-power-adjust input { grid-row: 1; height: 30px; font-size: 14px; }
+.loadout-dashboard .loadout-power-adjust button { height: 28px; width: 100%; }
 .loadout-dashboard .loadout-power-channel small { font-size: 11px; line-height: 1.3; }
 .loadout-dashboard .loadout-power-guide { font-size: 11px; }
 .loadout-dashboard .loadout-power-budget { font-size: 12px; }
@@ -1714,3 +1714,24 @@ details.loadout-panel-section.loadout-fold { display: block; }
 }
 /* 고정 랙 안내가 34px 크기 칸에 갇혀 낱말마다 줄이 바뀌던 것 */
 #loadout .loadout-mount-card .loadout-fixed { grid-column: 1 / -1; }
+
+/* 다듬기(2026-12-02): 상위 장비(터렛 등) → 하위 장비 연결선.
+   전에는 첫 하위 장비 쪽으로 짧은 선 하나만 그어, 마운트 카드가 가운데로 내려오는 넓은 화면에서는 선이 빈 곳을 가리켰다.
+   줄기(세로선) 하나에서 하위 장비마다 가지(가로선)를 내어, 모든 하위 장비가 상위 카드와 이어지게 한다. */
+@media (min-width: 1100px) {
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants::before { left: -20px; width: 10px; }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li { position: relative; --lo-branch: 25px; --lo-kidgap: 22px; }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li::before {
+        content: ''; position: absolute; left: -10px; top: var(--lo-branch); width: 10px; border-top: 1px solid var(--line-3); pointer-events: none;
+    }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li::after {
+        content: ''; position: absolute; left: -10px; top: calc(-1 * var(--lo-kidgap, 12px)); bottom: 0; border-left: 1px solid var(--line-3); pointer-events: none;
+    }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li:last-child::after { bottom: auto; height: calc(var(--lo-branch) + var(--lo-kidgap, 12px)); }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li:first-child::after { top: 25px; }
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li:first-child:last-child::after { height: calc(var(--lo-branch) - 25px); }
+}
+/* 아주 넓은 화면: 마운트 카드가 무기 카드 옆 가운데에 놓이므로 가지도 가운데 높이에서 낸다. */
+@media (min-width: 2200px) {
+    #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li.has-mount { --lo-branch: 50%; }
+}

@@ -182,3 +182,10 @@
     #fabricator-app .fab-rowbtn .fab-meta { display: inline; font-size: 12px; }
     #fabricator-app .fab-rowbtn .fab-meta + .fab-meta::before { content: " · "; }
 }
+/* 휴대폰: 표 칸의 옆 여백을 줄여 '얻는 곳' 연결 글자가 덜 꺾이게 한다. */
+@media (max-width: 700px) {
+    #fabricator-app .fab-table th, #fabricator-app .fab-table td { padding-inline: 8px; }
+    #fabricator-app .fab-table thead th { white-space: normal; }
+    #fabricator-app .fab-table { font-size: 13px; }
+    #fabricator-app .fab-table .fab-linkbtn { white-space: nowrap; }
+}
