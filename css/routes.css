@@ -186,8 +186,10 @@
 #routes-app .routes-mine { gap: var(--space-3); }
 #routes-app .routes-quick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); }
 #routes-app .routes-quick .routes-field.is-wide { grid-column: auto; }
-#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
-#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) > :is(label, .routes-hint) { grid-column: 1 / -1; }
+/* 4차 마무리: 칸이 좁으면(태블릿 두 칸 배치) 빠른 단추가 아래 줄로 내려가고 입력 칸은 100px 아래로 줄지 않는다 */
+#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); }
+#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) > :is(label, .routes-hint) { flex: 0 0 100%; }
+#routes-app .routes-quick .routes-field:has(> .trade-budget-actions) > input { flex: 1 1 100px; width: auto; min-width: 0; }
 #routes-app .routes-mine > details.routes-context { display: block; padding: 0; border: 0; border-top: 1px solid var(--line-1); border-radius: 0; background: none; }
 #routes-app .routes-mine > details.routes-context > summary { padding: var(--space-1) 0 0; }
 #routes-app .routes-mine > details.routes-context[open] > :not(summary) { margin-top: var(--space-3); }

@@ -47,3 +47,5 @@ p a:hover { color: #ff8a75; }
   background-size: 60px 60px;
   mask-image: radial-gradient(ellipse at center, black 20%, transparent 70%);
 }
+
+body { word-break: keep-all; overflow-wrap: break-word; }

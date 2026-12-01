@@ -1116,6 +1116,38 @@
     });
     // 휴대폰 시트로 열려 있는 동안에는 뒤로 가기가 시트부터 닫는다.
     const sheetTokens = new WeakMap();
+    // 좁은 화면에서 옆으로 미는 탭 줄: 고른 탭이 줄 밖에 잘려 있지 않게 줄만 민다(페이지는 움직이지 않는다).
+    // 고른 탭이 바뀌었을 때만 민다: 사람이 줄을 밀어 보는 동안 다른 갱신이 줄을 되돌리지 않는다.
+    const TAB_ROWS = '.tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .gear-tabs, .mining-tabs, .tours-tabs, .starmap-tabs, .loadout-tabs';
+    const TAB_ACTIVE = ':scope > :is(.is-active, .active, [aria-selected="true"], [aria-current="page"], [aria-pressed="true"])';
+    const tabShown = new WeakMap();
+    let tabRevealQueued = false;
+    function revealActiveTabs() {
+        tabRevealQueued = false;
+        const section = document.querySelector('main .section.active');
+        if (!section) return;
+        for (const row of section.querySelectorAll(TAB_ROWS)) {
+            if (row.scrollWidth <= row.clientWidth + 1) continue;
+            const active = row.querySelector(TAB_ACTIVE);
+            if (!active) continue;
+            const key = active.getAttribute('href') || active.id || active.textContent;
+            if (tabShown.get(row) === key) continue;
+            tabShown.set(row, key);
+            const box = row.getBoundingClientRect();
+            const item = active.getBoundingClientRect();
+            if (item.left < box.left + 8) row.scrollLeft += item.left - box.left - 16;
+            else if (item.right > box.right - 8) row.scrollLeft += item.right - box.right + 16;
+        }
+    }
+    const tabHost = document.querySelector('#main-content');
+    if (tabHost && typeof MutationObserver === 'function') {
+        new MutationObserver(() => {
+            if (tabRevealQueued || window.innerWidth > 1024) return;
+            tabRevealQueued = true;
+            window.requestAnimationFrame(revealActiveTabs);
+        }).observe(tabHost, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-selected', 'aria-current'] });
+    }
+
     document.addEventListener('toggle', (event) => {
         const details = event.target;
         if (!details?.matches?.('details.v-sheet-details')) return;

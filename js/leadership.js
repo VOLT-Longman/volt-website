@@ -90,7 +90,7 @@
                 </div>
                 <button class="modal-close" type="button" aria-label="${escapeHtml(i18nT('ships.modalClose', '모달 닫기'))}">×</button>
             </div>
-            <div class="modal-body leader-modal-body">
+            <div class="modal-body leader-modal-body" tabindex="0">
                 <div class="leader-modal-top">
                     ${renderLeaderAvatar(leader)}
                     <div>

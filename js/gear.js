@@ -153,7 +153,7 @@
         modCredit: '3D models and textures © Cloud Imperium Games. Converted from the game files for this unofficial fan site; colours and surfaces are approximate.',
     });
     const FILTER_DEFAULTS = { query: '', kind: '', slot: '', cls: '', maker: '', damageType: '', fireMode: '', minMag: '', maxMass: '', minStore: '', environment: '', shopOnly: false };
-    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 700, part: 'torso', view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, fit: { wear: {}, weapon: '', mode: 0, distance: 10 }, cart: {}, mod: { weapon: '', slot: '', builds: {}, visiting: {}, notice: '' } };
+    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 768, part: 'torso', view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, fit: { wear: {}, weapon: '', mode: 0, distance: 10 }, cart: {}, mod: { weapon: '', slot: '', builds: {}, visiting: {}, notice: '' } };
     let root = null;
     let composingSearch = null;
     let started = false;
@@ -426,7 +426,7 @@
             </dl>
             ${ammo.drop && (ammo.drop[1] || ammo.drop[0]) ? `<p class="gear-note">${esc(text('dropLine', { start: num(ammo.drop[0], 1), per: num(ammo.drop[1], 3), floor: num(ammo.drop[2], 2) }))}</p>` : ''}
             ${ammo.blast ? `<p class="gear-note">${esc(text('blast', { dmg: damageLine(ammo.blast.dmg), radius: num(ammo.blast.radius, 1) }))}</p>` : ''}
-            ${modes ? `<section><h4>${esc(text('modes'))}</h4><div class="gear-tablewrap"><table class="gear-table"><thead><tr><th scope="col">${esc(text('mode'))}</th><th scope="col" class="is-num">${esc(text('rate'))}</th><th scope="col"></th><th scope="col">${esc(text('basisTitle'))}</th></tr></thead><tbody>${modes}</tbody></table></div></section>` : ''}
+            ${modes ? `<section><h4>${esc(text('modes'))}</h4><div class="gear-tablewrap"><table class="gear-table"><thead><tr><th scope="col">${esc(text('mode'))}</th><th scope="col" class="is-num">${esc(text('rate'))}</th><td></td><th scope="col">${esc(text('basisTitle'))}</th></tr></thead><tbody>${modes}</tbody></table></div></section>` : ''}
             ${slots ? `<section><h4>${esc(text('attachments'))}</h4><dl class="gear-stats">${slots}</dl></section>` : ''}
             <p class="gear-note">${esc(text('dpsNote'))}</p>`;
     }
@@ -596,7 +596,7 @@
                 <td class="is-num"><button type="button" class="gear-add" data-gear-remove="${esc(entry.uuid)}" aria-label="${esc(name)} ${esc(text('remove'))}">${esc(text('remove'))}</button></td></tr>`;
         }).join('');
         const shops = [...byShop].map(([shop, list]) => `<li><strong>${esc(shop)}</strong><ul>${list.map(({ entry, price }) => `<li>${esc(variantName(entry.found.variant))} × ${esc(num(entry.count))} <small class="gear-muted">${esc(num(price * entry.count))} ${esc(text('uec'))}</small></li>`).join('')}</ul></li>`).join('');
-        return `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('cart'))}"><table class="gear-table"><thead><tr><th scope="col">${esc(text('item'))}</th><th scope="col" class="is-num">${esc(text('qty'))}</th><th scope="col" class="is-num">${esc(text('unitPrice'))}</th><th scope="col" class="is-num">${esc(text('subtotal'))}</th><th scope="col">${esc(text('shops'))}</th><th scope="col"></th></tr></thead><tbody>${rows}</tbody></table></div>
+        return `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('cart'))}"><table class="gear-table"><thead><tr><th scope="col">${esc(text('item'))}</th><th scope="col" class="is-num">${esc(text('qty'))}</th><th scope="col" class="is-num">${esc(text('unitPrice'))}</th><th scope="col" class="is-num">${esc(text('subtotal'))}</th><th scope="col">${esc(text('shops'))}</th><th scope="col"><span class="visually-hidden">${esc(text('remove'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="gear-cart-total">${esc(text('total'))} <strong>${esc(num(total))}</strong> ${esc(text('uec'))}</p>
             ${unknown ? `<p class="gear-note">${esc(text('unknownPrice', { count: unknown }))}</p>` : ''}
             ${shops ? `<section><h3>${esc(text('byShop'))}</h3><ul class="gear-shoplist">${shops}</ul></section>` : ''}

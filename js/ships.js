@@ -1304,6 +1304,9 @@
             }
             const wrapper = document.createElement('div');
             wrapper.className = 'ship-compare-table-wrap';
+            wrapper.tabIndex = 0;
+            wrapper.setAttribute('role', 'group');
+            wrapper.setAttribute('aria-label', currentLang() === 'en' ? 'Stock loadout' : '기본 장착 상태');
             wrapper.append(table);
             const details = document.createElement('details');
             cell(details, 'summary', en ? 'Compare installed components' : '장착 부품 비교');
@@ -1378,7 +1381,7 @@
             <div class="modal-body">
                 <section class="stock-comparison" data-stock-comparison aria-label="${currentLang() === 'en' ? 'Stock loadout' : '기본 장착 상태'}">${currentLang() === 'en' ? 'Loading stock loadouts…' : '기본 장착 자료를 불러오는 중…'}</section>
                 ${renderShipComparisonSummary(ships)}
-                <div class="ship-compare-table-wrap">
+                <div class="ship-compare-table-wrap" tabindex="0" role="group" aria-label="${escapeHtml(i18nT('ships.compareTitle', '함선 비교'))}">
                     <table class="ship-compare-table">
                         <thead>
                             <tr>

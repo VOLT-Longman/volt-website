@@ -1025,7 +1025,7 @@
     function renderCmsStatus() {
         let banner = document.getElementById('cms-load-status');
         if (!banner) {
-            banner = document.createElement('aside');
+            banner = document.createElement('div');
             banner.id = 'cms-load-status';
             banner.setAttribute('role', 'status');
             const message = document.createElement('span');

@@ -617,7 +617,7 @@
                 <div class="loadout-filters" role="group" aria-label="${esc(text('kindFilter'))}">${kind('', 'kindAll')}${kind('ship', 'kindShip')}${kind('ground', 'kindGround')}</div>
             </div>
             <p class="loadout-note" id="loadout-ship-count">${esc(text(filtered ? 'shipFound' : 'shipCount', { count: matches.length }))}</p>
-            <div class="loadout-ship-results" id="loadout-ship-results" role="listbox" aria-label="${esc(text('pickShip'))}">${matches.map(card).join('') || `<p class="loadout-note">${esc(text('noShip'))}</p>`}</div>
+            <div class="loadout-ship-results" id="loadout-ship-results" role="${matches.length ? 'listbox' : 'group'}" aria-label="${esc(text('pickShip'))}">${matches.map(card).join('') || `<p class="loadout-note">${esc(text('noShip'))}</p>`}</div>
         </div>`;
     }
 
@@ -1060,7 +1060,7 @@ ${section(text('cost'), `
                 ${drawShipImpact()}
             </details>
             <div class="loadout-optwrap" tabindex="0" role="region" aria-label="${esc(text('tableRegion'))}"><table class="loadout-opttable">
-                <thead><tr>${head('name', text('colPart'), true)}${columns.map((metric, index) => head(`m${index}`, metric.label)).join('')}${head('price', text('colPrice'))}<th scope="col"></th></tr></thead>
+                <thead><tr>${head('name', text('colPart'), true)}${columns.map((metric, index) => head(`m${index}`, metric.label)).join('')}${head('price', text('colPrice'))}<th scope="col"><span class="visually-hidden">${esc(text('equip'))}</span></th></tr></thead>
                 <tbody class="loadout-optrows">${shown.map(([id, item]) => `<tr data-loadout-candidate="${esc(id)}" data-loadout-path="${esc(node.path)}" class="${id === currentId ? 'is-current' : ''}${state.families.has(id) ? ' is-variant' : ''}">
                     <th scope="row" class="loadout-option-main"><div class="loadout-product-title"><button type="button" class="loadout-part-link" data-loadout-detail="${esc(id)}" aria-label="${esc(text('partDetails'))}: ${esc(itemName(id, item))}" title="${esc(text('partDetails'))}"><strong title="${esc(internalName(item) ? itemName(id, item) : item.name)}">${esc(itemName(id, item))}</strong></button>${familyButton(id)}${signalLabels[item.ms?.signal] ? `<small>${esc(signalLabels[item.ms.signal])}</small>` : ''}</div>${itemOriginal(id, item)}${weaponAttribution(item)}<span class="loadout-meta">${esc(itemMeta(item))}</span></th>
                     ${columns.map((column, index) => cell(item, column, id === currentId, index)).join('')}

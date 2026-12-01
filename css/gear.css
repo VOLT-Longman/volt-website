@@ -333,3 +333,8 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
     #gear .gear-list :is(.gear-english, .gear-muted) { display: inline; font-size: 12px; }
     #gear .gear-list .gear-english + .gear-muted::before { content: " · "; }
 }
+/* 4차 마무리: 필터가 아래 시트로 바뀌는 768px 부터는 필터 칸을 비워 두지 않는다 */
+@media (max-width: 768px) {
+    .gear-workspace { grid-template-columns: minmax(0, 1fr); }
+    .gear-filters { position: static; }
+}

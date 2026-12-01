@@ -144,7 +144,7 @@
 .mining-app .mining-ref-table tbody tr.is-picked, .mining-app .mining-ref-table tbody tr.is-picked th { background: #3a2019; }
 .mining-app .mining-ref-table tbody tr.is-picked th { box-shadow: inset 3px 0 0 var(--volt-orange); }
 
-@media (min-width: 1001px) {
+@media (min-width: 1201px) {
     .mining-app .mining-columns:has([data-mining-csv="minerals"]) {
         grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     }
@@ -155,9 +155,10 @@
     .mining-table[data-mining-csv="minerals"] { table-layout: fixed; }
     .mining-table[data-mining-csv="minerals"] :is(th, td) { padding-inline: 5px; overflow-wrap: anywhere; }
     .mining-table[data-mining-csv="minerals"] th:nth-child(1) { width: 22%; }
-    .mining-table[data-mining-csv="minerals"] th:nth-child(2) { width: 17%; }
-    .mining-table[data-mining-csv="minerals"] th:nth-child(3) { width: 17%; }
-    .mining-table[data-mining-csv="minerals"] .mining-price-column { width: 24%; white-space: normal; }
+    .mining-table[data-mining-csv="minerals"] thead th { overflow-wrap: normal; }
+    .mining-table[data-mining-csv="minerals"] th:nth-child(2) { width: 16%; }
+    .mining-table[data-mining-csv="minerals"] th:nth-child(3) { width: 16%; }
+    .mining-table[data-mining-csv="minerals"] .mining-price-column { width: 22%; white-space: normal; }
     .mining-table[data-mining-csv="minerals"] .mining-tag { max-width: 100%; white-space: normal; }
 }
 

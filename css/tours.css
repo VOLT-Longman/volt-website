@@ -124,8 +124,10 @@
    ========================================================================== */
 #tours-app .tours-mine { gap: var(--space-3); }
 #tours-app .tours-quick { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-3) var(--space-4); align-items: start; }
-#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); }
-#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > :not(input, .trade-budget-actions) { grid-column: 1 / -1; }
+/* 4차 마무리: 칸이 좁으면(태블릿 두 칸 배치) 빠른 단추가 아래 줄로 내려가고 입력 칸은 100px 아래로 줄지 않는다 */
+#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-2); }
+#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > :not(input, .trade-budget-actions) { flex: 0 0 100%; }
+#tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > input { flex: 1 1 100px; width: auto; min-width: 0; }
 #tours-app .tours-mine > details.tours-conditions { min-width: 0; border-top: 1px solid var(--line-1); }
 #tours-app .tours-mine > details.tours-conditions > summary { padding: var(--space-1) 0 0; }
 #tours-app .tours-mine > details.tours-conditions[open] > :not(summary) { margin-top: var(--space-3); }
