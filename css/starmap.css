@@ -4,7 +4,7 @@
 .starmap-app .starmap-root { display: grid; gap: 14px; min-width: 0; }
 .starmap-app .starmap-h { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--color-text-primary); }
 .starmap-app .starmap-note { margin: 4px 0; font-size: 13px; line-height: 1.5; color: var(--color-text-secondary); }
-.starmap-app .starmap-warn { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--color-warning); background: var(--warning-soft); border-radius: var(--radius-xs); font-size: 13px; line-height: 1.5; }
+.starmap-app .starmap-warn { margin: 8px 0; padding: 10px 12px; border-left: 3px solid var(--color-warning); background: rgba(255, 179, 0, 0.08); border-radius: var(--radius-xs); font-size: 13px; line-height: 1.5; }
 .starmap-app .starmap-big { margin: 6px 0; font-size: 15px; font-weight: 700; }
 .starmap-app .starmap-missing { color: var(--color-text-secondary); font-size: 13px; }
 
@@ -17,10 +17,10 @@
 @media (hover: hover) {
     .starmap-app .starmap-btn:hover, .starmap-app .starmap-tool:hover, .starmap-app .starmap-tab:hover, .starmap-app .starmap-exit:hover, .starmap-app .starmap-chip:hover { background: var(--sm-card-2); border-color: var(--color-border-hover); }
 }
-.starmap-app button:focus-visible, .starmap-app a:focus-visible, .starmap-app input:focus-visible, .starmap-app summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.starmap-app [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+.starmap-app button:focus-visible, .starmap-app a:focus-visible, .starmap-app input:focus-visible, .starmap-app summary:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
+.starmap-app [aria-pressed="true"] { border-color: var(--volt-orange); background: var(--volt-orange-glow); color: #fff; }
 @media (hover: hover) {
-    .starmap-app [aria-pressed="true"]:hover { border-color: var(--accent); background: var(--accent-soft); color: #fff; }
+    .starmap-app [aria-pressed="true"]:hover { border-color: var(--volt-orange-light); background: rgba(232, 72, 47, 0.24); color: #fff; }
 }
 
 .starmap-app .starmap-top { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
@@ -65,15 +65,15 @@
 .starmap-app .starmap-row { width: 100%; min-height: 44px; padding: 5px 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text-primary); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
     display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 .starmap-app .starmap-row:hover { background: var(--sm-card-2); }
-.starmap-app .starmap-row[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.starmap-app .starmap-row[aria-current="true"] { background: var(--volt-orange-glow); box-shadow: inset 3px 0 0 var(--volt-orange); }
 .starmap-app .starmap-row.is-group { font-weight: 700; color: var(--color-text-secondary); }
 .starmap-app .starmap-row-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .starmap-app .starmap-row-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
 .starmap-app .starmap-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--sm-line); font-size: 11px; font-weight: 600; line-height: 16px; color: var(--color-text-secondary); white-space: nowrap; }
-.starmap-app .starmap-tag.is-trade { color: var(--info); border-color: var(--info-line); }
-.starmap-app .starmap-tag.is-refinery { color: var(--warning); border-color: var(--line-2); }
-.starmap-app .starmap-tag.is-mine { color: var(--text-2); border-color: var(--warning-line); }
-.starmap-app .starmap-tag.is-mission { color: var(--text-1); border-color: var(--purple-line); }
+.starmap-app .starmap-tag.is-trade { color: #9fdcff; border-color: rgba(127, 211, 255, 0.4); }
+.starmap-app .starmap-tag.is-refinery { color: #ffc59a; border-color: rgba(255, 170, 110, 0.4); }
+.starmap-app .starmap-tag.is-mine { color: #d9c4a0; border-color: rgba(201, 176, 137, 0.45); }
+.starmap-app .starmap-tag.is-mission { color: #cdbcff; border-color: rgba(185, 160, 255, 0.4); }
 .starmap-app .starmap-tag.is-nopos, .starmap-app .starmap-tag.is-guess { color: #1a1200; background: var(--color-warning); border-color: var(--color-warning); }
 .starmap-app .starmap-tag.is-jump { color: #1a0a05; background: var(--sm-route); border-color: var(--sm-route); }
 .starmap-app .starmap-tag.is-count, .starmap-app .starmap-tag.is-where { border-color: transparent; padding-left: 0; }
@@ -82,7 +82,7 @@
 .starmap-app .starmap-chip { border-radius: 999px; font-size: 13px; }
 .starmap-app .starmap-filters > summary, .starmap-app .starmap-how > summary { display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
 .starmap-app .starmap-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
-.starmap-app .starmap-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.starmap-app .starmap-check input { width: 20px; height: 20px; accent-color: var(--volt-orange); }
 .starmap-app .starmap-kinds { margin: 6px 0 0; padding: 6px 10px; border: 1px solid var(--sm-line); border-radius: var(--radius-sm); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
 .starmap-app .starmap-kinds legend { padding: 0 6px; font-size: 12px; color: var(--color-text-secondary); }
 
@@ -107,16 +107,16 @@
 .starmap-app .starmap-label.is-region { color: #d9c4a0; font-style: italic; }
 .starmap-app .starmap-label.is-asteroid, .starmap-app .starmap-label.is-lagrange { color: #aab4c4; }
 .starmap-app .starmap-label.is-strong { font-weight: 700; color: var(--sm-mark); }
-.starmap-app .starmap-label.is-selected { background: var(--accent-fill); color: var(--text-on-accent); text-shadow: none; z-index: 2; }
+.starmap-app .starmap-label.is-selected { background: #8f2817; color: #fff; text-shadow: none; z-index: 2; }
 .starmap-app .starmap-label.is-selected small:not(:empty) { display: inline; margin-left: 6px; font-size: 11px; font-weight: 500; }
-.starmap-app .starmap-ring { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.7); pointer-events: none; }
+.starmap-app .starmap-ring { position: absolute; left: 0; top: 0; box-sizing: border-box; border: 2px solid var(--volt-orange-light); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.7); pointer-events: none; }
 .starmap-app .starmap-stop { position: absolute; left: 0; top: 0; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-sm); white-space: nowrap; background: var(--sm-route); color: #140500; font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.7); pointer-events: none; z-index: 3; }
 
 .starmap-app .starmap-hud { margin-top: 8px; }
 .starmap-app .starmap-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 .starmap-app .starmap-root[data-view="ready"] .starmap-tools { position: absolute; z-index: 4; top: 10px; right: 10px; justify-content: flex-end; max-width: calc(100% - 20px); }
 .starmap-app .starmap-root[data-view="ready"] .starmap-tools .starmap-tool { background: rgba(8, 12, 20, 0.82); }
-.starmap-app .starmap-root[data-view="ready"] .starmap-tools .starmap-tool[aria-pressed="true"] { background: var(--accent-fill); }
+.starmap-app .starmap-root[data-view="ready"] .starmap-tools .starmap-tool[aria-pressed="true"] { background: var(--volt-orange-dark); }
 /* 축척 안내는 지도 안 왼쪽 아래에 둔다 (첫 화면에서 스크롤하지 않아도 보이게). 누르기는 지도로 지나간다. */
 .starmap-app .starmap-scale { position: absolute; left: 8px; top: calc(var(--sm-view-h) - 8px); transform: translateY(-100%); max-width: min(364px, calc(100% - 16px)); box-sizing: border-box; margin: 0; padding: 3px 8px; border-radius: var(--radius-xs);
     background: rgba(4, 7, 13, 0.72); font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); pointer-events: none; }
@@ -142,9 +142,9 @@
 .starmap-app .starmap-info-en { margin: 2px 0 0; font-size: 13px; color: var(--color-text-secondary); }
 .starmap-app .starmap-info .starmap-row-tags { margin: 8px 0; }
 .starmap-app .starmap-links { display: grid; gap: 6px; margin: 12px 0; }
-.starmap-app .starmap-out { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--fill-4); color: var(--color-text-primary); font-size: 14px; font-weight: 600; text-decoration: none; }
-.starmap-app .starmap-out::after { content: "→"; margin-left: auto; padding-left: 10px; color: var(--text-2); }
-.starmap-app .starmap-out:hover { border-color: var(--line-3); }
+.starmap-app .starmap-out { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--color-border-accent); border-radius: var(--radius-sm); background: var(--volt-orange-glow); color: var(--color-text-primary); font-size: 14px; font-weight: 600; text-decoration: none; }
+.starmap-app .starmap-out::after { content: "→"; margin-left: auto; padding-left: 10px; color: var(--volt-orange-light); }
+.starmap-app .starmap-out:hover { border-color: var(--volt-orange); }
 .starmap-app .starmap-link { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--color-text-primary); font: inherit; font-size: 14px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; overflow-wrap: anywhere; }
 .starmap-app .starmap-fields { margin: 10px 0; display: grid; gap: 0; }
 .starmap-app .starmap-field { display: grid; grid-template-columns: minmax(96px, 38%) minmax(0, 1fr); gap: 10px; align-items: center; min-height: 36px; padding: 4px 0; border-top: 1px solid var(--sm-line); }
@@ -153,7 +153,7 @@
 .starmap-app .starmap-field dd small { display: block; font-size: 11px; color: var(--color-text-tertiary); }
 .starmap-app .starmap-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .starmap-app .starmap-jump { margin: 8px 0; font-size: 14px; line-height: 1.6; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.starmap-app .starmap-jump .starmap-btn { border-color: var(--line-2); background: var(--accent-fill); color: var(--text-on-accent); }
+.starmap-app .starmap-jump .starmap-btn { border-color: var(--volt-orange); background: var(--volt-orange-dark); color: #fff; }
 .starmap-app .starmap-sheet-toggle { display: none; }
 
 /* 경로 · 표시 · 거리 재기 */
@@ -199,7 +199,7 @@
 
 .starmap-app .starmap-chevron { width: 7px; height: 7px; margin: -3px 2px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .starmap-app .starmap-tool[aria-expanded="true"] .starmap-chevron { transform: rotate(225deg); margin-top: 3px; }
-.starmap-app .starmap-tools [data-act="labels"][aria-expanded="true"] { border-color: var(--accent); }
+.starmap-app .starmap-tools [data-act="labels"][aria-expanded="true"] { border-color: var(--volt-orange); }
 .starmap-app .starmap-label-panel { position: absolute; top: calc(100% + 6px); right: 0; width: min(18rem, 100%); max-height: calc(var(--sm-view-h) - 100% - 24px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 12px 16px; border: 1px solid var(--sm-line); border-radius: var(--radius-md); background: var(--sm-card); box-shadow: 0 8px 26px rgba(0, 0, 0, .32); }
 .starmap-app .starmap-label-panel fieldset { margin: 0; padding: 0; min-width: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; }
 .starmap-app .starmap-label-panel legend { padding: 0; font-weight: 700; font-size: 14px; }

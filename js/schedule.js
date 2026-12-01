@@ -22,7 +22,7 @@
     // RSVP 원본 상태값(참가/대기/불참)은 API 계약이라 유지하고, 표시만 언어별로 바꾼다.
     const RSVP_STATUSES = ['참가', '대기', '불참'];
     const RSVP_STATUS_KEYS = { 참가: 'mypage.rsvpStatusGoing', 대기: 'mypage.rsvpStatusMaybe', 불참: 'mypage.rsvpStatusNo' };
-    const STATUS_COLORS = { '예정': '#5aa9ff', '진행중': '#30d158', '완료': '#a3a3aa', '취소': '#ff6961', '연기': '#ffd60a', '대기': '#a3a3aa', '계획': '#64d2ff' };
+    const STATUS_COLORS = { '예정': '#ff8a75', '진행중': '#68d391', '완료': '#a1a1a6', '취소': '#fc8181', '연기': '#ecc94b', '대기': '#a0aec0', '계획': '#63b3ed' };
     const RSVP_CACHE_TTL_MS = 20_000;
     const rsvpCache = new Map();
     let renderRevision = 0;
@@ -55,7 +55,7 @@
             return `<div class="schedule-item reveal" data-schedule-event-id="${escapeHtml(eventId)}">
                 <div class="schedule-date-col">
                     <span class="schedule-date">${escapeHtml(tx(event, 'dateLabel'))}</span>
-                    <span class="schedule-status" data-style-color="${STATUS_COLORS[event.status] || '#a3a3aa'}">${escapeHtml(isPast(event) ? i18nT('audit.past', '지난 일정') : tx(event, 'status'))}</span>
+                    <span class="schedule-status" data-style-color="${STATUS_COLORS[event.status] || '#a0aec0'}">${escapeHtml(isPast(event) ? i18nT('audit.past', '지난 일정') : tx(event, 'status'))}</span>
                 </div>
                 <div class="schedule-body">
                     <div class="schedule-type-badge">${escapeHtml(tx(event, 'type'))}</div>

@@ -88,7 +88,7 @@ test.describe('CSS 회귀 (P2-4)', () => {
         { hash: '#notices', selector: '.notices-grid', props: { display: 'flex', maxWidth: '920px' } },
         { hash: '#notices', selector: '.notice-card', props: { display: 'block', cursor: 'pointer', textAlign: 'left' } },
         { hash: '#notices', selector: '.notice-meta', props: { display: 'flex', alignItems: 'center' } },
-        { hash: '#notices', selector: '.notice-date', props: { fontSize: '12px', color: 'rgb(152, 152, 159)' } },   // --color-text-tertiary (색 v3: secondaryLabel #98989f)
+        { hash: '#notices', selector: '.notice-date', props: { fontSize: '12px', color: 'rgb(134, 134, 139)' } },
         { hash: '#schedule', selector: '.schedule-date', props: { fontSize: '13px', fontWeight: '600' } },
         { hash: '#schedule', selector: '.schedule-status', props: { fontSize: '13px', textTransform: 'uppercase' } },
         { hash: '#policy', selector: '.policy-section-title', props: { marginBottom: '20px', fontSize: '20px' } },

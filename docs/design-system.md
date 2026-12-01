@@ -1,8 +1,7 @@
 # VOLT design system v2
 
-2026-12 UI 개편 1단계에서 정리한 공용 디자인 기준이다. 테마(검은 바탕, 밝은 글자, 홈 시네마틱 히어로, Noto Sans KR)는
-그대로 두고 **토큰 · 공용 컴포넌트 · 내비게이션 · 화면 틀**을 하나로 맞췄다.
-색은 2026-12 "색 v3"(9장)에서 다시 정했다: 무채색 = Apple 다크 시스템 팔레트, 조작 색 = 시스템 블루, 함대 빨강 = 브랜드 전용.
+2026-12 UI 개편 1단계에서 정리한 공용 디자인 기준이다. 테마(검은 바탕, 밝은 글자, VOLT 주황-빨강 강조,
+홈 시네마틱 히어로, Noto Sans KR)는 그대로 두고 **토큰 · 공용 컴포넌트 · 내비게이션 · 화면 틀**을 하나로 맞췄다.
 
 - 토큰: `css/styles.css` 맨 위 `:root`
 - 공용 층: `css/styles.css` 끝의 `VOLT design system v2 — 공용 층` (A~L 구역)
@@ -12,9 +11,8 @@
 ## 1. 원칙
 
 1. **내용이 먼저.** 상자 안의 상자를 만들지 않는다. 구분은 테두리보다 면의 밝기 단계와 여백으로 한다.
-2. **조작 색은 하나(파랑), 브랜드 색은 따로(함대 빨강).** 파랑(`--accent*`)은 ① 화면의 주요 실행(primary) ② 링크·글자 실행
-   ③ 현재 선택·포커스 고리·진행 표시에만 쓴다. 함대 빨강(`--brand*`)은 브랜드 자리(9장의 목록)에만 쓴다.
-   둘 다 자료 값·장식·제목에는 쓰지 않는다. 선택된 칩·세그먼트는 색이 아니라 **밝기 반전**으로 표시한다.
+2. **강조색은 하나, 두 곳에만.** 주황-빨강은 ① 화면의 주요 실행(primary) ② 현재 위치·선택 표시(막대, 포커스 고리)에만 쓴다.
+   자료 값·장식·제목에는 쓰지 않는다. 선택된 칩·세그먼트는 강조색이 아니라 **밝기 반전**으로 표시한다.
 3. **컨트롤은 한 가족.** 높이 44px(기본) / 36px(sm, 표 안 등 조밀한 곳) / 52px(lg, 홈·가입 CTA). 누를 수 있는 것은 모두 44px 이상의 자리를 가진다.
 4. **색만으로 알리지 않는다.** 현재 위치는 막대, 선택은 채움, 제외는 점선+취소선, 오류는 막대+문장.
 5. **움직임은 짧게.** 상태 변화 150ms, 메뉴·시트·대화상자 220~240ms, `prefers-reduced-motion` 에서는 끈다. 홈 히어로 연출(`docs/site-motion.md`)만 예외다.
@@ -28,29 +26,21 @@
 
 | 종류 | 토큰 | 값 / 쓰임 |
 | --- | --- | --- |
-| 면 | `--surface-0` | `#000000` 페이지 |
+| 면 | `--surface-0` | `#000` 페이지 |
 | | `--surface-1` | `#111113` 가라앉은 면: 표 머리, 빈 상태, 휴대폰 메뉴 바탕 |
-| | `--surface-2` | `#1c1c1e` 카드·패널·표 틀 (systemGray6) |
-| | `--surface-3` | `#2c2c2e` 컨트롤(버튼·입력), 카드 안의 줄 (systemGray5) |
-| | `--surface-4` | `#3a3a3c` 컨트롤 hover, 세그먼트의 선택 칸 (systemGray4) |
-| | `--surface-5` | `#48484a` 눌림, 선택 칸의 hover, 중립 배지 (systemGray3) |
-| | `--surface-overlay` | `#1c1c1e` 메뉴 패널·시트·대화상자 |
+| | `--surface-2` | `#19191c` 카드·패널·표 틀 |
+| | `--surface-3` | `#222226` 컨트롤(버튼·입력), 카드 안의 줄 |
+| | `--surface-4` | `#2d2d32` 컨트롤 hover, 세그먼트의 선택 칸 |
+| | `--surface-overlay` | `#1b1b1e` 메뉴 패널·시트·대화상자 |
 | | `--surface-scrim` | 대화상자·휴대폰 메뉴 뒤 가림막 |
-| | `--fill-1 … --fill-4` | 면 위에 얹는 반투명 회색(system fill). 꼬리표·안내 상자·hover 바탕 |
-| | `--fill-inverse` / `--fill-inverse-hover` | `#ffffff` / `#e5e5ea` 밝기 반전 채움: 선택한 칩, 사진 위 주요 버튼 |
-| 글자 | `--text-1` / `--text-2` / `--text-3` | `#ffffff` 본문·제목 / `#c7c7cc` 보조 / `#a3a3aa` 설명·자리표시. 셋 다 `--surface-4` 위까지 AA |
-| | `--text-on-accent` / `--text-on-brand` / `--text-on-light` | 파랑 채움 위 / 빨강 채움 위 흰 글자 / 밝은 채움 위 검은 글자 |
-| 선 | `--line-1` / `--line-2` / `--line-3` | separator `rgba(84,84,88,.65)` 카드·표 가는 선 / 컨트롤 테두리 / hover. 불투명 대체 `--line-opaque` `#38383a` |
-| 조작 | `--accent` | `#0a84ff` 선·막대·포커스 고리·선택 표시·진행 |
-| | `--accent-fill` / `--accent-fill-hover` | `#0071e3` / `#0060c7` 흰 글자가 올라가는 채움(4.7:1 / 6.0:1) |
-| | `--accent-text` | `#5aa9ff` 어두운 면 위의 링크·글자 실행(`--surface-4` 까지 AA) |
-| | `--accent-wash` / `--accent-soft` / `--accent-line` | 10% / 18% / 55%: 선택한 줄 바탕 · "포함" 칩 바탕 · 선택 테두리 |
-| 브랜드 | `--brand` | `#E8482F` 워드마크, 메뉴의 현재 위치 막대, 연혁의 선과 점 |
-| | `--brand-fill` / `--brand-fill-hover` | `#b73825` / `#982e20` "가입하기"·"지원서 제출" 채움(흰 글자 5.8:1) |
-| | `--brand-text` / `--brand-wash` / `--brand-soft` / `--brand-line` | `#ff7a61` 작은 브랜드 글자 / 8% / 14% / 45%(BETA 테두리) |
-| 의미 | `--success` `--warning` `--danger` `--info` | `#30d158` `#ffd60a` `#ff453a` `#64d2ff`. 값의 뜻(이득·주의·손실·참고). 각각 `-soft`(바탕) `-line`(테두리)이 있다 |
-| | `--danger-text` / `--danger-fill` | `#ff6961` 글자(`--surface-3` 까지 AA) / `#d70015` 흰 글자가 올라가는 채움 |
-| 분류 | `--orange` `--teal` `--mint` `--indigo` `--purple` `--pink` `--brown` `--gray` `--gray-2` | 범주를 나눠야 하는 곳(피해 유형 막대, 꼬리표, 범례)에만 |
+| 글자 | `--text-1` / `--text-2` / `--text-3` | `#f5f5f7` 본문·제목 / `#c3c3c8` 보조 / `#9a9aa1` 설명·자리표시. 셋 다 `--surface-3` 위에서 AA |
+| | `--text-on-accent` / `--text-on-light` | 강조 채움 위 흰 글자 / 밝은 채움(선택 칩) 위 어두운 글자 |
+| 선 | `--line-1` / `--line-2` / `--line-3` | 8% 카드·표 가는 선 / 14% 컨트롤 테두리 / 26% hover |
+| 강조 | `--accent` | `#E8482F` 선·막대·포커스 고리 |
+| | `--accent-fill` / `--accent-fill-hover` | `#b73825` / `#982e20` 흰 글자가 올라가는 채움(5.6:1) |
+| | `--accent-text` | `#ff7a61` 어두운 면 위의 작은 강조 글자 |
+| | `--accent-soft` / `--accent-line` | "포함" 칩 바탕 / 강조 테두리 |
+| 의미 | `--success` `--warning` `--danger` `--info` | 값의 뜻(이득·주의·손실·참고). 장식에 쓰지 않는다 |
 | 간격 | `--space-1 … --space-16` | 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64px |
 | 모서리 | `--radius-xs` 8 / `--radius-sm` 12 / `--radius-md` 18 / `--radius-lg` 26 / `--radius-full` | 꼬리표·안쪽 타일 / 컨트롤·줄 / 카드·패널·표 틀 / 시트·대화상자 / 칩·세그먼트 바깥 |
 | | `--radius-control` `--radius-card` `--radius-sheet` | 위 값의 역할 이름. 안쪽일수록 작게(콘센트릭) |
@@ -73,9 +63,9 @@
 | --- | --- | --- | --- |
 | 버튼 | `.v-btn` + `.is-primary` `.is-quiet` `.is-danger` `.is-sm` `.is-lg` | `.btn` `.routes-btn` `.market-btn` `.tours-btn` `.fab-btn` `.starmap-btn` `.ships-more` … | 44px, 모서리 12px, 기본은 secondary. 한 화면에 primary 는 하나 |
 | 입력·선택 | `.v-field` | `#main-content` 안의 `input` `select` `textarea` 전부(로드아웃·지도 캔버스 제외) | 44px, 모서리 12px, `--surface-3`. 폰에서는 16px(확대 방지) |
-| 체크·라디오·슬라이더 | — | 전부 | `accent-color: var(--accent)`(파랑), 20px |
+| 체크·라디오·슬라이더 | — | 전부 | `accent-color: var(--accent)`, 20px |
 | 세그먼트(화면 안 탭) | — | `.tool-view-links` `.market-tabs` `.missions-tabs` `.fab-tabs` `.gear-tabs` `.mining-tabs` `.tours-tabs` `.starmap-tabs` `.loadout-tabs` | 선택 칸은 `--surface-4` + 가는 테두리. 넘치면 옆으로 민다 |
-| 필터 칩 | `.v-chip` | `.ship-filter-btn` `.notice-filter-btn` `.cargo-filter-btn` `.uex-loc-btn` `.fab-chip` `.mining-chip` `.market-chip` `.missions-chip` `.starmap-chip` | 알약 모양. 선택 = 밝은 채움, 포함 = 파랑 테두리, 제외 = 점선 + 취소선 |
+| 필터 칩 | `.v-chip` | `.ship-filter-btn` `.notice-filter-btn` `.cargo-filter-btn` `.uex-loc-btn` `.fab-chip` `.mining-chip` `.market-chip` `.missions-chip` `.starmap-chip` | 알약 모양. 선택 = 밝은 채움, 포함 = 강조 테두리, 제외 = 점선 + 취소선 |
 | 꼬리표 | `.v-tag` | `.routes-tag` `.market-tag` `.missions-tag` `.fab-tag` `.mining-tag` `.ship-tag` `.notice-tag` … | 12px, 모서리 6px. 누를 수 없다. 뜻이 있는 테두리색은 화면 CSS |
 | 카드 | `.v-card` | 화면별 `--xx-card` 변수가 `--surface-2` 를 가리킨다 | `--surface-2`, 모서리 18px, 테두리 `--line-1` |
 | 표 | — | `.routes-table` `.market-table` `.missions-table` `.fab-table` `.mining-table` `.hauling-table` `.gear-table` | 숫자 오른쪽 정렬·고정폭 숫자, 줄 hover, 1201px 이상에서 머리 고정 |
@@ -124,8 +114,7 @@
 ## 5. 하지 말 것
 
 - 화면 CSS 에서 버튼·입력·칩의 높이·모서리·배경을 다시 정하지 않는다. 필요한 변형은 공용 층에 추가한다.
-- 파랑(조작 색)·함대 빨강(브랜드 색)을 숫자 강조·아이콘 장식·제목에 쓰지 않는다. 함대 빨강을 선택·자료·삭제 표시에 쓰지 않는다.
-- CSS·JS 에 색 값(hex·rgb)을 직접 쓰지 않는다. `:root` 토큰을 쓴다(예외는 9장).
+- 주황-빨강을 숫자 강조·아이콘 장식·제목에 쓰지 않는다.
 - `border-radius` 에 숫자를 직접 쓰지 않는다(`--radius-*`). 간격은 `--space-*`.
 - 카드 안에 테두리 있는 카드를 다시 넣지 않는다. 안쪽은 `--surface-3` 면이나 가는 구분선으로 나눈다.
 - 인라인 스타일·`style` 속성을 쓰지 않는다(CSP `style-src 'self'`).
@@ -148,8 +137,7 @@
 - **함선DB**: 한 번에 24척(`SHIP_PAGE_SIZE`)만 그리고 "N척 중 M척 표시 + 더 보기"로 이어 붙인다. 보기 방식은 카드(넓은 화면 기본) / 한 줄 목록(휴대폰 기본, 56px)이고 고른 값은 `localStorage`(`volt-ship-density`)와 주소(`view`)에 남는다.
   검색 · 필터 · 정렬 · 보기 방식 · 그린 척 수는 `#ships?…` 에 적는다(`docs/helper-tools.md` 3장). 카드에는 `content-visibility` 를 쓰지 않는다: 어림 높이와 실제 높이의 차이가 "더 보기 · 비교 추가" 때 목록이 튀던 원인이었다. 비교함은 목록 아래에 붙어 따라온다(sticky).
 - **로드아웃 편집기**: `css/loadout.css` 끝의 "2단계" 층(`#loadout …`)이 최종 모양을 정한다. 컨트롤 44px(줄 안의 실행 36px, 1000px 이하 44px), 모서리 토큰, 선택 = 밝은 면.
-  조작 색(파랑)은 ① 구성 작업의 "공유 링크 복사" ② 바뀐 줄 · 지금 장착한 후보의 왼쪽 막대 ③ 전력 칸(현재 배분)에만 쓴다.
-  피해 유형 막대는 분류 색(에너지 `--teal` · 물리 `--orange` · 디스토션 `--indigo` · 열 `--warning` · 생화학 `--success` · 기절 `--purple`)이다. 720px 이하에서는 바로 가기(장비 편집 · 전력 분배 · 장바구니)가 화면 아래에 붙고, 부품 선택 창은 아래 시트 + 옆으로 미는 칩 줄이다.
+  강조색은 ① 구성 작업의 "공유 링크 복사" ② 바뀐 줄 · 지금 장착한 후보의 왼쪽 막대 ③ 전력 칸(현재 배분)에만 쓴다. 720px 이하에서는 바로 가기(장비 편집 · 전력 분배 · 장바구니)가 화면 아래에 붙고, 부품 선택 창은 아래 시트 + 옆으로 미는 칩 줄이다.
 - **무역(경로 · 여러 곳 돌기 · 시세)**: 맨 위 구역 = 내 함선 + 쓸 수 있는 돈(늘 보임) → "내 조건" 칩 줄(누르면 펼침). 결과의 이익은 굵기와 자리로 강조하고 순위 · 화살표 · 이름표는 글자 단계로 둔다. 휴대폰 카드는 핵심 숫자가 맨 위다.
 - **휴대폰 목록(채광 · 개인 장비 · 임무 · 제작 · 운송 계약)**: 표의 한 줄을 한 줄 목록 / 낮은 카드로 바꾸고, 한 번에 그리는 수를 줄였다(개인 장비 20 · 임무 15 · 제작 10 · 운송 계약 10). 자세한 값은 줄을 눌러 여는 기존 상세에서 본다.
 
@@ -193,61 +181,3 @@
 - 다시 그리는 화면은 초점을 문서(`<body>`)로 떨어뜨리지 않는다: 같은 단추를 다시 찾아 초점을 돌려준다(로드아웃 `focusMarkOf`, 공지 태그 필터).
 - 검색 입력은 한글 조합 중에 목록을 거르지 않는다(`compositionstart`/`compositionend`): "결과 없음"이 깜빡이지 않는다.
 - 숫자와 단위(SCU · aUEC)는 줄바꿈 없는 공백(U+00A0)으로 잇는다: `VOLT_HELPER.scu` · `price` · `unit`, 직접 쓰는 문장은 ` `.
-
-## 9. 색 v3 (2026-12): Apple 다크 시스템 무채색 + 시스템 블루 + 함대 빨강
-
-소유자 지시: "색깔도 좀 더 애플스럽게, 대신 우리 함대의 빨간색은 조금 남겨놓고". 색만 바꿨다(배치 · 간격 · 글자 크기 · 마크업 · 동작은 그대로).
-
-### 규칙
-
-- **무채색**: 바탕 `#000`, 면은 systemGray 계열(`#1c1c1e` → `#2c2c2e` → `#3a3a3c` → `#48484a`), 글자는 `#fff` / `#c7c7cc` / `#a3a3aa`, 선은 separator.
-  따뜻한(갈색 · 주황 기운) 회색, 색이 든 테두리 · 번짐(glow) · 색 그림자는 쓰지 않는다. 그림자는 검정만 쓴다.
-- **조작 색 = 시스템 블루**(`--accent*`): 링크 · 글자 실행, 포커스 고리, 체크 · 라디오 · 슬라이더 · 진행 막대, 글자 선택(`::selection`), "포함" 칩, 선택한 줄의 막대, 주요 실행 버튼.
-- **주요 실행 버튼 규칙(하나)**: 채운 primary 는 `--accent-fill`(파랑) + 흰 글자다. 예외는 둘뿐이다.
-  ① 가입 실행("가입하기" 상단 · 휴대폰 메뉴, 가입 화면의 "지원서 제출")은 `--brand-fill`(함대 빨강).
-  ② 사진 위의 주요 버튼(홈 히어로 "가입하기", 홈 아래 가입 안내)은 기존대로 흰 채움(`--fill-inverse`).
-- **함대 빨강이 남는 곳**(`--brand*`, 이 밖에는 쓰지 않는다):
-  상단 · 바닥 · /guide/ 의 VOLT 워드마크와 로고 그림 / "가입하기" · "지원서 제출" / 메뉴의 현재 위치 막대(상단 묶음 아래, 패널 · 휴대폰 메뉴의 왼쪽) /
-  BETA 꼬리표의 테두리 / 가입 화면의 단계 번호 / 소개의 "VOLT란?" 왼쪽 막대 / 연혁의 선 · 점 · 날짜 / 첫 로딩 막대 · 로고 그림 대체 칸.
-  홈은 상단 바 말고는 빨강을 쓰지 않는다(히어로 사진의 함선이 브랜드 장면이다). 숨겨 둔 옛 홈 장식(`.landing-kicker` 등)도 `--brand*` 를 가리킨다.
-  선택 · 자료 강조 · 삭제에는 쓰지 않는다.
-- **의미 색**: 이득 `--success`, 주의 `--warning`, 손실 · 오류 · 삭제 `--danger`(글자는 `--danger-text`), 참고 `--info`. 색만으로 알리지 않는다(▲▼ · 막대 · 점선 · 문장).
-  삭제 실행(`.v-btn.is-danger`)은 **테두리 + 옅은 바탕 + 글자**이고, 브랜드 CTA 는 **꽉 찬 채움**이라 모양으로도 구분된다.
-- **3D 장면(성계지도 · 개인 장비 보기)과 사진**은 색을 바꾸지 않는다. 지도 범례 · 표지(`.starmap-key`, `.starmap-label`, `--sm-mark` · `--sm-route` · `--sm-measure`)는 장면의 색과 맞춰야 하므로 값을 직접 둔다.
-
-### 토큰 구조
-
-- `--accent*`(조작)와 `--brand*`(브랜드)는 따로 있는 두 가족이다. 예전 이름은 `:root` 아래쪽에서 이어 둔다:
-  `--volt-orange` → `--brand`, `--volt-orange-light` → `--brand-text`, `--volt-orange-dark` → `--brand-fill`, `--volt-orange-glow` → `--brand-soft`,
-  `--action-primary` → `--accent-fill`, `--color-border-accent` → `--line-3`, `--color-text-secondary` → `--text-3`.
-- 화면 CSS 의 변수(`--rt-ok`, `--mk-up`, `--ms-gain`, `--lo-up`, `--to-good` …)는 의미 토큰을 가리킨다.
-- `admin/admin.css` 와 `css/404.css` 는 본 사이트 CSS 를 싣지 않으므로 같은 값을 자기 `:root` 에 둔다. 값을 바꾸면 세 곳을 함께 고친다.
-- JS 에 남은 색: `js/schedule.js` 의 일정 상태 색(의미 토큰과 같은 값), `js/motion.js` 의 바뀐 줄 반짝임(조작 색), `js/gear.js` 의 실루엣 그라데이션(회색),
-  `js/starmap-viewer.js` · `js/gear-viewer.js` 의 3D 장면 색(바꾸지 않음).
-- `<meta name="theme-color">` 와 `manifest.json` 의 `theme_color` · `background_color` 는 `#000000` 이다(아이콘 그림은 그대로).
-
-### 대비(주요 글자 · 면)
-
-| 글자 | `#000` | `--surface-2` | `--surface-3` | `--surface-4` |
-| --- | --- | --- | --- | --- |
-| `--text-1` `#ffffff` | 21.0 | 17.0 | 13.9 | 11.4 |
-| `--text-2` `#c7c7cc` | 12.5 | 10.1 | 8.3 | 6.7 |
-| `--text-3` `#a3a3aa` | 8.4 | 6.8 | 5.6 | 4.5 |
-| `--color-text-tertiary` `#98989f` | 7.3 | 5.9 | 4.9 | 4.0(쓰지 않는다) |
-| `--accent-text` `#5aa9ff` | 8.6 | 6.9 | 5.7 | 4.6 |
-| `--danger-text` `#ff6961` | 7.5 | 6.0 | 4.9 | 4.0(쓰지 않는다) |
-| `--success` `#30d158` | 10.4 | 8.4 | 6.9 | 5.6 |
-| `--warning` `#ffd60a` | 14.9 | 12.1 | 9.9 | 8.0 |
-
-채움 위의 흰 글자: `--accent-fill` 4.7 · `--accent-fill-hover` 6.0 · `--brand-fill` 5.8 · `--danger-fill` 5.4. 포커스 고리 `--accent` 는 `#000` 에서 5.8, `--surface-4` 에서 3.1(비글자 3:1 이상).
-시스템 블루 원색(`#0a84ff`)은 흰 글자 3.7:1 이라 채움에 쓰지 않고, systemRed 원색(`#ff453a`)은 `--surface-3` 에서 4.1:1 이라 글자에 쓰지 않는다(AA 가 원색보다 먼저다).
-
-### 파랑 없이 쓰려면(비교안 B)
-
-조작 색을 흰색 · 밝은 회색으로 바꾸는 것은 `:root` 의 아래 값만 바꾸면 된다(`admin/admin.css` · `css/404.css` 는 같은 이름의 값을 따로 바꾼다).
-
-```css
---accent: #ffffff;  --accent-fill: #ffffff;  --accent-fill-hover: #e5e5ea;  --text-on-accent: #000000;
---accent-text: #ffffff;  --accent-wash: rgba(255,255,255,.08);  --accent-soft: rgba(255,255,255,.16);  --accent-line: rgba(255,255,255,.6);
---selection: rgba(255,255,255,.3);
-```

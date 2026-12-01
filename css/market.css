@@ -1,6 +1,6 @@
 /* VOLT 시세 · 거래소 (#market) — 이 화면 전용 스타일. 모든 선택자는 .market-app 아래에 둔다.
    색·간격은 css/styles.css 의 토큰(var(--color-*), var(--radius-*), var(--volt-orange))을 쓴다. */
-.market-app { display: grid; gap: 16px; align-content: start; min-height: 100vh; grid-template-columns: minmax(0, 1fr); min-width: 0; --mk-card: var(--surface-2); --mk-card-2: var(--surface-3); --mk-line: var(--line-1); --mk-warn: var(--color-warning); --mk-up: var(--success); --mk-down: var(--danger-text); }
+.market-app { display: grid; gap: 16px; align-content: start; min-height: 100vh; grid-template-columns: minmax(0, 1fr); min-width: 0; --mk-card: var(--surface-2); --mk-card-2: var(--surface-3); --mk-line: var(--line-1); --mk-warn: var(--color-warning); --mk-up: #7fd88a; --mk-down: #ff9f8f; }
 .market-app h3 { margin: 0; font-size: 18px; line-height: 1.4; }
 .market-app h4 { margin: 0; font-size: 15px; line-height: 1.4; }
 .market-app h4 small { font-weight: 400; color: var(--color-text-secondary); }
@@ -28,7 +28,7 @@
 .market-app .market-chiprow-label { font-size: 13px; color: var(--color-text-secondary); margin-right: 4px; }
 .market-app .market-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full); border: 1px solid var(--mk-line); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .market-app .market-chip-state { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); }
-.market-app .market-chip.is-include { border-color: var(--accent); color: var(--color-text-primary); background: var(--accent-soft); }
+.market-app .market-chip.is-include { border-color: var(--volt-orange); color: var(--color-text-primary); background: rgba(232, 72, 47, 0.14); }
 .market-app .market-chip.is-exclude { border-style: dashed; border-color: var(--color-text-tertiary); color: var(--color-text-tertiary); text-decoration: line-through; }
 .market-app .market-chip.is-exclude .market-chip-state { text-decoration: none; }
 
@@ -58,7 +58,7 @@
 .market-app button:focus-visible,
 .market-app input:focus-visible,
 .market-app select:focus-visible,
-.market-app summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.market-app summary:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
 
 .market-app .market-tablewrap { overflow-x: auto; border: 1px solid var(--mk-line); border-radius: var(--radius-md); background: var(--mk-card); min-width: 0; }
 .market-app .market-detail .market-tablewrap { background: transparent; }
@@ -83,8 +83,8 @@
 .market-app .market-body:focus, .market-app h3:focus { outline: none; }
 .market-app .market-age.is-old { color: var(--mk-warn); }
 .market-app .market-tag { display: inline-block; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--mk-line); font-size: 12px; white-space: nowrap; color: var(--color-text-primary); }
-.market-app .market-tag.is-warn { border-color: var(--warning-line); color: var(--mk-warn); }
-.market-app .market-tag.is-key { border-color: var(--accent); }
+.market-app .market-tag.is-warn { border-color: rgba(255, 179, 0, 0.55); color: var(--mk-warn); }
+.market-app .market-tag.is-key { border-color: rgba(232, 72, 47, 0.6); }
 .market-app .market-taglist { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .market-app .market-change { font-weight: 650; }
 .market-app .market-change.is-up { color: var(--mk-up); }
@@ -98,7 +98,7 @@
 .market-app .market-flags { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
 .market-app .market-flags li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 1px solid var(--mk-line); border-radius: var(--radius-xs); font-size: 13px; }
 .market-app .market-flags li strong { font-weight: 600; }
-.market-app .market-flags li.is-yes { border-color: var(--success-line); }
+.market-app .market-flags li.is-yes { border-color: rgba(127, 216, 138, 0.5); }
 .market-app .market-flags li.is-game { border-style: dashed; }
 .market-app .market-flags li.is-game strong { font-weight: 400; }
 .market-app .market-flags li.is-unknown strong { font-weight: 400; color: var(--color-text-secondary); }
@@ -116,8 +116,8 @@
 .market-app .market-chartbox { position: relative; border: 1px solid var(--mk-line); border-radius: var(--radius-sm); background: var(--mk-card-2); }
 .market-app .market-chart { display: block; width: 100%; height: 220px; }
 .market-app .market-chart-grid { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
-.market-app .market-chart-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
-.market-app .market-chart-dot { fill: none; stroke: var(--accent); stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.market-app .market-chart-line { fill: none; stroke: var(--volt-orange-light); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.market-app .market-chart-dot { fill: none; stroke: var(--volt-orange-light); stroke-width: 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .market-app .market-chart-high,
 .market-app .market-chart-low { position: absolute; left: 10px; padding: 0 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.55); font-size: 12px; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .market-app .market-chart-high { top: 4px; }
@@ -138,8 +138,8 @@
 @media (hover: hover) {
     .market-app .market-table tbody tr:hover { background: var(--mk-card-2); }
     .market-app .market-table tbody tr.market-historyrow:hover { background: transparent; }
-    .market-app .market-link:hover { text-decoration-color: var(--line-3); }
-    .market-app .market-btn:hover:not(:disabled) { border-color: var(--line-3); }
+    .market-app .market-link:hover { text-decoration-color: var(--volt-orange); }
+    .market-app .market-btn:hover:not(:disabled) { border-color: var(--volt-orange); }
     .market-app .market-chip:hover { border-color: var(--color-border-hover); }
 }
 

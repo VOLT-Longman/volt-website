@@ -69,7 +69,7 @@
         for (const metric of metrics) {
             const label = metric.querySelector('span')?.textContent;
             if (previous.values.has(label) && previous.values.get(label) !== values.get(label)) {
-                animate(metric, [{ backgroundColor: 'rgba(10, 132, 255, .28)' }, { backgroundColor: 'transparent' }], { duration: 1000 });
+                animate(metric, [{ backgroundColor: 'rgba(232, 72, 47, .28)' }, { backgroundColor: 'transparent' }], { duration: 1000 });
                 // Transform only: preserve warning/benefit colors and exact numeric values.
                 animate(metric.querySelector('strong'), [{ scale: '1.12', translate: '0 -4px' }, { scale: '1', translate: '0 0' }], { duration: 700 });
             }
@@ -78,7 +78,7 @@
             const key = slot.dataset.loadoutSlot;
             if (previous.equipment.has(key) && previous.equipment.get(key) !== equipment.get(key)) {
                 animate(slot, [
-                    { backgroundColor: 'rgba(10, 132, 255, .24)', boxShadow: 'inset 4px 0 0 #0a84ff' },
+                    { backgroundColor: 'rgba(232, 72, 47, .24)', boxShadow: 'inset 4px 0 0 #e8482f' },
                     { backgroundColor: 'transparent', boxShadow: 'inset 0 0 0 transparent' }
                 ], { duration: 1100 });
                 animate(slot.querySelector('.loadout-item-name'), [{ opacity: .25, translate: '12px 0' }, { opacity: 1, translate: '0 0' }], { duration: 520 });
