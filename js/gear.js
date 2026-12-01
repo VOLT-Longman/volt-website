@@ -526,7 +526,7 @@
             <div class="gear-body-map">
                 <div class="gear-body-cards">${['head', 'rightArm', 'rightLeg'].map(card).join('')}</div>
                 <svg class="gear-mannequin" viewBox="75 0 184 430" role="img" aria-label="${esc(text('mannequin'))}">
-                    <defs><linearGradient id="gear-suit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#656d76"/><stop offset="0.5" stop-color="#363e47"/><stop offset="1" stop-color="#222a32"/></linearGradient></defs>
+                    <defs><linearGradient id="gear-suit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#636366"/><stop offset="0.5" stop-color="#3a3a3c"/><stop offset="1" stop-color="#2c2c2e"/></linearGradient></defs>
                     <path class="gear-body-axis" d="M167 0V430M80 112H254M80 232H254M80 326H254"/>
                     ${part('rightArm', FIGURE.arm)}${part('leftArm', FIGURE.arm, true)}${part('rightLeg', FIGURE.leg)}${part('leftLeg', FIGURE.leg, true)}${part('torso', FIGURE.torso)}${part('head', FIGURE.head)}
                     <path class="gear-suit-seams" d="M145 36L152 32H180L186 36M155 76L167 93L177 76M167 93V172M139 127L159 133H175L197 127M144 180H190M143 197H191M138 214L167 220L195 214M134 305L154 309M200 305L180 309M133 330L154 334M201 330L180 334"/>

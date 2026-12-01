@@ -1,12 +1,12 @@
 /* VOLT 임무 찾기 (#missions) — 이 화면 전용 스타일. 모든 선택자는 .missions-app 아래에 둔다.
    색·간격은 css/styles.css 의 토큰(var(--color-*), var(--radius-*), var(--volt-orange))을 쓴다. */
-.missions-app { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; --ms-card: var(--surface-2); --ms-card-2: var(--surface-3); --ms-line: var(--line-1); --ms-warn: var(--color-warning); --ms-gain: #7fd88a; --ms-loss: #ff9f8f; }
+.missions-app { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; --ms-card: var(--surface-2); --ms-card-2: var(--surface-3); --ms-line: var(--line-1); --ms-warn: var(--color-warning); --ms-gain: var(--success); --ms-loss: var(--danger-text); }
 .missions-app h3 { margin: 0; font-size: 22px; line-height: 1.35; }
 .missions-app h4 { margin: 0; font-size: 16px; line-height: 1.4; }
 .missions-app h5 { margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
 .missions-app small { font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
-.missions-app a { color: var(--volt-orange-light); text-underline-offset: 3px; }
-.missions-app :focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
+.missions-app a { color: var(--accent-text); text-underline-offset: 3px; }
+.missions-app :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .missions-app .missions-body { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; }
 /* 자료를 받는 동안에는 높이를 잡아 두어, 목록이 나올 때 아래쪽(바닥글)이 화면 안에서 튀지 않게 한다. */
 .missions-app .missions-body.is-loading { min-height: 100vh; }
@@ -39,7 +39,7 @@
 .missions-app select:disabled, .missions-app button:disabled { opacity: 0.5; cursor: not-allowed; }
 .missions-app input::placeholder { color: var(--color-text-tertiary); font-size: 13px; }
 .missions-app .missions-toggle { min-height: 44px; padding: 0 14px; border: 1px solid var(--ms-line); border-radius: var(--radius-sm); background: var(--ms-card); color: var(--color-text-secondary); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
-.missions-app .missions-toggle.is-on { border-color: var(--volt-orange); color: var(--color-text-primary); background: rgba(232, 72, 47, 0.14); }
+.missions-app .missions-toggle.is-on { border-color: var(--accent); color: var(--color-text-primary); background: var(--accent-soft); }
 .missions-app .missions-viewswitch { display: inline-flex; gap: 6px; }
 
 /* 걸러 보기 */
@@ -52,7 +52,7 @@
 .missions-app .missions-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .missions-app .missions-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full); border: 1px solid var(--ms-line); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .missions-app .missions-chip-mark { font-weight: 700; }
-.missions-app .missions-chip.is-include { border-color: var(--volt-orange); color: var(--color-text-primary); background: rgba(232, 72, 47, 0.14); }
+.missions-app .missions-chip.is-include { border-color: var(--accent); color: var(--color-text-primary); background: var(--accent-soft); }
 .missions-app .missions-chip.is-exclude { border-style: dashed; border-color: var(--color-text-tertiary); color: var(--color-text-tertiary); text-decoration: line-through; }
 .missions-app .missions-chip.is-exclude .missions-chip-mark { text-decoration: none; }
 .missions-app .missions-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
@@ -69,15 +69,15 @@
 .missions-app .missions-tile .missions-open { min-height: 28px; font-size: 16px; }
 .missions-app .missions-tile .missions-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-md); }
 .missions-app .missions-tile .missions-open:focus-visible { outline: 0; }
-.missions-app .missions-tile .missions-open:focus-visible::after { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
+.missions-app .missions-tile .missions-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 2px; }
 .missions-app .missions-sub { margin: 0; font-size: 13px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .missions-app .missions-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .missions-app .missions-tags:empty { display: none; }
 .missions-app .missions-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--ms-line); font-size: 12px; font-weight: 400; color: var(--color-text-secondary); white-space: nowrap; }
 .missions-app .missions-tag.is-sys { color: var(--color-text-primary); }
-.missions-app .missions-tag.is-illegal, .missions-app .missions-tag.is-combat { border-color: rgba(255, 143, 122, 0.6); color: #ffb3a4; }
-.missions-app .missions-tag.is-bp { border-color: rgba(127, 216, 138, 0.5); color: var(--ms-gain); }
-.missions-app .missions-tag.is-event { border-color: rgba(255, 179, 0, 0.5); color: var(--ms-warn); }
+.missions-app .missions-tag.is-illegal, .missions-app .missions-tag.is-combat { border-color: var(--danger-line); color: var(--danger-text); }
+.missions-app .missions-tag.is-bp { border-color: var(--success-line); color: var(--ms-gain); }
+.missions-app .missions-tag.is-event { border-color: var(--warning-line); color: var(--ms-warn); }
 .missions-app .missions-facts { margin: 0; display: grid; gap: 4px; font-size: 13px; }
 .missions-app .missions-facts > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
 .missions-app .missions-facts dt { color: var(--color-text-secondary); }
@@ -96,7 +96,7 @@
 .missions-app .missions-th { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; }
 .missions-app .missions-ranktable tbody th { min-width: 0; }
 .missions-app .missions-ranktable td strong { color: var(--color-text-primary); }
-.missions-app .missions-ranktable tr.is-now { box-shadow: inset 3px 0 0 var(--volt-orange); background: #35271f; }
+.missions-app .missions-ranktable tr.is-now { box-shadow: inset 3px 0 0 var(--accent); background: var(--surface-4); }
 .missions-app .missions-ranktable tr.is-ref td, .missions-app .missions-ranktable tr.is-ref th { color: var(--color-text-secondary); }
 
 /* 임무 상세 */
@@ -108,7 +108,7 @@
 .missions-app .missions-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .missions-app .missions-block { padding: 14px 16px; border: 1px solid var(--ms-line); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; overflow-wrap: anywhere; }
 .missions-app .missions-block.is-wide { grid-column: 1 / -1; }
-.missions-app .missions-block.is-odd { border-color: rgba(255, 179, 0, 0.4); }
+.missions-app .missions-block.is-odd { border-color: var(--warning-line); }
 .missions-app .missions-block > h4 { margin-bottom: 10px; }
 .missions-app .missions-block p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; }
 .missions-app .missions-brief { max-width: 76ch; }
@@ -146,7 +146,7 @@
 .missions-app .missions-pick { width: 100%; min-height: 56px; display: grid; gap: 2px; align-content: start; padding: 8px 12px; border: 1px solid var(--ms-line); border-radius: var(--radius-sm); background: var(--ms-card-2); color: var(--color-text-primary); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .missions-app .missions-out { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .missions-app .missions-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.missions-app .missions-step { padding: 14px 16px; border: 1px solid var(--ms-line); border-left: 3px solid var(--volt-orange); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; overflow-wrap: anywhere; }
+.missions-app .missions-step { padding: 14px 16px; border: 1px solid var(--ms-line); border-left: 3px solid var(--line-3); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; overflow-wrap: anywhere; }
 .missions-app .missions-step > h4 { margin-bottom: 8px; }
 .missions-app .missions-step p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; }
 .missions-app .missions-list a, .missions-app .missions-note a, .missions-app .missions-source a { display: inline-block; padding: 3px 0; }
@@ -198,7 +198,7 @@
     .missions-app .missions-table .missions-open, .missions-app .missions-th { min-height: 44px; }
 }
 /* 성계지도에서 장소를 들고 왔을 때의 장소 조건 */
-.missions-app .missions-placebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--volt-orange); border-radius: var(--radius-sm); background: var(--volt-orange-glow); }
+.missions-app .missions-placebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--fill-4); }
 .missions-app .missions-placebar p { margin: 0; font-size: 14px; line-height: 1.5; min-width: 0; flex: 1 1 260px; }
 .missions-app .missions-placebar-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .missions-app .missions-placebar-acts .btn { min-height: 44px; }

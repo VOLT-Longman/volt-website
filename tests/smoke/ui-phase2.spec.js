@@ -31,8 +31,11 @@ async function mockTrade(page) {
 }
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const sectionHeight = (page) => page.evaluate(() => Math.round(document.querySelector('.section.active').getBoundingClientRect().height));
-// 강조색(주황-빨강) 계열인지: 선택 표시가 밝기(tonal)로 바뀌었는지 볼 때 쓴다.
-const isAccent = (color) => { const [r, g, b] = color.match(/\d+/g).map(Number); return r > 150 && g < 150 && b < 130 && r - g > 70; };
+// 색 v3: 조작 색은 시스템 블루(--accent*), 함대 빨강(--brand*)은 브랜드 자리 전용이다.
+// isAccent = 둘 중 하나인지: 선택 표시 · 자료가 색이 아니라 밝기(tonal)로 표시되는지 볼 때 쓴다.
+const isBrand = (color) => { const [r, g, b] = color.match(/\d+/g).map(Number); return r > 150 && g < 150 && b < 130 && r - g > 70; };
+const isTint = (color) => { const [r, g, b] = color.match(/\d+/g).map(Number); return b > 150 && b - r > 70 && b - g > 40; };
+const isAccent = (color) => isBrand(color) || isTint(color);
 
 async function openAsgard(page) {
     await mockApi(page);
@@ -68,7 +71,7 @@ test.describe('2단계: 로드아웃 편집기', () => {
         const primary = page.locator('.loadout-work-actions .btn-primary');
         await expect(primary).toHaveCount(1);
         await expect(primary).toHaveAttribute('data-loadout-share', '');
-        expect(isAccent(await primary.evaluate((node) => getComputedStyle(node).backgroundColor))).toBe(true);
+        expect(isTint(await primary.evaluate((node) => getComputedStyle(node).backgroundColor))).toBe(true);
         // 크기 꼬리표 · 장비 줄은 주황 채움 · 왼쪽 주황 테두리를 쓰지 않는다.
         const row = page.locator('.loadout-slot:not(.is-parent) .loadout-slot-row').first();
         const rowStyle = await row.evaluate((node) => { const cs = getComputedStyle(node); return { left: cs.borderLeftWidth, radius: cs.borderRadius }; });

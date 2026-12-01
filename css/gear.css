@@ -16,10 +16,10 @@
 .gear-table th, .gear-table td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--ge-line); vertical-align: middle; font-weight: 400; }
 .gear-table thead th { border-top: 0; background: var(--ge-card-2); font-size: 12px; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
 .gear-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gear-table tbody tr.is-selected { background: rgba(232, 72, 47, 0.1); box-shadow: inset 3px 0 0 var(--volt-orange); }
+.gear-table tbody tr.is-selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .gear-table small { color: var(--color-text-secondary); }
 .gear-rowbtn { min-height: 32px; padding: 2px 0; border: 0; background: none; color: var(--color-text-primary); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; cursor: pointer; }
-.gear-rowbtn:hover { text-decoration-color: var(--volt-orange); }
+.gear-rowbtn:hover { text-decoration-color: var(--line-3); }
 .gear-table th .gear-muted { display: block; font-size: 12px; font-weight: 400; }
 .gear-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--ge-line); font-size: 12px; white-space: nowrap; }
 .gear-muted { color: var(--color-text-secondary); }
@@ -56,7 +56,7 @@
 .gear-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gear-actions .gear-icon { width: 56px; height: 56px; }
 .gear-add { min-height: 36px; padding: 0 12px; border-radius: var(--radius-xs); border: 1px solid var(--ge-line); background: transparent; color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
-.gear-add:hover { border-color: var(--volt-orange); }
+.gear-add:hover { border-color: var(--line-3); }
 .gear-special { display: grid; gap: 14px; }
 .gear-special h3 { margin: 0 0 8px; font-size: 15px; }
 .gear-fit-main { display: grid; gap: 14px; min-width: 0; }
@@ -75,34 +75,34 @@
 .gear-shoplist ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
 /* 개인 장비 다듬기: 마네킹, 착용 시험 배치, 고정 상세 */
 .gear-fit { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.gear-fit-body { position: sticky; top: 88px; display: grid; gap: 10px; background: radial-gradient(circle at 50% 30%, #23262d, #131417 70%); }
+.gear-fit-body { position: sticky; top: 88px; display: grid; gap: 10px; background: radial-gradient(circle at 50% 30%, var(--surface-3), var(--surface-2) 70%); }
 .gear-body-part .gear-plate { fill: url(#gear-bare); stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.5; stroke-dasharray: 4 4; stroke-linejoin: round; transition: fill var(--transition-fast); }
-.gear-body-part .gear-visor { fill: #0d0e11; stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
+.gear-body-part .gear-visor { fill: var(--surface-1); stroke: rgba(255, 255, 255, 0.35); stroke-width: 1.5; }
 .gear-body-part .gear-line { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1.5; stroke-linecap: round; }
-.gear-body-part.is-covered .gear-plate { fill: url(#gear-steel); stroke: #f5f5f7; stroke-width: 2; stroke-dasharray: none; }
+.gear-body-part.is-covered .gear-plate { fill: url(#gear-steel); stroke: var(--text-1); stroke-width: 2; stroke-dasharray: none; }
 .gear-body-part.is-covered.is-heavy .gear-plate { stroke-width: 3.2; }
 .gear-body-part.is-covered.is-light .gear-plate, .gear-body-part.is-covered.is-under .gear-plate { stroke-width: 1.4; }
 .gear-body-part.is-low .gear-plate { fill: url(#gear-low); }
 .gear-body-part.is-mid .gear-plate { fill: url(#gear-mid); }
 .gear-body-part.is-high .gear-plate { fill: url(#gear-high); }
-.gear-body-part.is-covered .gear-visor { fill: #101318; stroke: #f5f5f7; }
+.gear-body-part.is-covered .gear-visor { fill: var(--surface-1); stroke: var(--text-1); }
 .gear-tag-line { fill: none; stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; }
 .gear-tag-box { fill: rgba(20, 21, 25, 0.92); stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; }
-.gear-tag.is-high .gear-tag-box { stroke: #e8482f; }
-.gear-tag.is-mid .gear-tag-box { stroke: #d7a63a; }
-.gear-tag.is-low .gear-tag-box { stroke: #4f9a63; }
-.gear-tag-name { fill: #a1a1a6; font-size: 12px; font-weight: 600; }
-.gear-tag-value { fill: #f5f5f7; font-size: 14px; font-weight: 700; }
+.gear-tag.is-high .gear-tag-box { stroke: var(--danger); }
+.gear-tag.is-mid .gear-tag-box { stroke: var(--warning); }
+.gear-tag.is-low .gear-tag-box { stroke: var(--success-line); }
+.gear-tag-name { fill: var(--text-3); font-size: 12px; font-weight: 600; }
+.gear-tag-value { fill: var(--text-1); font-size: 14px; font-weight: 700; }
 .gear-tag-track { fill: rgba(255, 255, 255, 0.12); }
-.gear-tag-fill { fill: #7fd88a; }
-.gear-tag.is-high .gear-tag-fill { fill: #ff8f7a; }
-.gear-tag.is-mid .gear-tag-fill { fill: #ffd27a; }
+.gear-tag-fill { fill: var(--success); }
+.gear-tag.is-high .gear-tag-fill { fill: var(--danger); }
+.gear-tag.is-mid .gear-tag-fill { fill: var(--warning); }
 .gear-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--color-text-secondary); }
-.gear-legend li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: #4f9a63; vertical-align: -1px; }
-.gear-legend .is-mid::before { background: #d7a63a; }
-.gear-legend .is-high::before { background: #e8482f; }
-.gear-legend .is-covered::before { background: transparent; border: 2px solid #f5f5f7; box-sizing: border-box; }
-.gear-fit-headline > div { border-color: rgba(232, 72, 47, 0.45); }
+.gear-legend li::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--success); vertical-align: -1px; }
+.gear-legend .is-mid::before { background: var(--warning); }
+.gear-legend .is-high::before { background: var(--danger); }
+.gear-legend .is-covered::before { background: transparent; border: 2px solid var(--text-1); box-sizing: border-box; }
+.gear-fit-headline > div { border-color: var(--line-2); }
 .gear-fit-headline dd { font-size: 22px; }
 .gear-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .gear-special section { padding: 14px; border: 1px solid var(--ge-line); border-radius: var(--radius-md); background: var(--ge-card); }
@@ -112,13 +112,13 @@
 .gear-item-name .gear-icon { margin: 0; }
 .gear-item-name > div { min-width: 0; }
 .gear-rowbtn { min-height: 44px; overflow-wrap: anywhere; font-size: clamp(.875rem, .78rem + .2vw, 1.05rem); }
-.gear-english { display: block; max-width: 260px; margin: 2px 0 4px; color: #b7bcc5; line-height: 1.4; }
+.gear-english { display: block; max-width: 260px; margin: 2px 0 4px; color: var(--text-2); line-height: 1.4; }
 .gear-back { justify-self: start; }
 .gear-shops summary { cursor: pointer; min-height: 36px; padding: 6px 0; }
 .gear-shops ul { margin: 8px 0 0; padding-left: 18px; min-width: 180px; }
 .gear-shops li { margin-top: 6px; line-height: 1.5; }
 .gear-shops strong { display: block; font-variant-numeric: tabular-nums; }
-.gear-assumption { margin: 0; padding: 14px 16px; border: 1px solid #aa8652; border-left-width: 4px; border-radius: var(--radius-xs); background: #29241c; color: #f1d9b4; font-size: 14px; line-height: 1.7; }
+.gear-assumption { margin: 0; padding: 14px 16px; border: 1px solid var(--warning-line); border-left-width: 4px; border-radius: var(--radius-xs); background: var(--surface-2); color: var(--text-1); font-size: 14px; line-height: 1.7; }
 .gear-columns:has(.gear-hint) { grid-template-columns: minmax(0, 1fr); }
 .gear-columns:has(.gear-hint) .gear-side { display: none; }
 @media (min-width: 1101px) {
@@ -128,9 +128,9 @@
  .gear-fit { grid-template-columns: minmax(0, 1fr); } .gear-fit-body { position: static; }
 }
 /* 개인 장비 이미지 (Star Citizen Wiki 사본) */
-.gear-thumb { width: 64px; height: 64px; margin: 0; object-fit: contain; border-radius: 6px; background: #0d0e11; }
+.gear-thumb { width: 64px; height: 64px; margin: 0; object-fit: contain; border-radius: 6px; background: var(--surface-1); }
 .gear-figure { margin: 0; display: grid; gap: 6px; }
-.gear-figure img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: var(--radius-sm); background: #0d0e11; }
+.gear-figure img { display: block; width: 100%; height: auto; max-height: 360px; object-fit: contain; border-radius: var(--radius-sm); background: var(--surface-1); }
 .gear-figure figcaption { font-size: 11px; line-height: 1.5; color: var(--color-text-secondary); }
 .gear-figure a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .gear-table th::after { content: ''; display: block; clear: both; }
@@ -144,38 +144,38 @@
 .gear-filter-fields .gear-select { width: 100%; }
 .gear-filter-fields input[type=number] { width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--ge-line); border-radius: var(--radius-xs); background: var(--ge-card); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 .gear-shop-filter { display: flex; align-items: start; gap: 9px; padding: 12px 0; border-block: 1px solid var(--ge-line); font-size: 13px; line-height: 1.5; cursor: pointer; }
-.gear-shop-filter input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 3px; accent-color: var(--volt-orange); }
+.gear-shop-filter input { width: 18px; height: 18px; flex: 0 0 auto; margin-top: 3px; accent-color: var(--accent); }
 .gear-shop-filter small { display: block; margin-top: 5px; color: var(--color-text-secondary); font-size: 12px; }
 .gear-columns { grid-template-columns: minmax(0, 1fr); }
 .gear-side { position: static; max-height: none; }
-.gear-count { padding: 4px 0; color: #c5cbd3; font-variant-numeric: tabular-nums; }
+.gear-count { padding: 4px 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .gear-table thead th { padding-block: 12px; }
 .gear-figure figcaption { font-size: 12px; }
 .gear-fit { grid-template-columns: minmax(420px, 1fr) minmax(0, 1.2fr); }
-.gear-fit-body { padding: 18px; gap: 12px; background: radial-gradient(ellipse at 50% 45%, #26303a, #11161c 65%); }
+.gear-fit-body { padding: 18px; gap: 12px; background: radial-gradient(ellipse at 50% 45%, var(--surface-3), var(--surface-2) 65%); }
 .gear-body-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
 .gear-body-heading h3 { margin: 0; font-size: 18px; }
 .gear-body-heading > span { color: var(--text-2); font-size: 12px; }
 .gear-body-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, 0.85fr) minmax(0, 1fr); align-items: center; gap: 8px; }
 .gear-body-cards { display: grid; align-content: space-between; gap: 18px; height: 90%; }
-.gear-body-card { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; padding: 10px; border: 1px solid #444e5a; border-radius: 6px; background: #161c23; color: #ecf0f4; text-align: left; font: inherit; cursor: pointer; }
-.gear-body-card.is-selected { border-color: var(--volt-orange); box-shadow: inset 3px 0 0 var(--volt-orange); background: #29221f; }
-.gear-body-card:hover { border-color: #aab3bf; }
+.gear-body-card { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface-2); color: var(--text-1); text-align: left; font: inherit; cursor: pointer; }
+.gear-body-card.is-selected { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); background: var(--surface-4); }
+.gear-body-card:hover { border-color: var(--line-3); }
 .gear-body-label { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; font-size: 13px; font-weight: 600; }
 .gear-body-label strong { font-size: 17px; font-variant-numeric: tabular-nums; }
 .gear-body-label small { font-size: 11px; color: var(--text-2); }
-.gear-body-card meter { display: block; width: 100%; height: 8px; accent-color: #83bc99; }
-.gear-body-card meter::-webkit-meter-bar { background: #313b44; border: 0; border-radius: 2px; }
-.gear-body-card meter::-webkit-meter-optimum-value { background: #83bc99; }
-.gear-body-equipment { color: #d4dae1; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.gear-body-damage { color: #b5bec9; font-size: 12px; line-height: 1.4; }
-.gear-body-damage strong { color: #ffac94; }
-.gear-silhouette-part { fill: url(#gear-suit); stroke: #84909b; stroke-width: 1; }
-.gear-silhouette-part.is-protected { fill: #596b73; stroke: #b6c7cd; }
-.gear-silhouette-part.is-selected { fill: #755245; stroke: #ff9b79; stroke-width: 2; }
+.gear-body-card meter { display: block; width: 100%; height: 8px; accent-color: var(--accent); }
+.gear-body-card meter::-webkit-meter-bar { background: var(--surface-3); border: 0; border-radius: 2px; }
+.gear-body-card meter::-webkit-meter-optimum-value { background: var(--text-3); }
+.gear-body-equipment { color: var(--text-1); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.gear-body-damage { color: var(--text-2); font-size: 12px; line-height: 1.4; }
+.gear-body-damage strong { color: var(--text-1); }
+.gear-silhouette-part { fill: url(#gear-suit); stroke: var(--line-3); stroke-width: 1; }
+.gear-silhouette-part.is-protected { fill: var(--gray-2); stroke: var(--line-3); }
+.gear-silhouette-part.is-selected { fill: var(--surface-4); stroke: var(--accent); stroke-width: 2; }
 .gear-suit-seams { fill: none; stroke: #171f27; stroke-width: 1.6; opacity: 0.8; }
-.gear-body-axis { stroke: #667480; stroke-width: 0.5; stroke-dasharray: 2 7; opacity: 0.35; }
-.gear-body-inspector { display: grid; gap: 8px; margin: 0; padding-top: 14px; border-top: 1px solid #3a444f; }
+.gear-body-axis { stroke: var(--line-3); stroke-width: 0.5; stroke-dasharray: 2 7; opacity: 0.35; }
+.gear-body-inspector { display: grid; gap: 8px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line-2); }
 .gear-body-inspector > div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
 .gear-body-inspector dt { flex: 0 0 auto; color: var(--text-2); }
 .gear-body-inspector dd { margin: 0; text-align: right; }
@@ -213,7 +213,7 @@
 }
 .gear-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .gear-filter-chips:empty { display: none; }
-.gear-filter-chips .gear-add { border-color: rgba(255, 92, 64, .35); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
+.gear-filter-chips .gear-add { border-color: var(--line-2); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
 @media (max-width: 700px) {
     .gear-body-label { flex-direction: column; align-items: flex-start; gap: 3px; }
     .gear-body-label strong { font-size: 16px; white-space: nowrap; }
@@ -233,35 +233,35 @@
 .gear-mod-slots { grid-area: slots; }
 .gear-mod-parts { grid-area: parts; }
 .gear-mod-stats { grid-area: stats; }
-.gear-mod-stage { position: relative; display: grid; place-items: center; min-height: 220px; border-radius: var(--radius-sm); background: radial-gradient(circle at 50% 40%, #2a2e36, #131417 75%); overflow: hidden; }
+.gear-mod-stage { position: relative; display: grid; place-items: center; min-height: 220px; border-radius: var(--radius-sm); background: radial-gradient(circle at 50% 40%, var(--surface-3), var(--surface-2) 75%); overflow: hidden; }
 .gear-mod-stage.is-3d { aspect-ratio: 16 / 10; min-height: 320px; }
 .gear-mod-stage .gear-figure { margin: 0; padding: 10px; }
 .gear-mod-still .gear-icon { width: 160px; height: 160px; margin: 0; }
 .gear-mod-view { position: absolute; inset: 0; }
 .gear-mod-canvas { display: block; width: 100%; height: 100%; outline-offset: -3px; }
-.gear-mod-canvas:focus-visible { outline: 2px solid var(--volt-orange); }
+.gear-mod-canvas:focus-visible { outline: 2px solid var(--accent); }
 .gear-mod-wait { position: relative; margin: 0; padding: 8px 14px; border-radius: var(--radius-xs); background: rgba(0, 0, 0, 0.55); font-size: 13px; color: var(--color-text-primary); pointer-events: none; }
 .gear-mod-viewbar { display: flex; flex-wrap: wrap; gap: 6px; }
-.gear-mod-viewbar .gear-add[aria-pressed="true"] { border-color: var(--volt-orange); background: rgba(232, 72, 47, 0.14); }
+.gear-mod-viewbar .gear-add[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .gear-mod-slotlist, .gear-mod-partlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .gear-mod-slot { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
 .gear-mod-slot .gear-add { flex: 0 0 auto; min-height: 44px; }
 .gear-mod-slot .gear-add:disabled { opacity: 0.45; cursor: default; }
 .gear-mod-slotbtn { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ge-line); border-radius: var(--radius-xs); background: var(--ge-card-2); color: var(--color-text-primary); font: inherit; font-size: 14px; text-align: left; overflow-wrap: anywhere; }
 button.gear-mod-slotbtn { cursor: pointer; }
-button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-orange); }
-.gear-mod-slot.is-selected .gear-mod-slotbtn { border-color: var(--volt-orange); box-shadow: inset 3px 0 0 var(--volt-orange); }
+button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--line-3); }
+.gear-mod-slot.is-selected .gear-mod-slotbtn { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .gear-mod-slot.is-fixed .gear-mod-slotbtn { background: transparent; border-style: dashed; }
 .gear-mod-slotname { font-size: 12px; color: var(--color-text-secondary); }
 .gear-mod-slotname small { margin-left: 4px; padding: 1px 6px; border: 1px solid var(--ge-line); border-radius: 6px; font-size: 11px; }
 .gear-mod-slotbtn small.gear-muted { font-size: 12px; }
 .gear-mod-parts > ul { max-height: 460px; overflow-y: auto; padding-right: 2px; }
 .gear-mod-part { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--ge-line); border-radius: var(--radius-xs); background: var(--ge-card-2); color: var(--color-text-primary); font: inherit; font-size: 14px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.gear-mod-part.is-fitted { border-color: var(--volt-orange); background: rgba(232, 72, 47, 0.1); }
+.gear-mod-part.is-fitted { border-color: var(--accent); background: var(--accent-soft); }
 .gear-mod-partname { font-weight: 600; }
 .gear-barrel-family { font-weight: 600; color: var(--color-text-secondary); }
-.gear-barrel-family.is-ballistic { color: #f4c399; border-color: #77553d; }
-.gear-barrel-family.is-energy { color: #a9daff; border-color: #3e627c; }
+.gear-barrel-family.is-ballistic { color: var(--text-1); border-color: var(--line-2); }
+.gear-barrel-family.is-energy { color: var(--text-1); border-color: var(--info-line); }
 .gear-mod-part small { font-size: 12px; }
 .gear-mod-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .gear-mod-chip { padding: 1px 7px; border: 1px solid var(--ge-line); border-radius: 6px; font-size: 12px; color: var(--color-text-secondary); }
