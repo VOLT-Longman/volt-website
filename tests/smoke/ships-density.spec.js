@@ -52,7 +52,8 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
         await expect(grid(page)).toHaveAttribute('data-view', 'list');
         await expect(items(page)).toHaveCount(24);
         // 목록이 첫 화면에서 바로 시작한다(필터가 여러 줄을 차지하지 않는다).
-        expect((await items(page).first().boundingBox()).y).toBeLessThan(520);
+        // wave1:ranking — 위에 하위 보기 줄(함선 목록 · 순위 · 표로 비교 · 크기 비교, 44px 손가락 자리) 한 줄이 생겨 520 → 600.
+        expect((await items(page).first().boundingBox()).y).toBeLessThan(600);
         expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(7297);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
         // 줄을 누르면 상세가 열린다.

@@ -189,6 +189,21 @@ All other keys in your section are yours to define; keep them short and lower-ca
 UEX ids are the `c` / `t` numbers of `/api/uex/market` and `/api/uex/terminals` (see `docs/uex-endpoints.md`).
 Unknown keys and unknown ids must be ignored quietly (show the default view), never throw.
 
+**Wave 1 additions (2026-12-03).** New screens, tabs and address keys; the header comment of each file is the full list.
+
+| Where | Address | Files | What it is |
+|---|---|---|---|
+| Ship DB tabs | `#ships?tab=rank\|table\|size` · `stat`, `ord`, `cls`, `role`, `mfr`, `fly=1`, `cols`, `sort`, `ids`, `n` | `js/ship-rank.js`, `css/ship-rank.css` (loaded by `js/ships.js` when a `tab` is in the address) | 순위 · 표로 비교 · 크기 비교 (ranking, compare table with CSV, to-scale boxes) |
+| Prices → 화물선 고르기 | `#market?tab=ships` · `mix` = `"<SCU>x<count>,…"`, `est=1`, `min=1`, `fit=1`, `cmp` (up to 3 ship ids) | `js/cargo-fit.js`, `css/cargo-fit.css` (shared entry `cargo-fit`) | "들어가나?" — will this box mix fit each ship's hold |
+| Mining → 수익 나누기 | `#mining?tab=split` · `total`, `cost`, `cut`, `w`, `r`, `u`, `n` (names only in a "주소 공유" link) | `js/payout.js`, `css/payout.css` (shared entry `payout`) | payout splitter; the routes detail links here with `total` only |
+| Routes | `law` = `uee` \| `out` · `pad=1` (estimate) · `fuel=1` opens the fuel price list | `js/routes.js`, `css/routes.css` (blocks marked `wave1:routes`) | jurisdiction / landing pad filters, place info, fuel prices from `/api/uex/fuel` |
+| 공식·외부 도구 (Fleet menu) | `#links?g=official\|hangar\|ccu\|maps\|trade\|wiki` | `js/links.js`, `css/links.css` (section entry `links`) | curated official RSI pages and community tools (never Erkul) |
+| Detail blocks | none of its own | `js/obtain.js`, `css/obtain.css`, `data/obtain/index.json` (built by `scripts/obtain/build-obtain-index.mjs`) | "구하는 방법 · 어디에 쓰이나" inside loadout part, gear, attachment and blueprint details |
+| Every tool screen + footer | none | `js/helper-common.js` (`dataStamp`, status chip), `data/build-info.json`, `functions/api/status.js` | game-data stamp line and RSI server status chip (see section 4) |
+
+New Functions: `GET /api/status` (`functions/api/status.js`, public, edge cache 5 min, tests `tests/functions/status.test.mjs`) and
+`GET /api/uex/fuel` (`functions/api/uex/fuel.js`, in the fleet-access list, edge cache 6 h, see `docs/uex-endpoints.md`, tests `tests/functions/uex-fuel.test.mjs`).
+
 The router (`js/navigation.js`) accepts `?…` only on these sections (and `#gear`); `#routes?x=1` opens `#routes`.
 A menu click always goes to the bare `#<section>`.
 
@@ -227,7 +242,9 @@ Every formatter returns the unknown wording for `null`, `undefined`, `''` and no
 | `age(atUnixSeconds)` | `3시간 전` / `3 h ago`; "보고 시각 모름" when missing — **show this next to every price** |
 | `ageSeconds(at)` | seconds since the report, or `null` |
 | `ageLevel(at, maxAgeDays)` | `'ok'` \| `'old'` \| `'unknown'` against the cut-off; default cut-off `DEFAULT_PRICE_AGE_DAYS` = 3 |
-| `sourceLine(dataHeader, uexMeta)` | one line "자료: 게임 파일 · 게임 버전 … · 정리한 날 …" plus, when `uexMeta` is given, "가격·재고: UEX 이용자 보고 · … 받아 옴" (and a notice when the copy is stale). **Every screen shows this.** |
+| `sourceLine(uexMeta)` | the UEX half only: "가격·재고: UEX 이용자 보고 · … 받아 옴" (and a notice when the copy is stale). The game-data half is `dataStamp`. |
+| `dataStamp(data)` / `dataStampHtml(data, { inline })` | **Every tool screen shows this**, on the line above the UEX source line: "게임 자료 기준: 4.10.3 (빌드 58746) · 2026.11.20 추출" / "Game data: 4.10.3 (build 58746) · extracted 2026-11-20". `data` is the data file itself (or its `header` / `meta`): its `gameVersion` is looked up in `data/build-info.json` — the one table that maps a build string to the public patch name — and its `builtAt` gives the date (Korean time). An unknown build, `confirmed: false`, or a table that did not load shows the build number only; the name is never guessed. `dataStamp` returns a `<p class="v-data-stamp">` element (or `null` without a `gameVersion`); `dataStampHtml` returns the same line as an HTML string for screens that draw from one string (`inline: true` makes it a `<span>` to sit as the first line inside an existing `<p>`). The helper refills every stamp when the table arrives and when the language changes. The table is not fetched on the home screen. **After a new game patch is extracted, add one row to `data/build-info.json`** (set `confirmed: true` only with an official RSI page in `confirmedFrom`). |
+| RSI status chip | not a function: any element with `data-status-chip` in `index.html` (site footer, home "최신 공지" row) is filled with one link to the official RSI status page — dot + state in words + check time in KST. Data: `GET /api/status` (`functions/api/status.js`: reads the official page's public `index.json`, keeps only the overall state and the open incident's title/time/link, edge cache 5 minutes, stale copy for a day, "확인 못 함" when nothing is known). Asked once after `load` + idle, and again when the tab comes back after 5 minutes. |
 
 Price age rule (owner decision 2026-11-19): by default only reports up to 3 days old are used; the player can change the cut-off
 (`VOLT_TRADE_ENGINE.state` field `maxAgeDays`); the age is always shown. Every estimate is labelled as an estimate together with what it assumes.

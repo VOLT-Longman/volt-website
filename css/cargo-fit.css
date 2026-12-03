@@ -1,0 +1,103 @@
+/* "들어가나?" (js/cargo-fit.js) — 시세 › 화물선 고르기 탭 맨 위의 상자 넣어 보기.
+   모든 선택자는 .cargo-fit 로 시작한다. 버튼 · 입력 · 칩 · 세그먼트 · 꼬리표의 모양은 공용 층(css/styles.css)이 정하고
+   여기에는 배치(grid · 너비 · 순서)와 이 상자의 면 · 글자 단계만 둔다. 값은 토큰만 쓴다. */
+.cargo-fit { min-width: 0; }
+.cargo-fit:empty { display: none; }
+.cargo-fit .cargo-fit-panel { display: grid; gap: var(--space-3); min-width: 0; grid-template-columns: minmax(0, 1fr); padding: var(--space-4); border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-2); color: var(--text-1); }
+.cargo-fit h3, .cargo-fit h4, .cargo-fit h5, .cargo-fit h6 { margin: 0; letter-spacing: 0; }
+.cargo-fit h5 { font-size: var(--text-md); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.cargo-fit h6 { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+.cargo-fit .cargo-fit-note { margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.6; }
+.cargo-fit .cargo-fit-note:empty { display: none; }
+.cargo-fit .cargo-fit-notes { display: grid; gap: var(--space-2); }
+.cargo-fit .cargo-fit-notes:empty { display: none; }
+.cargo-fit .cargo-fit-notes .cargo-fit-note { padding: var(--space-2) var(--space-3); border-radius: var(--radius-xs); background: var(--surface-1); box-shadow: inset 3px 0 0 var(--line-3); }
+.cargo-fit .v-tag { display: inline-flex; align-items: center; padding: 2px var(--space-2); border: 1px solid var(--line-2); background: var(--surface-3); color: var(--text-1); white-space: nowrap; }
+
+/* 상자 개수: 넓은 화면은 한 줄에 일곱 칸 */
+.cargo-fit .cargo-fit-steppers { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
+.cargo-fit .cargo-fit-stepper { display: grid; gap: var(--space-1); min-width: 0; }
+.cargo-fit .cargo-fit-size { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
+.cargo-fit .cargo-fit-stepper-row { display: flex; gap: var(--space-1); min-width: 0; }
+.cargo-fit .cargo-fit-step { flex: none; width: var(--control-h); min-width: var(--control-h); padding: 0; font-size: 18px; }
+.cargo-fit .cargo-fit-count { flex: 1 1 0; width: 100%; min-width: 0; padding: 0 var(--space-1); text-align: center; font-variant-numeric: tabular-nums; }
+
+.cargo-fit .cargo-fit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cargo-fit .cargo-fit-total { margin-right: auto; font-size: var(--text-md); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 결과 */
+.cargo-fit .cargo-fit-results { display: grid; gap: var(--space-3); min-width: 0; }
+.cargo-fit .cargo-fit-results-head, .cargo-fit .cargo-fit-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.cargo-fit .cargo-fit-list { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; border: 1px solid var(--line-1); border-radius: var(--radius-sm); overflow: hidden; }
+.cargo-fit .cargo-fit-row { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: center; gap: var(--space-2) var(--space-4); min-width: 0; padding: var(--space-2) var(--space-3); background: var(--surface-2); }
+.cargo-fit .cargo-fit-row + .cargo-fit-row { border-top: 1px solid var(--line-1); }
+.cargo-fit .cargo-fit-row.is-mine, .cargo-fit .cargo-fit-card.is-mine { background: var(--surface-3); box-shadow: inset 3px 0 0 var(--accent); }
+.cargo-fit .cargo-fit-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.cargo-fit .cargo-fit-row-head:empty { display: none; }
+.cargo-fit .cargo-fit-verdict { font-weight: 700; }
+.cargo-fit .cargo-fit-verdict.is-yes { border-color: var(--text-1); background: var(--text-1); color: var(--text-on-light); }
+.cargo-fit .cargo-fit-verdict.is-maybe { border-color: var(--line-3); }
+.cargo-fit .cargo-fit-verdict:is(.is-unsure, .is-unknown) { border-style: dashed; border-color: var(--line-3); background: transparent; color: var(--text-2); }
+.cargo-fit .cargo-fit-verdict.is-no { background: transparent; color: var(--text-2); }
+.cargo-fit .cargo-fit-row-main { display: grid; gap: 2px; min-width: 0; }
+.cargo-fit .cargo-fit-name { display: inline-flex; align-items: center; justify-self: start; min-height: var(--control-h); min-width: var(--control-h); color: var(--text-1); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.cargo-fit .cargo-fit-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cargo-fit .cargo-fit-hold { color: var(--text-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.cargo-fit .cargo-fit-reason { margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; }
+.cargo-fit .cargo-fit-compare { justify-self: end; }
+.cargo-fit .cargo-fit-more { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; }
+
+/* 나란히 비교 */
+.cargo-fit .cargo-fit-compare-head .v-btn { min-height: var(--control-h); }
+.cargo-fit .cargo-fit-comparebox {display: grid; gap: var(--space-3); min-width: 0; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-1); }
+.cargo-fit .cargo-fit-compare-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; align-items: start; }
+.cargo-fit .cargo-fit-card { display: grid; gap: var(--space-2); min-width: 0; padding: var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-sm); background: var(--surface-2); }
+.cargo-fit .cargo-fit-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.cargo-fit .cargo-fit-remove { flex: none; width: var(--control-h); min-width: var(--control-h); min-height: var(--control-h); padding: 0; font-size: 18px; }
+.cargo-fit .cargo-fit-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.cargo-fit .cargo-fit-facts dt { color: var(--text-3); font-size: var(--text-xs); }
+.cargo-fit .cargo-fit-facts dd { margin: 0; font-size: var(--text-md); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cargo-fit .cargo-fit-grids { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); min-width: 0; }
+.cargo-fit .cargo-fit-grids li { display: grid; gap: var(--space-1); min-width: 0; }
+.cargo-fit .cargo-fit-grid-svg { display: block; max-width: 100%; height: auto; }
+.cargo-fit .cargo-fit-grid-frame { fill: var(--surface-3); stroke: var(--line-3); stroke-width: 1; }
+.cargo-fit .cargo-fit-grid-line { stroke: var(--line-2); stroke-width: 1; }
+.cargo-fit .cargo-fit-grid-text { display: grid; gap: 2px; color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.cargo-fit .cargo-fit-grid-text small { color: var(--text-3); font-size: var(--text-xs); }
+
+/* 어떻게 판단하나요 */
+.cargo-fit .cargo-fit-how { color: var(--text-2); font-size: var(--text-sm); }
+.cargo-fit .cargo-fit-how summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); list-style: none; color: var(--text-1); cursor: pointer; }
+.cargo-fit .cargo-fit-how summary::-webkit-details-marker { display: none; }
+.cargo-fit .cargo-fit-how summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--line-1); border-radius: 6px; color: var(--text-2); font-weight: 400; }
+.cargo-fit .cargo-fit-how[open] summary::before { content: "−"; }
+.cargo-fit .cargo-fit-how summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cargo-fit .cargo-fit-how ul { margin: 0; padding-left: 18px; display: grid; gap: var(--space-1); line-height: 1.6; }
+
+@media (min-width: 1101px) {
+    .cargo-fit .cargo-fit-row-main { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); }
+}
+@media (max-width: 1100px) {
+    .cargo-fit .cargo-fit-steppers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .cargo-fit .cargo-fit-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .cargo-fit .cargo-fit-row > .cargo-fit-row-head { grid-column: 1; grid-row: 1; }
+    .cargo-fit .cargo-fit-compare { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+    .cargo-fit .cargo-fit-row-main { grid-column: 1; }
+    .cargo-fit .cargo-fit-reason { grid-column: 1 / -1; }
+}
+/* 휴대폰: 상자 칸은 4 + 3, 한 칸은 위에서부터 더하기 · 숫자 · 빼기 (누르는 곳마다 44px) */
+@media (max-width: 720px) {
+    .cargo-fit .cargo-fit-panel { padding: var(--space-3); }
+    .cargo-fit .cargo-fit-steppers { gap: var(--space-2); }
+    .cargo-fit .cargo-fit-stepper-row { flex-direction: column-reverse; }
+    .cargo-fit .cargo-fit-step { width: 100%; }
+    .cargo-fit .cargo-fit-count { flex: none; }
+    .cargo-fit .cargo-fit-size { font-size: var(--text-xs); text-align: center; }
+    .cargo-fit .cargo-fit-total { flex: 1 1 100%; }
+    .cargo-fit .cargo-fit-bar .v-btn { flex: 1 1 0; }
+    .cargo-fit .cargo-fit-filter { width: 100%; }
+    .cargo-fit .cargo-fit-filter > button { flex: 1 1 0; }
+    /* 비교는 옆으로 넘겨 본다 (상자 안에서만 움직인다) */
+    .cargo-fit .cargo-fit-compare-cols { grid-auto-columns: minmax(240px, 82%); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: var(--space-2); }
+    .cargo-fit .cargo-fit-card { scroll-snap-align: start; }
+}

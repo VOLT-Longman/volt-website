@@ -971,7 +971,7 @@ ${section(text('cost'), `
         return `<div class="loadout-drawer-backdrop" data-loadout-close></div><section class="loadout-picker loadout-detail" role="dialog" aria-modal="true" aria-labelledby="loadout-detail-title">
             <div class="loadout-picker-title"><div><span class="loadout-slot-label">${esc(typeLabel(item.type))} · S${esc(item.size)}</span><h3 id="loadout-detail-title">${esc(itemName(id, item))}</h3><span class="loadout-meta">${esc(itemMeta(item))}</span>${itemOriginal(id, item)}${weaponAttribution(item)}</div><button type="button" id="loadout-detail-close" class="loadout-close" data-loadout-close aria-label="${esc(text('close'))}">×</button></div>
             <div class="loadout-tabs" role="tablist" aria-label="${esc(text('partDetails'))}">${['stats', 'shops', ...(recipe ? ['craft'] : [])].map((tab) => `<button type="button" id="loadout-detail-tab-${tab}" class="loadout-tab${state.detailTab === tab ? ' is-active' : ''}" data-loadout-detail-tab="${tab}" role="tab" aria-selected="${state.detailTab === tab}" aria-controls="loadout-detail-content">${esc(text(`${tab}Tab`))}${tab === 'shops' && info.shops.length ? ` (${info.shops.length})` : ''}</button>`).join('')}</div>
-            <div id="loadout-detail-content" class="loadout-detail-content" role="tabpanel" aria-labelledby="loadout-detail-tab-${state.detailTab}" tabindex="0">${state.detailTab === 'shops' ? shops : state.detailTab === 'craft' && recipe ? craft : stats}</div>
+            <div id="loadout-detail-content" class="loadout-detail-content" role="tabpanel" aria-labelledby="loadout-detail-tab-${state.detailTab}" tabindex="0">${state.detailTab === 'shops' ? shops : state.detailTab === 'craft' && recipe ? craft : stats}${state.detailTab === 'stats' ? `<div data-obtain-kind="ship" data-obtain-id="${esc(canonicalItem(id))}" data-obtain-price="${info.shops.length ? 'ready' : ['loading', 'error', 'none'].includes(info.status) ? info.status : info.status === 'idle' ? 'loading' : 'ready'}"${info.shops.length ? ` data-obtain-shops="${info.shops.length}" data-obtain-min="${esc(info.min)}"` : ''} data-obtain-buy="#loadout-detail-tab-shops"></div>` : ''/* wave1:obtain */}</div>
             <footer class="loadout-detail-actions">${state.detailTab === 'shops' && info.shops.length ? `<button type="button" class="btn btn-primary loadout-detail-buy" data-loadout-detail-buy ${info.shops.some((shop) => planner.shopKey(shop) === state.detailShop) ? '' : 'disabled'}>${esc(text('addAndViewCart'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-loadout-close>${esc(text('backToList'))}</button><button type="button" class="btn btn-secondary" data-loadout-cart-add="${esc(id)}">${esc(text('cartAdd'))}</button>${node?.slot.kind === 's' && !state.openPath ? `<button type="button" class="btn btn-primary" data-loadout-detail-swap>${esc(text('change'))}</button>` : ''}${node && id !== canonicalItem(node.itemId) && calc.fitsSlot(item, node.slot, { tags: node.tags }) ? `<button type="button" class="btn btn-primary" data-loadout-detail-equip="${esc(id)}" data-loadout-path="${esc(node.path)}">${esc(text('equip'))}</button>` : ''}</footer>
         </section>`;
     }
@@ -1694,7 +1694,7 @@ ${section(text('cost'), `
 
     function drawSources() {
         const meta = state.meta || {};
-        return `<details class="loadout-sources loadout-fold" id="loadout-sources" data-loadout-fold="sources" ${folds.has('sources') ? 'open' : ''}>
+        return `${window.VOLT_HELPER?.dataStampHtml?.(meta) || ''}<details class="loadout-sources loadout-fold" id="loadout-sources" data-loadout-fold="sources" ${folds.has('sources') ? 'open' : ''}>
             <summary>${esc(text('sourceBrief'))}</summary><p>
             <span>${esc(text('sourcePrices'))}: <a href="${esc(meta.priceSourceUrl || 'https://uexcorp.space/')}" target="_blank" rel="noopener noreferrer">UEX</a></span>
         </p></details>`;
@@ -1754,6 +1754,8 @@ ${section(text('cost'), `
             body += drawSources();
         }
         window.VOLT_SEARCH_RENDER(container, body);
+        // wave1:obtain — 부품 상세의 "구하는 방법 · 어디에 쓰이나" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 다른 화면으로 가는 연결을 누르면 상세 창을 닫는다.
+        if (container.querySelector('[data-obtain-kind]')) { const leave = { onLeave: () => { closePicker(); window.setTimeout(draw, 0); } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(container, leave); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(container, leave)).catch(() => {}); }
         if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) {
             state.seenContextShip = state.ship.volt; // 여기서 고른 함선이 내 함선이 된다
             window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext());

@@ -135,9 +135,17 @@
 
     // 화면 제목은 메뉴 이름 하나로 통일했다. 예전의 긴 이름으로 검색해도 같은 화면이 나오게 하는 검색용 낱말(화면에 보이지 않는다).
     const SECTION_ALIASES = Object.freeze({
-        ships: '함선데이터베이스|shipdatabase', missions: '임무찾기|missionfinder', mining: '채광안내|miningguide',
+        missions: '임무찾기|missionfinder', mining: '채광안내|miningguide|수익나누기|이익나누기|수익분배|정산|payout|splitthepayout', // wave1:payout — 채광 화면의 "수익 나누기" 탭
         faq: '자주묻는질문|frequentlyaskedquestions', notices: '공지사항', policy: '운영정책|operatingpolicy',
         schedule: '작전일정|operationsschedule', join: '함대가입|jointhefleet',
+        // wave1:links — 화면 이름이 아닌 낱말(사이트 이름 · CCU · 후원)로 찾아도 "공식·외부 도구"가 나온다.
+        links: '외부도구|외부사이트|추천도구|공식링크|서버상태|패치노트|로드맵|버그신고|격납고|후원|업그레이드|ccu|rsistatus|devtracker|roadmap|issuecouncil|patchnotes|spectrum|hangarlink|hangar.link|ccugame|adimaps|내부지도|lootverse|stylecitizen|uex|wiki|위키|spviewer|sc-cargo.space|sccargo|scmdb|scminer|sctradetools|externaltools|pledge|조직페이지|orgpage',
+        // wave1:gate — 1차 기능(순위·크기 비교, 들어가나?, 연료 가격, 구하는 방법)을 그 기능 이름으로 찾아도 화면이 나온다.
+        ships: '함선데이터베이스|shipdatabase|순위|랭킹|함선순위|표로비교|크기비교|ranking|shipranking|comparetable|sizecomparison',
+        market: '들어가나|화물칸|화물선고르기|상자|willitfit|cargofit|cargohold',
+        routes: '연료|연료가격|수소|퀀텀연료|관할|착륙장|fuel|fuelprices|jurisdiction|landingpad',
+        loadout: '구하는방법|어디에쓰이나|구하는곳|howtoget|usedby',
+        gear: '구하는방법|어디에쓰이나|howtoget|usedby',
     });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];

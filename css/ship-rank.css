@@ -1,0 +1,221 @@
+/* 함선DB의 순위 · 표로 비교 · 크기 비교 (js/ship-rank.js, wave1: ranking).
+   배치만 둔다. 단추 · 입력 · 칩 · 꼬리표 · 빈 상태 · 필터 창의 모양은 공용 층(css/styles.css)이 정한다.
+   막대와 상자는 강조색을 쓰지 않는다(밝기 단계). "내 함선"은 왼쪽 막대 + 꼬리표로 알린다. */
+
+.ship-rank-app { display: grid; gap: var(--space-4); min-width: 0; color: var(--text-1); font-size: var(--text-md, 15px); }
+.ship-rank-app[hidden] { display: none; }
+
+/* ── 조작 줄 ─────────────────────────────────────────────────────────── */
+.ship-rank-app .ship-rank-bar { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.ship-rank-app .ship-rank-field { display: grid; flex: 0 1 320px; gap: var(--space-1); min-width: 0; }
+.ship-rank-app .ship-rank-field label { color: var(--text-3); font-size: 12px; font-weight: 600; }
+.ship-rank-app .ship-rank-field select { width: 100%; }
+.ship-rank-app .ship-rank-share { margin-inline-start: auto; }
+.ship-rank-app .ship-rank-hint { flex: 1 1 100%; margin: 0; color: var(--text-3); font-size: 13px; }
+.ship-rank-app .ship-rank-active { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ship-rank-app .ship-rank-active[hidden] { display: none; }
+.ship-rank-app .ship-rank-status { margin: 0; color: var(--text-2); font-size: 13px; }
+.ship-rank-app .ship-rank-status:empty { display: none; }
+.ship-rank-app .ship-rank-body { display: grid; gap: var(--space-4); min-width: 0; }
+
+/* ── 필터 · 열 고르기 창 ──────────────────────────────────────────────── */
+.ship-rank-app .ship-rank-sheet-body { display: grid; gap: var(--space-5); }
+.ship-rank-app .ship-rank-axis { display: grid; gap: var(--space-2); min-width: 0; }
+.ship-rank-app .ship-rank-axis-label { color: var(--text-3); font-size: 12px; font-weight: 600; }
+.ship-rank-app .ship-rank-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ship-rank-app .ship-rank-check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h); color: var(--text-1); cursor: pointer; }
+.ship-rank-app .ship-rank-colgrid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-items: start; }
+.ship-rank-app .ship-rank-colgroup { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ship-rank-app .ship-rank-colgroup legend { padding: 0; color: var(--text-3); font-size: 12px; font-weight: 600; }
+
+/* ── 순위 ─────────────────────────────────────────────────────────────── */
+.ship-rank-app .ship-rank-summary { margin: 0; color: var(--text-2); font-size: 14px; }
+.ship-rank-app .ship-rank-mine {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    box-shadow: inset 3px 0 0 var(--accent);
+    color: var(--text-1);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.7;
+}
+.ship-rank-app .ship-rank-minetag { padding: 1px 6px; border: 1px solid var(--line-3); color: var(--text-1); white-space: nowrap; }
+.ship-rank-app .ship-rank-minego,
+.ship-rank-app .ship-rank-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-1);
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-color: var(--line-3);
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.ship-rank-app .ship-rank-minego { color: var(--text-2); font-weight: 500; }
+.ship-rank-app :is(.ship-rank-minego, .ship-rank-open):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ship-rank-app .ship-rank-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+    list-style: none;
+}
+.ship-rank-app .ship-rank-row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1.2fr) minmax(120px, auto) minmax(140px, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 56px;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--line-1);
+}
+.ship-rank-app .ship-rank-row:last-child { border-bottom: 0; }
+.ship-rank-app .ship-rank-row.is-mine { background: var(--surface-3); box-shadow: inset 3px 0 0 var(--accent); }
+.ship-rank-app .ship-rank-no { color: var(--text-2); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.ship-rank-app .ship-rank-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); min-width: 0; }
+.ship-rank-app .ship-rank-sub { flex: 1 1 100%; overflow: hidden; color: var(--text-3); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ship-rank-app .ship-rank-value { color: var(--text-1); font-variant-numeric: tabular-nums; font-weight: 600; text-align: end; white-space: nowrap; }
+.ship-rank-app .ship-rank-track { display: block; height: 10px; overflow: hidden; border-radius: var(--radius-full); background: var(--surface-3); }
+.ship-rank-app .ship-rank-row.is-mine .ship-rank-track { background: var(--surface-1); }
+.ship-rank-app .ship-rank-fill { display: block; width: var(--ship-rank-w, 0%); min-width: 2px; height: 100%; border-radius: inherit; background: var(--surface-4); }
+.ship-rank-app .ship-rank-pager { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
+.ship-rank-app .ship-rank-pager .v-btn { min-width: min(320px, 100%); }
+.ship-rank-app .ship-rank-count { margin: 0; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ship-rank-app .ship-rank-missing { padding: 0 var(--space-4); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-2); }
+.ship-rank-app .ship-rank-missing summary { display: flex; align-items: center; min-height: var(--control-h); color: var(--text-1); font-weight: 600; cursor: pointer; }
+.ship-rank-app .ship-rank-missing summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ship-rank-app .ship-rank-missing p { margin: 0 0 var(--space-3); font-size: 13px; }
+.ship-rank-app .ship-rank-missing ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0 0 var(--space-4); list-style: none; }
+.ship-rank-app .ship-rank-missing li { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; }
+.ship-rank-app .ship-rank-missing .ship-rank-open { color: var(--text-2); font-weight: 400; }
+.ship-rank-app .ship-rank-source { display: grid; gap: 2px; color: var(--text-3); font-size: 13px; line-height: 1.6; }
+.ship-rank-app .ship-rank-source p { margin: 0; }
+.ship-rank-app .ship-rank-error { box-shadow: inset 3px 0 0 var(--danger); color: var(--text-1); }
+
+/* ── 표 ───────────────────────────────────────────────────────────────── */
+.ship-rank-app .ship-rank-tablewrap {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-md);
+    background: var(--surface-2);
+}
+.ship-rank-app .ship-rank-tablewrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ship-rank-app .ship-rank-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ship-rank-app .ship-rank-table :is(th, td) {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--line-1);
+    color: var(--text-2);
+    font-weight: 400;
+    text-align: start;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+.ship-rank-app .ship-rank-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.ship-rank-app .ship-rank-table thead th { height: var(--control-h); padding-block: 0; background: var(--surface-1); color: var(--text-3); font-size: 12px; font-weight: 600; }
+.ship-rank-app .ship-rank-table thead th[aria-sort] { color: var(--text-1); }
+.ship-rank-app .ship-rank-table .is-num { text-align: end; }
+.ship-rank-app .ship-rank-table td.is-num { color: var(--text-1); }
+.ship-rank-app .ship-rank-table td.is-unknown { color: var(--text-3); }
+.ship-rank-app .ship-rank-table tbody tr { height: 48px; }
+/* 첫 열(함선 이름)은 옆으로 밀어도 남는다 */
+.ship-rank-app .ship-rank-table :is(thead, tbody) th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 260px;
+    padding-inline-start: var(--space-4);
+    background: var(--surface-2);
+    box-shadow: inset -1px 0 0 var(--line-1);
+    white-space: normal;
+}
+.ship-rank-app .ship-rank-table thead th:first-child { z-index: 2; background: var(--surface-1); }
+.ship-rank-app .ship-rank-table tbody th .ship-rank-minetag { margin-inline-start: var(--space-2); }
+.ship-rank-app .ship-rank-table tr.is-mine :is(th, td) { background: var(--surface-3); }
+.ship-rank-app .ship-rank-table tr.is-mine th:first-child { box-shadow: inset 3px 0 0 var(--accent), inset -1px 0 0 var(--line-1); }
+.ship-rank-app .ship-rank-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--control-h);
+    margin-inline: -6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.ship-rank-app .ship-rank-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ship-rank-app .ship-rank-sortmark { color: var(--text-3); font-size: 11px; }
+.ship-rank-app th[aria-sort] .ship-rank-sortmark { color: var(--text-1); }
+@media (hover: hover) {
+    .ship-rank-app .ship-rank-table tbody tr:hover :is(th, td) { background: var(--surface-3); }
+    .ship-rank-app :is(.ship-rank-open, .ship-rank-minego):hover { text-decoration-color: var(--text-1); }
+}
+
+/* ── 크기 비교 ────────────────────────────────────────────────────────── */
+.ship-rank-app .ship-rank-caption { margin: 0; color: var(--text-2); font-size: 14px; }
+.ship-rank-app .ship-rank-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.ship-rank-app .ship-rank-view { display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-5); border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-2); }
+.ship-rank-app .ship-rank-view h3 { margin: 0; color: var(--text-1); font-size: 15px; font-weight: 600; }
+.ship-rank-app .ship-rank-item { display: grid; gap: var(--space-2); min-width: 0; }
+.ship-rank-app .ship-rank-item.is-mine { padding-inline-start: var(--space-3); box-shadow: inset 3px 0 0 var(--accent); }
+.ship-rank-app .ship-rank-itemlabel { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.ship-rank-app .ship-rank-itemlabel strong { color: var(--text-1); font-weight: 600; }
+.ship-rank-app .ship-rank-itemno { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ship-rank-app .ship-rank-itemdim { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ship-rank-app .ship-rank-box { display: block; width: 100%; height: auto; overflow: visible; }
+.ship-rank-app .ship-rank-box rect { fill: var(--surface-4); stroke: var(--text-3); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.ship-rank-app .ship-rank-scalerow { display: grid; gap: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--line-1); }
+.ship-rank-app .ship-rank-scalerow p { margin: 0; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ship-rank-app .ship-rank-scale { display: block; width: 100%; height: 12px; overflow: visible; }
+.ship-rank-app .ship-rank-scale path { fill: none; stroke: var(--text-2); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+
+/* ── 함선 상세 · 비교 창 안의 링크 줄 (창은 #main-content 밖이라 이 파일이 배치를 정한다) ── */
+.ship-rank-app.ship-rank-badges { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: var(--space-2); font-size: 14px; }
+.ship-rank-app.ship-rank-badges[hidden] { display: none; }
+
+/* ── 좁은 화면 ────────────────────────────────────────────────────────── */
+@media (max-width: 1000px) {
+    .ship-rank-app .ship-rank-views { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+    .ship-rank-app .ship-rank-bar { align-items: stretch; }
+    .ship-rank-app .ship-rank-field { flex: 1 1 100%; }
+    .ship-rank-app .ship-rank-order { flex: 1 1 100%; }
+    .ship-rank-app .ship-rank-order > button { flex: 1 1 0; }
+    .ship-rank-app .ship-rank-bar > .v-btn { flex: 1 1 auto; }
+    .ship-rank-app .ship-rank-share { margin-inline-start: 0; }
+    .ship-rank-app .ship-rank-list { margin-inline: calc(-1 * var(--page-gutter)); border-inline: 0; border-radius: 0; }
+    .ship-rank-app .ship-rank-row {
+        grid-template-columns: 52px minmax(0, 1fr) auto;
+        grid-template-areas: "no name value" "bar bar bar";
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-3) var(--page-gutter);
+    }
+    .ship-rank-app .ship-rank-no { grid-area: no; }
+    .ship-rank-app .ship-rank-name { grid-area: name; }
+    .ship-rank-app .ship-rank-value { grid-area: value; }
+    .ship-rank-app .ship-rank-track { grid-area: bar; height: 6px; }
+    .ship-rank-app :is(.ship-rank-open, .ship-rank-minego) { padding-block: 12px; margin-block: -12px; }
+    .ship-rank-app .ship-rank-missing li { min-height: var(--control-h); }
+    /* 화면 끝까지 넓힌다: max-width 100% 가 남아 있으면 오른쪽 여백만큼 표가 잘려 보인다(verify2). */
+    .ship-rank-app .ship-rank-tablewrap { max-width: none; margin-inline: calc(-1 * var(--page-gutter)); border-inline: 0; border-radius: 0; }
+    .ship-rank-app .ship-rank-table :is(thead, tbody) th:first-child { max-width: 44vw; padding-inline-start: var(--page-gutter); }
+    .ship-rank-app .ship-rank-view { padding: var(--space-4); }
+    /* 지울 수 있는 칩(공용 층은 36px)은 손가락 화면에서 44px. 공용 층의 선택자가 #main-content 로 더 세서 important 로 올린다. */
+    .ship-rank-app .ship-rank-active .v-chip.is-removable { min-height: var(--control-h) !important; }
+    .ship-rank-app .ship-rank-colgrid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 비교 창의 링크 줄은 위의 표와 붙지 않게 띄운다 */
+.ship-rank-app.ship-rank-badges:not([data-ship-rank-badges]) { margin-block: var(--space-4); }

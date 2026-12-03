@@ -342,6 +342,9 @@
                 const [index, textures] = await Promise.all([H.loadJson('/data/starmap/index.json'), H.loadJson('/data/starmap/textures.json')]);
                 db.index = index;
                 db.textures = textures;
+                // wave1:patch-status — 게임 자료 기준 줄 (지도 아래에 한 번만 붙인다)
+                const stamp = ui.parts?.root && !ui.parts.root.querySelector(':scope > .v-data-stamp') ? H.dataStamp?.(index) : null;
+                if (stamp) ui.parts.root.append(stamp);
             }
             const tokens = [p.focus, ...list(p.route), ...list(p.mark), ...list(p.m)].filter(Boolean);
             let sys = SYSTEMS.includes(p.sys) ? p.sys : null;

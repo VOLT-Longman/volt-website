@@ -1292,7 +1292,7 @@
     function bodyHtml() {
         // 보수 '—' 안내는 목록에서만 쓴다. 조작부 위가 아니라 바닥의 자료 안내와 함께 둔다 (휴대폰 첫 화면에 카드가 들어오게).
         const dash = view.tab === 'list' && !ix.byId.has(view.m) ? `<p>${H.lang() === 'ko' ? '게임 자료에서 보상 금액을 확인할 수 없는 임무는 —로 표시합니다.' : 'A dash in the pay column means the amount is unavailable.'}</p>` : '';
-        const source = `<footer class="missions-source">${dash}<p>${esc(t('dataNote'))}</p>
+        const source = `<footer class="missions-source">${dash}${H.dataStampHtml(load.data)}<p>${esc(t('dataNote'))}</p>
             <p>${esc(t('haulingLink'))} — <a href="#missions?tab=hauling">${esc(t('haulingGo'))}</a></p></footer>`;
         if (view.tab === 'rank') return `${rankHtml()}${source}`;
         if (view.tab === 'path') return `${pathHtml()}${source}`;

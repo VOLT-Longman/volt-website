@@ -1,0 +1,222 @@
+/* 공식·외부 도구 (#links) — js/links.js 가 그리는 읽는 화면. 배치와 이 화면만의 카드 모양만 둔다. 색·크기는 토큰만 쓴다. */
+
+/* 읽는 화면: 머리(제목)와 본문을 같은 폭(920px)에 맞춘다. 머리는 공용 층이 --section-measure 로 맞춘다. */
+#links { --section-measure: 920px; }
+.links-app {
+    display: grid;
+    gap: var(--space-8);
+    max-width: 920px;
+    margin-inline: auto;
+}
+
+.links-app .links-notice {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    box-shadow: inset 3px 0 0 var(--line-3);
+    color: var(--text-2);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+.links-app .links-notice p { margin: 0; }
+.links-app .links-checked { color: var(--text-3); font-size: var(--text-sm); }
+
+/* 묶음 바로 가기: 좁은 화면에서는 줄 안에서 옆으로 민다(페이지는 밀리지 않는다). */
+.links-app .links-jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+.links-app .links-jump .v-chip {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+}
+@media (max-width: 768px) {
+    .links-app .links-jump {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: calc(-1 * var(--page-gutter));
+        padding: 2px var(--page-gutter);
+        scrollbar-width: none;
+    }
+}
+
+.links-app .links-group {
+    display: grid;
+    gap: var(--space-3);
+}
+.links-app .links-group > h3 {
+    margin: 0;
+    color: var(--text-1);
+    font-size: var(--text-h3);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    scroll-margin-top: calc(var(--nav-h) + var(--space-5));
+}
+.links-app .links-group > h3:focus { outline: none; }
+.links-app .links-group > h3:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-xs);
+}
+.links-app .links-lead {
+    max-width: 68ch;
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+
+.links-app .links-list {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.links-app .links-card,
+.links-app .links-guide {
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-2);
+}
+.links-app .links-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+}
+.links-app .links-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+.links-app .links-card-title {
+    min-width: 0;
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+/* 이름 링크: 누르는 자리는 44px, 글자는 밑줄로 링크임을 알린다(색만 쓰지 않는다). */
+.links-app .links-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 44px;
+    color: var(--text-1);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.links-app .links-name-text {
+    text-decoration: underline;
+    text-decoration-color: var(--line-3);
+    text-underline-offset: 4px;
+}
+.links-app .links-ext { color: var(--text-3); font-weight: 400; }
+@media (hover: hover) {
+    .links-app .links-name:hover .links-name-text { text-decoration-color: var(--text-1); }
+    .links-app .links-name:hover .links-ext { color: var(--text-1); }
+}
+.links-app .links-kind {
+    flex: none;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--line-2);
+    color: var(--text-2);
+}
+.links-app .links-desc {
+    max-width: 70ch;
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--text-md);
+    line-height: 1.65;
+    text-wrap: pretty;
+}
+
+.links-app .links-howto { color: var(--text-2); font-size: var(--text-md); }
+.links-app .links-howto > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--text-1);
+    gap: var(--space-2);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+.links-app .links-howto > summary::-webkit-details-marker { display: none; }
+/* 펼침 표시: 다른 화면의 접는 줄과 같은 +/− 모양(장식이라 낭독 글자는 비운다. 펼침 상태는 summary 가 알린다). */
+.links-app .links-howto > summary::before {
+    content: "+";
+    content: "+" / "";
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line-1);
+    border-radius: 6px;
+    color: var(--text-2);
+    font-weight: 400;
+}
+.links-app .links-howto[open] > summary::before { content: "−"; content: "−" / ""; }
+.links-app .links-howto > ol {
+    display: grid;
+    gap: var(--space-1);
+    max-width: 70ch;
+    margin: 0 0 var(--space-2);
+    padding-inline-start: 1.4em;
+    line-height: 1.6;
+}
+
+.links-app .links-volt {
+    margin: 0;
+    color: var(--text-3);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+}
+.links-app .links-volt a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--text-1);
+    text-decoration: underline;
+    text-decoration-color: var(--line-3);
+    text-underline-offset: 4px;
+}
+
+/* CCU · 후원 입문: 물음과 답 */
+.links-app .links-guide {
+    display: grid;
+    margin: 0;
+    padding: var(--space-2) var(--space-5);
+}
+.links-app .links-guide-row {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-4) 0;
+}
+.links-app .links-guide-row + .links-guide-row { border-top: 1px solid var(--line-1); }
+.links-app .links-guide dt {
+    color: var(--text-1);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+.links-app .links-guide dd {
+    margin: 0;
+    color: var(--text-2);
+    font-size: var(--text-md);
+    line-height: 1.65;
+}
+.links-app .links-guide dd > p { max-width: 70ch; margin: 0; text-wrap: pretty; }
+
+@media (max-width: 768px) {
+    .links-app { gap: var(--space-6); }
+    .links-app .links-card { padding: var(--space-3) var(--space-4); }
+    .links-app .links-guide { padding: var(--space-1) var(--space-4); }
+}

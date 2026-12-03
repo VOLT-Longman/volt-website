@@ -1933,7 +1933,7 @@
                 <div class="tours-main">${results}</div>
             </div>
             <p class="tours-notice" role="status" data-notice>${esc(notice)}</p>
-            <p class="tours-source">${esc(H.sourceLine(data.uexMeta))}</p>`;
+            <p class="tours-source">${H.dataStampHtml(data.model && data.model.cargo, { inline: true })}${esc(H.sourceLine(data.uexMeta))}</p>`;
     }
 
     function draw() {

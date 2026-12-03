@@ -299,6 +299,13 @@
         for (const variant of group.variants) for (const shop of shopsOf(variant) || []) if (!best || shop.price < best.price) best = shop;
         return best;
     }
+    // wave1:obtain — "구하는 방법" 자리(js/obtain.js 가 채운다). 이 화면이 이미 받은 판매처 수 · 최저가를 넘겨준다.
+    function obtainSlot(group) {
+        const status = state.priceState[state.view]; const best = cheapest(group);
+        const places = new Set(group.variants.flatMap((variant) => (shopsOf(variant) || []).map((shop) => shop.terminalId || [shop.shop, shop.place, shop.system].join('|'))));
+        const price = status === 'loading' || !status ? 'loading' : best ? 'ready' : status === 'ready' ? 'ready' : 'error';
+        return `<div data-obtain-kind="gear" data-obtain-id="${esc(group.id)}" data-obtain-price="${price}"${best ? ` data-obtain-shops="${places.size}" data-obtain-min="${esc(best.price)}"` : ''} data-obtain-buy=".gear-detail .gear-variants"></div>`;
+    }
     function priceCell(group) {
         const status = state.priceState[state.view];
         if (status === 'loading') return `<span class="gear-muted">${esc(text('priceLoading'))}</span>`;
@@ -528,6 +535,7 @@
             ${figureOf(group)}
             <div class="gear-actions">${state.view === 'weapon' ? `${photoOf(group) ? '' : iconOf(group)}${group.combatVerified === false ? '' : `<button type="button" class="btn btn-secondary" data-gear-shoot="${esc(group.id)}">${esc(text('shootWith'))}</button>`}<button type="button" class="btn btn-secondary" data-gear-mod="${esc(group.id)}">${esc(text('modThis'))}</button>` : (group.slot ? `<button type="button" class="btn btn-secondary" data-gear-wear="${esc(group.id)}">${esc(text('wear'))}</button>` : '')}</div>
             ${state.view === 'weapon' ? weaponDetail(group) : armorDetail(group)}
+            ${obtainSlot(group)}
             ${variants(group)}
         </section>`;
     }
@@ -677,7 +685,7 @@
     }
     function special() {
         return `${toolbar()}<div class="gear-special">${state.view === 'fit' ? fitView() : cartView()}</div>
-            <p class="gear-sources">${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
+            <p class="gear-sources">${window.VOLT_HELPER?.dataStampHtml?.(state.data.weapon || state.data.armor, { inline: true }) || ''}${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
     }
 
     // ---- 개조 ---------------------------------------------------------------
@@ -888,7 +896,7 @@
         return `<section class="gear-mod-panel gear-mod-parts" aria-labelledby="gear-mod-parts-title"><h3 id="gear-mod-parts-title">${esc(text('modParts', { slot: label(port.label) }))} <small class="gear-muted">${esc(text('modPartsCount', { count: num(list.length) }))}</small></h3>
             ${typeBar}<ul class="gear-mod-partlist">${items}</ul>
             <p class="gear-note">${esc(text('modPartsNote'))}</p>
-            ${Array.isArray(desc) && desc.length ? `<div class="gear-mod-desc"><h4>${esc(text('modDesc'))}: ${esc(label(modPart(current).name))}</h4><ul>${desc.map((line) => `<li>${esc(line)}</li>`).join('')}</ul><p class="gear-note">${esc(text(Array.isArray(modPart(current).descDiffers) && modPart(current).descDiffers.length ? 'modDiffers' : 'modDescNote'))}</p></div>` : ''}</section>`;
+            ${Array.isArray(desc) && desc.length ? `<div class="gear-mod-desc"><h4>${esc(text('modDesc'))}: ${esc(label(modPart(current).name))}</h4><ul>${desc.map((line) => `<li>${esc(line)}</li>`).join('')}</ul><p class="gear-note">${esc(text(Array.isArray(modPart(current).descDiffers) && modPart(current).descDiffers.length ? 'modDiffers' : 'modDescNote'))}</p></div>` : ''}${current ? `<div data-obtain-kind="att" data-obtain-id="${esc(current)}"></div>` : ''/* wave1:obtain */}</section>`;
     }
     const modNotice = () => (state.mod.notice ? text(state.mod.notice, { count: num(state.mod.lost) }) : '');
     // 받은 주소에 있던 무기 · 부품 가운데 자료에 없거나 맞지 않는 것이 있으면 알린다(자료를 받은 뒤 한 번).
@@ -1005,6 +1013,8 @@
         const shown = new Map();
         for (const img of target.querySelectorAll('img[src]')) { const src = img.getAttribute('src'); if (!shown.has(src)) shown.set(src, []); shown.get(src).push(img); }
         window.VOLT_SEARCH_RENDER(target, html);
+        // wave1:obtain — 상세의 "구하는 방법" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 스킨·버전 이름은 이 화면의 자료에서 준다.
+        if (target.querySelector('[data-obtain-kind]')) { const names = { variantName: (id, at) => { const variant = (findGroup('weapon', id) || findGroup('armor', id))?.variants?.[at]; return variant ? variantName(variant) : ''; } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(target, names); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(target, names)).catch(() => {}); }
         for (const img of target.querySelectorAll('img[src]')) {
             const kept = shown.get(img.getAttribute('src'))?.find((old) => !old.isConnected);
             if (!kept) continue;
@@ -1050,7 +1060,7 @@
         else if (state.error[state.view]) html = `${toolbar()}<div class="gear-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-gear-retry>${esc(text('retry'))}</button></div>`;
         else if (!state.data[state.view]) html = `${toolbar()}<p class="gear-status" role="status">${esc(text('loading'))}</p>`;
         else html = `${toolbar()}<div class="gear-workspace">${filters()}<div class="gear-columns${state.detailOpen ? ' is-reading' : ''}">${columnsHtml()}</div></div>${cartBar()}
-            <p class="gear-sources">${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
+            <p class="gear-sources">${window.VOLT_HELPER?.dataStampHtml?.(state.data.weapon || state.data.armor, { inline: true }) || ''}${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
         paint(root, html);
         if (partScroll) { const partList = root.querySelector('.gear-mod-partlist'); if (partList) partList.scrollTop = partScroll; }
         syncUrl(); syncMod3d();

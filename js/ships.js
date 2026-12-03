@@ -655,9 +655,82 @@
     // 상세 창에 열려 있는 함선(주소의 ship=). 창을 열면 적고 닫으면 지운다 — 그 주소를 받은 사람은 같은 함선 창이 바로 열린다.
     let openShipId = '';
     let linkedShipId = '';
+    // wave1:ranking ── 하위 보기(순위 · 표로 비교 · 크기 비교) ───────────────────────────────────
+    // 주소에 tab=rank|table|size 가 있으면 목록(조작 줄 · 목록 · 비교함)을 숨기고 #ship-rank-app 을 보인다.
+    // 그 화면은 js/ship-rank.js(처음 쓸 때 받는다)가 그리고, 그동안 #ships?… 주소도 그 파일이 적는다 — 이 파일은 적지 않는다.
+    const RANK_TABS = ['rank', 'table', 'size'];
+    let rankTab = '';
+    function rankTabInHash() {
+        const parsed = window.VOLT_HELPER?.parseHash();
+        return parsed?.section === 'ships' && RANK_TABS.includes(parsed.params.tab) ? parsed.params.tab : '';
+    }
+    // js/ship-rank.js 가 함선 자료를 읽는 창구. 이름 · 제조사 · 크기 · 역할 표기는 목록과 같은 함수를 쓴다.
+    const rankHost = {
+        ships: () => (window.VOLT_SHIPDB_CANONICAL?.publicShips() || []).map((item) => getShipById(item.id)).filter(Boolean),
+        canonical: (ship) => canonicalShip(ship),
+        market: (ship) => getShipLiveMarket(ship),
+        name: (ship) => getShipDisplayName(ship),
+        maker: (ship) => displayedManufacturer(ship),
+        makerKey: (ship) => window.VOLT_SHIPDB_MANUFACTURERS?.resolve?.(canonicalShip(ship)?.manufacturer || ship.manufacturer || '')?.key || '',
+        makers: () => getShipManufacturers(),
+        sizeTag: (ship) => shipSizeTag(ship),
+        sizeLabel: (key) => (key ? taxoTagLabel('size', key) : ''),
+        sizeKeys: () => sizeAxisTagKeys(),
+        roleTags: (ship) => shipRoleTags(ship),
+        roleLabel: (key) => taxoTagLabel('role', key),
+        roleKeys: () => roleAxisTagKeys(),
+        header: () => { const data = window.VOLT_SHIPDB_CANONICAL?.data?.canonical; return data ? { gameVersion: data.gameVersion, builtAt: data.checkedAt } : null; },
+        failed: () => canonicalLoadFailed(),
+        retry: () => (typeof ensureCanonicalShips === 'function' ? ensureCanonicalShips() : window.VOLT_SHIPDB_CANONICAL.retry()),
+        open: (id) => { const ship = getShipById(id); if (ship) openShipModal(ship); },
+    };
+    function loadShipRank() { return window.VOLT_HELPER?.loadTool ? window.VOLT_HELPER.loadTool('ship-rank') : Promise.reject(new Error('ship-rank')); }
+    // 주소의 tab 에 맞춰 보기를 바꾼다. 하위 보기면 그 이름을, 목록이면 '' 을 돌려준다.
+    function syncRankTab() {
+        const next = rankTabInHash();
+        const mount = document.getElementById('ship-rank-app');
+        document.querySelectorAll('#ship-view-tabs a').forEach((link) => {
+            const tab = window.VOLT_HELPER.parseHash(link.getAttribute('href')).params.tab || '';
+            if (tab === next) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+        });
+        ['ships-controls', 'ship-results-summary', 'ships-grid'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = Boolean(next); });
+        const left = rankTab && !next;
+        rankTab = next;
+        if (!mount) return next;
+        if (!next) {
+            mount.hidden = true;
+            window.VOLT_SHIP_RANK?.hide?.();
+            // 목록으로 돌아왔다: 그동안 그리지 않은 목록 · 비교함 · 추천 안내를 다시 그린다.
+            if (left) renderShips();
+            return next;
+        }
+        document.getElementById('ship-compare-bar')?.setAttribute('hidden', '');
+        document.getElementById('ship-recommendation-summary')?.setAttribute('hidden', '');
+        mount.hidden = false;
+        if (!window.VOLT_SHIP_RANK && !mount.firstChild) mount.replaceChildren(el('div', { class: 'ships-empty', role: 'status' }, currentLang() === 'en' ? 'Loading…' : '불러오는 중…'));
+        loadShipRank().then((rank) => {
+            // 받는 동안 다른 보기로 옮겨 갔으면 그리지 않는다.
+            if (rankTabInHash() !== rankTab || !rankTab) return;
+            rank.show(mount, rankHost, window.VOLT_HELPER.parseHash().params);
+        }).catch(() => {
+            if (!rankTab) return;
+            const retry = el('button', { class: 'btn btn-secondary', type: 'button' }, i18nT('ships.canonicalRetry', '다시 시도'));
+            retry.addEventListener('click', () => syncRankTab());
+            mount.replaceChildren(el('div', { class: 'ships-empty', role: 'alert' }, el('p', null, currentLang() === 'en' ? 'Could not load this view. Please try again.' : '이 보기를 불러오지 못했습니다. 다시 시도해 주세요.'), retry));
+        });
+        return next;
+    }
+    // 함선 상세 창의 순위 표시([data-ship-rank-badges])를 채운다. 받지 못하면 자리는 숨긴 채 둔다.
+    function fillShipRankBadges(shipId) {
+        const holder = document.querySelector(`#global-modal [data-ship-rank-badges="${CSS.escape(shipId)}"]`);
+        if (!holder) return;
+        loadShipRank().then((rank) => { if (holder.isConnected) rank.badges?.(holder, rankHost, shipId); }).catch(() => {});
+    }
+    // /wave1:ranking
     function writeShipHash() {
         const helper = window.VOLT_HELPER;
         if (!helper || helper.parseHash().section !== 'ships') return;
+        if (rankTab || rankTabInHash()) return; // wave1:ranking — 하위 보기의 주소는 js/ship-rank.js 가 적는다
         const view = currentShipView();
         const count = Math.min(shipPaging.count, shipTotal || shipPaging.count);
         writtenShipHash = helper.writeHash('ships', {
@@ -690,7 +763,9 @@
     // 주소가 바뀌었을 때(뒤로 가기 · 공유 주소 · 메뉴의 #ships). 값이 있으면 그 상태로, 없으면 지금 상태를 주소에 다시 적는다.
     function onShipLocationChange() {
         const parsed = window.VOLT_HELPER?.parseHash();
-        if (!parsed || parsed.section !== 'ships' || window.location.hash === writtenShipHash) return;
+        if (!parsed || parsed.section !== 'ships') return;
+        if (syncRankTab()) return; // wave1:ranking
+        if (window.location.hash === writtenShipHash) return;
         if (Object.keys(parsed.params).length === 0) { writeShipHash(); return; }
         applyShipHash(parsed.params);
         syncShipControls();
@@ -711,6 +786,8 @@
     function renderShips() {
         const container = document.getElementById('ships-grid');
         if (!container) return;
+        // wave1:ranking — 하위 보기가 열려 있으면 숨은 목록은 그리지 않고, 언어 · 자료가 바뀐 것만 그 보기에 알린다.
+        if (rankTab) { window.VOLT_SHIP_RANK?.redraw?.(); return; }
         const view = currentShipView();
         container.dataset.view = view;
         document.querySelectorAll('[data-ship-density]').forEach((button) => {
@@ -1067,6 +1144,7 @@
         window.addEventListener('popstate', onShipLocationChange);
         const initial = window.VOLT_HELPER?.parseHash();
         if (initial?.section === 'ships' && Object.keys(initial.params).length) { applyShipHash(initial.params); syncShipControls(); }
+        syncRankTab(); // wave1:ranking
         tagFilters?.addEventListener('click', handleShipTagFilterClick);
         // ON 전용 역할 콤보박스: 위임 리스너(빌드는 renderRoleSelect가 1회). 타이핑=옵션 필터만(그리드 재렌더 없음).
         if (tagFilters) {
@@ -1154,6 +1232,15 @@
         renderShips();
     }
     function handleShipPlannerActions(event) {
+        // wave1:ranking — 상세 · 비교 창 안의 순위 · 표 · 크기 비교 링크: 창을 닫고 그 주소로 간다.
+        const rankLink = event.target.closest('#global-modal a[data-ship-rank-link]');
+        if (rankLink) {
+            event.preventDefault();
+            const target = rankLink.getAttribute('href');
+            document.querySelector('#global-modal .modal-close')?.click();
+            window.location.hash = target;
+            return;
+        }
         const hangarButton = event.target.closest('[data-hangar-ship-id]');
         if (hangarButton) {
             event.preventDefault();
@@ -1423,6 +1510,7 @@
         const ships = [...shipCompareState].map((id) => getShipById(id)).filter(Boolean);
         if (ships.length < 2) return;
         openModal(renderShipComparison(ships), true);
+        loadShipRank().catch(() => {}); // wave1:ranking — 링크 줄의 배치(css/ship-rank.css)
         const panel = document.querySelector('[data-stock-comparison]');
         if (panel) fillStockComparison(panel, ships);
     }
@@ -1458,6 +1546,7 @@
                         </tbody>
                     </table>
                 </div>
+                ${renderShipCompareMore(ships)}
                 <div class="ship-compare-tags">
                     ${ships.map((ship) => `<section>
                         <h3>${escapeHtml(getShipDisplayName(ship))}</h3>
@@ -1466,6 +1555,17 @@
                     </section>`).join('')}
                 </div>
             </div>`;
+    }
+    // wave1:ranking — 비교 창에서 같은 함선들을 표 · 크기 비교로 넘긴다(js/ship-rank.js).
+    function renderShipCompareMore(ships) {
+        const helper = window.VOLT_HELPER;
+        if (!helper?.buildHash) return '';
+        const ids = ships.map((ship) => ship.id).join(',');
+        const en = currentLang() === 'en';
+        return `<div class="ship-rank-app ship-rank-badges" role="group" aria-label="${en ? 'More ways to compare' : '다른 방법으로 비교'}">
+                    <a class="v-chip" data-ship-rank-link href="${escapeHtml(helper.buildHash('ships', { tab: 'table', ids }))}">${en ? 'Compare in a table' : '표로 비교'}</a>
+                    <a class="v-chip" data-ship-rank-link href="${escapeHtml(helper.buildHash('ships', { tab: 'size', ids }))}">${en ? 'Size comparison' : '크기 비교'}</a>
+                </div>`;
     }
     function renderShipComparisonSummary(ships) {
         const cargoLeader = getShipByMetric(ships, (ship) => cargoValueNum(ship), 'max');
@@ -1748,6 +1848,7 @@
                 <aside class="ship-reader-market">${renderShipMarketPanel(liveStats, liveMarket)}</aside>
                 <p class="ship-reader-description">${escapeHtml(shipModalDescription(ship, liveStats))}</p>
                 ${renderShipLiveDetails(liveStats)}
+                ${liveStats ? `<div class="ship-rank-app ship-rank-badges" data-ship-rank-badges="${escapeHtml(ship.id)}" hidden></div>` : ''}
                 <div class="ship-reader-more">
                     ${canPlan ? `<button class="btn btn-secondary ship-modal-link" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '무역플래너에서 사용'))}</button>` : ''}
                     <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="ai" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Ask VOLT AI' : 'VOLT AI에 물어보기'}</button>
@@ -1761,6 +1862,7 @@
                 </div>`, true, { refresh: isLiveRefresh });
         // 창이 쌓은 뒤로 가기 칸에만 함선을 적는다(아래 칸의 목록 주소는 그대로) — 뒤로 가면 창만 닫히고 목록 주소로 돌아간다.
         if (!isLiveRefresh) { openShipId = ship.id; writeShipHash(); }
+        if (liveStats) fillShipRankBadges(ship.id); // wave1:ranking
     }
     function renderShipPlannerAction(ship, className) {
         if (!isPlannerEligibleShip(ship)) return '';

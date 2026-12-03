@@ -238,7 +238,8 @@ test.describe('2단계: 휴대폰 한 줄 목록과 필터 시트', () => {
         ['#gear', 2700, '.gear-list tbody tr'],
         ['#missions', 4300, '.missions-tile'],
         ['#fabricator', 2100, '.fab-list > li'],
-        ['#hauling', 3100, '.hauling-table tbody tr'],
+        // 3150: wave1 "게임 자료 기준" 줄(약 20px)이 출처 문단 위에 더해졌다.
+        ['#hauling', 3150, '.hauling-table tbody tr'],
     ]) {
         test(`${hash} 390px: 본문 길이가 ${budget}px 아래이고 옆으로 넘치지 않는다`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });

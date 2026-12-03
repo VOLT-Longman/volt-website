@@ -205,6 +205,8 @@
 
     function paint(node, html) {
         window.VOLT_SEARCH_RENDER(node, html);
+        // wave1:obtain — 설계도 상세의 "구하는 방법" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다).
+        if (root?.querySelector('[data-obtain-kind]')) { if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(root); else H.loadTool('obtain').then((obtain) => obtain.fill(root)).catch(() => {}); }
     }
 
     function btn(act, id, labelHtml, options = {}) {
@@ -771,6 +773,7 @@
             ${bp.noOutput ? `<p class="fab-unknown">${e(t('noOutput'))}</p>` : ''}
             <dl class="fab-facts">${facts}</dl>
             <section class="fab-block"><h4 class="fab-blocktitle">${e(t('slots'))}</h4>${pick}${slider}<ul class="fab-slots">${recipe.slots.map((slot) => slotHtml(slot, bp)).join('')}</ul>${hasRanges ? `<p class="fab-note">${e(t('effectNote'))}</p>` : ''}</section>
+            ${bp.noOutput ? '' : `<div data-obtain-kind="bp" data-obtain-id="${e(bp.id)}"${bp.u ? ` data-obtain-item="${e(bp.u)}"` : ''}></div>`/* wave1:obtain */}
             ${sourcesHtml(i)}
         </article>`;
     }
@@ -954,7 +957,7 @@
         const pairOf = [['list', 'pools'], ['mats', 'trades']].find((views) => views.includes(S.tab) && (views[1] !== 'trades' || D.trades?.length));
         const subLabel = { list: 'subList', mats: 'subMats', pools: 'tabPools', trades: 'tabTrades' };
         const filter = pairOf ? `<div class="fab-subtabs" role="group" aria-label="${e(t('subTabs'))}">${pairOf.map((id) => btn('tab', id, e(t(subLabel[id])), { cls: `fab-chip${S.tab === id ? ' is-active' : ''}`, pressed: S.tab === id })).join('')}</div>` : '';
-        return `${tabsHtml()}${filter}<p class="fab-live" role="status" aria-live="polite" data-region="status">${e(S.status)}</p><div class="fab-body fab-body-${e(S.tab)}">${body}</div>`;
+        return `${tabsHtml()}${filter}<p class="fab-live" role="status" aria-live="polite" data-region="status">${e(S.status)}</p><div class="fab-body fab-body-${e(S.tab)}">${body}</div>${H.dataStampHtml(D)}`;
     }
     function render(focusKey) {
         if (!root) return;

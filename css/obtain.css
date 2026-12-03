@@ -1,0 +1,131 @@
+/* "구하는 방법 · 어디에 쓰이나" 묶음 — js/obtain.js 가 로드아웃 · 개인 장비 · 제작의 상세 안에 그린다.
+   배치만 둔다. 칩 · 꼬리표 · 빈 상태의 모양은 공용(.v-chip · .v-tag · .v-empty), 색과 간격은 토큰만 쓴다. */
+
+.obtain {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    margin-block: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--line-1);
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: left;
+}
+.obtain[hidden] { display: none; }
+
+.obtain .obtain-title {
+    margin: 0;
+    color: var(--text-1);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.4;
+}
+.obtain .obtain-title:not(:first-child) { margin-top: var(--space-3); }
+
+/* 칩 줄: 방법(구매 · 제작 · 임무 보상) 하나가 칩 하나. 좁으면 다음 줄로 넘긴다. */
+.obtain .obtain-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.obtain .obtain-chips > li { display: flex; min-width: 0; max-width: 100%; }
+.obtain .obtain-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+}
+.obtain .obtain-way { color: var(--text-1); font-weight: 600; }
+.obtain .obtain-fact {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-2);
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+.obtain .obtain-fact::before { content: "·"; margin-right: var(--space-2); color: var(--text-3); }
+/* 누를 수 없는 칩(다른 화면으로 갈 곳이 없을 때): 점선 테두리로 구분한다. */
+.obtain .obtain-chip.is-static { border-style: dashed; cursor: default; }
+.obtain .obtain-chip.is-static:hover { border-color: var(--line-2); background: transparent; color: var(--text-2); }
+.obtain .obtain-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.obtain .obtain-empty { padding: var(--space-4) var(--space-5); text-align: left; }
+.obtain .obtain-note,
+.obtain .obtain-status,
+.obtain .obtain-count { margin: 0; }
+.obtain .obtain-note { color: var(--text-3); font-size: 13px; }
+.obtain .obtain-count { color: var(--text-1); }
+.obtain .obtain-meta { color: var(--text-3); font-size: 13px; }
+.obtain .obtain-retry { margin-left: var(--space-2); }
+
+/* 접는 목록 */
+.obtain .obtain-fold { min-width: 0; }
+.obtain .obtain-fold > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--control-h);
+    color: var(--text-1);
+    font-weight: 500;
+    cursor: pointer;
+    list-style: none;
+}
+.obtain .obtain-fold > summary::-webkit-details-marker { display: none; }
+.obtain .obtain-fold > summary::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(-45deg);
+}
+.obtain .obtain-fold[open] > summary::before { transform: rotate(45deg); }
+.obtain .obtain-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.obtain .obtain-fold .obtain-fold { margin-top: var(--space-1); }
+.obtain .obtain-fold > .obtain-note { margin-top: var(--space-2); }
+
+.obtain .obtain-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.obtain .obtain-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: var(--control-h);
+    padding: var(--space-1) 0;
+    border-top: 1px solid var(--line-1);
+}
+.obtain .obtain-list > li:first-child { border-top: 0; }
+.obtain .obtain-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
+    min-width: 0;
+    color: var(--text-1);
+    text-decoration: underline;
+    text-decoration-color: var(--line-3);
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+.obtain .obtain-link:hover { text-decoration-color: currentColor; }
+.obtain .obtain-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.obtain .obtain-tag { padding: 0 var(--space-2); border: 1px solid var(--line-2); color: var(--text-2); }
+
+@media (max-width: 768px) {
+    .obtain .obtain-chip { gap: var(--space-1); white-space: normal; padding: var(--space-2) var(--space-3); font-size: 13px; }
+    .obtain .obtain-fact::before { margin-right: var(--space-1); }
+    .obtain .obtain-fact { overflow: visible; }
+}

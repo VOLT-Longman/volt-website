@@ -134,10 +134,29 @@
         const amount = (row) => !Number.isFinite(row.min) ? text('unknownAmount') : row.max > row.min ? `${num(row.min)}–${num(row.max)}\u00a0SCU` : row.max === row.min ? `${num(row.min)}\u00a0SCU` : text('atLeast', { n: num(row.min) });
         const shipLink = (contract) => {
             if (!contract.maxBox) return '';
-            const amounts = (contract.cargo || []).map((row) => row.max);
-            const capacity = amounts.length && amounts.every(Number.isFinite) ? amounts.reduce((sum, value) => sum + value, 0) : null;
-            const url = window.VOLT_HELPER.buildHash('market', { tab: 'ships', box: contract.maxBox, capacity });
-            return ` <a class="hauling-link" href="${esc(url)}">${lang() === 'ko' ? '이 상자를 싣는 화물선' : 'Ships that fit this crate'}</a>`;
+            // wave1:cargo-fit — "들어가나?"(#market?tab=ships)에 이 계약의 화물을 미리 채운다 (주소 값: js/cargo-fit.js 머리말).
+            // 주문마다 상한과 가장 큰 상자가 적혀 있으면: 상한을 가장 큰 상자부터 채운 추정 구성(mix, est=1).
+            // "최소 N SCU"만 적힌 주문이 있으면: 상자 구성 없이 총량(capacity, min=1)과 가장 큰 상자(box)만.
+            const orders = contract.cargo || [];
+            const known = orders.filter((row) => Number.isFinite(row.min) && row.min > 0);
+            const bounded = known.length === orders.length && orders.every((row) => Number.isFinite(row.max) && row.max >= row.min && row.box > 0);
+            const capacity = known.length === orders.length ? orders.reduce((sum, row) => sum + Math.max(Number(row.max) || 0, row.min), 0) : null;
+            const counts = {};
+            if (bounded) {
+                for (const row of orders) {
+                    let rest = row.max;
+                    for (const size of [32, 24, 16, 8, 4, 2, 1]) {
+                        if (size > row.box || size > rest) continue;
+                        counts[size] = (counts[size] || 0) + Math.floor(rest / size);
+                        rest %= size;
+                    }
+                }
+            }
+            const sizes = Object.keys(counts).map(Number).sort((a, b) => a - b);
+            const mix = bounded && sizes.length && sizes.every((size) => counts[size] <= 999) ? sizes.map((size) => `${size}x${counts[size]}`).join(',') : null;
+            const url = window.VOLT_HELPER.buildHash('market', { tab: 'ships', box: contract.maxBox, capacity, mix, est: mix ? 1 : null, min: !bounded && capacity ? 1 : null });
+            // /wave1:cargo-fit
+            return ` <a class="hauling-link" href="${esc(url)}">${lang() === 'ko' ? '이 화물이 들어가는 함선' : 'Ships this cargo fits'}</a>`;
         };
         const shown = window.VOLT_TABLE_SORT.rows('hauling-contracts', rows, [
             contract => label(contractors[contract.by]), contract => text(contract.kind),
@@ -168,7 +187,7 @@
         if (state.error) html = `<div class="hauling-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-hauling-retry>${esc(text('retry'))}</button></div>`;
         else if (!state.data) html = `<p class="hauling-status" role="status">${esc(text('loading'))}</p>`;
         else html = `${ranks()}<details class="hauling-filter-panel v-sheet-details"${root.querySelector('.hauling-filter-panel')?.open || (!root.querySelector('.hauling-filter-panel') && !window.matchMedia('(max-width: 768px)').matches) ? ' open' : ''}><summary>${text('filters')}${state.rank ? ' · ' + esc(label(state.data.ranks[Number(state.rank)]?.name)) : ''}</summary>${controls()}${window.VOLT_HELPER?.sheetDone?.() || ''}</details><section aria-label="${esc(text('contractsAt'))}">${table()}</section><p class="hauling-note">${esc(text('cargoNote'))}</p>
-            <p class="hauling-sources">${esc(text('sourceNote'))}</p>`;
+            <p class="hauling-sources">${window.VOLT_HELPER?.dataStampHtml?.(state.data, { inline: true }) || ''}${esc(text('sourceNote'))}</p>`;
         root.innerHTML = html;
         if (focusId) (root.querySelector(focusId))?.focus();
     }

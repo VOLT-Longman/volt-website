@@ -33,6 +33,7 @@ Cache and protection of UEX (Cloudflare `caches.default`, which is separate for 
 | `/api/uex/refineries` | `refineries_yields`, `refineries_methods` | 24 h | ignored |
 | `/api/uex/vehicle-prices` | `vehicles`, `vehicles_purchases_prices_all`, `vehicles_rentals_prices_all`, `terminals` | 12 h | ignored |
 | `/api/uex/price-history?terminal=<id>&commodity=<id>` | `commodities_prices_history?id_terminal=&id_commodity=` | 12 h | ignored |
+| `/api/uex/fuel` (added 2026-12-03) | `fuel_prices_all`, `terminals?type=fuel` | 6 h | ignored |
 
 Sizes of our JSON on the 2026-11-18 responses (raw / gzip): market 194 KB / 21.9 KB (UEX original 1,076 KB),
 terminals 62 KB / 7.0 KB (original 1,074 KB), refineries 9.9 KB / 1.7 KB, vehicle-prices 45 KB / 10.1 KB (originals 587 KB + 1,074 KB + two price tables), history under 1 KB per pair.
@@ -91,6 +92,26 @@ Rows of terminals that are no longer in the game are still listed; filter with `
 `at` (report time), then the same `buy`/`stock`/`sb` or `sell`/`inv`/`ss` fields as the market row, and `v` (game version).
 A sell report whose quantity was entered as 0 comes out as `{ at, sell, v }` only (8 of 11 reports in the Aluminum example; 9 of 9 for Diamond) — see point 4.
 Both ids must be 1–7 digits and the pair must exist in the market snapshot, otherwise 400 / 404 without calling the history endpoint.
+
+### `/api/uex/fuel` — `data` is a list, one row per fuel terminal that has a price (98 on 2026-12-03)
+
+Added 2026-12-03 for the fuel price lines of the route screen (`#routes`, `#routes?fuel=1`). Code `functions/api/uex/fuel.js`, tests `tests/functions/uex-fuel.test.mjs`.
+Same cache, envelope and protection as the endpoints above (it is in the `isFleetResource` list of `functions/_shared/fleet-access.js`).
+
+`id` (UEX fuel terminal id), `name` (UEX nickname), `live`, then the same place fields as `/api/uex/terminals`
+(`systemId`/`system`, `planetId`/`planet`, `orbitId`/`orbit`, `moonId`/`moon`, `stationId`/`station`, `cityId`/`city`, `outpostId`/`outpost`),
+`h` + `hAt` (hydrogen fuel price and report time), `q` + `qAt` (quantum fuel). A missing `h` or `q` is "no report", never 0.
+
+- Shape confirmed with two keyless GETs on 2026-12-03. `fuel_prices_all`: 196 rows (39 KB), fields
+  `id, id_commodity, id_terminal, price_buy, price_buy_avg, date_added, date_modified, commodity_name, terminal_name`;
+  two commodities only (`Quantum Fuel` id 87, `Hydrogen Fuel` id 104), 98 terminals, no row with price 0. The code reads the fuel kind from `commodity_name`.
+- `terminals?type=fuel`: 99 rows (116 KB instead of the 1 MB full table), same fields as the full terminal list. All 98 priced terminals are in it; 97 are marked available and live.
+  Systems of the priced terminals: Stanton 72, Pyro 19, Nyx 7.
+- A fuel terminal is a different UEX terminal from the commodity terminal at the same place. The screen joins them by the same `stationId`, `cityId` or `outpostId`.
+- **The unit of `price_buy` is not in the response** and was not confirmed (a third GET, to the documentation page, answered with a redirect and was not followed).
+  The screen calls it "price reported to UEX" and computes no trip fuel cost from it.
+- Reports are old: median 52 days, 10 % within 2 days, 90 % within 82 days, oldest 176 days. The age is shown next to every price.
+- Seen range: hydrogen 197 – 846, quantum 815 – 3,165.
 
 ## What the UEX fields mean (11 keyless GET calls, 2026-11-18 17:23–17:41 UTC, plus the saved survey responses)
 

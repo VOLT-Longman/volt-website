@@ -52,7 +52,7 @@ test.describe('12/03 결정: 옛 외부 자료 문구·흔적 제거', () => {
         await gotoSection(page, '#guide');
         const cards = page.locator('#guide .guide-tool-card');
         await expect(cards).toHaveCount(3);
-        await expect(page.locator('#guide .guide-tool-name')).toHaveText(['SC Trade Tools', 'UEX Corp', 'RSI Spectrum']);
+        await expect(page.locator('#guide .guide-tool-name')).toHaveText(['SC Trade Tools', 'UEX', 'Spectrum']); // wave1:links — #links 목록과 같은 이름
         await expect(page.locator('#guide')).not.toContainText(BANNED);
         const hrefs = await page.locator('#guide a[href]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
         expect(hrefs.filter((href) => BANNED.test(href || ''))).toEqual([]);
@@ -79,7 +79,7 @@ test.describe('12/03 결정: 옛 외부 자료 문구·흔적 제거', () => {
         await mockApi(page);
         await gotoSection(page, '#guide');
         await expect(page.locator('#guide .guide-tool-card')).toHaveCount(3);
-        await expect(page.locator('#guide .guide-tool-desc')).toHaveText(['Trade route optimization', 'Commodity price database', 'Official community forum']);
+        await expect(page.locator('#guide .guide-tool-desc')).toHaveText(["Compare with VOLT's trade routes", 'Price reports · player marketplace', 'Official forum · patch talk']); // wave1:links
         await context.close();
     });
 

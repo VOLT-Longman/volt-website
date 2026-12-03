@@ -14,6 +14,8 @@
  *          (다른 화면이 from·to 만 보내면 d 가 없으므로 그 경로를 바로 연다.)
  *   sort   perHour(기본) | profit | margin | roi
  *   st=1   정거장만 · full=1 가득 싣는 경로만 · fresh=1 24시간 안에 보고된 가격만
+ *   law    uee(UEE 법이 적용되는 곳만) | out(UEE 법 밖만) · pad=1 내 함선보다 작은 착륙장뿐인 곳 빼기(추정)   ← wave1:routes
+ *   fuel=1 맨 아래 "연료 가격" 목록을 펼친 채로 연다                                                      ← wave1:routes
  *   setup=1 내 조건을 펼친 채로 연다 (무역가이드 1단계가 보내는 값. 이 화면이 주소를 다시 쓸 때는 싣지 않는다.)
  *   "이 화면 주소 복사"로 만든 주소에만 붙는 값 — 받은 사람이 같은 숫자를 보도록 보낸 사람의 조건을 싣는다.
  *   받은 사람의 저장된 함선·예산은 바꾸지 않고, 그 주소를 보는 동안만 덮어 보여 준다.
@@ -49,10 +51,72 @@
     const OLD_SORTS = { legHour: 'perHour', legProfit: 'profit' }; // 예전 주소의 "가는 길" 기준
     const routeDown = key => !['route', 'cargo', 'time'].includes(key);
     const TIME_KEYS = ['takeoffSeconds', 'landingSeconds', 'atmosphereSeconds', 'terminalSeconds', 'manualBaseSeconds', 'manualBoxSeconds', 'sameBodySeconds', 'jumpSeconds'];
-    const PREF_DEFAULTS = { goods: 1, legalOnly: true, returnTrip: true, avoidFull: false, hidden: [], capacityScu: null };
+    const PREF_DEFAULTS = { goods: 1, legalOnly: true, returnTrip: true, avoidFull: false, hidden: [], capacityScu: null, quickScu: null };
+    // wave1:routes — 함선을 고르지 않고 화물칸 크기만 넣었을 때 엔진에 넘기는 이름. 함선으로 저장하지 않는다.
+    const QUICK_SHIP = 'scu-only';
+    const FUEL_PAGE = 12;
+    // 착륙장 · 격납고 등급(게임 자료의 시설 표기)과, 함선 크기 등급을 그 등급에 맞춘 우리 가정(추정으로 표시한다).
+    const PAD_ORDER = ['XS', 'S', 'M', 'L', 'XL'];
+    const SIZE_TO_PAD = { S1: 'S', S2: 'S', S3: 'M', S4: 'L', S5: 'L', S6: 'XL' };
 
     const TEXT = {
         ko: {
+            // wave1:routes — 빠른 시작 · 연료 가격 · 관할/착륙장 좁히기
+            quickTitle: '빠른 시작',
+            quickShip: '내 함선 (화물 SCU)',
+            quickScu: '또는 화물칸 크기만 넣기 (SCU)',
+            quickScuLine: '화물칸 {use} 기준으로 계산합니다. 함선을 고르지 않아 비행 시간과 칸 모양 · 상자 크기 제한은 계산하지 못합니다.',
+            quickScuBad: '1 이상의 숫자로 적어 주세요.',
+            quickGo: '경로 찾기',
+            quickNeed: '함선을 고르거나 화물칸 크기를 넣어 주세요.',
+            typeScu: '화물칸 크기만 넣기',
+            flightNoShip: '함선을 고르지 않아 비행 시간을 계산할 수 없습니다.',
+            law: '관할',
+            lawAll: '어디든',
+            lawUee: 'UEE 법이 적용되는 곳만',
+            lawOut: 'UEE 법 밖의 곳만 (무법 지역 등)',
+            filterLawUee: 'UEE 법 적용 지역만',
+            filterLawOut: 'UEE 법 밖만',
+            lawGroupUee: 'UEE 법 적용',
+            lawGroupOut: 'UEE 법 밖',
+            padOnly: '내 함선보다 작은 착륙장뿐인 곳 빼기',
+            filterPad: '내 함선이 내릴 수 있는 곳',
+            padNeedShip: '함선 크기 등급을 알 수 없어 착륙장 조건은 적용하지 않았습니다. 크기 등급이 있는 함선을 고르면 적용됩니다.',
+            padNote: '게임 자료에는 곳마다 가장 큰 착륙장 · 격납고 등급만 있습니다. 함선 크기 등급(소형 → 소, 중형 → 중, 대형 → 대, 캐피탈 → 특대)이 그 등급 이하이면 내릴 수 있다고 가정했습니다. 비무장 구역(아미스티스)인지는 게임 자료에 없습니다.',
+            statLawUnknown: '관할을 모르는 곳이 낀 경로 {n}개는 뺐습니다.',
+            statLawOther: '관할 조건에 맞지 않는 경로 {n}개는 뺐습니다.',
+            statPadSmall: '착륙장이 내 함선보다 작다고 추정한 경로 {n}개는 뺐습니다.',
+            statPadUnknown: '착륙장 크기를 모르는 곳이 낀 경로 {n}개는 그대로 두었습니다.',
+            placesTitle: '사는 곳 · 파는 곳 정보',
+            placeFuel: '연료 가격 (UEX 보고)',
+            placeLaw: '관할',
+            placePad: '착륙장 · 격납고',
+            padClass: '착륙장 {v}',
+            hangarClass: '격납고 {v}',
+            size_S: '소', size_M: '중', size_L: '대', size_XL: '특대', size_XS: '초소',
+            padFit: '내 함선에 맞음',
+            padSmall: '내 함선보다 작을 수 있음',
+            fuelH: '수소 연료',
+            fuelQ: '퀀텀 연료',
+            fuelNoReport: '보고 없음',
+            fuelNoPlace: '이 곳의 연료 가격 보고가 UEX에 없습니다.',
+            fuelLoading: '연료 가격을 불러오는 중입니다…',
+            fuelFailed: '연료 가격을 받지 못했습니다.',
+            fuelAgeUnknown: '보고 시각 모름',
+            fuelListTitle: '연료 가격',
+            fuelListSub: 'UEX 보고 · 싼 곳부터',
+            fuelSystem: '행성계',
+            fuelSystemAll: '전체',
+            fuelSort: '줄 세우기',
+            fuelSortH: '수소 연료 싼 곳부터',
+            fuelSortQ: '퀀텀 연료 싼 곳부터',
+            fuelColPlace: '곳',
+            fuelCount: '연료 가격이 보고된 {total}곳 가운데 {shown}곳',
+            fuelMore: '{n}곳 더 보기',
+            fuelEmpty: '보여 줄 연료 가격 보고가 없습니다.',
+            fuelUnitNote: 'UEX에 플레이어가 보고한 단가입니다. 어떤 양에 대한 값인지는 UEX 자료에서 확인하지 못했고, 오래된 보고가 많습니다. 한 번 비행의 연료비는 계산하지 않습니다.',
+            fuelAll: '연료 가격 전체 보기',
+            toPayout: '수익 나누기', // wave1:gate — 채광의 "수익 나누기" 탭과 같은 이름
             loading: '자료를 불러오는 중입니다…',
             pricesLoading: '가격을 불러오는 중입니다…',
             retry: '다시 시도',
@@ -331,6 +395,62 @@
             estimateNote: '이익과 시간은 모두 추정입니다. 가격은 UEX 이용자 보고이고, 보고가 얼마나 오래됐는지는 가격 옆에 적었습니다.',
         },
         en: {
+            // wave1:routes
+            quickTitle: 'Quick start',
+            quickShip: 'My ship (cargo SCU)',
+            quickScu: 'Or enter a hold size only (SCU)',
+            quickScuLine: 'Calculated for a hold of {use}. No ship is chosen, so flight time, hold shape and box size limits cannot be calculated.',
+            quickScuBad: 'Enter a number of 1 or more.',
+            quickGo: 'Find routes',
+            quickNeed: 'Choose a ship or enter a hold size.',
+            typeScu: 'Enter a hold size only',
+            flightNoShip: 'No ship is chosen, so flight time cannot be calculated.',
+            law: 'Jurisdiction',
+            lawAll: 'Anywhere',
+            lawUee: 'Only places under UEE law',
+            lawOut: 'Only places outside UEE law (lawless areas etc.)',
+            filterLawUee: 'Under UEE law only',
+            filterLawOut: 'Outside UEE law only',
+            lawGroupUee: 'under UEE law',
+            lawGroupOut: 'outside UEE law',
+            padOnly: 'Leave out places whose pads are smaller than my ship',
+            filterPad: 'Places my ship can land at',
+            padNeedShip: 'The size class of the ship is unknown, so the landing pad condition was not applied. Choose a ship that has a size class.',
+            padNote: 'The game data only holds the largest landing pad and hangar class of each place. We assumed a ship can land when its size class (small → S, medium → M, large → L, capital → XL) is not above that class. Armistice zones are not in the game data.',
+            statLawUnknown: '{n} routes with a place of unknown jurisdiction were left out.',
+            statLawOther: '{n} routes that do not match the jurisdiction condition were left out.',
+            statPadSmall: '{n} routes whose pads were estimated to be smaller than my ship were left out.',
+            statPadUnknown: '{n} routes with a place of unknown pad size were kept.',
+            placesTitle: 'About the buy and sell places',
+            placeFuel: 'Fuel prices (UEX reports)',
+            placeLaw: 'Jurisdiction',
+            placePad: 'Landing pad · hangar',
+            padClass: 'Pad {v}',
+            hangarClass: 'Hangar {v}',
+            size_S: 'S', size_M: 'M', size_L: 'L', size_XL: 'XL', size_XS: 'XS',
+            padFit: 'fits my ship',
+            padSmall: 'may be too small for my ship',
+            fuelH: 'Hydrogen fuel',
+            fuelQ: 'Quantum fuel',
+            fuelNoReport: 'no report',
+            fuelNoPlace: 'UEX has no fuel price report for this place.',
+            fuelLoading: 'Loading fuel prices…',
+            fuelFailed: 'Fuel prices could not be fetched.',
+            fuelAgeUnknown: 'report time unknown',
+            fuelListTitle: 'Fuel prices',
+            fuelListSub: 'UEX reports · cheapest first',
+            fuelSystem: 'Star system',
+            fuelSystemAll: 'All',
+            fuelSort: 'Sort',
+            fuelSortH: 'Cheapest hydrogen fuel first',
+            fuelSortQ: 'Cheapest quantum fuel first',
+            fuelColPlace: 'Place',
+            fuelCount: '{shown} of {total} places with a reported fuel price',
+            fuelMore: 'Show {n} more',
+            fuelEmpty: 'There are no fuel price reports to show.',
+            fuelUnitNote: 'Prices are what players reported to UEX. UEX data did not tell us what amount a price is for, and many reports are old. The fuel cost of a trip is not calculated.',
+            fuelAll: 'See all fuel prices',
+            toPayout: 'Split the payout',
             loading: 'Loading data…',
             pricesLoading: 'Loading prices…',
             retry: 'Try again',
@@ -630,21 +750,25 @@
     let listKey = '';
     let hintSig = '';
     let hintTimer = 0;
+    let goHeld = false;          // wave1:routes — "경로 찾기"를 누르고 있는 동안
+    let goDeferred = false;
     const hints = new Map();
     const emptyLegs = new Map();
     const painted = new WeakMap();
     const data = {
         game: 'loading', gameError: null, cargo: null, world: null, bodyById: new Map(), bodyByName: new Map(),
         prices: 'loading', priceError: null, market: [], terminals: [], commodities: null, names: 'loading', meta: null,
+        fuel: 'idle', fuelError: null, fuelRows: [], fuelMeta: null, fuelByPlace: new Map(), // wave1:routes
     };
-    const view = { c: null, from: null, to: null, sort: 'perHour', st: false, full: false, fresh: false, d: null, limit: pageSize };
+    const view = { c: null, from: null, to: null, sort: 'perHour', st: false, full: false, fresh: false, d: null, limit: pageSize, law: '', pad: false, fuel: false };
     compactList.addEventListener('change', ({ matches }) => {
         const next = matches ? 10 : 20;
         if (view.limit === pageSize) view.limit = next;
         pageSize = next;
         if (root?.closest('section.active') && data.game === 'ready' && !view.d) drawList();
     });
-    const ui = { contextOpen: false, filtersOpen: false, optionsOpen: false, timeOpen: false, compareAll: false, edit: null, editError: false, budgetError: false, budgetDraft: '', capacityError: false, notice: '', refreshing: false, refreshError: null };
+    const ui = { contextOpen: false, filtersOpen: false, optionsOpen: false, timeOpen: false, compareAll: false, edit: null, editError: false, budgetError: false, budgetDraft: '', capacityError: false, notice: '', refreshing: false, refreshError: null,
+        quickError: false, quickNeed: false, fuelOpen: false, fuelSys: '', fuelSort: 'h', fuelLimit: FUEL_PAGE, fuelScroll: false };
     let prefs = { ...PREF_DEFAULTS };
     let steps = {};
     let myPrices = {};
@@ -674,6 +798,7 @@
             avoidFull: raw.avoidFull === true,
             hidden: Array.isArray(raw.hidden) ? raw.hidden.map(Number).filter((id) => Number.isInteger(id) && id > 0).slice(0, 200) : [],
             capacityScu: Number.isFinite(raw.capacityScu) && raw.capacityScu > 0 ? Math.floor(raw.capacityScu) : null,
+            quickScu: Number.isFinite(raw.quickScu) && raw.quickScu > 0 ? Math.floor(raw.quickScu) : null,
         };
         steps = readStore(STEP_KEY);
         const nowSeconds = Date.now() / 1000;
@@ -788,14 +913,92 @@
         return Array.isArray(data.commodities);
     }
 
+    // wave1:routes — 함선 없이 화물칸 크기만 넣은 경우. 받은 주소의 조건을 보는 동안에는 쓰지 않는다.
+    function quickScu() {
+        return !linkSetup && !E.state.get().ship ? prefs.quickScu : null;
+    }
+
     function settings() {
         const base = shared();
+        const quick = quickScu();
         return {
             ...base,
+            ...(quick ? { ship: QUICK_SHIP, cargoConfig: '' } : {}),
             maxAgeDays: view.fresh ? Math.min(base.maxAgeDays, FRESH_DAYS) : base.maxAgeDays,
-            capacityScu: opt().capacityScu,
+            capacityScu: quick || opt().capacityScu,
             now: Date.now(),
         };
+    }
+
+    // ── wave1:routes — 관할 · 착륙장 · 연료 가격 (게임 자료와 UEX 보고를 읽기만 한다) ──────────
+    // 관할: 'uee'(UEE 이거나 UEE 법을 물려받는 곳) | 'out'(그 밖) | 'unknown'(게임 자료와 잇지 못한 곳)
+    function lawGroup(id) {
+        const entry = terminal(id);
+        if (!entry || !entry.law) return 'unknown';
+        const table = data.world?.jurisdictions || {};
+        let current = entry.law;
+        for (let depth = 0; depth < 6 && current; depth += 1) {
+            if (current === 'UEE') return 'uee';
+            const next = table[current];
+            current = next && next.inherits && next.parent ? next.parent : null;
+        }
+        return 'out';
+    }
+
+    function lawText(id) {
+        const entry = terminal(id);
+        const group = lawGroup(id);
+        if (group === 'unknown') return H.unknown('game');
+        const name = H.name(data.world?.jurisdictions?.[entry.law]?.name) || entry.law;
+        return `${name} (${t(group === 'uee' ? 'lawGroupUee' : 'lawGroupOut')})`;
+    }
+
+    // 내 함선에 필요한 착륙장 등급. 함선을 고르지 않았거나, 지상 차량이거나, 크기 등급이 없으면 null(모름).
+    function shipPadNeed() {
+        const ship = window.VOLT_SHIPDB_CANONICAL?.getShip?.(shared().ship);
+        if (!ship || ship.platform === 'ground') return null;
+        return SIZE_TO_PAD[ship.size] || null;
+    }
+
+    // 'fit' | 'small' | 'unknown'. 곳마다 가장 큰 착륙장 · 격납고 등급만 자료에 있다.
+    function padFit(id, need) {
+        const entry = terminal(id);
+        const best = entry ? Math.max(PAD_ORDER.indexOf(entry.pad), PAD_ORDER.indexOf(entry.hangar)) : -1;
+        if (!need || best < 0) return 'unknown';
+        return best >= PAD_ORDER.indexOf(need) ? 'fit' : 'small';
+    }
+
+    // 상품 터미널과 같은 정거장 · 도시 · 전초기지에 있는 연료 터미널의 가격 줄. 없으면 null.
+    function fuelAt(id) {
+        const raw = data.terminals.find((row) => row.id === id);
+        if (!raw) return null;
+        return data.fuelByPlace.get(`s${raw.stationId}`) || data.fuelByPlace.get(`c${raw.cityId}`) || data.fuelByPlace.get(`o${raw.outpostId}`) || null;
+    }
+
+    async function loadFuel() {
+        if (data.fuel === 'loading') return;
+        data.fuel = 'loading';
+        data.fuelError = null;
+        requestDraw();
+        try {
+            const result = await H.uex('fuel', { ttlMs: 30 * 60 * 1000 });
+            data.fuelRows = rowsOf(result.data).filter((row) => Number.isInteger(row.id) && row.live !== false && (row.h > 0 || row.q > 0));
+            data.fuelMeta = result.meta;
+            data.fuelByPlace = new Map();
+            data.fuelRows.forEach((row) => {
+                [['s', row.stationId], ['c', row.cityId], ['o', row.outpostId]].forEach(([kind, place]) => {
+                    if (Number.isInteger(place) && place > 0 && !data.fuelByPlace.has(kind + place)) data.fuelByPlace.set(kind + place, row);
+                });
+            });
+            data.fuel = 'ready';
+        } catch (error) {
+            data.fuelRows = [];
+            data.fuelByPlace = new Map();
+            data.fuelMeta = null;
+            data.fuel = 'error';
+            data.fuelError = error;
+        }
+        requestDraw();
     }
 
     // 상품 이름을 못 받았으면 합법 여부를 알 수 없다. 그때 "합법만"을 켜 두면 목록이 통째로 비므로, 적용하지 않고 화면에 알린다.
@@ -992,7 +1195,9 @@
     function rankAll() {
         const s = E.settings(settings());
         const f = listFilters();
-        const key = JSON.stringify([settingsKey(s), f]);
+        // wave1:routes — 관할 · 착륙장 좁히기는 엔진 결과에서 곳의 게임 자료만 보고 거른다.
+        const padNeed = view.pad ? shipPadNeed() : null;
+        const key = JSON.stringify([settingsKey(s), f, view.law, view.pad, padNeed]);
         const sig = `${key}|${timeBucket(s)}`;
         if (rankCache && rankCache.sig === sig) {
             sortRoutes(rankCache);
@@ -1009,16 +1214,27 @@
         const routes = [];
         const byKey = new Map();
         let timeUnknown = 0;
+        const place = { lawUnknown: 0, lawOther: 0, padSmall: 0, padUnknown: 0, padSkipped: view.pad && !padNeed };
         for (const [id, solos] of forward.pairs) {
             const best = bestLoad(s, solos[0].from, solos[0].to, solos, s.budget, f.fullLoadOnly);
             if (!best) continue;
+            if (view.law) {
+                const groups = [lawGroup(best.from), lawGroup(best.to)];
+                if (groups.includes('unknown')) { place.lawUnknown += 1; continue; }
+                if (groups.some((group) => group !== view.law)) { place.lawOther += 1; continue; }
+            }
+            if (padNeed) {
+                const fits = [padFit(best.from, padNeed), padFit(best.to, padNeed)];
+                if (fits.includes('small')) { place.padSmall += 1; continue; }
+                if (fits.includes('unknown')) place.padUnknown += 1;
+            }
             const route = { ...best, goodIds: solos.map((solo) => solo.goods[0].c) };
             if (!route.time.known) timeUnknown += 1;
             if (back) addBack(s, route, back.pairs.get(pairKey(route.to, route.from)));
             routes.push(route);
             byKey.set(id, route);
         }
-        rankCache = { sig, key, ok: true, problem: null, routes, byKey, total: routes.length, stats: { ...forward.stats, timeUnknown }, settings: s, sort: null };
+        rankCache = { sig, key, ok: true, problem: null, routes, byKey, total: routes.length, stats: { ...forward.stats, timeUnknown, ...place }, settings: s, sort: null };
         sortRoutes(rankCache);
         return rankCache;
     }
@@ -1290,7 +1506,13 @@
         view.st = source.st === '1';
         view.full = source.full === '1';
         view.fresh = source.fresh === '1';
-        view.d = /^\d+\.\d+$/.test(source.d || '') ? source.d : null;
+        // wave1:routes — law=uee|out 관할 · pad=1 착륙장 · fuel=1 연료 가격 목록을 펼친 채로
+        view.law = source.law === 'uee' || source.law === 'out' ? source.law : '';
+        view.pad = source.pad === '1';
+        if (source.fuel === '1' && !view.fuel) ui.fuelScroll = true;
+        view.fuel = source.fuel === '1';
+        ui.fuelOpen = view.fuel;
+        view.d =/^\d+\.\d+$/.test(source.d || '') ? source.d : null;
         // 다른 화면이 사는 곳과 파는 곳만 함께 보내면(d 없음) 그 경로를 바로 연다. 이 화면이 적은 주소에는 d 가 있다(닫아 두었으면 d=0).
         if (source.d === undefined && view.from && view.to && view.from !== view.to) view.d = `${view.from}.${view.to}`;
         view.limit = pageSize;
@@ -1308,6 +1530,7 @@
             d: view.d || (view.from && view.to && view.from !== view.to ? '0' : null),
             sort: view.sort === 'perHour' ? null : view.sort,
             st: view.st ? 1 : null, full: view.full ? 1 : null, fresh: view.fresh ? 1 : null,
+            law: view.law || null, pad: view.pad ? 1 : null, fuel: view.fuel ? 1 : null, // wave1:routes
         };
     }
 
@@ -1344,6 +1567,7 @@
     }
 
     function holdLine(state) {
+        if (model && !state.ship && quickScu()) return `<p class="routes-hold" id="routes-quick-line">${esc(t('quickScuLine', { use: H.scu(quickScu()) }))}</p>`; // wave1:routes
         if (!model || !state.ship) return `<p class="routes-hold">${esc(t('holdPick'))}</p>`;
         const profile = E.shipProfile(model, settings());
         const lines = [];
@@ -1369,11 +1593,16 @@
         const banner = linkSetup ? `<p class="routes-warn" id="routes-link-banner">${esc(t('linkBanner', { what }))} <button type="button" class="routes-link" id="routes-link-drop" data-act="link-drop">${esc(t('linkDrop'))}</button></p>` : '';
         // 함선과 예산은 늘 보이는 첫 줄이다. 나머지 조건(행성계 · 가격 기준 · 자세한 조건)은 칩 줄을 눌러 펼친다.
         return `<section class="routes-card routes-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
+            <h3 class="routes-quick-title" id="routes-quick-title">${esc(t('quickTitle'))}</h3>
             ${banner}
             <div class="routes-fields routes-quick">
                 <div class="routes-field is-wide">
-                    <label for="routes-ship">${esc(t('ship'))}</label>
-                    <select id="routes-ship" data-act="ship"${lock}>${shipOptions(state)}</select>
+                    <label for="routes-ship">${esc(t('quickShip'))}</label>
+                    <select id="routes-ship" data-act="ship"${ui.quickNeed ? ' aria-invalid="true" aria-describedby="routes-quick-need"' : ''}${lock}>${shipOptions(state)}</select>
+                    ${ui.quickNeed ? `<p class="routes-hint is-error" id="routes-quick-need" role="alert">${esc(t('quickNeed'))}</p>` : ''}
+                    ${!state.ship && !linkSetup ? `<label for="routes-quick-scu">${esc(t('quickScu'))}</label>
+                    <input type="text" id="routes-quick-scu" data-act="quick-scu" inputmode="numeric" autocomplete="off" value="${esc(prefs.quickScu === null ? '' : prefs.quickScu)}"${ui.quickError ? ' aria-invalid="true" aria-describedby="routes-quick-scu-hint"' : ''}>
+                    ${ui.quickError ? `<p class="routes-hint is-error" id="routes-quick-scu-hint" role="alert">${esc(t('quickScuBad'))}</p>` : ''}` : ''}
                     ${modules.length ? `<label for="routes-module">${H.lang() === 'ko' ? '카고 모듈' : 'Cargo module'}</label><select id="routes-module" data-act="module"${lock}>${modules.map(c => option(c.key, c.label, c.key === (state.cargoConfig || ''))).join('')}</select>` : ''}
                     ${holdLine(state)}
                 </div>
@@ -1383,6 +1612,7 @@
                     ${H.budgetButtons('routes-budget', Boolean(linkSetup))}
                     <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? H.text('moneyBad') : `${budgetText} · ${t('budgetHint')}`)}</p>
                 </div>
+                <div class="routes-quick-go"><button type="button" class="routes-btn is-primary" id="routes-go" data-act="go">${esc(t('quickGo'))}</button></div>
             </div>
             <details class="routes-context" data-fold="contextOpen"${ui.contextOpen || linkSetup ? ' open' : ''}>
             <summary class="helper-condition" id="routes-context-title">${H.conditionRow(state, null, null, [...(o.legalOnly ? [] : [['options', H.lang() === 'ko' ? '불법 화물 포함' : 'Illegal cargo included']]), ...(o.capacityScu === null ? [] : [['capacity', `${H.lang() === 'ko' ? '화물칸' : 'Hold'} ${H.scu(o.capacityScu)}`]])])}</summary>
@@ -1457,6 +1687,8 @@
         if (view.st) list.push(t('filterSt'));
         if (view.full) list.push(t('filterFull'));
         if (view.fresh) list.push(t('filterFresh'));
+        if (view.law) list.push(t(view.law === 'uee' ? 'filterLawUee' : 'filterLawOut')); // wave1:routes
+        if (view.pad) list.push(t('filterPad'));
         return list;
     }
 
@@ -1507,13 +1739,19 @@
                     <label for="routes-to">${esc(t('to'))}</label>
                     <select id="routes-to" data-act="to">${option('', t('anywhere'), !knownPlace(view.to))}${places.filter((place) => place.sells > 0 || place.id === view.to).map((place) => option(place.id, place.label, place.id === view.to)).join('')}</select>
                 </div>
+                <div class="routes-field">
+                    <label for="routes-law">${esc(t('law'))}</label>
+                    <select id="routes-law" data-act="law">${option('', t('lawAll'), !view.law)}${option('uee', t('lawUee'), view.law === 'uee')}${option('out', t('lawOut'), view.law === 'out')}</select>
+                </div>
             </div>
             <div class="routes-checks">
                 ${check('routes-st', 'st', t('stationsOnly'), view.st)}
                 ${check('routes-full', 'full', t('fullOnly'), view.full)}
                 ${check('routes-fresh', 'fresh', t('freshOnly'), view.fresh)}
+                <label class="routes-check"><input type="checkbox" id="routes-pad" data-act="pad" aria-describedby="routes-pad-note"${view.pad ? ' checked' : ''}><span>${esc(t('padOnly'))} <span class="routes-est">${esc(t('estimate'))}</span></span></label>
                 ${filtered ? `<button type="button" class="routes-btn" id="routes-clear" data-act="clear">${esc(t('clearFilters'))}</button>` : ''}
             </div>
+            <p class="routes-hint" id="routes-pad-note">${esc(view.pad && !shipPadNeed() ? `${t('padNeedShip')} ` : '')}${esc(t('padNote'))}</p>
             ${hidden}
             ${drawMine('routes-mine', null)}
         </details>`;
@@ -1542,6 +1780,7 @@
         if (!linkSetup && problem === 'cargo-unknown') links.push(settingLink(t('typeCapacity'), 'routes-capacity', 'optionsOpen'));
         if (!linkSetup && problem === 'no-cargo' && E.cargoOptions(model?.ships.get(shared().ship), H.lang()).length) links.push(settingLink(t('pickModule'), 'routes-module'));
         links.push(settingLink(t(problem === 'no-ship' ? 'pickShip' : 'changeShip'), 'routes-ship'));
+        if (!linkSetup && problem === 'no-ship') links.push(settingLink(t('typeScu'), 'routes-quick-scu')); // wave1:routes
         return `<p class="routes-empty" data-routes-problem="${esc(problem)}">${esc(message)} ${links.join(' ')}</p>`;
     }
 
@@ -1555,6 +1794,12 @@
         if (stats.soldOut) lines.push(t('statSoldOut', { n: H.num(stats.soldOut) }));
         if (stats.fullDestination) lines.push(t('statFull', { n: H.num(stats.fullDestination) }));
         if (stats.timeUnknown) lines.push(t('statNoTime', { n: H.num(stats.timeUnknown) }));
+        // wave1:routes
+        if (stats.lawUnknown) lines.push(t('statLawUnknown', { n: H.num(stats.lawUnknown) }));
+        if (stats.lawOther) lines.push(t('statLawOther', { n: H.num(stats.lawOther) }));
+        if (stats.padSmall) lines.push(t('statPadSmall', { n: H.num(stats.padSmall) }));
+        if (stats.padUnknown) lines.push(t('statPadUnknown', { n: H.num(stats.padUnknown) }));
+        if (stats.padSkipped) lines.push(t('padNeedShip'));
         const illegal = (stats.illegal || 0) + (stats.legalUnknown || 0);
         const legal = illegal ? ` ${esc(t('statIllegal', { n: H.num(illegal) }))}${linkSetup ? '' : ` <button type="button" class="routes-link" id="routes-show-illegal" data-act="show-illegal">${esc(t('showIllegal'))}</button>`}` : '';
         const names = o.legalOnly && !namesKnown() && data.market.length
@@ -1741,6 +1986,7 @@
 
     function flightLine(flight, time) {
         if (!flight.known) {
+            if (flight.reason === 'no-ship' && quickScu()) return t('flightNoShip'); // wave1:routes
             return t({ 'no-position': 'flightNoPosition', 'no-drive': 'flightNoDrive', 'no-ship': 'flightNoDrive', 'no-gateway': 'flightNoGateway' }[flight.reason] || 'flightUnknown');
         }
         if (flight.mode === 'same-place') return t('flightSamePlace');
@@ -1916,6 +2162,96 @@
         return `<section class="routes-block" aria-labelledby="routes-fuel-title"><h4 id="routes-fuel-title">${esc(t('fuelTitle'))}</h4>${body}</section>`;
     }
 
+    // ── wave1:routes — 사는 곳 · 파는 곳의 연료 가격 · 관할 · 착륙장, 그리고 맨 아래 "연료 가격" 목록 ──────────
+    function fuelAge(at) {
+        return H.isKnown(at) ? H.age(at) : t('fuelAgeUnknown');
+    }
+
+    function fuelPair(row) {
+        const one = (label, value, at) => `<span class="routes-fuelprice">${esc(label)} ${H.isKnown(value) && value > 0
+            ? `<strong>${esc(H.price(value))}</strong> <small class="routes-muted">${esc(fuelAge(at))}</small>` : `<span class="routes-muted">${esc(t('fuelNoReport'))}</span>`}</span>`;
+        return `${one(t('fuelH'), row.h, row.hAt)} ${one(t('fuelQ'), row.q, row.qAt)}`;
+    }
+
+    function fuelCell(id) {
+        if (data.fuel === 'idle' || data.fuel === 'loading') return `<span class="routes-muted" role="status">${esc(t('fuelLoading'))}</span>`;
+        if (data.fuel === 'error') return `<span class="routes-muted">${esc(t('fuelFailed'))}</span> <button type="button" class="routes-link" data-act="fuel-retry">${esc(t('retry'))}</button>`;
+        const row = fuelAt(id);
+        return row ? fuelPair(row) : `<span class="routes-muted">${esc(t('fuelNoPlace'))}</span>`;
+    }
+
+    function padCell(id, need) {
+        const entry = terminal(id);
+        const parts = [];
+        if (entry?.pad) parts.push(t('padClass', { v: t(`size_${entry.pad}`) }));
+        if (entry?.hangar) parts.push(t('hangarClass', { v: t(`size_${entry.hangar}`) }));
+        if (!parts.length) return esc(H.unknown('game'));
+        const fit = padFit(id, need);
+        const verdict = fit === 'unknown' ? '' : ` — ${esc(t(fit === 'fit' ? 'padFit' : 'padSmall'))} <span class="routes-est">${esc(t('estimate'))}</span>`;
+        return `${esc(parts.join(' · '))}${verdict}`;
+    }
+
+    function drawPlaces(route) {
+        const need = shipPadNeed();
+        const card = (id) => `<div class="routes-place">
+                <p class="routes-place-name"><strong>${esc(placeName(id))}</strong> <small class="routes-muted">${esc(placeWhere(id))}</small></p>
+                <dl class="routes-facts">
+                    <div><dt>${esc(t('placeFuel'))}</dt><dd>${fuelCell(id)}</dd></div>
+                    <div><dt>${esc(t('placeLaw'))}</dt><dd>${esc(lawText(id))}</dd></div>
+                    <div><dt>${esc(t('placePad'))}</dt><dd>${padCell(id, need)}</dd></div>
+                </dl>
+            </div>`;
+        return `<section class="routes-block" aria-labelledby="routes-places-title">
+            <h4 id="routes-places-title">${esc(t('placesTitle'))}</h4>
+            <div class="routes-places">${card(route.from)}${card(route.to)}</div>
+            <details class="routes-fold routes-places-note"><summary>${esc(t('placeFuel'))} · ${esc(t('placePad'))}: ${esc(H.lang() === 'ko' ? '어떻게 읽나요' : 'how to read this')}</summary>
+                <p class="routes-hint">${esc(t('fuelUnitNote'))}</p><p class="routes-hint">${esc(t('padNote'))}</p></details>
+            <p class="routes-hint"><a class="routes-link" id="routes-fuel-all" href="${esc(H.buildHash(SECTION, { fuel: 1 }))}">${esc(t('fuelAll'))}</a></p>
+        </section>`;
+    }
+
+    // 연료 터미널의 이름: 같은 곳의 상품 터미널이 있으면 게임 자료 이름(한글 패치), 없으면 UEX 이름.
+    function fuelPlaceName(row) {
+        const match = data.terminals.find((entry) => terminal(entry.id) && ((row.stationId && entry.stationId === row.stationId) || (row.cityId && entry.cityId === row.cityId) || (row.outpostId && entry.outpostId === row.outpostId)));
+        return match ? H.name(terminal(match.id).name) || match.name : H.uexPlace(row.station || row.city || row.outpost || row.name);
+    }
+
+    function drawFuelList() {
+        const head = `<summary id="routes-fuel-summary">${esc(t('fuelListTitle'))} <span class="routes-filter-on">${esc(t('fuelListSub'))}</span></summary>`;
+        const wrap = (body) => `<details class="routes-card routes-fuellist" id="routes-fuellist" data-fold="fuelOpen"${ui.fuelOpen ? ' open' : ''}>${head}${body}</details>`;
+        if (!ui.fuelOpen) return wrap('');
+        if (data.fuel === 'idle' || data.fuel === 'loading') return wrap(`<p class="routes-empty" role="status">${esc(t('fuelLoading'))}</p>`);
+        if (data.fuel === 'error') {
+            return wrap(`<div class="routes-empty" role="alert" data-routes-fuel-error><p>${esc(t('fuelFailed'))} ${esc(H.errorText(data.fuelError))}</p><button type="button" class="routes-btn" id="routes-fuel-retry" data-act="fuel-retry">${esc(t('retry'))}</button></div>`);
+        }
+        const systems = [...new Set(data.fuelRows.map((row) => row.system).filter(Boolean))].sort();
+        const sys = systems.includes(ui.fuelSys) ? ui.fuelSys : '';
+        const key = ui.fuelSort;
+        const rows = data.fuelRows.filter((row) => !sys || row.system === sys).map((row) => ({ row, name: fuelPlaceName(row) }));
+        // 고른 연료의 보고가 없는 곳은 맨 뒤에 둔다 (0으로 치지 않는다).
+        rows.sort((a, b) => (a.row[key] > 0 ? a.row[key] : Infinity) - (b.row[key] > 0 ? b.row[key] : Infinity) || a.name.localeCompare(b.name, H.lang()));
+        const shown = rows.slice(0, ui.fuelLimit);
+        const chip = (value, label) => `<button type="button" class="routes-chip routes-fuelsys" id="routes-fuel-sys-${esc(value || 'all')}" data-act="fuel-sys" data-sys="${esc(value)}" aria-pressed="${value === sys ? 'true' : 'false'}">${esc(label)}</button>`;
+        const price = (value, at, label) => `<td class="is-num" data-label="${esc(label)}">${value > 0 ? `<strong>${esc(H.price(value))}</strong><small>${esc(fuelAge(at))}</small>` : `<span class="routes-muted">${esc(t('fuelNoReport'))}</span>`}</td>`;
+        const body = shown.length ? `<div class="routes-tablewrap"><table class="routes-table is-small routes-fueltable" id="routes-fuel-table">
+                <thead><tr><th scope="col" data-no-sort>${esc(t('fuelColPlace'))}</th><th scope="col" class="is-num" data-no-sort>${esc(t('fuelH'))}</th><th scope="col" class="is-num" data-no-sort>${esc(t('fuelQ'))}</th></tr></thead>
+                <tbody>${shown.map(({ row, name }, index) => `<tr id="routes-fuel-row-${index}" tabindex="-1">
+                    <th scope="row" data-label="${esc(t('fuelColPlace'))}">${esc(name)}<small>${esc([bodyName(row), row.system ? systemName(row.system) : null].filter(Boolean).join(' · '))}</small></th>
+                    ${price(row.h, row.hAt, t('fuelH'))}${price(row.q, row.qAt, t('fuelQ'))}
+                </tr>`).join('')}</tbody>
+            </table></div>` : `<p class="routes-empty">${esc(t('fuelEmpty'))}</p>`;
+        const left = rows.length - shown.length;
+        return wrap(`<div class="routes-fuelbar">
+                <div class="routes-chips routes-fuelchips" role="group" aria-label="${esc(t('fuelSystem'))}">${chip('', t('fuelSystemAll'))}${systems.map((system) => chip(system, systemName(system))).join('')}</div>
+                <div class="routes-sortbar"><label for="routes-fuel-sort">${esc(t('fuelSort'))}</label><select id="routes-fuel-sort" data-act="fuel-sort">${option('h', t('fuelSortH'), key === 'h')}${option('q', t('fuelSortQ'), key === 'q')}</select></div>
+            </div>
+            <p class="routes-hint" role="status">${esc(t('fuelCount', { total: H.num(rows.length), shown: H.num(shown.length) }))}</p>
+            ${body}
+            ${left > 0 ? `<button type="button" class="routes-btn routes-more" id="routes-fuel-more" data-act="fuel-more">${esc(t('fuelMore', { n: H.num(Math.min(FUEL_PAGE, left)) }))}</button>` : ''}
+            <p class="routes-hint">${esc(t('fuelUnitNote'))}</p>
+            <p class="routes-sources">${esc(H.sourceLine(data.fuelMeta || {}))}</p>`);
+    }
+
     // 휴대폰에서는 덜 급한 구역(다른 함선 · 이어 갈 경로 · 가정한 것)을 접어 둔다. 넓은 화면에서는 늘 펼쳐진 구역이다.
     function detailBlock(fold, id, title, body) {
         if (!H.phone()) return `<section class="routes-block" aria-labelledby="${id}"><h4 id="${id}">${title}</h4>${body}</section>`;
@@ -1990,6 +2326,9 @@
         links.push(`<a class="routes-btn" href="${esc(H.buildHash('tours', { stops: `${route.from},${route.to}` }))}">${esc(t('toTours'))}</a>`);
         links.push(mapLink({ route: [route.from, route.to] }, { name: `${placeName(route.from)} → ${placeName(route.to)}` }));
         links.push(`<a class="routes-btn" href="#hauling">${esc(t('toHauling'))}</a>`);
+        // wave1:routes — 수익 나누기(채광 화면의 탭)로 이 경로의 이익을 넘긴다. 돌아오는 길을 켰으면 왕복 이익이다.
+        const share = Math.round(shownTotals(route).profit);
+        if (share > 0) links.push(`<a class="routes-btn" id="routes-to-payout" href="${esc(H.buildHash('mining', { tab: 'split', total: share }))}">${esc(t('toPayout'))}</a>`);
         return `<section class="routes-block" aria-labelledby="routes-handoff-title"><h4 id="routes-handoff-title">${esc(t('handoffTitle'))}</h4><div class="routes-actions">${links.join('')}</div></section>`;
     }
 
@@ -2027,6 +2366,7 @@
             ${drawPlan(route)}
             ${drawPrices(route)}
             ${drawFuel(route)}
+            ${drawPlaces(route)}
             ${drawCompare(result.compare, state)}
             ${drawNext(result.next, pair)}
             ${detailBlock('foldAssume', 'routes-assume-title', `${esc(t('assumeTitle'))} <span class="routes-est">${esc(t('estimate'))}</span>`, `<ul class="routes-assume">${pick}${backBudget}${assumptions}${fee}</ul>`)}
@@ -2063,7 +2403,7 @@
         const refresh = data.prices !== 'ready' ? '' : ui.refreshing ? ` <span role="status">${esc(t('pricesLoading'))}</span>`
             : ` <button type="button" class="routes-link" id="routes-refresh" data-act="refresh">${esc(t('refresh'))}</button>`;
         const failed = ui.refreshError ? `<br><span class="routes-hint is-error" id="routes-refresh-error" role="alert">${esc(`${t('refreshFailed')} ${H.errorText(ui.refreshError)}`)}</span>` : '';
-        return `<p class="routes-sources">${esc(H.sourceLine(data.prices === 'ready' ? data.meta || {} : null))}${refresh}${failed}<br>${esc(t('estimateNote'))}${names}</p>`;
+        return `<p class="routes-sources">${H.dataStampHtml(data.cargo, { inline: true })}${esc(H.sourceLine(data.prices === 'ready' ? data.meta || {} : null))}${refresh}${failed}<br>${esc(t('estimateNote'))}${names}</p>`;
     }
 
     // ── 그리기: 구역별로 ────────────────────────────────────────────────────
@@ -2086,13 +2426,14 @@
             list: make('section', 'routes-results'), head: make('div', 'routes-zone'), wrap: make('div', 'routes-tablewrap'),
             table: make('table', 'routes-table'), thead: document.createElement('thead'), more: make('div', 'routes-zone routes-more-zone'),
             sources: make('div', 'routes-zone'), pages: [],
+            fuel: make('div', 'routes-zone routes-fuel-zone'), // wave1:routes
         };
         shell.table.id = 'routes-table';
         shell.table.dataset.sortSource = 'routes-ranking';
         shell.table.appendChild(shell.thead);
         shell.wrap.appendChild(shell.table);
         shell.list.append(shell.head, shell.more);
-        root.replaceChildren(shell.context, shell.filters, shell.detail, shell.list, shell.sources);
+        root.replaceChildren(shell.context, shell.filters, shell.detail, shell.list, shell.fuel, shell.sources);
     }
 
     const isShown = () => { const section = document.getElementById(SECTION); return !section || section.classList.contains('active'); };
@@ -2113,7 +2454,7 @@
         if (data.game !== 'ready') {
             paint(shell.context, data.game === 'loading' ? `<p class="routes-empty" role="status">${esc(t('loading'))}</p>`
                 : `<div class="routes-empty" role="alert"><p>${esc(H.errorText(data.gameError))}</p><button type="button" class="routes-btn" id="routes-retry-game" data-act="retry-game">${esc(t('retry'))}</button></div>`);
-            [shell.filters, shell.detail, shell.sources].forEach((zone) => { paint(zone, ''); });
+            [shell.filters, shell.detail, shell.sources, shell.fuel].forEach((zone) => { paint(zone, ''); });
             shell.list.hidden = true;
         } else {
             paint(shell.context, drawContext());
@@ -2124,6 +2465,19 @@
             shell.list.hidden = Boolean(detail);
             if (!detail) drawList();
             paint(shell.sources, drawSources());
+            // wave1:routes — 연료 가격은 자세히를 열었거나 목록을 펼쳤을 때 처음 받는다. 자세히를 보는 동안 목록은 감춘다.
+            if ((detail || ui.fuelOpen) && data.fuel === 'idle') loadFuel();
+            paint(shell.fuel, detail ? '' : drawFuelList());
+            if (ui.fuelScroll && !detail && ui.fuelOpen && data.fuel !== 'idle' && data.fuel !== 'loading') {
+                ui.fuelScroll = false;
+                shell.fuel.scrollIntoView({ block: 'start', behavior: 'instant' });
+                // 자세히의 "연료 가격 전체 보기"로 왔으면 목록으로 돌아가는 초점 · 스크롤보다 이 목록이 먼저다.
+                const summary = document.getElementById('routes-fuel-summary');
+                if (summary) {
+                    summary.focus({ preventScroll: true });
+                    return;
+                }
+            }
         }
         let focused = null;
         let fallback = false; // 첫 번째로 바라던 곳이 사라져 다른 곳에 초점을 두었다 → 그곳이 화면 밖이면 보이게 옮긴다
@@ -2155,6 +2509,11 @@
         if (drawTimer) return;
         drawTimer = window.setTimeout(() => {
             drawTimer = 0;
+            // wave1:routes — "경로 찾기"를 누르는 중이면 손을 뗄 때까지 그리기를 미룬다 (칸에서 나오며 값이 바뀌어도 누른 단추가 사라지지 않게).
+            if (goHeld) {
+                goDeferred = true;
+                return;
+            }
             draw();
         }, 0);
     }
@@ -2249,6 +2608,35 @@
             const state = shared();
             window.VOLT_JOURNEY.openRoute({ shipId: state.ship, budget: state.budget, quantity: Number(target.dataset.quantity),
                 commodityId: toId(target.dataset.c), buyTerminal: toId(target.dataset.from), sellTerminal: toId(target.dataset.to) });
+        } else if (act === 'go') { // wave1:routes — 빠른 시작: 함선(또는 화물칸 크기)이 있으면 결과로, 없으면 함선 칸으로
+            if (!shared().ship && !quickScu()) {
+                ui.quickNeed = true;
+                focusAfterDraw = 'routes-ship';
+                requestDraw();
+                return;
+            }
+            ui.quickNeed = false;
+            if (view.d) {
+                view.d = null;
+                syncHash(false);
+            }
+            focusAfterDraw = ['routes-count'];
+            scrollAfterDraw = { list: null };
+            listScroll = null;
+            requestDraw();
+        } else if (act === 'fuel-sys') {
+            ui.fuelSys = target.dataset.sys || '';
+            ui.fuelLimit = FUEL_PAGE;
+            requestDraw();
+        } else if (act === 'fuel-more') {
+            const first = ui.fuelLimit;
+            ui.fuelLimit += FUEL_PAGE;
+            focusAfterDraw = [`routes-fuel-row-${first}`, 'routes-fuel-summary'];
+            requestDraw();
+        } else if (act === 'fuel-retry') {
+            focusAfterDraw = ['routes-fuel-summary', 'routes-detail-title'];
+            data.fuel = 'idle';
+            loadFuel();
         } else if (act === 'open') openDetail(toId(target.dataset.from), toId(target.dataset.to));
         else if (act === 'close') closeDetail();
         else if (act === 'hide') hideGood(toId(target.dataset.c));
@@ -2262,7 +2650,7 @@
             view.limit = Math.min(500, view.limit + pageSize);
             requestDraw();
         } else if (act === 'clear') {
-            Object.assign(view, { c: null, from: null, to: null, st: false, full: false, fresh: false, limit: pageSize });
+            Object.assign(view, { c: null, from: null, to: null, st: false, full: false, fresh: false, law: '', pad: false, limit: pageSize });
             focusAfterDraw = ui.filtersOpen ? 'routes-good' : 'routes-count'; // 접힌 구역 안의 칸에는 초점을 둘 수 없다
             syncHash(false);
             requestDraw();
@@ -2351,7 +2739,11 @@
             requestDraw();
             return;
         }
-        if (act === 'ship') E.state.set({ ship: value || null, cargoConfig: '' });
+        if (act === 'ship') {
+            ui.quickNeed = false;
+            ui.quickError = false;
+            E.state.set({ ship: value || null, cargoConfig: '' });
+        }
         else if (act === 'module') {
             prefs.capacityScu = null;
             writeStore(PREF_KEY, prefs);
@@ -2415,6 +2807,22 @@
             else if (act === 'st') view.st = target.checked;
             else if (act === 'full') view.full = target.checked;
             else if (act === 'fresh') view.fresh = target.checked;
+            else if (act === 'law') view.law = value === 'uee' || value === 'out' ? value : ''; // wave1:routes
+            else if (act === 'pad') view.pad = target.checked;
+            else if (act === 'quick-scu') {
+                const raw = String(value).trim();
+                const amount = Number(raw);
+                const ok = raw === '' || (Number.isFinite(amount) && amount >= 1);
+                ui.quickError = !ok;
+                ui.quickNeed = false;
+                prefs.quickScu = raw !== '' && ok ? Math.floor(amount) : null;
+                painted.delete(shell.context);
+            } else if (act === 'fuel-sort') {
+                ui.fuelSort = value === 'q' ? 'q' : 'h';
+                ui.fuelLimit = FUEL_PAGE;
+                requestDraw();
+                return;
+            }
             else return;
             view.limit = pageSize;
             savePrefs();
@@ -2433,6 +2841,11 @@
     function onToggle(event) {
         const fold = event.target?.dataset?.fold;
         if (fold) ui[fold] = event.target.open;
+        if (fold === 'fuelOpen' && view.fuel !== event.target.open) { // wave1:routes — 펼친 상태를 주소에 남기고, 처음 펼칠 때 가격을 받는다
+            view.fuel = event.target.open;
+            syncHash(false);
+            requestDraw();
+        }
     }
 
     window.VOLT_ROUTES = {
@@ -2445,6 +2858,17 @@
             root.addEventListener('change', onChange);
             root.addEventListener('submit', onSubmit);
             root.addEventListener('toggle', onToggle, true);
+            // wave1:routes
+            root.addEventListener('pointerdown', (event) => { goHeld = Boolean(event.target.closest?.('#routes-go')); });
+            const release = () => {
+                if (!goHeld) return;
+                goHeld = false;
+                if (goDeferred) {
+                    goDeferred = false;
+                    window.setTimeout(requestDraw, 0); // click 이 먼저 처리된 뒤에 그린다
+                }
+            };
+            ['pointerup', 'pointercancel', 'blur'].forEach((type) => { window.addEventListener(type, release); });
             E.state.subscribe(() => {
                 ui.budgetError = false;
                 // 가려진 화면(다른 섹션·다른 탭의 storage 변경)은 다시 계산하지 않는다. 다시 열리면 onRoute 가 다시 그린다.

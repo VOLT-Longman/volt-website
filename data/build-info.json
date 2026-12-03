@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "note": "게임 자료 파일의 gameVersion(빌드 문자열)을 공개 패치 이름으로 바꾸는 단 하나의 표. 새 패치를 뽑으면 여기에 한 줄을 더한다. confirmed 가 true 인 줄만 화면에 패치 이름으로 나온다(아니면 빌드 번호만). 추출 날짜는 각 자료 파일의 builtAt 을 쓴다.",
+  "builds": {
+    "4.10.200.58746": {
+      "patch": "4.10.3",
+      "channel": "LIVE",
+      "changelist": "13165946",
+      "build": "58746",
+      "confirmed": true,
+      "confirmedFrom": "https://status.robertsspaceindustries.com/issues/2026-11-12_live-deployment/",
+      "confirmedNote": "RSI 공식 상태 페이지의 2026-11-12 배포 공지가 Alpha 4.10.3-live.13165946 이라고 적는다. 변경 목록 번호 13165946 은 게임 파일에서 뽑은 자료의 version 값과 같다."
+    }
+  }
+}

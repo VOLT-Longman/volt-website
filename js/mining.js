@@ -11,7 +11,7 @@
  * - 표 내려받기(CSV, data: 주소 — CSP 가 blob: 을 막는다), 표 복사, 주소 복사.
  *
  * 주소(해시) 키 — #mining?key=value
- *   m 광물 id · loc 장소 id (다른 화면이 쓰는 연결 키) · tab = location | sig | ref · q 검색어 · mode 방식
+ *   m 광물 id · loc 장소 id (다른 화면이 쓰는 연결 키) · tab = location | sig | ref | split(수익 나누기 — 나머지 키는 js/payout.js) · q 검색어 · mode 방식
  *   lay = table | matrix · type, sys 포함/제외 칩 · sv 신호 값 · sm = approx | range · st 오차 · sv2 범위 끝 · ores UEX 광물 id 목록
  */
 (function () {
@@ -39,7 +39,7 @@
             sameParts: '× {count}부분', offMap: '{count}곳은 지도에 위치 자료 없음', sigBad: '0보다 큰 숫자만 넣어 주세요. 쉼표는 써도 됩니다.',
             traitsVary: '암석에 따라 특성 정의가 다릅니다. 하나로 확정할 수 없는 값은 —로 표시합니다.',
             // ── 추가 화면 ──
-            bySig: '신호값으로 찾기', byRef: '정제소 찾기', harvest: '채집', salvage: '잔해 수거', activities: '할 수 있는 일',
+            bySig: '신호값으로 찾기', byRef: '정제소 찾기', bySplit: '수익 나누기', splitLoading: '수익 나누기를 불러오는 중입니다…', splitFailed: '수익 나누기를 불러오지 못했습니다.', harvest: '채집', salvage: '잔해 수거', activities: '할 수 있는 일',
             layout: '목록 모양', layTiles: '묶음', layTable: '표', layMatrix: '광물 × 장소',
             typeChips: '장소 종류', sysChips: '행성계', chipHelp: '누를 때마다 포함 → 제외 → 상관없음으로 바뀝니다.',
             tPlanet: '행성', tMoon: '위성', tBelt: '소행성대', tLagrange: '라그랑주 포인트', tCluster: '소행성 무리', tCave: '동굴', tEvent: '행사', tSite: '시설',
@@ -116,7 +116,7 @@
             detailNote: 'Rocks are sorted by spawn chance. A row with two content ranges means the rock holds this mineral in two parts (a small one and a large one). The game file values are shown as written.',
             sameParts: '× {count} parts', offMap: '{count} not placed on the map', sigBad: 'Type a number above 0. Commas are fine.',
             traitsVary: 'Traits vary between rock definitions. Values without a single confirmed definition are shown as —.',
-            bySig: 'Signature finder', byRef: 'Refinery finder', harvest: 'Harvesting', salvage: 'Salvage', activities: 'What you can do here',
+            bySig: 'Signature finder', byRef: 'Refinery finder', bySplit: 'Split the payout', splitLoading: 'Loading the payout splitter…', splitFailed: 'The payout splitter could not be loaded.', harvest: 'Harvesting', salvage: 'Salvage', activities: 'What you can do here',
             layout: 'List layout', layTiles: 'Tiles', layTable: 'Table', layMatrix: 'Mineral × location',
             typeChips: 'Location type', sysChips: 'System', chipHelp: 'Each press cycles include → exclude → any.',
             tPlanet: 'Planet', tMoon: 'Moon', tBelt: 'Asteroid belt', tLagrange: 'Lagrange point', tCluster: 'Asteroid cluster', tCave: 'Cave', tEvent: 'Event', tSite: 'Facility',
@@ -179,7 +179,7 @@
     };
     const MODES = ['ship', 'vehicle', 'hand'];
     const ACTS = ['ship', 'vehicle', 'hand', 'harvest', 'salvage'];
-    const VIEWS = ['mineral', 'location', 'sig', 'ref'];
+    const VIEWS = ['mineral', 'location', 'sig', 'ref', 'split']; // wave1:payout — split = 수익 나누기(js/payout.js)
     const LAYOUTS = ['tiles', 'table', 'matrix'];
     const TYPES = ['planet', 'moon', 'belt', 'lagrange', 'cluster', 'cave', 'event', 'site'];
     const SITE_TYPES = ['cave', 'event', 'site'];
@@ -421,7 +421,7 @@
         const listView = state.view === 'mineral' || state.view === 'location';
         const modes = state.view === 'location' ? ACTS : MODES;
         return `<div class="mining-toolbar">
-            <div class="mining-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('mineral', 'byMineral')}${tab('location', 'byLocation')}${tab('sig', 'bySig')}${tab('ref', 'byRef')}</div>
+            <div class="mining-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('mineral', 'byMineral')}${tab('location', 'byLocation')}${tab('sig', 'bySig')}${tab('ref', 'byRef')}${tab('split', 'bySplit')}</div>
             ${listView ? `<label class="mining-search"><span class="visually-hidden">${esc(text('searchLabel'))}</span><input type="search" id="mining-search" value="${esc(state.query)}" placeholder="${esc(text('search'))}" autocomplete="off"></label>
             <div class="mining-chips" role="group" aria-label="${esc(text('modes'))}">${chip('', 'modeAll')}${modes.map((mode) => chip(mode, mode)).join('')}</div>` : ''}
         </div>${state.view === 'location' ? locationFilters() : ''}`;
@@ -1193,6 +1193,11 @@
     function syncHash() {
         const push = pushNext;
         pushNext = false;
+        // wave1:payout — 수익 나누기 탭의 주소 값은 js/payout.js 가 적는다. 탭에 처음 들어올 때만 tab=split 을 적는다.
+        if (state.view === 'split') {
+            if (onMining() && H.readHash('mining').tab !== 'split') H.writeHash('mining', { tab: 'split', ...(window.VOLT_PAYOUT?.params?.() || {}) }, { push });
+            return;
+        }
         if (state.data && onMining()) H.writeHash('mining', hashParams(), { push });
     }
     // 주소의 값으로 화면 상태를 정한다. 모르는 키와 모르는 값은 조용히 무시한다.
@@ -1282,7 +1287,7 @@
             uex = state.ref.status === 'failed' ? (H?.errorText ? H.errorText(state.ref.error) : text('priceFailed'))
                 : `${text('sourceRef')}${state.ref.status === 'ready' && Number.isFinite(fetched) && H?.age ? ` · ${text('sourceRefAt', { age: H.age(fetched / 1000) })}` : ''}`;
         }
-        return `<p class="mining-sources">${uex ? `${esc(uex)}<br>` : ''}${esc(text('sourceNote'))}${state.view === 'mineral' ? `<br>${esc(text('priceUnitNote'))}` : ''}</p>`;
+        return `<p class="mining-sources">${H?.dataStampHtml?.(state.data, { inline: true }) || ''}${uex ? `${esc(uex)}<br>` : ''}${esc(text('sourceNote'))}${state.view === 'mineral' ? `<br>${esc(text('priceUnitNote'))}` : ''}</p>`;
     }
 
     let drawnDetail = '';
@@ -1293,6 +1298,7 @@
     function draw(focusDetail) {
         // 한글 조합 중에 다시 그리면 조합이 끊긴다 — 조합이 끝나면(compositionend) 다시 그린다.
         if (!root || composingSearch?.isConnected) return;
+        if (state.view === 'split') { drawSplit(); return; } // wave1:payout
         // 화면 전체를 이 한 곳에서 다시 그린다. 모든 동적 값은 esc()를 거친다.
         const focused = root.contains(document.activeElement) ? document.activeElement : null;
         const focusId = focused ? focused.id : '';
@@ -1350,6 +1356,44 @@
             showTop(side, side?.nextElementSibling?.matches('.mining-list') ? 0.4 : 0.75);
         }
     }
+    // wave1:payout — 수익 나누기 탭. 채광 자료가 없어도(받는 중 · 실패) 열린다: 입력한 숫자만 쓰는 계산기다.
+    // 계산기는 한 번 만든 자리(splitHost)에 그대로 두고 탭 줄만 다시 그린다 — 가격이 뒤늦게 와서 다시 그려도 입력 중인 칸이 지워지지 않는다.
+    let splitHost = null;
+    let splitLang = '';
+    function drawSplit() {
+        drawnDetail = 'split||';
+        if (splitHost && root.contains(splitHost) && splitLang === lang()) {
+            syncHash();
+            // 붙여 넣은 주소 · 다른 화면의 링크로 값이 바뀌었으면 계산기가 받는다(같은 값이면 아무 일도 없다).
+            if (window.VOLT_PAYOUT?.mount) mountSplit();
+            return;
+        }
+        const focusId = root.contains(document.activeElement) ? document.activeElement.id : '';
+        if (!splitHost) {
+            splitHost = H.el('div', { class: 'mining-split', id: 'mining-list-panel', role: 'tabpanel', 'aria-labelledby': 'mining-view-split' },
+                H.el('div', { class: 'payout-app', 'data-payout-mount': '' }));
+        }
+        splitLang = lang();
+        window.VOLT_SEARCH_RENDER(root, `${toolbar()}<div data-mining-split-slot></div>`);
+        root.querySelector('[data-mining-split-slot]')?.replaceWith(splitHost);
+        window.VOLT_JOURNEY?.drawMiningActions?.(null);
+        syncHash();
+        if (focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
+        mountSplit();
+    }
+    function mountSplit() {
+        const mount = splitHost?.firstElementChild;
+        if (!mount) return;
+        const use = (payout) => { if (state.view === 'split') payout.mount(mount, H.readHash('mining')); };
+        if (window.VOLT_PAYOUT?.mount) { use(window.VOLT_PAYOUT); return; }
+        mount.replaceChildren(H.el('p', { class: 'v-empty', role: 'status' }, text('splitLoading')));
+        H.loadTool('payout').then(use).catch(() => {
+            mount.replaceChildren(H.el('div', { class: 'v-empty', role: 'alert' }, H.el('p', null, text('splitFailed')),
+                H.el('button', { type: 'button', class: 'v-btn', 'data-mining-split-retry': '' }, text('retry'))));
+        });
+    }
+    // /wave1:payout
+
     // 머리글에 가렸거나 화면의 아래쪽(높이의 low 배 아래)에 있으면 화면 맨 위로 올린다.
     function showTop(node, low = 0.4) {
         const top = node?.getBoundingClientRect().top;
@@ -1387,6 +1431,8 @@
         state.notice = '';
         state.gone = '';
         if (target.hasAttribute('data-mining-retry')) { state.error = false; load(); return; }
+        if (target.hasAttribute('data-mining-split-retry')) { mountSplit(); return; } // wave1:payout
+        if (state.view === 'split' && !target.dataset.miningView) return; // wave1:payout — 계산기 안의 단추는 js/payout.js 가 받는다
         if (target.hasAttribute('data-mining-return')) {
             const attribute = state.view === 'mineral' ? 'data-mining-mineral' : 'data-mining-location';
             const id = state.view === 'mineral' ? state.mineral : state.location;
@@ -1477,7 +1523,8 @@
     // 붙여 넣은 주소나 뒤로 가기로 값이 바뀌면 그 값대로 다시 그린다.
     // 값 없는 #mining 은 채광 화면 안에서 닿았으면 첫 화면으로 돌리고, 다른 화면에서 왔으면 지금 화면을 그대로 둔다.
     function onHashChange(event) {
-        if (!state.data || !onMining()) return;
+        // wave1:payout — 수익 나누기 탭은 채광 자료 없이도 주소를 따라간다.
+        if ((!state.data && state.view !== 'split' && H.readHash('mining').tab !== 'split') || !onMining()) return;
         const within = H.parseHash(new URL(event.oldURL).hash).section === 'mining';
         const before = drawnDetail;
         if (applyHash(H.readHash('mining'), within)) {

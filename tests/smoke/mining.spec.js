@@ -113,7 +113,7 @@ for (const width of [1280, 390]) {
 test('채광 안내: 새 보기 탭이 더해져도 기존 화면이 그대로이고, 출처와 게임 버전, 암석 신호 값을 보여 준다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openMining(page);
-    await expect(page.locator('.mining-tab')).toHaveText(['광물별', '장소별', '신호값으로 찾기', '정제소 찾기']);
+    await expect(page.locator('.mining-tab')).toHaveText(['광물별', '장소별', '신호값으로 찾기', '정제소 찾기', '수익 나누기']); // wave1:payout — 다섯 번째 탭
     await expect(page.locator('#mining-view-mineral')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('.mining-chips [data-mining-mode]')).toHaveCount(4);
     await expect(page.locator('.mining-sources')).not.toContainText('게임 버전 4.');

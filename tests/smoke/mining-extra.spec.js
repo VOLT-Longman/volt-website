@@ -626,6 +626,8 @@ test('출처 줄과 탭 줄: 정제소 화면은 수율 보너스 출처를 적�
     await page.keyboard.press('Home');
     await expect(page.locator('#mining-view-mineral')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('#mining-view-split')).toBeFocused(); // wave1:payout — 마지막 탭은 수익 나누기
+    await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#mining-view-ref')).toBeFocused();
     expect(await page.locator('.mining-tab[tabindex="0"]').count()).toBe(1);
 });

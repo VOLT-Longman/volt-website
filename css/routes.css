@@ -252,3 +252,45 @@
     #routes-app .routes-sortbar select { flex: 1 1 200px; }
     #routes-app .routes-filter-on { display: block; margin-left: 0; }
 }
+
+/* wave1:routes — 빠른 시작 · 사는 곳/파는 곳 정보 · 연료 가격 목록 (배치만. 색과 간격은 토큰) */
+#routes-app .routes-quick-title { margin: 0; font-size: 16px; }
+#routes-app .routes-quick-go { grid-column: 1 / -1; display: flex; }
+#routes-app .routes-quick-go .routes-btn { min-width: 160px; }
+#routes-app .routes-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+#routes-app .routes-place { display: grid; gap: var(--space-2); align-content: start; min-width: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--line-1); border-radius: var(--radius-sm); background: var(--surface-3); }
+#routes-app .routes-place-name { margin: 0; overflow-wrap: anywhere; }
+#routes-app .routes-place-name small { display: block; font-size: 12px; }
+#routes-app .routes-facts { display: grid; gap: var(--space-2); margin: 0; }
+#routes-app .routes-facts dt { font-size: 12px; color: var(--text-3); }
+#routes-app .routes-facts dd { margin: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+#routes-app .routes-fuelprice { display: inline-block; margin-right: var(--space-3); }
+#routes-app .routes-fuelprice small { font-size: 12px; }
+#routes-app .routes-places-note > summary { font-size: 13px; color: var(--text-2); }
+#routes-app .routes-fuel-zone { scroll-margin-top: 96px; }
+#routes-app details.routes-fuellist { display: block; padding: 0 14px; }
+#routes-app details.routes-fuellist[open] { padding-bottom: 14px; }
+#routes-app details.routes-fuellist[open] > :not(summary) { margin-top: var(--space-3); }
+#routes-app details.routes-fuellist > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 44px; padding: 8px 0; list-style: none; font-weight: 600; cursor: pointer; }
+#routes-app details.routes-fuellist > summary::-webkit-details-marker { display: none; }
+#routes-app details.routes-fuellist > summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); color: var(--text-2); }
+#routes-app details.routes-fuellist[open] > summary::before { content: "−"; }
+#routes-app .routes-fuelbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+#routes-app .routes-fuelchips { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; }
+#routes-app .routes-fuelsys { flex: none; }
+#routes-app .routes-fuelsys[aria-pressed="true"] { background: var(--surface-4); border-color: var(--line-3); color: var(--text-1); font-weight: 600; }
+#routes-app .routes-fueltable td > small, #routes-app .routes-fueltable th > small { display: block; font-size: 12px; font-weight: 400; color: var(--text-3); }
+#routes-app .routes-fueltable tr:focus { outline: 2px solid var(--line-3); outline-offset: -2px; }
+#routes-app details.routes-fuellist > .routes-more { justify-self: center; }
+@media (max-width: 860px) {
+    #routes-app .routes-places { grid-template-columns: minmax(0, 1fr); }
+    #routes-app .routes-quick-go .routes-btn { flex: 1 1 auto; }
+    #routes-app .routes-fueltable tr { padding: var(--space-2) var(--space-3); gap: var(--space-1) var(--space-3); }
+    #routes-app .routes-fueltable, #routes-app .routes-fueltable tbody { gap: var(--space-2); }
+    #routes-app .routes-fueltable th[data-label]::before { display: none; }
+    #routes-app .routes-fueltable th > small, #routes-app .routes-fueltable td > small { display: inline; margin-left: var(--space-2); }
+}
+#routes-app .routes-fuelbar .routes-sortbar { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; }
+#routes-app .routes-fuelbar .routes-sortbar label { flex: none; }
+#routes-app .routes-fuelbar .routes-sortbar select { flex: 1 1 240px; }
+/* /wave1:routes */

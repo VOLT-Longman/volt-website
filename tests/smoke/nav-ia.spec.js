@@ -6,7 +6,7 @@ const { mockApi, gotoSection } = require('./helpers');
 // 함대 / 함선 / 무역 / 활동 묶음 + 지도 · VOLT AI 바로 가기. 모든 화면이 메뉴에서 열리고,
 // 현재 화면과 그 묶음이 함께 표시되며, 묶음 메뉴는 키보드와 스크린 리더로 쓸 수 있어야 한다.
 const GROUPS = {
-    fleet: ['about', 'notices', 'schedule', 'leadership', 'timeline', 'policy', 'partner-fleets', 'streamers', 'gallery', 'faq', 'comms'],
+    fleet: ['about', 'notices', 'schedule', 'leadership', 'timeline', 'policy', 'partner-fleets', 'streamers', 'gallery', 'faq', /* wave1:links */ 'links', 'comms'],
     ships: ['ships', 'loadout', 'gear'],
     trade: ['trade-planner', 'routes', 'market', 'hub', 'guide'],
     work: ['missions', 'mining', 'fabricator', 'hauling'],

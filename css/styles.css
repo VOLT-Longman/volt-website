@@ -3214,6 +3214,9 @@ html[data-direct-entry] #home { display: none; }
 
 .guide-tools { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 40px; }
 .guide-tools h3 { font-size: 20px; font-weight: 700; margin-bottom: 24px; }
+/* wave1:links */
+.guide-tools-more { margin: var(--space-5) 0 0; }
+/* /wave1:links */
 .trade-planner {
     margin: 0 0 32px;
     padding: 32px;
@@ -11480,3 +11483,34 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
     background: none;
 }
 #main-content .streamer-sub-section + .streamer-sub-section { margin-top: var(--space-4); }
+
+/* wave1:patch-status */
+/* 게임 자료 기준 줄 (js/helper-common.js dataStamp). 출처 줄 바로 위에 놓는다. */
+.v-data-stamp { display: block; margin: 0; color: var(--text-3); font-size: 13px; font-weight: 400; line-height: 1.6; letter-spacing: 0; overflow-wrap: anywhere; }
+p.v-data-stamp { margin-top: var(--space-3); }
+/* RSI 서버 상태 칩: 점 + 낱말 + 확인 시각. 상태는 낱말로 적고 점의 색은 거들 뿐이다. */
+.v-status-chip { position: relative; display: inline-flex; align-items: center; min-height: 32px; color: var(--text-2); font-size: 12px; font-weight: 500; line-height: 1.4; letter-spacing: 0; text-decoration: none; vertical-align: middle; }
+.v-status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 1px solid var(--line-2); border-radius: var(--radius-full); background: var(--surface-2); white-space: nowrap; }
+.v-status-dot { flex: none; width: 8px; height: 8px; box-sizing: border-box; border: 1.5px solid var(--text-3); border-radius: 50%; }
+.v-status-chip[data-state="operational"] .v-status-dot { border-color: var(--success); background: var(--success); }
+.v-status-chip[data-state="maintenance"] .v-status-dot { border-color: var(--info); background: var(--info); border-radius: 2px; }
+.v-status-chip[data-state="partial"] .v-status-dot { border-color: var(--warning); background: var(--warning); border-radius: 2px; }
+.v-status-chip[data-state="major"] .v-status-dot { border-color: var(--danger); background: var(--danger); border-radius: 0; }
+.v-status-state { color: var(--text-1); }
+.v-status-time { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.v-status-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-full); }
+@media (hover: hover) { .v-status-chip:hover .v-status-pill { border-color: var(--line-3); background: var(--surface-3); } }
+.hero-news-heading > [data-status-chip] { margin-left: auto; }
+.hero-news-heading > [data-status-chip] > a.v-status-chip { padding: 0; }
+/* 첫 화면 공지 줄(최대 440px)에서 영어 칩은 너무 길어 "Latest notice"·"View all"이 두 줄로 꺾인다: 시각은 읽어 주는 이름과 바닥글 칩에만 둔다. */
+.hero-news-heading > span:first-child, .hero-news-heading > a { white-space: nowrap; }
+html:lang(en) .hero-news-heading .v-status-time { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.footer-bottom > .footer-status { margin-bottom: var(--space-2); }
+.footer-bottom > .footer-status:empty { display: none; }
+@media (max-width: 768px) {
+    /* 좁은 화면: 점 + 상태만. 확인 시각은 링크의 읽어 주는 이름에 있다. */
+    .v-status-chip { min-height: 44px; }
+    .v-status-time { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (forced-colors: active) { .v-status-dot { border-color: CanvasText; } }
+/* /wave1:patch-status */

@@ -33,6 +33,7 @@
         loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey'] },
         mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine', 'journey'] },
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
+        links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
         ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
         'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine', 'journey'] },
     });
@@ -43,6 +44,10 @@
         'ship-imagery': { global: 'VOLT_SHIP_IMAGERY', files: ['ship-imagery'], optional: true },
         // "이어서 보기" 화면. 선택 상태(js/journey.js)는 첫 화면에 있고 같은 전역을 쓰므로, 화면 메서드(renderTrade)가 있어야 받은 것이다.
         journey: { global: 'VOLT_JOURNEY', files: ['journey-calc', 'journey-ui'], contract: 'renderTrade' },
+        payout: { global: 'VOLT_PAYOUT', files: ['payout'], styles: ['payout'] }, // wave1:payout
+        'cargo-fit': { global: 'VOLT_CARGO_FIT', files: ['cargo-fit'], styles: ['cargo-fit'] }, // wave1:cargo-fit
+        'ship-rank': { global: 'VOLT_SHIP_RANK', files: ['ship-rank'], styles: ['ship-rank'] }, // wave1:ranking
+        obtain: { global: 'VOLT_OBTAIN', files: ['obtain'], styles: ['obtain'] }, // wave1:obtain
     });
 
     // 소유자 결정(2026-11-19): 기본으로 3일 이내 가격 보고만 쓴다. 이용자가 바꿀 수 있고 나이는 항상 보여 준다.
@@ -74,6 +79,10 @@
             sourceUex: '가격·재고: UEX 이용자 보고',
             sourceUexAt: '{age} 받아 옴',
             sourceStale: 'UEX 연결이 안 되어 이전에 받아 둔 자료를 보여 줍니다',
+            // wave1:patch-status
+            stampPatch: '게임 자료 기준: {patch} (빌드 {build})', stampBuild: '게임 자료 기준: 빌드 {build}', stampDate: '{date} 추출',
+            statusName: 'RSI 서버', statusOperational: '정상', statusPartial: '일부 장애', statusMaintenance: '점검·공지 있음', statusMajor: '장애',
+            statusUnknown: '상태 확인 못 함', statusChecking: '상태 확인 중', statusAt: '{time} 확인', statusOpens: '공식 상태 페이지 열기 (새 탭)',
             errLogin: '가격을 보려면 로그인이 필요합니다.',
             errMember: '가격은 커뮤니티 멤버만 볼 수 있습니다.',
             errTimeout: '가격 서버의 응답이 늦습니다. 잠시 뒤 다시 시도해 주세요.',
@@ -108,6 +117,10 @@
             sourceUex: 'Prices and stock: UEX player reports',
             sourceUexAt: 'fetched {age}',
             sourceStale: 'UEX could not be reached, showing the copy fetched earlier',
+            // wave1:patch-status
+            stampPatch: 'Game data: {patch} (build {build})', stampBuild: 'Game data: build {build}', stampDate: 'extracted {date}',
+            statusName: 'RSI servers', statusOperational: 'Operational', statusPartial: 'Partial outage', statusMaintenance: 'Maintenance or notice', statusMajor: 'Major outage',
+            statusUnknown: 'Could not check', statusChecking: 'Checking', statusAt: 'checked {time}', statusOpens: 'opens the official status page in a new tab',
             errLogin: 'Log in to see prices.',
             errMember: 'Prices are available to community members only.',
             errTimeout: 'The price server is slow to answer. Please try again shortly.',
@@ -297,6 +310,147 @@
         }
         return parts.join(' · ');
     }
+
+    // wave1:patch-status ── 게임 자료 기준 줄 ──────────────────────────────────
+    // 자료 파일의 gameVersion(빌드 문자열)을 data/build-info.json 한 곳에서 공개 패치 이름으로 바꿔 보여 준다.
+    //   dataStamp(자료)      → <p class="v-data-stamp"> 요소 (DOM 으로 그리는 화면)
+    //   dataStampHtml(자료)  → 같은 줄의 HTML 글 (글 한 덩어리로 그리는 화면)
+    // 자료 = { gameVersion, builtAt } 가 있는 객체(자료 파일 그대로, 또는 그 header/meta). gameVersion 이 없으면 아무것도 그리지 않는다.
+    // 표가 아직 안 왔거나 그 빌드가 표에 없거나 confirmed 가 아니면 빌드 번호만 보여 준다(이름을 짐작하지 않는다).
+    // 표가 오면, 그리고 언어가 바뀌면 화면에 있는 모든 줄을 다시 채운다. 첫 화면에서는 표를 받지 않는다.
+    let buildInfo = null;
+    let buildInfoAsked = false;
+    function kstParts(ms) {
+        const date = new Date(ms + 9 * 3600000);
+        const two = (value) => String(value).padStart(2, '0');
+        return { year: date.getUTCFullYear(), month: two(date.getUTCMonth() + 1), day: two(date.getUTCDate()), hour: two(date.getUTCHours()), minute: two(date.getUTCMinutes()) };
+    }
+    function stampHeader(source) {
+        const top = source && typeof source === 'object' ? source : {};
+        const inner = top.header || top.meta || {};
+        const gameVersion = String(top.gameVersion || inner.gameVersion || '');
+        const builtAt = String(top.builtAt || inner.builtAt || '');
+        return { gameVersion: /^[\w.-]{1,40}$/.test(gameVersion) ? gameVersion : '', builtAt: /^[\w.:+-]{1,40}$/.test(builtAt) ? builtAt : '' };
+    }
+    function dataStampText(source) {
+        const { gameVersion, builtAt } = stampHeader(source);
+        if (!gameVersion) return '';
+        const row = buildInfo?.builds?.[gameVersion];
+        const build = String(row?.build || gameVersion.split('.').pop());
+        const patch = row?.confirmed === true && typeof row.patch === 'string' ? row.patch : '';
+        const parts = [text(patch ? 'stampPatch' : 'stampBuild', { patch, build })];
+        const built = Date.parse(builtAt);
+        if (Number.isFinite(built)) {
+            // 추출 날짜는 한국 시간 날짜로 적는다.
+            const at = kstParts(built);
+            parts.push(text('stampDate', { date: lang() === 'en' ? `${at.year}-${at.month}-${at.day}` : `${at.year}.${at.month}.${at.day}` }));
+        }
+        return parts.join(' · ');
+    }
+    function refreshDataStamps() {
+        document.querySelectorAll('.v-data-stamp[data-game-version]').forEach((node) => {
+            const line = dataStampText({ gameVersion: node.dataset.gameVersion, builtAt: node.dataset.builtAt });
+            if (node.textContent !== line) node.textContent = line;
+        });
+    }
+    function askBuildInfo() {
+        if (buildInfoAsked) return;
+        buildInfoAsked = true;
+        loadJson('/data/build-info.json').then((info) => {
+            buildInfo = info && typeof info === 'object' ? info : null;
+            refreshDataStamps();
+        }).catch(() => { buildInfoAsked = false; });
+    }
+    function dataStamp(source) {
+        const header = stampHeader(source);
+        if (!header.gameVersion) return null;
+        askBuildInfo();
+        return el('p', { class: 'v-data-stamp', 'data-game-version': header.gameVersion, 'data-built-at': header.builtAt || null }, dataStampText(header));
+    }
+    // inline: 이미 있는 문단(<p>) 안의 첫 줄로 넣을 때 <span> 으로 만든다(한 줄을 차지하는 것은 같다).
+    function dataStampHtml(source, options = {}) {
+        const header = stampHeader(source);
+        if (!header.gameVersion) return '';
+        askBuildInfo();
+        if (options.inline) return `<span class="v-data-stamp" data-game-version="${esc(header.gameVersion)}"${header.builtAt ? ` data-built-at="${esc(header.builtAt)}"` : ''}>${esc(dataStampText(header))}</span>`;
+        return `<p class="v-data-stamp" data-game-version="${esc(header.gameVersion)}"${header.builtAt ? ` data-built-at="${esc(header.builtAt)}"` : ''}>${esc(dataStampText(header))}</p>`;
+    }
+
+    // wave1:patch-status ── RSI 서버 상태 칩 ───────────────────────────────────
+    // index.html 의 [data-status-chip] 자리마다 공식 상태 페이지로 가는 링크 하나를 만든다.
+    // 상태는 /api/status (functions/api/status.js, 엣지에서 5분 보관)에서 페이지를 다 받은 뒤 한 번 가져온다.
+    // 상태는 색만이 아니라 낱말로 적는다. RSI 가 쓴 제목·본문은 화면에 옮기지 않고, 풀리지 않은 공지가 있으면 링크만 그 공지로 잇는다.
+    const STATUS_PAGE = 'https://status.robertsspaceindustries.com/';
+    const STATUS_WORDS = Object.freeze({ operational: 'statusOperational', partial: 'statusPartial', maintenance: 'statusMaintenance', major: 'statusMajor', unknown: 'statusUnknown', checking: 'statusChecking' });
+    const STATUS_RECHECK_MS = 5 * 60 * 1000;
+    let statusData = null;
+    let statusAskedAt = 0;
+    function statusView() {
+        const state = !statusData ? 'checking' : (STATUS_WORDS[statusData.state] && statusData.state !== 'checking' ? statusData.state : 'unknown');
+        const checked = state === 'unknown' || state === 'checking' ? NaN : Date.parse(statusData.checkedAt || '');
+        let time = '';
+        if (Number.isFinite(checked)) {
+            const at = kstParts(checked);
+            time = text('statusAt', { time: `${at.month}.${at.day} ${at.hour}:${at.minute} KST` });
+        }
+        const link = String(statusData?.incident?.link || '');
+        return { state, word: text(STATUS_WORDS[state]), time, href: link.startsWith(STATUS_PAGE) && !/[\s<>"']/.test(link) ? link : STATUS_PAGE };
+    }
+    function renderStatusChips() {
+        const holders = document.querySelectorAll('[data-status-chip]');
+        if (!holders.length) return;
+        const view = statusView();
+        holders.forEach((holder) => {
+            let chip = holder.querySelector('a.v-status-chip');
+            if (!chip) {
+                chip = el('a', { class: 'v-status-chip', target: '_blank', rel: 'noopener noreferrer' },
+                    el('span', { class: 'v-status-pill' },
+                        el('span', { class: 'v-status-dot', 'aria-hidden': 'true' }),
+                        el('span', { class: 'v-status-name' }), ' ',
+                        el('span', { class: 'v-status-state' }), ' ',
+                        el('span', { class: 'v-status-time' })),
+                    el('span', { class: 'v-status-opens visually-hidden' }));
+                holder.replaceChildren(chip);
+            }
+            chip.href = view.href;
+            chip.dataset.state = view.state;
+            chip.querySelector('.v-status-name').textContent = text('statusName');
+            chip.querySelector('.v-status-state').textContent = view.word;
+            const time = chip.querySelector('.v-status-time');
+            time.textContent = view.time;
+            time.hidden = !view.time;
+            // 좁은 화면에서는 시각을 눈에만 감춘다(읽어 주는 이름에는 남는다). 새 탭으로 열린다는 말은 읽어 주는 글로만 붙인다.
+            chip.querySelector('.v-status-opens').textContent = ` — ${text('statusOpens')}`;
+        });
+    }
+    async function askStatus() {
+        statusAskedAt = Date.now();
+        try {
+            const response = await fetch('/api/status', { headers: { Accept: 'application/json' }, signal: timeoutSignal(8000) });
+            if (!response.ok) throw new Error(`Status ${response.status}`);
+            const body = await response.json();
+            statusData = body && typeof body === 'object' ? body : { state: 'unknown' };
+        } catch (_error) {
+            // 앞서 받은 상태가 있으면 그대로 둔다(확인 시각이 함께 보인다). 없으면 "확인 못 함".
+            if (!statusData) statusData = { state: 'unknown' };
+        }
+        renderStatusChips();
+    }
+    function startStatusChips() {
+        renderStatusChips();
+        if (!document.querySelector('[data-status-chip]')) return;
+        const idle = typeof window.requestIdleCallback === 'function' ? (run) => window.requestIdleCallback(run, { timeout: 4000 }) : (run) => window.setTimeout(run, 1200);
+        const begin = () => idle(() => { askStatus(); });
+        if (document.readyState === 'complete') begin();
+        else window.addEventListener('load', begin, { once: true });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && statusAskedAt && Date.now() - statusAskedAt > STATUS_RECHECK_MS) askStatus();
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startStatusChips, { once: true });
+    else startStatusChips();
+    window.VOLT_I18N?.onChange?.(() => { refreshDataStamps(); renderStatusChips(); });
+    // /wave1:patch-status
 
     // ── 포함/제외 칩 상태 ───────────────────────────────────────────────────
     // 칩 하나는 세 상태를 돈다: 상관없음 → 포함 → 제외 → 상관없음.
@@ -1269,7 +1423,7 @@
         conditionSummary, systemLabel, uexPlace, priceAgeOptions,
         SECTIONS, HASH_SECTIONS, DEFAULT_PRICE_AGE_DAYS, CACHE_VERSION,
         lang, text, translator, name, esc,
-        isKnown, unknown, num, price, scu, unit, percent, age, ageSeconds, ageLevel, duration, sourceLine,
+        isKnown, unknown, num, price, scu, unit, percent, age, ageSeconds, ageLevel, duration, sourceLine, dataStamp, dataStampHtml,
         chips,
         parseHash, buildHash, readHash, writeHash, closeDetail, shareUrl, copyShareUrl, go,
         loadJson, uex, errorType, errorText, fetchHelperData,

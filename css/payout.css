@@ -1,0 +1,97 @@
+/* 수익 나누기 (js/payout.js) — 채광 화면의 "수익 나누기" 탭 안에 그린다.
+   모든 선택자는 .payout-app 로 시작한다. 버튼 · 입력 · 세그먼트 · 꼬리표의 모양은 공용 층(css/styles.css)이 정하고
+   여기에는 배치(grid · 너비 · 순서)와 이 화면의 면 · 글자 단계만 둔다. 값은 토큰만 쓴다. */
+.payout-app { display: grid; gap: var(--space-5); min-width: 0; color: var(--text-1); font-size: var(--text-md); }
+.payout-app .payout-head { display: grid; gap: var(--space-1); }
+.payout-app .payout-head h3 { margin: 0; font-size: var(--text-h3); font-weight: 700; letter-spacing: -0.01em; }
+.payout-app .payout-head p { margin: 0; color: var(--text-2); }
+.payout-app .payout-received { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-1); box-shadow: inset 3px 0 0 var(--info); color: var(--text-2); font-size: var(--text-sm); }
+
+.payout-app .payout-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.payout-app .payout-inputs { display: grid; gap: var(--space-5); min-width: 0; }
+.payout-app .payout-card { display: grid; gap: var(--space-4); min-width: 0; padding: var(--space-5); border: 1px solid var(--line-1); border-radius: var(--radius-md); background: var(--surface-2); }
+.payout-app .payout-card h4 { margin: 0; font-size: var(--text-body); font-weight: 700; }
+.payout-app .payout-result { position: sticky; top: calc(var(--nav-h) + var(--space-4)); }
+
+/* 칸: 이름표 위, 입력 아래, 그 아래 안내 한 줄 */
+.payout-app .payout-field, .payout-app .payout-cell { display: grid; gap: var(--space-1); min-width: 0; align-content: start; }
+.payout-app .payout-cap { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+.payout-app .v-field { width: 100%; min-width: 0; padding-inline: var(--space-3); }
+.payout-app :is(input, select).v-field { height: var(--control-h); }
+.payout-app select.v-field { padding-inline: var(--space-3) var(--space-2); }
+.payout-app input[type="number"].v-field { font-variant-numeric: tabular-nums; }
+.payout-app .payout-note { margin: 0; min-height: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.5; }
+.payout-app .payout-note:empty { display: none; }
+.payout-app .payout-note.is-error { padding-left: var(--space-2); box-shadow: inset 3px 0 0 var(--danger); color: var(--danger); }
+.payout-app .payout-mode { justify-self: start; max-width: 100%; }
+.payout-app .payout-fields { display: grid; gap: var(--space-3); }
+.payout-app .payout-fields.is-sale { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.payout-app .payout-net { margin: 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.payout-app .payout-net:empty { display: none; }
+
+/* 사람 줄 */
+.payout-app .payout-crew-head, .payout-app .payout-person { display: grid; grid-template-columns: 28px minmax(0, 1fr) 132px 96px 44px; gap: var(--space-2); align-items: end; }
+.payout-app .payout-crew-head { margin-bottom: calc(var(--space-2) * -1); color: var(--text-3); font-size: var(--text-sm); font-weight: 600; }
+.payout-app .payout-people { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.payout-app .payout-person .payout-cap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.payout-app .payout-no { align-self: center; color: var(--text-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: center; }
+.payout-app .payout-remove { min-width: var(--control-h); padding: 0; font-size: 20px; line-height: 1; }
+.payout-app .payout-crew-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.payout-app .payout-extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+.payout-app .payout-roles > summary, .payout-app .payout-preview > summary { display: flex; align-items: center; min-height: var(--control-h); color: var(--text-2); font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.payout-app .payout-roles > summary:focus-visible, .payout-app .payout-preview > summary:focus-visible, .payout-app .payout-preview pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
+.payout-app .payout-role-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
+
+/* 결과 */
+.payout-app .payout-empty { padding: var(--space-8) var(--space-4); }
+.payout-app .payout-summary { margin: 0 0 var(--space-3); font-size: var(--text-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.payout-app .payout-sums { display: grid; gap: var(--space-1); margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-3); }
+.payout-app .payout-sums > div { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--text-2); font-size: var(--text-sm); }
+.payout-app .payout-sums dt, .payout-app .payout-sums dd { margin: 0; }
+.payout-app .payout-sums dd { font-variant-numeric: tabular-nums; text-align: right; }
+.payout-app .payout-sums .is-pool { color: var(--text-1); font-weight: 700; }
+.payout-app .payout-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.payout-app .payout-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; min-height: var(--control-h); padding: var(--space-2) 0; border-bottom: 1px solid var(--line-1); }
+.payout-app .payout-who { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-width: 0; }
+.payout-app .payout-who-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.payout-app .payout-role-tag { padding: 1px var(--space-2); border: 1px solid var(--line-2); color: var(--text-2); }
+.payout-app .payout-pct { color: var(--text-3); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.payout-app .payout-amount { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; white-space: nowrap; }
+.payout-app .payout-rest { display: grid; gap: var(--space-1); margin: var(--space-3) 0 0; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.payout-app .payout-rest strong { color: var(--text-1); }
+.payout-app .payout-rest small { color: var(--text-3); font-size: var(--text-sm); }
+.payout-app .payout-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.payout-app .payout-actions .v-btn { flex: 1 1 160px; }
+.payout-app .payout-status { margin: 0; color: var(--text-1); font-size: var(--text-sm); }
+.payout-app .payout-status:empty { display: none; }
+.payout-app .payout-manual { display: grid; gap: var(--space-1); }
+.payout-app .payout-manual[hidden] { display: none; }
+.payout-app .payout-manual textarea { height: auto; min-height: 120px; padding-block: var(--space-2); resize: vertical; }
+.payout-app .payout-preview pre { margin: var(--space-2) 0 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-2); font: inherit; font-size: var(--text-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.payout-app .payout-copybox { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
+
+.payout-app .payout-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.payout-app .payout-source { flex: 1 1 280px; margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.5; }
+
+@media (max-width: 1000px) {
+    .payout-app .payout-layout { grid-template-columns: minmax(0, 1fr); }
+    .payout-app .payout-result { position: static; }
+}
+/* 휴대폰: 한 사람이 한 묶음 — 이름이 한 줄 전체, 그 아래 역할과 비율 */
+@media (max-width: 700px) {
+    .payout-app .payout-card { padding: var(--space-4); }
+    .payout-app .payout-mode { justify-self: stretch; }
+    .payout-app .payout-mode > button { flex: 1 1 0; white-space: normal; }
+    .payout-app .payout-fields.is-sale { grid-template-columns: minmax(0, 1fr); }
+    .payout-app .payout-crew-head { display: none; }
+    .payout-app .payout-person { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 44px; grid-template-areas: "no name name remove" ". role weight weight"; padding-bottom: var(--space-3); border-bottom: 1px solid var(--line-1); }
+    .payout-app .payout-person:last-child { padding-bottom: 0; border-bottom: 0; }
+    .payout-app .payout-no { grid-area: no; }
+    .payout-app .payout-cell.is-name { grid-area: name; }
+    .payout-app .payout-cell.is-role { grid-area: role; }
+    .payout-app .payout-cell.is-weight { grid-area: weight; }
+    .payout-app .payout-remove { grid-area: remove; }
+    .payout-app .payout-person .payout-cell:not(.is-name) .payout-cap { position: static; width: auto; height: auto; overflow: visible; clip-path: none; font-size: var(--text-xs); font-weight: 500; color: var(--text-3); }
+    .payout-app .payout-role-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .payout-app .payout-crew-actions .v-btn { flex: 1 1 140px; }
+}

@@ -33,6 +33,8 @@ async function mockApi(page, { loggedIn = true, community = loggedIn, configured
     await page.route(/\/auth\/me(?:\?.*)?$/, (route) => route.fulfill({
         json: loggedIn ? { logged_in: true, user: { ...TEST_USER, roles }, features: { communityTools: community, communityConfigured: configured, helperTools: fleet, gunModding: fleet, starmap: fleet, fleetConfigured: true } } : { logged_in: false, features: { communityTools: community, communityConfigured: configured, helperTools: false, gunModding: false, starmap: false, fleetConfigured: true } },
     }));
+    // wave1:patch-status — RSI 서버 상태 칩(/api/status). 상태별 검사는 tests/smoke/wave1-patch-status.spec.js 가 덮어쓴다.
+    await page.route('**/api/status', (route) => route.fulfill({ json: { state: 'operational', incident: null, checkedAt: '2026-12-03T12:40:00.000Z', stale: false, source: 'https://status.robertsspaceindustries.com/' } }));
     // 정상 응답과 실패/빈 목록을 구분해 회귀를 검증한다.
     await page.route(/\/api\/(notices|events|gallery|partner-fleets|ship-overrides|leadership|timeline)$/, (route) => route.fulfill({ json: { items: cmsData[cmsProperties[new URL(route.request().url()).pathname.split('/').pop()]] || [] } }));
     await page.route('**/api/uex/**', (route) => route.fulfill({ json: { status: 'ok', data: [] } }));

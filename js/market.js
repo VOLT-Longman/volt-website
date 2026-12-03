@@ -19,6 +19,7 @@
  *   box   거래소의 가장 큰 상자가 이 크기 이상
  *   ht,hc 가격 기록을 볼 터미널 id · 상품 id      scan  1 = 가격 변동 탭에서 차익 큰 상품 여러 개를 살펴본 결과
  *   ship  화물칸을 볼 함선 id      mode  buy | rent | both
+ *   mix,est,min,fit,cmp  "들어가나?" 상자 넣어 보기 (ships 탭 맨 위). 뜻은 js/cargo-fit.js 머리말 // wave1:cargo-fit
  * 내 함선·가진 돈·가격 기준일은 주소가 아니라 VOLT_TRADE_ENGINE.state 에 둔다.
  *
  * 그리기: draw() 한 곳에서만 HTML 문자열을 넣는다. 모든 값은 H.esc() 를 거친다.
@@ -570,6 +571,11 @@
             ship: typeof p.ship === 'string' && /^[\w-]{1,60}$/.test(p.ship) ? p.ship : null,
             mode: MODES.includes(p.mode) ? p.mode : 'both',
             scan: p.scan === '1',
+            // wave1:cargo-fit — "들어가나?"의 주소 값. 모양만 확인하고 그대로 넘긴다 (읽는 것은 js/cargo-fit.js).
+            fitq: {
+                mix: /^[\dx,]{3,80}$/.test(p.mix || '') ? p.mix : null, est: p.est === '1' ? 1 : null, min: p.min === '1' ? 1 : null,
+                fit: p.fit === '1' ? 1 : null, cmp: /^[\w,-]{1,190}$/.test(p.cmp || '') ? p.cmp : null,
+            },
         };
         // n = "더 보기"로 펼쳐 둔 줄 수. 주소에 남겨 두어 뒤로 돌아오거나 새로 고쳐도 펼친 그대로다.
         listLimit = Math.max(pageSize(), Math.min(toId(p.n) || 0, 2000));
@@ -581,7 +587,7 @@
         if (v.tab === 'prices') Object.assign(out, { c: v.c, q: v.c === null ? v.q : '', sort: v.sort === 'margin' ? null : v.sort });
         if (v.tab === 'stations') Object.assign(out, { t: v.t, q: v.t === null ? v.q : '', fac: v.fac.join(','), box: v.box });
         if (v.tab === 'movers') Object.assign(out, { c: v.c, t: v.c === null ? v.t : null, scan: v.c === null && v.t === null && v.scan ? 1 : null });
-        if (v.tab === 'ships') Object.assign(out, { ship: v.ship, box: v.box, capacity: v.capacity, mode: v.mode === 'both' ? null : v.mode });
+        if (v.tab === 'ships') Object.assign(out, { ship: v.ship, box: v.box, capacity: v.capacity, mode: v.mode === 'both' ? null : v.mode }, v.fitq); // wave1:cargo-fit (v.fitq)
         if ((v.tab === 'prices' && v.c !== null) || (v.tab === 'stations' && v.t !== null)) Object.assign(out, { ht: v.ht, hc: v.hc });
         else if (!next && listLimit > pageSize()) out.n = listLimit;
         return out;
@@ -949,6 +955,7 @@
 
     function drawFooter() {
         return `<div class="market-foot">
+            ${H.dataStampHtml(game && game.cargo)}
             <p class="market-sources" data-market-source>${esc(H.sourceLine(prices ? { fetchedAt: prices.meta && prices.meta.fetchedAt, stale: prices.stale } : null))}</p>
             <div class="market-actions">
                 <button type="button" class="market-btn" data-act="refresh" data-k="refresh"${pricesLoading ? ' disabled' : ''}>${esc(t('refresh'))}</button>
@@ -1392,7 +1399,7 @@
 
     // ── 그리기 (HTML 을 넣는 유일한 곳) ──────────────────────────────────────
     function content() {
-        if (view.tab === 'ships') return drawBudget() + drawHold();
+        if (view.tab === 'ships') return '<div class="cargo-fit" data-cargo-fit></div>' + drawBudget() + drawHold(); // wave1:cargo-fit (빈 자리만; fillCargoFit 이 채운다)
         if (pricesError) return errorBox(pricesError, 'retry-prices');
         if (!prices) return `<p class="market-empty" role="status">${esc(t('loadingPrices'))}</p>`;
         // 가격은 받았지만 상품 이름표를 못 받았을 때: 번호로 보인다는 것을 알리고 다시 받을 수 있게 한다.
@@ -1415,6 +1422,31 @@
         }, 0);
     }
 
+    // wave1:cargo-fit — "들어가나?" 자리를 채운다. 파일은 화물선 고르기 탭을 처음 열 때 받는다 (js/cargo-fit.js, DOM 으로 그린다).
+    function fillCargoFit() {
+        const host = root && root.querySelector('[data-cargo-fit]');
+        if (!host || !game) return;
+        const tool = window.VOLT_CARGO_FIT;
+        if (!tool) {
+            H.loadTool('cargo-fit').then(() => { if (root && window.VOLT_CARGO_FIT) fillCargoFit(); }).catch(() => { /* 못 받으면 이 상자 없이 화면을 쓴다 */ });
+            return;
+        }
+        tool.mount(host, {
+            ships: (game.cargo && game.cargo.ships) || [], boxes: (game.world && game.world.boxes) || [],
+            name: shipName, params: view.fitq, box: view.box, capacity: view.capacity, myShip: shared().ship || null,
+            holdHref: (id) => H.buildHash(SECTION, hashParams({ tab: 'ships', ship: id })),
+            // 상자 구성이 바뀌면 주소에 적고, 잠시 뒤 이 화면의 다른 링크(화물칸 보기 등)도 새 주소로 다시 그린다.
+            onChange: (next) => {
+                view.fitq = next;
+                saveHash();
+                window.clearTimeout(fillCargoFit.timer);
+                fillCargoFit.timer = window.setTimeout(() => { if (root && view.tab === 'ships' && isShown()) draw(); }, 400);
+            },
+            share: () => H.copyShareUrl(SECTION, hashParams()),
+        });
+    }
+    // /wave1:cargo-fit
+
     function draw() {
         if (!root) return;
         const active = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
@@ -1425,6 +1457,7 @@
         else if (!game || !model) html = `<p class="market-empty" role="status">${esc(t('loading'))}</p>`;
         else html = `${drawTabs()}${drawSettings()}<div class="market-body" data-market-tab="${view.tab}" tabindex="-1">${content()}</div>${drawFooter()}`;
         window.VOLT_SEARCH_RENDER(root, html);
+        fillCargoFit(); // wave1:cargo-fit
         window.VOLT_TABLE_SORT.enhance(root);
         if (pending) restoreTop = null;
         if (restoreTop !== null && model) {

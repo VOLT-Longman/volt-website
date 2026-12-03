@@ -13,7 +13,7 @@ const COMMUNITY = '1150059971887771718';
 const index = JSON.parse(readFileSync(new URL('../../data/gear/models.json', import.meta.url)));
 const asset = '/assets/models/gear/weapons/behr_rifle_ballistic_01/body_lod1.glb';
 const helpers = ['/data/mining/helper.json', '/data/contracts/mission-list.json', '/data/contracts/hauling.json', '/data/contracts/missions.json', '/data/crafting/blueprints.json', '/data/trade/world.json', '/data/trade/cargo.json',
-  ...['market', 'terminals', 'refineries', 'vehicle-prices', 'price-history'].map((name) => '/api/uex/' + name)];
+  ...['market', 'terminals', 'refineries', 'vehicle-prices', 'price-history', 'fuel'].map((name) => '/api/uex/' + name)];
 const paths = ['/data/gear/models.json', '/data/gear/attachments.json', asset, '/assets/models/gear/tex/example.webp'];
 const environment = () => ({ ...TEST_ENV, DB: createSqliteDb(), FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true', COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false', DISCORD_ROLE_MAP: JSON.stringify({ [FLEET]: 'VOLT 함대원', [COMMUNITY]: '커뮤니티 멤버', admin: '대표이사' }) });
 const request = (path, cookie = '', method = 'GET', origin = 'https://www.volt.ceo') => new Request(origin + path, { method, headers: { Cookie: cookie } });
