@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
-// ShipDB 2.0 A-9: KO 모드 함선 설명 = Erkul EN 설명의 한국어 번역본 (descriptions.ko).
+// ShipDB 2.0 A-9: KO 모드 함선 설명 = 한국어 패치 설명 (descriptions.ko).
 // 우선순위 — KO 모드: descriptions.ko → 기존 ship.description / EN 모드: descriptions.en → ship.description_en.
 // 레이어에 없는 함선(미출시 등)은 기존 volt-data 설명으로 폴백한다.
 
@@ -17,12 +17,12 @@ async function openShipModalByName(page, query) {
 }
 
 test.describe('함선 설명 KO 번역 (A-9)', () => {
-    test('KO 모드 Asgard: Erkul 기반 한국어 번역 표시 + 기존 VOLT 설명 미표시', async ({ page }) => {
+    test('KO 모드 Asgard: 한국어 패치 설명 표시 + 기존 VOLT 설명 미표시', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#ships');
         const desc = await openShipModalByName(page, 'Asgard');
 
-        // Erkul EN("As the battles of today...")의 번역본 — 한국어 + 고유명사 영문 유지
+        // 영문 설명("As the battles of today...")의 한국어판 — 한국어 + 고유명사 영문 유지
         await expect(desc).toContainText(/[가-힣]/);
         await expect(desc).toContainText('앤빌');
         await expect(desc).toContainText('아스가르드');
@@ -30,7 +30,7 @@ test.describe('함선 설명 KO 번역 (A-9)', () => {
         await expect(desc).not.toContainText('중형급 수송선');
     });
 
-    test('EN 모드 Asgard: Erkul 영어 설명 표시', async ({ browser }) => {
+    test('EN 모드 Asgard: 게임 영문 설명 표시', async ({ browser }) => {
         const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);

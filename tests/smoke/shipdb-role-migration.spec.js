@@ -3,9 +3,9 @@ const { SHIPS_ALL, openShipFilters, mockApi, gotoSection } = require('./helpers'
 
 // ShipDB 재작성 — role 원자 이관(PM 계약).
 //  OFF: 카드 focus 배지, role=레거시 VOLT 수기, 필터=focus/tags 카테고리, purpose 노출 — 완전 불변.
-//  ON: 카드 canonical role 배지(EN 로케일=Erkul EN, KO=roleKo), focus 배지 제거,
+//  ON: 카드 canonical role 배지(EN 로케일=영문 원문, KO=roleKo), focus 배지 제거,
 //      필터=canonical role 칩(집합에서만), purpose 숨김, 비교·모달·검색 role=canonical.
-//  검증 함선: freelancer = Erkul role "Light Freight" → KO "소규모 화물".
+//  검증 함선: freelancer = canonical role "Light Freight" → KO "소규모 화물".
 const CARD = (id) => `[data-ship-id="${id}"]`;
 
 test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
@@ -23,11 +23,11 @@ test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
         await expect(page.locator('#ship-purpose').locator('xpath=ancestor::div[contains(@class,"ship-advanced-row")]')).toBeHidden();
     });
 
-    test('ON 필터(콤보박스): 옵션 키=Erkul EN·라벨=KO · 선택 시 해당 role만 노출', async ({ page }) => {
+    test('ON 필터(콤보박스): 옵션 키=영문 원문·라벨=KO · 선택 시 해당 role만 노출', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);
-        // 옵션: 키=Erkul EN role, 라벨=roleKo
+        // 옵션: 키=영문 role, 라벨=roleKo
         await openShipFilters(page);
         const opt = page.locator('#ship-tag-filters [data-role-option="Light Freight"]');
         await expect(opt).toHaveText('소규모 화물');
@@ -57,7 +57,7 @@ test.describe('role 원자 이관 (OFF=레거시, ON=canonical role)', () => {
         expect(grid).toContain('소규모 화물');
     });
 
-    test('ON EN 로케일: role 배지 = Erkul EN 원문(Light Freight)', async ({ page }) => {
+    test('ON EN 로케일: role 배지 = 영문 원문(Light Freight)', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, SHIPS_ALL);
         await expect.poll(async () => page.locator('#ships-grid [data-compare-ship-id]').count()).toBe(248);

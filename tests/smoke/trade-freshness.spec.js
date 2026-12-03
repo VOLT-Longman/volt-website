@@ -19,8 +19,9 @@ test('price refresh bypasses local cache and reports selected route age and avai
     await page.locator('#uex-commodity-search').fill('Gold');
     await page.locator('[data-commodity-id="33"]').click();
     await page.locator('#uex-refresh').click();
-    await expect(page.locator('#uex-results .uex-stale')).toBeVisible();
     await expect(page.locator('#uex-results')).toContainText('재고·수요 반영 21 SCU');
+    // 고른 가격이 기준(3일)보다 새것이면 '최신이 아닐 수 있습니다' 띠를 띄우지 않는다.
+    await expect(page.locator('#uex-results .uex-stale')).toHaveCount(0);
     await expect(page.locator('#uex-results .uex-summary-grid')).toContainText('139,440');
     await page.locator('#uex-refresh').click();
     await expect(page.locator('#uex-results .uex-summary-grid')).toContainText('139,419');

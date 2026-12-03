@@ -116,7 +116,7 @@ test.describe('i18n (KO/EN)', () => {
     test('가입 단계/무역가이드 영어화: 비한국어 기본 영어', async ({ browser }) => {
         const ctx = await newEnglishContext(browser);
         const joinPage = await load(ctx, '/#join');
-        await expect(joinPage.locator('#join-steps')).toContainText('Submit Application');
+        await expect(joinPage.locator('#join-steps')).toContainText('Fill out the application form');
         await expect(joinPage.locator('#join-steps')).not.toContainText('지원서 제출');
         // G4: 가입 체크리스트도 데이터 _en으로 영어 렌더
         await expect(joinPage.locator('#join-checklist')).toContainText('Newcomers Welcome');
@@ -165,10 +165,10 @@ test.describe('i18n (KO/EN)', () => {
         await page.waitForSelector('#loading-splash', { state: 'hidden' });
         await expect(page.locator('#trade-planner')).toContainText('Profit Table');
         await expect(page.locator('[data-uex-loc="auto"]')).toHaveText('Station/City');
-        // 항성계 필터 라벨 EN
+        // 행성계 필터 라벨 EN
         await expect(page.locator('#uex-system-filter .uex-loc-filter-label')).toHaveText('Star system');
 
-        // 상품 선택 후 항성계 칩이 EN('전체' → All)으로 노출
+        // 상품 선택 후 행성계 칩이 EN('전체' → All)으로 노출
         const search = page.locator('#uex-commodity-search');
         await search.click();
         await search.fill('Gold');

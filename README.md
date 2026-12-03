@@ -28,12 +28,7 @@
 |---|---|
 | [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md) | 배포 파이프라인 · D1 마이그레이션 대장/적용/롤백 · 운영 체크리스트 |
 | [`docs/ADMIN_CMS_RUNBOOK.md`](docs/ADMIN_CMS_RUNBOOK.md) | 관리자 CMS 사용법 · 환경변수 · Discord OAuth · 콘텐츠 입력 기준 |
-| [`docs/ship-data-pipeline.md`](docs/ship-data-pipeline.md) | 함선 데이터 소스(RSI Ship Matrix)·가격·EN 생성 파이프라인 |
-| [`docs/shipdb-live-data-layer.md`](docs/shipdb-live-data-layer.md) | (기록용 — Erkul 미사용 결정 2026-11-18) ShipDB 2.0 라이브 데이터 레이어(Erkul stats/market) 구조·Safe Apply |
-| [`docs/shipdb-description-translation.md`](docs/shipdb-description-translation.md) | 함선 설명 KO 번역 정책·stale 처리 |
-| [`docs/shipdb-new-ship-candidates.md`](docs/shipdb-new-ship-candidates.md) | 신규 함선 후보 분류표(보류/제외/수동매핑) |
-| [`docs/shipdb-erkul-rewrite-audit.md`](docs/shipdb-erkul-rewrite-audit.md) | (기록용) ShipDB Erkul 재작성 v2 — 현행 필드 전수 감사(승인 기록) + PM 9개 결정 |
-| [`docs/shipdb-erkul-rewrite-plan.md`](docs/shipdb-erkul-rewrite-plan.md) | (기록용) ShipDB Erkul 재작성 v2 — 0~3단계 실행 계획(미착수, 승인 대기) |
+| [`docs/ship-data-pipeline.md`](docs/ship-data-pipeline.md) | 함선 데이터 소스(게임 파일·RSI 공식·UEX 가격)와 재생성 방법 |
 | [`docs/shipdb-rewrite-consumer-map.md`](docs/shipdb-rewrite-consumer-map.md) | 재작성 0.1 — 제거/격리 대상 필드의 소비처 전수 맵 + 재주입 위험 |
 | [`docs/shipdb-rewrite-id-mapping.md`](docs/shipdb-rewrite-id-mapping.md) | 재작성 0단계 — 제외 37척 ID 매핑(중복 에디션 별칭·컨셉 카탈로그) |
 | [`docs/shipdb-rsi-official-audit.md`](docs/shipdb-rsi-official-audit.md) | RSI 공식 카탈로그 30척 출처 감사표(concept 28/flight-ready 2, 빈값 보고) |
@@ -241,7 +236,7 @@ volt-website/
 ### 3. 함선 추가
 
 함선 사양·분류·태그는 `data/volt-data.js`의 `ships` 배열에서 추가하지 않습니다.
-공개 함선 데이터는 게임 파일 기반 canonical 파이프라인(`npm run shipdb:canonical:build`)에서 생성합니다(Erkul 동기화는 2026-11-18 폐기). 신규 함선 반영과 데이터 재생성은
+공개 함선 데이터는 게임 파일 기반 canonical 파이프라인(`npm run shipdb:canonical:build`)에서 생성합니다(외부 사이트 동기화는 2026-11-18 폐기, 관련 코드·자료는 삭제). 신규 함선 반영과 데이터 재생성은
 [`docs/OPERATIONS_RUNBOOK.md`](docs/OPERATIONS_RUNBOOK.md)의 ShipDB 절차를 따릅니다.
 관리자 CMS의 함선DB 탭에서는 기존 함선의 표시 이름과 숨김 여부만 수정합니다.
 

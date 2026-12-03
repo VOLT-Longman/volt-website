@@ -14,7 +14,7 @@ async function loadRegistry() {
   return context.window.VOLT_SHIPDB_MANUFACTURERS;
 }
 
-test('manufacturer registry: RSI official and Erkul labels resolve to one filter identity', async () => {
+test('manufacturer registry: RSI official and game-file labels resolve to one filter identity', async () => {
   const registry = await loadRegistry();
   const rsi = registry.resolve('RSI');
   const full = registry.resolve('Roberts Space Industries');

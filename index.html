@@ -33,10 +33,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
-  <link rel="preload" href="assets/images/landing/hercules-hero-1920.webp" as="image" imagesrcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" imagesizes="100vw" fetchpriority="high">
-  <script src="js/theme-init.js?v=20261203-01"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261203-01">
-  <link rel="stylesheet" href="css/motion.css?v=20261203-01">
+  <script src="js/theme-init.js?v=20261203-02"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261203-02">
+  <link rel="stylesheet" href="css/motion.css?v=20261203-02">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -46,7 +45,7 @@
     "url": "https://www.volt.ceo/",
     "logo": "https://www.volt.ceo/assets/images/VOLT_logo.webp",
     "description": "한국 기반 Star Citizen 물류·무역 전문 함대",
-    "foundingDate": "2953-06-18",
+    "foundingDate": "2023-06-18",
     "sameAs": [
       "https://discord.gg/voltstarcitizen",
       "https://robertsspaceindustries.com/orgs/VOLT"
@@ -75,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261203-01">
+   <link rel="stylesheet" href="css/noscript.css?v=20261203-02">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -154,7 +153,7 @@
        </ul>
       </div>
      </li>
-     <li><a class="nav-link" href="#starmap" data-section="starmap" data-i18n="nav.map">지도</a></li>
+     <li><a class="nav-link" href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
      <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
      <li class="nav-spacer" aria-hidden="true"></li>
      <li><button id="search-toggle" class="nav-icon-button" aria-label="&#44160;&#49353; &#50676;&#44592;" data-i18n-aria-label="nav.searchAria" aria-haspopup="dialog"><svg class="nav-svg-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg></button></li>
@@ -177,8 +176,8 @@
    <div class="mobile-menu-panel">
     <div class="mobile-menu-header">
      <strong data-i18n="nav.menu">VOLT 메뉴</strong>
-     <button class="mobile-menu-close" id="mobileMenuClose" data-i18n-aria-label="nav.menuCloseAria" type="button" aria-label="메뉴 닫기">×</button>
      <div class="lang-switch lang-switch-mobile" role="group" aria-label="언어" data-i18n-aria-label="lang.groupAria"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div>
+     <button class="mobile-menu-close" id="mobileMenuClose" data-i18n-aria-label="nav.menuCloseAria" type="button" aria-label="메뉴 닫기">×</button>
     </div>
     <nav class="mobile-menu-scroll" aria-label="모바일 사이트 메뉴" data-i18n-aria-label="audit.menu">
      <button id="mobile-search-toggle" class="mobile-search-toggle" type="button" aria-label="검색 열기" data-i18n-aria-label="nav.searchMobile" data-i18n="nav.searchMobile">검색 열기</button>
@@ -242,7 +241,7 @@
    <!-- 시네마틱 히어로 배경 — 단일 장면으로 브랜드 메시지와 초점 유지. 이미지 © Cloud Imperium Games (팬 콘텐츠 정책 준수) -->
    <div class="hero-cine" id="hero-cine" aria-hidden="true">
     <picture class="hero-cine-media">
-     <img src="assets/images/landing/hercules-hero-1920.webp" srcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" sizes="100vw" width="4000" height="2250" alt="" class="hero-cine-image" fetchpriority="high" decoding="async">
+     <img src="assets/images/landing/hercules-hero-1920.webp" srcset="assets/images/landing/hercules-hero-960.webp 960w, assets/images/landing/hercules-hero-1600.webp 1600w, assets/images/landing/hercules-hero-1920.webp 1920w, assets/images/landing/hercules-hero-2560.webp 2560w, assets/images/landing/hercules-hero-4000.webp 4000w" sizes="100vw" width="4000" height="2250" alt="" class="hero-cine-image" loading="lazy" fetchpriority="high" decoding="async">
     </picture>
    </div>
    <div class="hero-layout">
@@ -258,7 +257,7 @@
       <p class="description" data-i18n-html="hero.description">한국 기반 Star Citizen 물류·무역 전문 함대.<br>안전한 운송, 체계적인 무역, 전문적인 정보 전달을 핵심 가치로 운영됩니다.</p>
       <div class="hero-buttons">
        <a href="#ships" data-section="ships" class="btn btn-secondary hero-action"><strong data-i18n="hero.btnShips">함선DB 보기</strong></a>
-       <a href="#trade-planner" data-section="trade-planner" class="btn btn-secondary hero-action"><strong data-i18n="audit.ledger">무역 수익표 열기</strong></a>
+       <a href="#trade-planner" data-section="trade-planner" class="btn btn-secondary hero-action"><strong data-i18n="audit.ledger">무역플래너 열기</strong></a>
        <a href="#join" data-section="join" class="btn btn-primary hero-action"><strong data-i18n="hero.btnJoin">가입하기</strong></a>
       </div>
       <div class="hero-news" id="hero-news" hidden>
@@ -266,7 +265,7 @@
        <div id="hero-notice"></div>
       </div>
       <dl class="hero-proof" aria-label="VOLT 핵심 지표" data-i18n-aria-label="landing.proofAria">
-       <div><dt>FOUNDED</dt><dd>2953</dd></div>
+       <div><dt>FOUNDED</dt><dd>2023</dd></div>
        <div><dt>REGION</dt><dd>KR / ASIA</dd></div>
        <div><dt>FOCUS</dt><dd>LOGISTICS</dd></div>
       </dl>
@@ -294,9 +293,9 @@
       <a class="landing-card reveal" href="#ships">
        <span class="landing-card-index">01</span>
        <span class="landing-card-eyebrow" data-i18n="landing.ships.eyebrow">SHIP DATABASE</span>
-       <h3 data-i18n="landing.ships.title">함선 데이터베이스</h3>
-       <p data-i18n="landing.ships.desc">Erkul 실시간 스펙·인게임 구매처·한국어 설명까지. 모든 함선 정보를 한 곳에서.</p>
-       <span class="landing-card-metric"><strong data-landing-count="ships" data-countup>240</strong><span data-i18n="landing.ships.metric">척 수록</span></span>
+       <h3 data-i18n="landing.ships.title">함선DB</h3>
+       <p data-i18n="landing.ships.desc">게임 자료 기준 제원·인게임 구매처·한국어 설명까지 한곳에서 확인합니다.</p>
+       <span class="landing-card-metric"><strong data-landing-count="ships" data-countup>248</strong><span data-i18n="landing.ships.metric">척 수록</span></span>
        <span class="landing-card-arrow" aria-hidden="true">↗</span>
        <img class="landing-card-photo" src="assets/images/landing/hercules-fleet-800.webp" srcset="assets/images/landing/hercules-fleet-800.webp 800w, assets/images/landing/hercules-fleet-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 600px" width="800" height="450" alt="" loading="lazy" decoding="async">
       </a>
@@ -346,7 +345,7 @@
    <div class="section-content">
     <div class="fleet-section-lead">
      <div class="section-header">
-      <h2 data-i18n-html="about.title">VOLT <span class="accent">소개</span></h2>
+      <h2 data-i18n-html="about.title"><span class="accent">소개</span></h2>
       <p data-i18n="about.subtitle">전문성과 신뢰를 기반으로 운영되는 함대</p>
      </div>
      <figure class="fleet-section-photo">
@@ -366,7 +365,7 @@
     <div class="about-info">
      <h3 data-i18n="about.infoHeading">함대 정보</h3>
      <div class="about-info-grid">
-      <div class="info-item"><span class="info-label" data-i18n="about.infoFoundedLabel">창설일</span><span class="info-value">2953.06.18</span></div>
+      <div class="info-item"><span class="info-label" data-i18n="about.infoFoundedLabel">창설일</span><span class="info-value">2023.06.18</span></div>
       <div class="info-item"><span class="info-label" data-i18n="about.infoPlatformLabel">게임</span><span class="info-value">Star Citizen</span></div>
       <div class="info-item"><span class="info-label" data-i18n="about.infoTimezoneLabel">활동 시간대</span><span class="info-value" data-i18n="about.infoTimezone">아시아 (KST)</span></div>
       <div class="info-item"><span class="info-label" data-i18n="about.infoCoreValuesLabel">핵심 가치</span><span class="info-value" data-i18n="about.infoCoreValues">효율 · 조직화 · 확장</span></div>
@@ -378,7 +377,7 @@
   <section class="section timeline-section" id="timeline">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="timeline.title">함대 <span class="accent">연혁</span></h2>
+     <h2 data-i18n-html="timeline.title"><span class="accent">연혁</span></h2>
      <p data-i18n="timeline.subtitle">VOLT가 걸어온 길</p>
     </div>
     <div class="timeline" id="timeline-list"></div>
@@ -388,7 +387,7 @@
   <section class="section leadership" id="leadership">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="leadership.title">함대 <span class="accent">임원진</span></h2>
+     <h2 data-i18n-html="leadership.title"><span class="accent">임원진</span></h2>
      <p data-i18n="leadership.subtitle">VOLT를 이끄는 운영진</p>
     </div>
     <div class="leadership-grid" id="leadership-grid"></div>
@@ -398,7 +397,7 @@
   <section class="section partner-fleets" id="partner-fleets">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="partners.title">협력 <span class="accent">함대</span></h2>
+     <h2 data-i18n-html="partners.title">협력<span class="accent">함대</span></h2>
      <p data-i18n="partners.subtitle">VOLT와 함께 작전·교류를 이어가는 파트너 조직</p>
     </div>
     <div class="partner-fleets-grid" id="partner-fleets-grid"></div>
@@ -408,9 +407,21 @@
   <section class="section hub" id="hub">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="hub.title">VOLT <span class="accent">무역허브</span></h2>
+     <h2 data-i18n-html="hub.title">무역<span class="accent">허브</span></h2>
      <p data-i18n="hub.subtitle">함대 전용 통합 교역 시스템</p>
-     <div class="v-context" data-context-bar hidden></div>
+    </div>
+    <div class="hub-content">
+     <h3 data-i18n="hub.about">VOLT-무역허브란?</h3>
+     <p class="hub-description" data-i18n="hub.description">
+      무역허브는 함대 내부 거래, 임무 모집, 자산 흐름 관리를 위한 운영 플랫폼입니다.
+      무역플래너가 개별 작전의 수익과 운송 조건을 계산하는 도구라면, 무역허브는 함대 단위의 거래와 인력 매칭을 관리하는 공간입니다.
+     </p>
+     <a class="btn btn-secondary hub-discord" href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" data-i18n="hub.discord">VOLT Discord 열기 ↗</a>
+     <div class="hub-features" id="hub-features"></div>
+     <div class="hub-notice">
+      <strong class="hub-notice-label" data-i18n="hub.warningTitle">&#50976;&#51032;&#49324;&#54637;</strong>
+      <span data-i18n="hub.warning">&#47784;&#46304; &#44144;&#47000;&#45716; &#51064;&#44172;&#51076; &#54868;&#54224;(aUEC)&#47564; &#54728;&#50857;&#46104;&#47728;, &#54788;&#44552;&#183;&#44228;&#51340;&#51060;&#52404;&#183;&#49892;&#47932; &#46321; &#54788;&#44552;&#49457; &#44144;&#47000;&#45716; &#51204;&#47732; &#44552;&#51648;&#46121;&#45768;&#45796;. &#49884;&#49464; &#44368;&#46976;, &#54728;&#50948; &#47588;&#47932;, &#48516;&#51137; &#50976;&#48156; &#54665;&#50948; &#46608;&#54620; &#44552;&#51648;&#46104;&#47728;, &#48152;&#48373; &#50948;&#48152; &#49884; &#51060;&#50857; &#51228;&#54620; &#51312;&#52824;&#44032; &#51201;&#50857;&#46121;&#45768;&#45796;.</span>
+     </div>
     </div>
     <div class="hub-launch" role="region" aria-labelledby="hub-launch-title">
      <h3 class="hub-launch-title" id="hub-launch-title" data-i18n="hub.tools">도구 바로가기</h3>
@@ -448,25 +459,13 @@
       </ul>
      </section>
     </div>
-    <div class="hub-content">
-     <h3 data-i18n="hub.about">VOLT-무역허브란?</h3>
-     <p class="hub-description" data-i18n="hub.description">
-      무역허브는 함대 내부 거래, 임무 모집, 자산 흐름 관리를 위한 운영 플랫폼입니다.
-      무역플래너가 개별 작전의 수익과 운송 조건을 계산하는 도구라면, 무역허브는 함대 단위의 거래와 인력 매칭을 관리하는 공간입니다.
-     </p>
-     <div class="hub-features" id="hub-features"></div>
-     <div class="hub-notice">
-      <strong class="hub-notice-label" data-i18n="hub.warningTitle">&#50976;&#51032;&#49324;&#54637;</strong>
-      <span data-i18n="hub.warning">&#47784;&#46304; &#44144;&#47000;&#45716; &#51064;&#44172;&#51076; &#54868;&#54224;(aUEC)&#47564; &#54728;&#50857;&#46104;&#47728;, &#54788;&#44552;&#183;&#44228;&#51340;&#51060;&#52404;&#183;&#49892;&#47932; &#46321; &#54788;&#44552;&#49457; &#44144;&#47000;&#45716; &#51204;&#47732; &#44552;&#51648;&#46121;&#45768;&#45796;. &#49884;&#49464; &#44368;&#46976;, &#54728;&#50948; &#47588;&#47932;, &#48516;&#51137; &#50976;&#48156; &#54665;&#50948; &#46608;&#54620; &#44552;&#51648;&#46104;&#47728;, &#48152;&#48373; &#50948;&#48152; &#49884; &#51060;&#50857; &#51228;&#54620; &#51312;&#52824;&#44032; &#51201;&#50857;&#46121;&#45768;&#45796;.</span>
-     </div>
-    </div>
    </div>
   </section>
 
   <section class="section streamers" id="streamers">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="streamers.title">공식 <span class="accent">스트리머</span></h2>
+     <h2 data-i18n-html="streamers.title"><span class="accent">스트리머</span></h2>
      <p data-i18n="streamers.subtitle">VOLT의 얼굴이 되어주시는 분들</p>
     </div>
     <div class="streamers-grid" id="streamers-grid"></div>
@@ -476,7 +475,7 @@
   <section class="section gallery" id="gallery">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="gallery.title">활동 <span class="accent">갤러리</span></h2>
+     <h2 data-i18n-html="gallery.title"><span class="accent">갤러리</span></h2>
      <p data-i18n="gallery.subtitle">VOLT의 발자취</p>
     </div>
     <div class="gallery-grid" id="gallery-grid" aria-label="VOLT 함대 갤러리" data-i18n-aria-label="gallery.aria"></div>
@@ -488,7 +487,7 @@
     <div class="join-content">
      <div class="fleet-section-lead">
       <div class="section-header">
-       <h2 data-i18n-html="join.title">함대 <span class="accent">가입</span></h2>
+       <h2 data-i18n-html="join.title"><span class="accent">가입하기</span></h2>
        <p data-i18n="join.subtitle">새로운 동료를 환영합니다</p>
        <div class="join-buttons join-buttons-top">
         <a href="https://forms.gle/2X3jLNATNj3fneQq8" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="join.apply">가입 신청서 작성 ↗</a>
@@ -529,8 +528,12 @@
   <section class="section notices" id="notices">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="notices.title">함대 <span class="accent">공지사항</span></h2>
+     <h2 data-i18n-html="notices.title"><span class="accent">공지</span></h2>
      <p data-i18n="notices.subtitle">최근 함대 소식</p>
+    </div>
+    <div class="notice-groups" id="notice-groups" role="tablist" aria-label="공지 종류" data-i18n-aria-label="notices.groupsLabel">
+     <button class="notice-group-btn is-active" id="notice-tab-fleet" type="button" role="tab" aria-selected="true" aria-controls="notices-list" data-group="fleet"><span data-i18n="notices.groupFleet">함대 공지</span><span class="notice-group-count"></span></button>
+     <button class="notice-group-btn" id="notice-tab-site" type="button" role="tab" aria-selected="false" aria-controls="notices-list" tabindex="-1" data-group="site"><span data-i18n="notices.groupSite">사이트 업데이트</span><span class="notice-group-count"></span></button>
     </div>
     <div class="notice-tools">
      <label class="notice-search" for="notice-search">
@@ -545,7 +548,7 @@
      <p id="notice-results" role="status" aria-live="polite" aria-atomic="true"></p>
      <button id="notice-reset" class="notice-reset" type="button" hidden data-i18n="notices.reset">필터 초기화</button>
     </div>
-    <div class="notices-grid" id="notices-list"></div>
+    <div class="notices-grid" id="notices-list" role="tabpanel" aria-labelledby="notice-tab-fleet"></div>
     <div class="notice-actions">
      <button class="btn btn-secondary notice-load-more" id="notice-load-more" type="button">더 보기</button>
     </div>
@@ -561,12 +564,12 @@
    </div>
    <div class="section-content" data-community-content hidden inert>
     <div class="section-header">
-     <h2 data-i18n-html="ships.titleHtml">함선 <span class="accent">데이터베이스</span></h2>
+     <h2 data-i18n-html="ships.titleHtml">함선<span class="accent">DB</span></h2>
      <p data-i18n="ships.subtitle">Star Citizen 주요 함선 정보</p>
      <div class="v-context" data-context-bar hidden></div>
      <a class="helper-ship-link section-action v-btn" href="#market?tab=ships" data-i18n="helper.chooseShip">내 예산으로 살 수 있는 화물선 보기</a>
     </div>
-    <div class="ships-controls">
+    <div class="ships-controls" id="ships-controls">
      <div class="ships-toolbar">
       <input type="text" id="ship-search" class="ship-search" aria-label="함선 검색" data-i18n-aria-label="ships.searchAria" placeholder="함선명·제조사·역할·설명 검색" data-i18n-placeholder="ships.searchPlaceholder">
       <select id="ship-manufacturer" class="ship-sort" aria-label="제조사 필터" data-i18n-aria-label="ships.mfr"></select>
@@ -617,7 +620,7 @@
           <option value="화물" data-i18n="ship.cat.화물">화물</option>
           <option value="탐사" data-i18n="ship.cat.탐사">탐사</option>
           <option value="인양" data-i18n="ship.cat.인양">인양</option>
-          <option value="채굴" data-i18n="ship.cat.채굴">채굴</option>
+          <option value="채굴" data-i18n="ship.cat.채굴">채광</option>
           <option value="의료" data-i18n="ship.cat.의료">의료</option>
          </select>
         </div>
@@ -632,7 +635,7 @@
          </label>
          <label class="ship-checkbox-label" for="ship-market-only">
           <input id="ship-market-only" type="checkbox">
-          <span data-i18n="ships.marketOnly">인게임 구매/렌탈 가능</span>
+          <span data-i18n="ships.marketOnly">인게임 구매/대여 가능</span>
          </label>
         </div>
        </div>
@@ -664,7 +667,7 @@
   <section class="section" id="schedule">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="schedule.title">작전 <span class="accent">일정</span></h2>
+     <h2 data-i18n-html="schedule.title"><span class="accent">일정</span></h2>
      <p data-i18n="schedule.subtitle">함대 주요 일정 및 이벤트</p>
     </div>
     <div class="schedule-list" id="schedule-list"></div>
@@ -675,8 +678,8 @@
   <section class="section" id="policy">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="policy.title">함대 <span class="accent">운영정책</span></h2>
-     <p data-i18n="policy.subtitle">2026년 5월 15일 정식 시행</p>
+     <h2 data-i18n-html="policy.title"><span class="accent">정책</span></h2>
+     <p data-i18n="policy.subtitle">함대 운영정책 · 2026년 5월 15일 정식 시행</p>
     </div>
     <div id="policy-list"></div>
    </div>
@@ -686,8 +689,8 @@
   <section class="section" id="faq">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="faq.title">자주 묻는 <span class="accent">질문</span></h2>
-     <p data-i18n="faq.subtitle">VOLT 함대 FAQ</p>
+     <h2 data-i18n-html="faq.title"><span class="accent">FAQ</span></h2>
+     <p data-i18n="faq.subtitle">VOLT 함대에 자주 묻는 질문</p>
     </div>
     <div id="faq-list"></div>
    </div>
@@ -697,7 +700,7 @@
   <section class="section tool-workspace" id="guide">
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="guide.title">무역 <span class="accent">가이드</span></h2>
+     <h2 data-i18n-html="guide.title">무역<span class="accent">가이드</span></h2>
      <p data-i18n="guide.subtitle">처음 무역한다면 함선과 예산을 정한 뒤, 경로 하나를 골라 무역플래너로 보내 보세요.</p>
     </div>
     <div class="guide-grid" id="guide-list"></div>
@@ -714,11 +717,6 @@
        <span class="guide-tool-name">UEX Corp</span>
        <span class="guide-tool-desc" data-i18n="guide.uexTool">&#49345;&#54408; &#44032;&#44201; &#45936;&#51060;&#53552;&#48288;&#51060;&#49828;</span>
       </a>
-      <a href="https://www.erkul.games" target="_blank" rel="noopener noreferrer" class="guide-tool-card">
-       <span class="guide-tool-icon guide-tool-icon--erkul" aria-hidden="true">E</span>
-       <span class="guide-tool-name">Erkul.games</span>
-       <span class="guide-tool-desc" data-i18n="guide.erkulTool">&#54632;&#49440; &#47924;&#51109; &#49884;&#48044;&#47112;&#51060;&#53552;</span>
-      </a>
       <a href="https://robertsspaceindustries.com/spectrum" target="_blank" rel="noopener noreferrer" class="guide-tool-card">
        <span class="guide-tool-icon guide-tool-icon--rsi" aria-hidden="true">R</span>
        <span class="guide-tool-name">RSI Spectrum</span>
@@ -728,7 +726,7 @@
     </div>
     <details class="guide-glossary trade-secondary-block">
      <summary data-i18n="guide.glossaryTitle">무역 용어집</summary>
-     <p data-i18n="guide.glossaryDescription">한국어 패치 표기와 VOLT 무역플래너에서 자주 쓰는 기본 용어입니다.</p>
+     <p data-i18n="guide.glossaryDescription">VOLT 무역 경로와 무역플래너 화면에 나오는 기본 용어입니다. 두 화면의 낱말이 다르면 함께 적었습니다.</p>
      <div class="guide-glossary-grid" id="guide-glossary"></div>
     </details>
    </div>
@@ -749,7 +747,7 @@
    <div class="helper-access section-content" role="status"></div>
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="mining.titleHtml">채광 <span class="accent">안내</span></h2>
+     <h2 data-i18n-html="mining.titleHtml"><span class="accent">채광</span></h2>
      <p data-i18n="mining.subtitle">광물마다 캐는 곳과 암석 함량, 정제 후 시세를 확인합니다.</p>
      <div class="v-context" data-context-bar hidden></div>
     </div>
@@ -764,7 +762,8 @@
      <h2 data-i18n-html="hauling.titleHtml">운송 <span class="accent">계약</span></h2>
      <p data-i18n="hauling.subtitle">운송 평판 등급과, 등급마다 열리는 계약의 화물과 예상 시간을 확인합니다.</p>
     </div>
-    <nav class="tool-view-links" aria-label="이 화면의 보기" data-i18n-aria-label="helper.view.aria"><a href="#missions" data-i18n="helper.view.missions">임무 목록</a><a href="#missions?tab=hauling" data-i18n="helper.view.missions.hauling">운송 계약</a><a href="#missions?tab=rank" data-i18n="helper.view.missions.rank">등급 계산기</a><a href="#missions?tab=path" data-i18n="helper.view.missions.path">등급 올리는 길</a></nav>
+    <div class="hauling-head"><nav class="tool-view-links" aria-label="이 화면의 보기" data-i18n-aria-label="helper.view.aria"><a href="#missions" data-i18n="helper.view.missions">임무 목록</a><a href="#missions?tab=hauling" data-i18n="helper.view.missions.hauling">운송 계약</a><a href="#missions?tab=rank" data-i18n="helper.view.missions.rank">등급 계산기</a><a href="#missions?tab=path" data-i18n="helper.view.missions.path">등급 올리는 길</a></nav>
+     <div class="hauling-share"><button type="button" class="btn btn-secondary" id="hauling-share" data-i18n="hauling.share">이 화면 주소 복사</button><span class="hauling-share-status" id="hauling-share-status" role="status"></span></div></div>
     <div class="hauling-app" id="hauling-app"></div>
    </div>
   </section>
@@ -807,7 +806,7 @@
    <div class="helper-access section-content" role="status"></div>
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="missions.titleHtml">임무 <span class="accent">찾기</span></h2>
+     <h2 data-i18n-html="missions.titleHtml"><span class="accent">임무</span></h2>
      <p data-i18n="missions.subtitle">임무의 보상과 조건을 찾아보고, 평판 등급을 올리는 길을 계산합니다.</p>
     </div>
     <div class="helper-app missions-app" id="missions-app"></div>
@@ -829,7 +828,7 @@
    <div class="helper-access section-content" role="status"></div>
    <div class="section-content">
     <div class="section-header">
-     <h2 data-i18n-html="starmap.titleHtml">성계 <span class="accent">지도</span></h2>
+     <h2 data-i18n-html="starmap.titleHtml">성계<span class="accent">지도</span></h2>
      <p data-i18n="starmap.subtitle">무역·임무·채광 화면에 나오는 장소가 실제로 어디에 있는지 지도에서 확인합니다.</p>
      <div class="v-context" data-context-bar hidden></div>
     </div>
@@ -861,14 +860,14 @@
    </div>
    <div class="section-content" data-community-content hidden inert>
      <div class="section-header">
-      <h2 data-i18n-html="planner.titleHtml">무역 <span class="accent">플래너</span></h2>
+      <h2 data-i18n-html="planner.titleHtml">무역<span class="accent">플래너</span></h2>
       <p data-i18n="planner.subtitle">함선 적재량과 UEX 거래 후보를 바탕으로 여러 상품의 예상 수익을 한눈에 비교하고 저장하는 도구입니다.</p>
     </div>
     <div class="trade-planner">
      <p class="planner-mobile-hint" role="note" data-i18n="planner.mobileHint">무역플래너는 데스크톱에서 더 편하게 이용할 수 있습니다. 모바일에서는 핵심 정보 위주로 표시됩니다.</p>
      <div class="trade-planner-header">
       <div>
-        <h3 data-i18n="planner.panelTitle">VOLT 무역 수익 플래너</h3>
+        <h3 data-i18n="planner.panelTitle">사용 순서</h3>
         <ol class="planner-steps" aria-label="사용 순서" data-i18n-aria-label="planner.stepsAria">
          <li><span class="planner-step-num">1</span><span data-i18n="planner.step.shipCargo">함선·화물량 입력</span></li>
          <li><span class="planner-step-num">2</span><span data-i18n="planner.step.tradeCandidates">거래 상품과 후보 선택</span></li>
@@ -901,9 +900,9 @@
       <div class="uex-live-header">
        <div>
          <h3 id="uex-live-title"><span class="planner-step-num">2</span><span data-i18n="planner.uexTitle">UEX 실시간 거래 후보</span></h3>
-         <p data-i18n="planner.uexDescription">상품을 검색해 매수·매도 후보와 선택 화물량 기준 예상 수익을 확인합니다.</p>
+         <p data-i18n="planner.uexDescription">상품을 검색해 사는 곳·파는 곳 후보와 선택 화물량 기준 예상 수익을 확인합니다.</p>
        </div>
-       <span class="uex-live-badge">Live API</span>
+       <span class="uex-live-badge" data-i18n="planner.uexBadge">UEX 이용자 보고</span>
       </div>
       <div class="uex-live-controls">
        <div class="planner-picker">
@@ -924,8 +923,8 @@
         <button type="button" class="uex-loc-btn" data-uex-loc="auto" aria-pressed="false" data-i18n="planner.loc.auto">스테이션/도시</button>
         <button type="button" class="uex-loc-btn" data-uex-loc="ground" aria-pressed="false" data-i18n="planner.loc.ground">지상기지</button>
        </div>
-       <div class="uex-loc-filter uex-system-filter" id="uex-system-filter" role="group" aria-label="항성계 필터 (복수 선택 가능)" data-i18n-aria-label="planner.sys.aria" hidden>
-        <span class="uex-loc-filter-label" data-i18n="planner.sys.label">항성계</span>
+       <div class="uex-loc-filter uex-system-filter" id="uex-system-filter" role="group" aria-label="행성계 필터 (복수 선택 가능)" data-i18n-aria-label="planner.sys.aria" hidden>
+        <span class="uex-loc-filter-label" data-i18n="planner.sys.label">행성계</span>
         <div class="uex-system-chips" id="uex-system-chips"></div>
        </div>
        <div class="uex-live-results" id="uex-results"></div>
@@ -933,7 +932,7 @@
         <div class="profit-selection-header">
          <div>
           <span class="profit-selection-eyebrow" data-i18n="ledger.selectionEyebrow">선택 요약</span>
-          <p data-i18n="ledger.selectionHint">매수 후보와 매도 후보를 고르면 예상 수익을 바로 확인할 수 있습니다.</p>
+          <p data-i18n="ledger.selectionHint">사는 곳과 파는 곳을 고르면 예상 수익을 바로 확인할 수 있습니다.</p>
          </div>
          <strong id="profit-selection-status" data-i18n="ledger.selectionWaiting">후보 선택 대기</strong>
         </div>
@@ -944,17 +943,17 @@
           <small id="profit-selected-commodity-detail"></small>
          </div>
          <div class="profit-selection-item">
-          <span data-i18n="ledger.selectionBuy">매수</span>
+          <span data-i18n="ledger.selectionBuy">사는 곳</span>
           <strong id="profit-selected-buy">-</strong>
           <small id="profit-selected-buy-detail"></small>
          </div>
          <div class="profit-selection-item">
-          <span data-i18n="ledger.selectionSell">매도</span>
+          <span data-i18n="ledger.selectionSell">파는 곳</span>
           <strong id="profit-selected-sell">-</strong>
           <small id="profit-selected-sell-detail"></small>
          </div>
          <div class="profit-selection-item profit-selection-profit">
-          <span data-i18n="ledger.selectionProfit">예상 이윤</span>
+          <span data-i18n="ledger.selectionProfit">예상 이익</span>
           <strong id="profit-selected-profit">-</strong>
           <small id="profit-selected-profit-detail"></small>
          </div>
@@ -965,7 +964,7 @@
           <input id="ledger-qty" data-i18n-placeholder="audit.quantity" type="number" min="1" step="1" placeholder="예: 100" inputmode="numeric">
          </label>
          <button class="btn btn-primary" id="ledger-add" type="button" data-i18n="ledger.add">수익표에 추가</button>
-         <p class="ledger-add-hint" id="ledger-add-hint" data-i18n="ledger.addHint">매수 후보와 매도 후보를 고르고 수량을 입력하면 수익표에 저장됩니다.</p>
+         <p class="ledger-add-hint" id="ledger-add-hint" data-i18n="ledger.addHint">사는 곳과 파는 곳을 고르고 수량을 입력하면 수익표에 저장됩니다.</p>
         </div>
        </div>
        <details class="uex-recommend-panel trade-secondary-block" aria-labelledby="uex-recommend-title">
@@ -977,13 +976,13 @@
         </div>
         <button class="btn btn-secondary" id="uex-recommend-refresh" type="button" disabled data-i18n="planner.rec.refresh">추천 무역품 조회</button>
        </div>
-        <p class="uex-recommend-disclaimer" data-i18n="planner.rec.disclaimer">추천 무역품은 UEX 기준 매수·매도 후보를 바탕으로 계산한 참고용 결과입니다. 실제 출발 전에는 재고, 수요, 서버 상태를 UEX Corp와 SC Trade Tools에서 다시 확인하세요.</p>
+        <p class="uex-recommend-disclaimer" data-i18n="planner.rec.disclaimer">추천 무역품은 UEX 기준 사는 곳·파는 곳 후보를 바탕으로 계산한 참고용 결과입니다. 실제 출발 전에는 재고, 수요, 서버 상태를 UEX Corp와 SC Trade Tools에서 다시 확인하세요.</p>
         <p class="uex-live-status" id="uex-recommend-status" aria-live="polite"></p>
         <div class="uex-recommend-results" id="uex-recommend-results"></div>
        </details>
      </div>
      <h4 class="planner-step-title"><span class="planner-step-num">3</span><span data-i18n="ledger.title">수익표</span></h4>
-     <p class="ledger-intro" data-i18n="ledger.intro">여러 무역품의 매수·매도·이윤을 한눈에 비교합니다. UEX에서 후보를 선택해 수익표에 추가하세요.</p>
+     <p class="ledger-intro" data-i18n="ledger.intro">여러 무역품의 사는 값·파는 값·이익을 한눈에 비교합니다. UEX에서 후보를 선택해 수익표에 추가하세요.</p>
      <div class="ledger" id="ledger">
       <div class="ledger-list" id="ledger-list"></div>
       <div class="ledger-actions" id="ledger-actions" hidden>
@@ -1196,7 +1195,7 @@
      </div>
     </div>
     <div class="footer-bottom">
-     <p><span data-i18n="footer.copyright">© 2953–2956 VOLT FLEET · ALL RIGHTS RESERVED</span></p>
+     <p><span data-i18n="footer.copyright">© 2023–2026 VOLT FLEET · ALL RIGHTS RESERVED</span></p>
      <p class="footer-fan-disclaimer" data-i18n="footer.fanDisclaimer">VOLT는 Cloud Imperium 그룹과 제휴하지 않은 비공식 Star Citizen 팬 사이트입니다. 운영자·사용자가 제작하지 않은 콘텐츠의 권리는 각 소유자에게 있습니다.</p>
      <p class="footer-image-credit">Star Citizen® imagery © Cloud Imperium Games · <a href="https://robertsspaceindustries.com/en/comm-link/engineering/16589-Q-A-Crusader-Hercules" target="_blank" rel="noopener noreferrer">Hercules</a> · <a href="https://robertsspaceindustries.com/en/comm-link/transmission/20214-MISC-Starlancer-MAX" target="_blank" rel="noopener noreferrer">Starlancer MAX / RSI</a></p>
     </div>
@@ -1219,32 +1218,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261203-01" defer></script>
-<script src="js/shipdb-canonical.js?v=20261203-01" defer></script>
-<script src="data/volt-data.js?v=20261203-01" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261203-02" defer></script>
+<script src="js/shipdb-canonical.js?v=20261203-02" defer></script>
+<script src="data/volt-data.js?v=20261203-02" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261203-01" defer></script>
-<script src="js/i18n.js?v=20261203-01" defer></script>
-<script src="js/helper-common.js?v=20261203-01" defer></script>
-<script src="js/table-sort.js?v=20261203-01" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261203-01" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261203-01" defer></script>
-<script src="js/cinematic-motion.js?v=20261203-01" defer></script>
-<script src="js/motion.js?v=20261203-01" defer></script>
-<script src="js/navigation.js?v=20261203-01" defer></script>
-<script src="js/notices.js?v=20261203-01" defer></script>
-<script src="js/schedule.js?v=20261203-01" defer></script>
-<script src="js/leadership.js?v=20261203-01" defer></script>
-<script src="js/landing.js?v=20261203-01" defer></script>
-<script src="js/site-content.js?v=20261203-01" defer></script>
-<script src="js/journey.js?v=20261203-01" defer></script>
-<script src="js/search-render.js?v=20261203-01" defer></script>
+<script src="data/volt-localization.js?v=20261203-02" defer></script>
+<script src="js/i18n.js?v=20261203-02" defer></script>
+<script src="js/helper-common.js?v=20261203-02" defer></script>
+<script src="js/table-sort.js?v=20261203-02" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261203-02" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261203-02" defer></script>
+<script src="js/cinematic-motion.js?v=20261203-02" defer></script>
+<script src="js/motion.js?v=20261203-02" defer></script>
+<script src="js/navigation.js?v=20261203-02" defer></script>
+<script src="js/notices.js?v=20261203-02" defer></script>
+<script src="js/schedule.js?v=20261203-02" defer></script>
+<script src="js/leadership.js?v=20261203-02" defer></script>
+<script src="js/landing.js?v=20261203-02" defer></script>
+<script src="js/site-content.js?v=20261203-02" defer></script>
+<script src="js/journey.js?v=20261203-02" defer></script>
+<script src="js/search-render.js?v=20261203-02" defer></script>
 
-<script src="js/starmap-links.js?v=20261203-01" defer></script>
-<script src="js/search-modal.js?v=20261203-01" defer></script>
-<script src="js/community-access.js?v=20261203-01" defer></script>
- <script src="js/auth-ui.js?v=20261203-01" defer></script>
-<script src="js/mypage.js?v=20261203-01" defer></script>
-<script src="js/main.js?v=20261203-01" defer></script>
+<script src="js/starmap-links.js?v=20261203-02" defer></script>
+<script src="js/search-modal.js?v=20261203-02" defer></script>
+<script src="js/community-access.js?v=20261203-02" defer></script>
+ <script src="js/auth-ui.js?v=20261203-02" defer></script>
+<script src="js/mypage.js?v=20261203-02" defer></script>
+<script src="js/main.js?v=20261203-02" defer></script>
  </body>
 </html>

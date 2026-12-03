@@ -93,9 +93,9 @@ test.describe('390px: 손가락 자리 44px', () => {
         await gotoSection(page, '#mining');
         const head = page.locator('#mining-app .mining-table thead .volt-sort-head').first();
         await expect(head).toBeVisible();
-        const box = await head.boundingBox();
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
+        // 자료가 도착하면 표를 다시 그리므로, 그때 화면에 있는 단추를 다시 찾아 잰다.
+        await expect.poll(async () => (await head.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(44);
+        await expect.poll(async () => (await head.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     });
 });
 

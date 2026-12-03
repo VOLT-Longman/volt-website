@@ -7,26 +7,32 @@ const state = {
   galleryFiles: [],
   shipOverrides: new Map(),
   shipOverridesLoaded: false,
-  shipSourceError: '',
   shipQuery: '',
+  shipFilter: 'all',
+  shipSort: 'default',
   listQuery: '',
+  listStatus: '',
   listPage: 1,
+  listLoading: false,
+  listError: '',
   pagination: null,
   saving: false,
   pendingUploads: 0,
   formRevision: 0,
+  sessionExpired: false,
   unsavedUploads: new Map()
 };
 const CANONICAL_SHIP_OVERRIDE_KEYS = new Set(['name', 'nameKo', 'hidden']);
 
-const NOTICE_TAGS = ['\uacf5\uc9c0', '\uc911\uc694', '\uc5c5\ub370\uc774\ud2b8', '\uc774\ubca4\ud2b8', '\uc791\uc804', '\uc2dc\uc2a4\ud15c', '\ubaa8\uc9d1'];
-const EVENT_TYPES = ['\uc815\uae30\uc791\uc804', '\ud569\ub3d9\uc791\uc804', '\uc774\ubca4\ud2b8', '\ud68c\uc758', '\ud6c8\ub828', '\uc810\uac80', '\uae30\ud0c0'];
-const EVENT_STATUSES = ['\uc608\uc815', '\uc9c4\ud589\uc911', '\uc644\ub8cc', '\ucde8\uc18c', '\uc5f0\uae30'];
-const GALLERY_CATEGORIES = ['\uc791\uc804', '\ud568\uc120', '\ud48d\uacbd', '\uc774\ubca4\ud2b8', '\uae30\ud0c0'];
+const NOTICE_TAGS = ['공지', '중요', '업데이트', '이벤트', '작전', '시스템', '모집'];
+const EVENT_TYPES = ['정기작전', '합동작전', '이벤트', '회의', '훈련', '점검', '기타'];
+const EVENT_STATUSES = ['예정', '진행중', '완료', '취소', '연기'];
+const GALLERY_CATEGORIES = ['작전', '함선', '풍경', '이벤트', '기타'];
 const PARTNER_REGIONS = ['한국', '아시아', '글로벌', '북미', '유럽', '기타'];
 const PARTNER_GAMES = ['Star Citizen', '기타'];
 const GALLERY_MAX_SIZE = 10 * 1024 * 1024;
 const SHIP_SEARCH_DELAY_MS = 200;
+const NARROW_LAYOUT_PX = 860;
 
 let shipSearchTimer = null;
 let loadItemsRevision = 0;
@@ -34,16 +40,17 @@ let shipBaseCache = null;
 let galleryFileNumbers = new WeakMap();
 let galleryBatchSize = 0;
 let shipScriptsPromise = null;
+let lastBusyNotice = 0;
 const adminAssetVersion = new URL(document.currentScript?.src || location.href).searchParams.get('v');
 
 const CONFIG = {
-  notices: { title: '\uacf5\uc9c0', endpoint: '/api/admin/notices', fields: ['title', 'content', 'tag', 'titleEn', 'contentEn', 'tagEn', 'date', 'pinned', 'published'] },
-  events: { title: '\uc77c\uc815', endpoint: '/api/admin/events', fields: ['title', 'description', 'type', 'status', 'dateLabel', 'eventDate', 'published', 'titleEn', 'descriptionEn', 'typeEn', 'statusEn', 'dateLabelEn'] },
-  gallery: { title: '\uac24\ub7ec\ub9ac', endpoint: '/api/admin/gallery', fields: ['title', 'description', 'category', 'date', 'published', 'titleEn', 'descriptionEn', 'categoryEn'] },
+  notices: { title: '공지', endpoint: '/api/admin/notices', fields: ['title', 'content', 'tag', 'titleEn', 'contentEn', 'tagEn', 'date', 'pinned', 'published'] },
+  events: { title: '일정', endpoint: '/api/admin/events', fields: ['title', 'description', 'type', 'status', 'dateLabel', 'eventDate', 'startTime', 'published', 'titleEn', 'descriptionEn', 'typeEn', 'statusEn', 'dateLabelEn'] },
+  gallery: { title: '갤러리', endpoint: '/api/admin/gallery', fields: ['title', 'description', 'category', 'date', 'sortOrder', 'published', 'titleEn', 'descriptionEn', 'categoryEn'] },
   'partner-fleets': { title: '협력함대', endpoint: '/api/admin/partner-fleets', fields: ['name', 'region', 'game', 'focus', 'description', 'memberCount', 'discordUrl', 'websiteUrl', 'photoUrl', 'logoUrl', 'established', 'sortOrder', 'published', 'nameEn', 'regionEn', 'gameEn', 'focusEn', 'descriptionEn', 'establishedEn'] },
-  leadership: { title: '\uc784\uc6d0\uc9c4', endpoint: '/api/admin/leadership', fields: ['name', 'role', 'discord', 'description', 'duties', 'avatarUrl', 'avatar', 'avatarGradient', 'sortOrder', 'published', 'nameEn', 'roleEn', 'descriptionEn', 'dutiesEn', 'detailsEn', 'competenciesEn'] },
-  timeline: { title: '\uc5f0\ud601', endpoint: '/api/admin/timeline', fields: ['dateLabel', 'title', 'description', 'sortOrder', 'published', 'titleEn', 'descriptionEn', 'dateLabelEn'] },
-  ships: { title: '\ud568\uc120DB', endpoint: '/api/admin/ships', fields: [] }
+  leadership: { title: '임원진', endpoint: '/api/admin/leadership', fields: ['name', 'role', 'discord', 'description', 'duties', 'avatarUrl', 'avatar', 'avatarGradient', 'sortOrder', 'published', 'nameEn', 'roleEn', 'descriptionEn', 'dutiesEn', 'detailsEn', 'competenciesEn'] },
+  timeline: { title: '연혁', endpoint: '/api/admin/timeline', fields: ['dateLabel', 'title', 'description', 'sortOrder', 'published', 'titleEn', 'descriptionEn', 'dateLabelEn'] },
+  ships: { title: '함선DB', endpoint: '/api/admin/ships', fields: [] }
 };
 
 const FIELD_OPTIONS = {
@@ -72,53 +79,151 @@ const LABELS = {
   establishedEn: "영어 창설",
   roleEn: "영어 역할",
   dutiesEn: "영어 주요 업무",
-  detailsEn: "영어 상세 항목 (JSON)",
-  competenciesEn: "영어 핵심 역량 (JSON)",
-  title: '\uc81c\ubaa9',
-  content: '\ub0b4\uc6a9',
-  tag: '\ud0dc\uadf8',
-  titleEn: '\uc601\uc5b4 \uc81c\ubaa9 (EN)',
-  contentEn: '\uc601\uc5b4 \ubcf8\ubb38 (EN)',
-  tagEn: '\uc601\uc5b4 \ud0dc\uadf8 (EN)',
-  date: '\ub0a0\uc9dc',
-  pinned: '\uace0\uc815',
-  published: '\uac8c\uc2dc',
-  description: '\uc124\uba85',
-  type: '\uc720\ud615',
-  status: '\uc0c1\ud0dc',
-  dateLabel: '\ud45c\uc2dc \ub0a0\uc9dc',
-  eventDate: '\uc2e4\uc81c \ub0a0\uc9dc',
-  category: '\uce74\ud14c\uace0\ub9ac',
+  detailsEn: "영어 상세 항목",
+  competenciesEn: "영어 핵심 역량",
+  title: '제목',
+  content: '내용',
+  tag: '태그',
+  titleEn: '영어 제목 (EN)',
+  contentEn: '영어 본문 (EN)',
+  tagEn: '영어 태그 (EN)',
+  date: '날짜',
+  pinned: '고정',
+  published: '게시',
+  description: '설명',
+  type: '유형',
+  status: '상태',
+  dateLabel: '표시 날짜',
+  eventDate: '실제 날짜',
+  startTime: '시작 시간',
+  category: '카테고리',
   memberCount: '멤버 수',
-  discordUrl: 'Discord URL',
-  websiteUrl: '웹사이트 URL',
-  photoUrl: '\uc0ac\uc9c4 URL',
-  logoUrl: '로고 URL',
+  discordUrl: 'Discord 초대 주소',
+  websiteUrl: '웹사이트 주소',
+  photoUrl: '사진',
+  logoUrl: '로고',
   established: '창설',
   sortOrder: '정렬 순서',
-  manufacturer: '\uc81c\uc870\uc0ac',
-  role: '\uc5ed\ud560',
-  focus: '\uc8fc \uc5ed\ud560',
-  size: '\ud06c\uae30',
-  crew: '\uc2b9\ubb34\uc6d0',
-  cargo: '\ud654\ubb3c\ub7c9',
-  priceUsd: '\uac00\uaca9(USD)',
-  implemented: '\uad6c\ud604 \uc5ec\ubd80',
-  plannerEligible: '\ubb34\uc5ed\ud50c\ub798\ub108 \ub178\ucd9c',
-  tags: '\ud0dc\uadf8',
-  name: '\uc774\ub984',
-  shipNameEn: '\uc601\ubb38 \ud568\uc120\uba85 (EN)',
-  shipNameKo: '\ud55c\uae00 \ud568\uc120\uba85 (KO)',
-  region: '\uc9c0\uc5ed',
-  game: '\uac8c\uc784',
+  manufacturer: '제조사',
+  role: '역할',
+  focus: '주 역할',
+  size: '크기',
+  crew: '승무원',
+  cargo: '화물량',
+  priceUsd: '가격(USD)',
+  implemented: '구현 여부',
+  plannerEligible: '무역플래너 노출',
+  tags: '태그',
+  name: '이름',
+  shipNameEn: '영문 함선명 (EN)',
+  shipNameKo: '한글 함선명 (KO)',
+  region: '지역',
+  game: '게임',
   discord: 'Discord',
-  duties: '\uc8fc\uc694 \uc5c5\ubb34',
-  avatarUrl: '\ud504\ub85c\ud544 \uc0ac\uc9c4 URL',
-  avatar: '\uc544\ubc14\ud0c0 \uc774\ub2c8\uc15c',
-  avatarGradient: '\uc544\ubc14\ud0c0 \uadf8\ub77c\ub370\uc774\uc158(CSS)'
+  duties: '주요 업무',
+  avatarUrl: '프로필 사진',
+  avatar: '사진 대신 보일 글자',
+  avatarGradient: '사진 없을 때 배경색'
 };
 
+// 스위치(체크박스) 옆에 보이는 글. 무엇이 켜지는지 문장으로 적는다.
+const CHECK_LABELS = { published: '홈페이지에 게시', pinned: '맨 위에 고정' };
+
+// 화면을 묶음으로 나눠 그린다. 배열 안의 배열은 두 칸으로 나란히 놓는다.
+const FORM_GROUPS = {
+  events: [['일정 내용', ['title', 'description', ['type', 'status']]], ['날짜와 시간', [['eventDate', 'startTime'], 'dateLabel']], ['게시 설정', ['published']]],
+  gallery: [['사진 설명', ['title', 'description', ['category', 'date']]], ['게시 설정', ['sortOrder', 'published']]],
+  'partner-fleets': [['함대 정보', ['name', ['region', 'game'], 'focus', 'description', ['memberCount', 'established']]], ['연결 주소', ['discordUrl', 'websiteUrl']], ['사진과 로고', ['photoUrl', 'logoUrl']], ['게시 설정', ['sortOrder', 'published']]],
+  leadership: [['임원 정보', ['name', 'role', 'discord', 'description', 'duties']], ['프로필 사진', ['avatarUrl', ['avatar', 'avatarGradient']]], ['게시 설정', ['sortOrder', 'published']]],
+  timeline: [['연혁 내용', ['dateLabel', 'title', 'description']], ['게시 설정', ['sortOrder', 'published']]]
+};
+
+// 서버가 받는 최대 글자 수(functions/_shared/cms.js, cms-localization.js 와 같은 값).
+const FIELD_LIMITS = {
+  notices: { title: 200, content: 20000, tag: 20, titleEn: 200, contentEn: 20000, tagEn: 20 },
+  events: { title: 200, description: 20000, dateLabel: 80, titleEn: 200, descriptionEn: 20000, typeEn: 20, statusEn: 20, dateLabelEn: 80 },
+  gallery: { title: 200, description: 20000, titleEn: 200, descriptionEn: 20000, categoryEn: 40 },
+  'partner-fleets': { name: 200, focus: 120, description: 20000, established: 80, nameEn: 200, regionEn: 80, gameEn: 80, focusEn: 120, descriptionEn: 20000, establishedEn: 80 },
+  leadership: { name: 80, role: 160, discord: 80, description: 4000, duties: 2000, avatar: 8, avatarGradient: 200, nameEn: 80, roleEn: 160, descriptionEn: 4000, dutiesEn: 2000 },
+  timeline: { dateLabel: 40, title: 200, description: 4000, titleEn: 200, descriptionEn: 4000, dateLabelEn: 40 },
+  ships: { name: 200, nameKo: 200 }
+};
+
+const REQUIRED_MESSAGES = {
+  notices: { title: '한국어 제목은 필수입니다.', content: '한국어 본문은 필수입니다.' },
+  events: { title: '일정 제목은 필수입니다.' },
+  gallery: { title: '갤러리 제목은 필수입니다.' },
+  'partner-fleets': { name: '함대 이름은 필수입니다.' },
+  leadership: { name: '이름은 필수입니다.' },
+  timeline: { title: '제목은 필수입니다.', dateLabel: '표시 날짜는 필수입니다.' }
+};
+
+// 입력칸 아래 도움말. '탭.필드'가 있으면 그것을 먼저 쓴다.
+const FIELD_HELP = {
+  'notices.date': '비워 두면 오늘 날짜로 저장됩니다.',
+  'gallery.date': '비워 두면 오늘 날짜로 저장됩니다.',
+  'events.dateLabel': '화면에 보이는 날짜 글자입니다. 비워 두면 실제 날짜가 그대로 보입니다.',
+  'timeline.dateLabel': '실제 연도로 적어 주세요 (예: 2026.05)',
+  eventDate: '달력에서 고르면 날짜순으로 정리됩니다.',
+  startTime: '한국 시간 기준입니다. 비워 두면 날짜만 보입니다. 실제 날짜도 함께 골라 주세요.',
+  sortOrder: '숫자가 작을수록 앞에 나옵니다.',
+  memberCount: '숫자만 넣어 주세요. 모르면 비워 두세요.',
+  discordUrl: 'https:// 로 시작하는 주소를 넣어 주세요.',
+  websiteUrl: 'https:// 로 시작하는 주소를 넣어 주세요.',
+  avatar: '사진이 없을 때 보이는 글자입니다. 비워 두면 이름 첫 글자가 쓰입니다.',
+  avatarGradient: '비워 두면 기본 색이 쓰입니다. 담당자가 알려 준 값이 있을 때만 넣어 주세요.'
+};
+
+const TEXTAREA_FIELDS = new Set(['content', 'contentEn', 'description', 'duties', 'descriptionEn', 'dutiesEn']);
+const URL_FIELDS = ['discordUrl', 'websiteUrl', 'photoUrl', 'logoUrl', 'avatarUrl'];
+const NUMBER_FIELDS = ['sortOrder', 'memberCount'];
+// 임원진 영어 상세 항목·핵심 역량: 줄 단위 입력칸으로 그리고, 서버에는 예전과 같은 배열 글자로 보낸다.
+const REPEAT_FIELDS = { detailsEn: 'details', competenciesEn: 'competencies' };
+const PUBLIC_LINKS = { notices: '/#notices', events: '/#schedule', gallery: '/#gallery', 'partner-fleets': '/#partner-fleets', leadership: '/#leadership', timeline: '/#timeline', ships: '/#ships' };
+const DUPLICATE_TABS = new Set(['notices', 'events', 'partner-fleets', 'leadership', 'timeline']);
+const SESSION_EXPIRED_MESSAGE = '로그인이 만료됐습니다. 다시 로그인하면 작성 중인 내용을 이어서 저장할 수 있습니다.';
+const AUTH_PATHS = new Set(['/api/admin/session', '/api/admin/login', '/api/admin/discord-login', '/api/admin/logout']);
+
+// 서버가 영어로 돌려주는 오류를 쉬운 한국어로 바꾼다. 한국어 메시지는 그대로 보여 준다.
+const SERVER_ERRORS = [
+  [/^Missing required fields$/, '꼭 넣어야 하는 칸이 비어 있습니다. 제목(이름)을 확인해 주세요.'],
+  [/^Invalid event date/, '실제 날짜가 올바르지 않습니다. 달력에서 다시 골라 주세요.'],
+  [/^Invalid start time/, '시작 시간이 올바르지 않습니다. 예: 21:00'],
+  [/^Invalid URL( scheme)?$/, '주소가 올바르지 않습니다. https:// 로 시작하는 주소를 넣어 주세요.'],
+  [/^Invalid number$/, '숫자 칸에 숫자가 아닌 값이 들어 있습니다.'],
+  [/^Input is too long \(max (\d+) characters\)$/, (match) => `글이 너무 깁니다. ${match[1]}자 안으로 줄여 주세요.`],
+  [/^Invalid localized field: (\w+)$/, (match) => `${plainLabel(match[1]) || '영어 입력'} 칸의 글이 너무 길거나 형식이 맞지 않습니다.`],
+  [/^(\w+): JSON array required$/, (match) => `${plainLabel(match[1]) || '영어 입력'} 칸의 형식이 맞지 않습니다. 항목을 다시 입력해 주세요.`],
+  [/^Invalid localized field type$/, '영어 칸의 형식이 맞지 않습니다. 다시 입력해 주세요.'],
+  [/^Invalid input$/, '입력한 내용을 저장할 수 없습니다. 다시 확인해 주세요.'],
+  [/^Canonical ShipDB does not accept/, '함선 화면에서는 이름과 숨김만 바꿀 수 있습니다.'],
+  [/^Missing ship id$/, '목록에서 함선을 먼저 골라 주세요.'],
+  [/^Not found$/, '이미 삭제됐거나 찾을 수 없는 항목입니다. 목록을 새로 고쳐 주세요.'],
+  [/^History not found$/, '이력을 찾을 수 없습니다. 이력을 다시 조회해 주세요.'],
+  [/^Unauthorized$/, SESSION_EXPIRED_MESSAGE],
+  [/^Invalid credentials$/, '비밀번호가 올바르지 않습니다.'],
+  [/^Forbidden$/, '이 작업을 할 권한이 없습니다.'],
+  [/^Method not allowed$/, '지원하지 않는 요청입니다. 화면을 새로 고친 뒤 다시 시도해 주세요.'],
+  [/^File is too large$/, '사진이 너무 큽니다. 10MB 이하로 줄여 주세요.'],
+  [/^Image is too large$/, '원본 사진이 너무 커서 처리할 수 없습니다.'],
+  [/^Unsupported or invalid image type$/, 'JPG, PNG, WEBP 사진만 올릴 수 있습니다.'],
+  [/^File is required$/, '올릴 사진을 골라 주세요.'],
+  [/^Image not found$/, '원본 사진을 찾을 수 없습니다.'],
+  [/^Invalid upload keys?$/, '삭제할 수 없는 파일입니다. 목록을 다시 확인해 주세요.'],
+  [/^Missing R2 binding/, '사진 저장소가 연결되어 있지 않습니다. 관리 담당자에게 알려 주세요.'],
+  [/^Invalid (maintenance action|collection|restore request)$/, '요청을 처리할 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.'],
+  [/^Current version is required$/, '최신 내용을 확인할 수 없습니다. 이력을 다시 조회해 주세요.'],
+  [/0015 마이그레이션/, '변경 이력 기능이 아직 준비되지 않았습니다. 관리 담당자에게 알려 주세요.']
+];
+
 const $ = (selector) => document.querySelector(selector);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>'"]/g, (char) => ({
@@ -130,10 +235,54 @@ function escapeHtml(value) {
   }[char]));
 }
 
+function plainLabel(field) {
+  return String(LABELS[field] || '').replace(/\s*\((EN|KO)\)$/, '');
+}
+
+function translateServerError(message, status) {
+  const text = String(message || '').trim();
+  for (const [pattern, replacement] of SERVER_ERRORS) {
+    const match = text.match(pattern);
+    if (match) return typeof replacement === 'function' ? replacement(match) : replacement;
+  }
+  if (/[가-힣]/.test(text)) return text;
+  if (status === 401) return SESSION_EXPIRED_MESSAGE;
+  return status >= 500 ? '서버 오류가 발생했습니다. 잠시 후 다시 시도하세요.' : '요청을 처리하지 못했습니다. 다시 시도해 주세요.';
+}
+
+// 잠깐 떴다 사라지는 알림. 입력을 이어 가도 지워지지 않는다.
+function showToast(message, tone = 'success', duration = 4500) {
+  const region = $('#toast-region');
+  if (!region || !message) return;
+  const node = el('div', 'toast', message);
+  node.dataset.tone = tone;
+  region.append(node);
+  while (region.children.length > 3) region.firstElementChild.remove();
+  setTimeout(() => {
+    node.classList.add('is-leaving');
+    setTimeout(() => node.remove(), 300);
+  }, tone === 'error' ? Math.max(duration, 7000) : duration);
+}
+
+// 저장·업로드 중이라 누른 것이 무시될 때 이유를 알려 준다.
+function notifyBusy() {
+  const now = Date.now();
+  if (now - lastBusyNotice < 2500) return;
+  lastBusyNotice = now;
+  showToast(state.pendingUploads && !state.saving
+    ? '사진을 올리는 중입니다. 끝난 뒤에 다시 눌러 주세요.'
+    : '처리하는 중입니다. 끝난 뒤에 다시 눌러 주세요.', 'info', 3000);
+}
+
+function isBusy() {
+  if (!state.saving && !state.pendingUploads) return false;
+  notifyBusy();
+  return true;
+}
+
 async function api(path, options = {}) {
   const controller = new AbortController();
-  const timeoutMs = path === '/api/admin/ships/erkul-sync/preview' ? 60000 : 15000;
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   let response;
   try {
     response = await fetch(path, {
@@ -143,17 +292,30 @@ async function api(path, options = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('요청 시간이 초과됐습니다. 다시 시도해 주세요.');
-    throw error;
+    throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   } finally {
     clearTimeout(timeout);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const err = new Error(data.error || (response.status >= 500 ? '서버 오류가 발생했습니다. 잠시 후 다시 시도하세요.' : '요청에 실패했습니다.'));
+    const err = new Error(translateServerError(data.error, response.status));
     err.status = response.status;
+    err.serverMessage = String(data.error || '');
+    if (response.status === 401 && !AUTH_PATHS.has(path.split('?')[0])) handleSessionExpired();
     throw err;
   }
   return data;
+}
+
+// 로그인이 풀리면 대시보드를 숨기기만 한다(지우지 않는다). 다시 로그인하면 쓰던 내용이 그대로 보인다.
+function handleSessionExpired() {
+  if (state.sessionExpired || $('#dashboard').hidden) return;
+  state.sessionExpired = true;
+  $('#dashboard').hidden = true;
+  $('#login-panel').hidden = false;
+  $('#login-message').textContent = SESSION_EXPIRED_MESSAGE;
+  const target = $('#discord-login-button').hidden ? $('#login-password') : $('#discord-login-button');
+  target.focus();
 }
 
 async function checkSession() {
@@ -167,11 +329,23 @@ async function checkSession() {
   $('#admin-identity').textContent = session.identity?.method === 'discord'
     ? `${session.identity.displayName} · ${session.identity.roles.join(', ')} · Discord 로그인`
     : session.authenticated ? '공통 관리자 비밀번호 로그인' : '';
-  if (session.authenticated) await loadItems();
+  if (!session.authenticated) return;
+  if (state.sessionExpired) {
+    // 만료 뒤 다시 로그인: 편집 중이던 폼은 건드리지 않고 목록만 새로 받는다.
+    state.sessionExpired = false;
+    await loadItems(false).catch(() => {});
+    setFormMessage('다시 로그인했습니다. 작성 중인 내용이 그대로 있습니다. 저장을 다시 눌러 주세요.');
+    showToast('다시 로그인했습니다. 작성 중인 내용이 그대로 있습니다.');
+    return;
+  }
+  // 목록 조회 실패는 목록 칸 안에 '다시 시도'와 함께 표시된다.
+  renderForm(null);
+  await loadItems(false).catch(() => {});
 }
 
 async function loginWithDiscord({ redirect = true } = {}) {
-  if (state.saving || state.pendingUploads || !confirmDiscard()) return;
+  if (state.saving || state.pendingUploads) return;
+  if (!state.sessionExpired && !confirmDiscard()) return;
   $('#discord-login-button').disabled = true;
   $('#discord-switch-button').disabled = true;
   try {
@@ -180,6 +354,8 @@ async function loginWithDiscord({ redirect = true } = {}) {
     await checkSession();
   } catch (error) {
     if (error.status === 401 && redirect) {
+      if (state.sessionExpired && state.dirty && !confirm('Discord 로그인 화면으로 이동하면 작성 중인 내용이 사라집니다. 이동할까요?')) return;
+      state.dirty = false;
       await cleanupAbandonedUploads();
       window.location.assign('/auth/discord/login?returnTo=%2Fadmin%2F');
       return;
@@ -194,6 +370,8 @@ async function loginWithDiscord({ redirect = true } = {}) {
 
 async function login(event) {
   event.preventDefault();
+  const button = $('#login-form button[type="submit"]');
+  if (button) button.disabled = true;
   try {
     await api('/api/admin/login', {
       method: 'POST',
@@ -204,16 +382,40 @@ async function login(event) {
     await checkSession();
   } catch (error) {
     $('#login-message').textContent = error.message;
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 
 async function logout() {
-  if (state.saving || state.pendingUploads || !confirmDiscard()) return;
-  await cleanupAbandonedUploads();
-  await api('/api/admin/logout', { method: 'POST' });
+  if (isBusy() || !confirmDiscard()) return;
+  const button = $('#logout-button');
+  button.disabled = true;
+  try {
+    await cleanupAbandonedUploads();
+    await api('/api/admin/logout', { method: 'POST' });
+  } catch (error) {
+    // 이미 로그인이 풀린 경우(401)는 로그아웃된 것과 같다. 그 밖의 실패는 알리고 화면을 유지한다.
+    if (error.status !== 401) {
+      const message = `로그아웃하지 못했습니다. ${error.message}`;
+      setFormMessage(message, 'error');
+      showToast(message, 'error');
+      button.disabled = false;
+      return;
+    }
+  }
+  button.disabled = false;
   state.items = [];
   state.editing = null;
-  await checkSession();
+  state.dirty = false;
+  state.sessionExpired = false;
+  try {
+    await checkSession();
+  } catch (error) {
+    $('#dashboard').hidden = true;
+    $('#login-panel').hidden = false;
+    $('#login-message').textContent = error.message;
+  }
 }
 
 function confirmDiscard() {
@@ -221,17 +423,42 @@ function confirmDiscard() {
   return confirm('저장하지 않은 변경 사항이 있습니다. 이동하면 사라집니다. 계속할까요?');
 }
 
+function isNarrowLayout() {
+  return window.innerWidth <= NARROW_LAYOUT_PX;
+}
+
+// 휴대전화: 목록과 편집기를 한 번에 하나만 보여 준다(CSS는 860px 이하에서만 반응한다).
+function setPane(pane) {
+  const workspace = $('#content-workspace');
+  if (!workspace) return;
+  if (pane) workspace.dataset.pane = pane;
+  else delete workspace.dataset.pane;
+}
+
+function openEditorPane() {
+  if (!isNarrowLayout()) return;
+  setPane('editor');
+  $('.admin-form-card').scrollIntoView({ block: 'start' });
+}
+
+function focusFormHeading() {
+  $('#form-title').focus({ preventScroll: !isNarrowLayout() });
+}
+
 function setTab(tab) {
-  if (state.saving || state.pendingUploads) return;
+  if (isBusy()) return;
   if (!confirmDiscard()) return;
   clearTimeout(shipSearchTimer);
   loadItemsRevision += 1;
   state.tab = tab;
   state.listQuery = '';
+  state.listStatus = '';
   state.listPage = 1;
   state.pagination = null;
+  state.listError = '';
   $('#cms-search').value = '';
   $('#cms-search-label').hidden = tab === 'ships';
+  $('#new-button').hidden = tab === 'ships';
   document.dispatchEvent(new Event('cms-tab-change'));
   state.items = [];
   state.editing = null;
@@ -243,246 +470,11 @@ function setTab(tab) {
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  // Erkul 동기화 미리보기는 함선DB 탭 전용
-  const syncCard = $('#erkul-sync-card');
-  if (syncCard) syncCard.hidden = tab !== 'ships';
-  if (tab === 'ships') loadErkulSyncStatus();
+  if ($('#content-workspace').dataset.pane) setPane('list');
   renderForm(null);
   // The empty form was rendered above. A late list response must not replace
   // an image input while the administrator is selecting a file.
   loadItems(false).catch(showFormError);
-}
-
-// ===== Erkul Live 동기화 미리보기 (A-7, 읽기 전용 — apply는 A-8) =====
-// innerHTML 래칫 준수: 렌더는 전부 createElement/textContent로만 한다.
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-// ===== 동기화 상태 패널 (E-1, 읽기 전용) =====
-// 현재 배포된 데이터 레이어(정적 파일)를 텍스트로 읽어 syncedAt/규모/anomaly만 파싱한다.
-// 파일 쓰기·API 변경 없음 — 운영자가 preview 실행 전에 "지금 동기화가 필요한가"를 판단하는 용도.
-const SYNC_CADENCE_DAYS = 14; // 런북 7-1절: 격주 + 게임 패치 직후
-
-let erkulStatusCache = null;
-
-function syncBadge(text, tone) {
-  return el('span', `sync-badge sync-badge-${tone}`, text);
-}
-
-function syncedAtAgeDays(iso) {
-  if (!iso) return null;
-  const time = new Date(iso).getTime();
-  if (Number.isNaN(time)) return null;
-  return Math.floor((Date.now() - time) / 86400000);
-}
-
-function formatSyncedAt(iso) {
-  if (!iso) return '알 수 없음';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const kst = date.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' });
-  const days = syncedAtAgeDays(iso);
-  return `${kst} KST${days === null ? '' : ` (${days === 0 ? '오늘' : `${days}일 전`})`}`;
-}
-
-function renderErkulSyncStatus(container, status) {
-  container.replaceChildren();
-  const line = el('p', 'sync-status-line');
-  line.append(el('span', null, '마지막 동기화: '), el('strong', null, formatSyncedAt(status.statsSyncedAt)));
-  container.append(line);
-  const badges = el('div', 'sync-badges');
-  badges.append(syncBadge(`레이어 ${status.shipCount}척`, 'info'));
-  // anomaly는 성격이 둘로 갈린다 — 실제 가격 충돌(운영 판단 필요)과
-  // 렌탈가 미제공 기록(Erkul 원천이 렌탈가를 0으로 보냄 — A-3 정책상 기록만, 무해).
-  badges.append(status.conflictShips > 0
-    ? syncBadge(`가격 충돌 anomaly ${status.conflictShips}척 — 확인 필요`, 'warn')
-    : syncBadge('가격 충돌 없음', 'ok'));
-  if (status.rentalGapShips > 0) {
-    badges.append(syncBadge(`렌탈가 미제공 기록 ${status.rentalGapShips}척 (Erkul 원천, 무해)`, 'info'));
-  }
-  const days = syncedAtAgeDays(status.statsSyncedAt);
-  if (status.sourceVersion) badges.append(syncBadge(`Erkul ${status.sourceVersion}`, 'info'));
-  if (status.historicalShips) badges.append(syncBadge(`원본에 없는 ${status.historicalShips}척은 과거 자료 유지`, 'warn'));
-  if (days !== null && days >= SYNC_CADENCE_DAYS) {
-    badges.append(syncBadge(`${days}일 경과 — 격주 주기 초과, 동기화 권장`, 'warn'));
-  }
-  if (status.marketSyncedAt && status.statsSyncedAt && status.marketSyncedAt !== status.statsSyncedAt) {
-    badges.append(syncBadge('stats/market 동기화 시점 불일치 — 재적용 필요', 'danger'));
-  }
-  container.append(badges);
-}
-
-// market 레이어의 anomaly를 성격별로 분류한다 (E-1 배지 세분화).
-// - rentalGapShips: 모든 anomaly가 'price=0:'(렌탈가 미제공 기록)뿐인 함선 — 무해
-// - conflictShips: 그 외 기록(매핑 가격 충돌 등)이 하나라도 있는 함선 — 운영 확인 대상
-// 파싱 실패 시 0으로 두고 조용히 넘어간다 — 상태 패널은 보조 정보다.
-function classifyMarketAnomalies(marketText) {
-  const result = { rentalGapShips: 0, conflictShips: 0 };
-  try {
-    const jsonText = marketText.match(/=\s*(\{[\s\S]*\});?\s*$/)?.[1];
-    if (!jsonText) return result;
-    const market = JSON.parse(jsonText);
-    for (const entry of Object.values(market)) {
-      const anomalies = Array.isArray(entry?.anomalies) ? entry.anomalies : [];
-      if (!anomalies.length) continue;
-      if (anomalies.some((item) => !String(item).startsWith('price=0:'))) result.conflictShips += 1;
-      else result.rentalGapShips += 1;
-    }
-  } catch (_error) {
-    /* JSON 파싱 실패 — 분류 없이 0 유지 */
-  }
-  return result;
-}
-
-async function loadErkulSyncStatus() {
-  const container = $('#erkul-sync-status');
-  if (!container) return;
-  if (erkulStatusCache) {
-    renderErkulSyncStatus(container, erkulStatusCache);
-    return;
-  }
-  container.replaceChildren(el('p', 'sync-meta', '데이터 레이어 상태 확인 중…'));
-  try {
-    const fetchText = async (path) => {
-      const response = await fetch(path, { cache: 'no-cache' });
-      if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
-      return response.text();
-    };
-    const [statsText, marketText] = await Promise.all([
-      fetchText('/api/admin/ship-source/ship-live-stats.js'),
-      fetchText('/api/admin/ship-source/ship-market.js')
-    ]);
-    erkulStatusCache = {
-      statsSyncedAt: statsText.match(/"syncedAt":"([^"]+)"/)?.[1] ?? null,
-      marketSyncedAt: marketText.match(/"syncedAt":"([^"]+)"/)?.[1] ?? null,
-      // 엔트리 수 = erkulLocalName 필드 수 (레이어 스키마상 함선당 1회)
-      shipCount: (statsText.match(/"erkulLocalName"/g) || []).length,
-      sourceVersion: statsText.match(/"sourceVersion":"([^"]+)"/)?.[1] ?? null,
-      historicalShips: (statsText.match(/"sourceVersion":"live"/g) || []).length,
-      ...classifyMarketAnomalies(marketText)
-    };
-    renderErkulSyncStatus(container, erkulStatusCache);
-  } catch (error) {
-    container.replaceChildren(el('p', 'sync-error', `레이어 상태 확인 실패: ${error.message}`));
-  }
-}
-
-// preview summary를 운영자 판단용 배지로 요약한다 (E-1). 런북 규칙: 변경 0이면 종료.
-function renderErkulPreviewBadges(container, data) {
-  const summary = data.summary;
-  const badges = el('div', 'sync-badges');
-  const changed = summary.statsChanged + summary.marketChanged + (summary.descriptionsChanged || 0);
-  if (changed === 0) {
-    badges.append(syncBadge('변경 없음 — 적용 불필요 (런북: 변경 0이면 종료)', 'ok'));
-  } else {
-    if (summary.statsChanged) badges.append(syncBadge(`스펙 변경 ${summary.statsChanged}척`, 'info'));
-    if (summary.marketChanged) badges.append(syncBadge(`시장 변경 ${summary.marketChanged}척`, 'info'));
-    if (summary.descriptionsChanged) badges.append(syncBadge(`설명(EN) 변경 ${summary.descriptionsChanged}척 — 적용 후 번역 갱신 필수`, 'warn'));
-  }
-  if (summary.newErkulCandidates > 0) badges.append(syncBadge(`신규 후보 ${summary.newErkulCandidates}척 (자동 추가 안 함)`, 'warn'));
-  if (data.warnings?.length) badges.append(syncBadge(`경고 ${data.warnings.length}건`, 'danger'));
-  container.append(badges);
-}
-
-function renderErkulSyncSummary(container, summary) {
-  const cards = [
-    ['변경 항목', summary.statsChanged + summary.marketChanged + (summary.descriptionsChanged || 0)],
-    ['신규 후보', summary.newErkulCandidates],
-    ['미매칭', summary.unmatchedVolt ?? '-'],
-    ['가격 변경', summary.priceChanges],
-    ['구매처 변경', summary.purchaseLocationChanges]
-  ];
-  const grid = el('div', 'sync-summary-grid');
-  for (const [label, value] of cards) {
-    const card = el('div', 'sync-summary-item');
-    card.append(el('span', null, label), el('strong', null, String(value)));
-    grid.append(card);
-  }
-  container.append(grid);
-  container.append(el('p', 'sync-meta', `Erkul ships ${summary.erkulShips} · shops ${summary.erkulShops} · 매칭 ${summary.matched} · 렌탈 변경 ${summary.rentalChanges}`));
-}
-
-function renderErkulSyncRows(container, title, rows, formatRow, cap = 20) {
-  if (!rows.length) return;
-  const section = el('section', 'sync-rows');
-  section.append(el('h3', null, `${title} (${rows.length}건)`));
-  const list = el('ul');
-  for (const row of rows.slice(0, cap)) list.append(el('li', null, formatRow(row)));
-  if (rows.length > cap) list.append(el('li', 'sync-more', `... 외 ${rows.length - cap}건`));
-  section.append(list);
-  container.append(section);
-}
-
-function renderErkulSyncResult(data) {
-  const container = $('#erkul-sync-result');
-  container.replaceChildren();
-  renderErkulPreviewBadges(container, data);
-  renderErkulSyncSummary(container, data.summary);
-  renderErkulSyncRows(container, '스펙 변경', data.changes.stats,
-    (row) => `${row.voltId} · ${row.field}: ${row.current ?? '없음'} → ${row.incoming ?? '없음'}`);
-  renderErkulSyncRows(container, '가격/구매처 변경', data.changes.market,
-    (row) => `${row.voltId} · ${row.type} · ${row.shop ?? ''}${row.location ? ` @ ${row.location}` : ''}: ${row.current ?? '없음'} → ${row.incoming ?? '없음'}`);
-  renderErkulSyncRows(container, '설명(EN) 변경', data.changes.descriptions,
-    (row) => `${row.voltId} · descriptions.en 변경됨`);
-  renderErkulSyncRows(container, '신규 후보 (자동 추가 안 함)', data.changes.newCandidates,
-    (row) => `${row.localName} · ${row.name ?? '?'} (${row.manufacturer ?? '?'})`);
-  renderErkulSyncRows(container, 'shop 전용 미매칭 선체', data.changes.marketOnly,
-    (row) => row.localName);
-  if (data.warnings.length) {
-    renderErkulSyncRows(container, '경고', data.warnings, (w) => String(w), 10);
-  }
-  if (!data.changes.stats.length && !data.changes.market.length && !data.changes.descriptions.length) {
-    container.append(el('p', 'sync-meta', '현재 데이터 레이어와 Erkul live가 일치합니다. 변경 사항이 없습니다.'));
-  }
-  renderErkulApplyGuide(container, data);
-}
-
-// Safe Apply(A-8): 운영 API는 파일을 쓰지 않는다 — 로컬 스크립트 명령을 hash와 함께 안내만 한다.
-// [바로 적용] 버튼은 만들지 않는다 (정적 파일 레이어 + Git 커밋/배포 이력 유지 원칙).
-function renderErkulApplyGuide(container, data) {
-  if (!data.previewHash) return;
-  const section = el('section', 'sync-apply-guide');
-  section.append(el('h3', null, 'Safe Apply'));
-  section.append(el('p', 'sync-meta', 'Safe Apply는 로컬 스크립트로 실행됩니다. 적용 후 git 커밋/배포로 반영하세요.'));
-  const hashLine = el('p', 'sync-hash');
-  hashLine.append(el('span', null, '현재 previewHash: '), el('code', null, data.previewHash));
-  section.append(hashLine);
-  const command = data.apply?.command || `npm run shipdb:erkul:apply -- --confirm-preview-hash ${data.previewHash}`;
-  section.append(el('code', 'sync-command', command));
-  const copyButton = el('button', 'secondary sync-copy-button', '적용 명령 복사');
-  copyButton.type = 'button';
-  copyButton.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      copyButton.textContent = '복사됨';
-    } catch (_error) {
-      copyButton.textContent = '복사 실패 — 직접 선택해 복사하세요';
-    }
-    setTimeout(() => { copyButton.textContent = '적용 명령 복사'; }, 2000);
-  });
-  section.append(copyButton);
-  container.append(section);
-}
-
-async function runErkulSyncPreview() {
-  const button = $('#erkul-sync-preview-button');
-  const container = $('#erkul-sync-result');
-  button.disabled = true;
-  button.textContent = '불러오는 중…';
-  container.replaceChildren(el('p', 'sync-meta', 'Erkul live 데이터를 가져와 비교하는 중입니다…'));
-  try {
-    const data = await api('/api/admin/ships/erkul-sync/preview');
-    renderErkulSyncResult(data);
-  } catch (error) {
-    container.replaceChildren(el('p', 'sync-error', `미리보기 실패: ${error.message}`));
-  } finally {
-    button.disabled = false;
-    button.textContent = '미리보기 실행';
-  }
 }
 
 async function loadItems(clearForm = true) {
@@ -490,13 +482,21 @@ async function loadItems(clearForm = true) {
   const requestRevision = ++loadItemsRevision;
   const formRevision = state.formRevision;
   const config = CONFIG[tab];
-  $('#list-title').textContent = `${config.title} \ubaa9\ub85d${tab === 'notices' ? ' · \ucd5c\uc2e0\uc21c' : ''}`;
+  $('#list-title').textContent = `${config.title} 목록${tab === 'notices' ? ' · 최신순' : ''}`;
+  const hadError = Boolean(state.listError);
+  state.listLoading = true;
+  state.listError = '';
+  // 이미 보이는 행은 그대로 두고(검색 중 깜빡임 방지), 비어 있을 때만 '불러오는 중'을 그린다.
+  if (hadError || !state.items.length) renderList();
+  else $('#item-list').setAttribute('aria-busy', 'true');
   let items;
   try {
     if (tab === 'ships') {
       items = await loadShipItems(requestRevision);
     } else {
-      const data = await api(config.endpoint + '?' + new URLSearchParams({ page: state.listPage, q: state.listQuery }));
+      const params = { page: state.listPage, q: state.listQuery };
+      if (state.listStatus) params.status = state.listStatus;
+      const data = await api(config.endpoint + '?' + new URLSearchParams(params));
       if (requestRevision !== loadItemsRevision || tab !== state.tab) return;
       items = data.items || [];
       state.pagination = data.pagination || { page: 1, pages: 1, total: items.length };
@@ -505,17 +505,18 @@ async function loadItems(clearForm = true) {
   } catch (error) {
     if (requestRevision !== loadItemsRevision || tab !== state.tab) return;
     state.items = [];
-    if (tab === 'ships') {
-      state.shipSourceError = error.message;
-      renderList();
-    } else {
-      $('#item-list').replaceChildren(el('p', 'admin-message', `목록을 불러오지 못했습니다: ${error.message}`));
-    }
+    state.listLoading = false;
+    state.listError = error.message || '알 수 없는 오류';
+    if (tab !== 'ships') state.pagination = { page: 1, pages: 1, total: 0 };
+    renderList();
     throw error;
   }
   if (requestRevision !== loadItemsRevision || tab !== state.tab) return;
+  state.listLoading = false;
   state.items = sortItemsForTab(items);
   renderList();
+  // 휴대전화 첫 화면: 항목이 있으면 목록만 먼저 보여 준다(목록 안 스크롤·떠 있는 저장 줄 없이).
+  if (isNarrowLayout() && state.items.length && !state.editing && !state.dirty && !$('#content-workspace').dataset.pane) setPane('list');
   if (clearForm && formRevision === state.formRevision) renderForm(null);
 }
 
@@ -541,9 +542,9 @@ function getNoticeSortTime(value) {
 async function loadShipItems(requestRevision) {
   const source = await loadCanonicalShipSource();
   if (requestRevision !== loadItemsRevision || state.tab !== 'ships') return [];
-  state.shipSourceError = '';
   if (shipBaseCache?.source !== source) {
-    const legacyById = new Map((window.VOLT_DATA?.ships || []).map((ship) => [ship.id, ship]));
+    // 표시 이름은 공개 사이트와 같은 자료(presentation)에서 가져온다. 예전 자료(VOLT_DATA.ships)는 없을 수 있다.
+    const legacyById = new Map([...(window.VOLT_DATA?.ships || []), ...(source.presentation?.records || [])].map((ship) => [ship.id, ship]));
     const operationalById = new Map((source.operational.records || []).map((record) => [record.id, record]));
     shipBaseCache = {
       source,
@@ -561,21 +562,23 @@ async function loadShipItems(requestRevision) {
     state.shipOverridesLoaded = true;
   }
 
-  return shipBaseCache.items
+  const items = shipBaseCache.items
     .map((base) => mergeShipItem(base, state.shipOverrides.get(base.id)))
-    .filter(matchShipQuery);
+    .filter(matchShipQuery)
+    .filter(matchShipFilter);
+  return sortShipItems(items);
 }
 
 async function loadCanonicalShipSource() {
   await ensureShipScripts();
   const source = window.VOLT_SHIPDB_CANONICAL;
   if (!source) {
-    throw new Error('canonical 함선 데이터 로더를 사용할 수 없습니다.');
+    throw new Error('함선 자료를 읽는 기능을 사용할 수 없습니다. 화면을 새로 고쳐 주세요.');
   }
   await source.load({ source: 'admin' });
   const data = source.data;
   if (!Array.isArray(data.canonical?.ships) || !Array.isArray(data.operational?.records)) {
-    throw new Error('canonical 데이터 구조가 올바르지 않습니다.');
+    throw new Error('함선 자료의 형식이 올바르지 않습니다. 관리 담당자에게 알려 주세요.');
   }
   return data;
 }
@@ -592,7 +595,7 @@ function ensureShipScripts() {
         const script = document.createElement('script');
         script.src = `${src}${adminAssetVersion ? `?v=${encodeURIComponent(adminAssetVersion)}` : ''}`;
         script.onload = resolve;
-        script.onerror = () => reject(new Error('함선DB 스크립트를 불러오지 못했습니다. 다시 시도해 주세요.'));
+        script.onerror = () => reject(new Error('함선 자료를 불러오지 못했습니다. 다시 시도해 주세요.'));
         document.head.append(script);
       });
     }
@@ -607,6 +610,7 @@ function adminShipBase(legacy, canonical, operational) {
   return {
     id: canonical.id,
     name: legacy?.name || canonical.id,
+    nameKo: canonical.nameKo || '',
     manufacturer: canonical.manufacturer || '',
     role: canonical.role || '',
     size: canonical.size || '',
@@ -630,10 +634,45 @@ function mergeShipItem(base, override) {
 function matchShipQuery(item) {
   if (!state.shipQuery) return true;
   const ship = item.merged;
-  return [ship.name, ship.manufacturer, ship.role, ship.size]
+  return [ship.name, ship.nameKo, ship.manufacturer, ship.role, ship.size]
     .join(' ')
     .toLowerCase()
     .includes(state.shipQuery);
+}
+
+function matchShipFilter(item) {
+  if (state.shipFilter === 'renamed') return Boolean(item.override?.name || item.override?.nameKo);
+  if (state.shipFilter === 'hidden') return item.override?.hidden === true;
+  return true;
+}
+
+function sortShipItems(items) {
+  if (state.shipSort === 'default') return items;
+  const byName = (left, right) => String(left.merged.name).localeCompare(String(right.merged.name), 'en');
+  return [...items].sort(state.shipSort === 'maker'
+    ? (left, right) => String(left.merged.manufacturer).localeCompare(String(right.merged.manufacturer), 'en') || byName(left, right)
+    : byName);
+}
+
+// ===== 목록 =====
+
+function isPublished(item) {
+  return item.published !== false && item.published !== 0;
+}
+
+function itemDisplayName(item) {
+  return item?.merged?.name || item?.title || item?.name || item?.id || '';
+}
+
+function formatListDate(value) {
+  const text = String(value || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text.replace(/-/g, '.') : text;
+}
+
+function formatDateTime(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function renderList() {
@@ -644,20 +683,20 @@ function renderList() {
     state.pagination = { page: state.listPage, pages, total: state.items.length };
   }
   updateListPagination();
+  list.setAttribute('aria-busy', String(state.listLoading));
   if (state.tab === 'ships') {
     // 검색 input을 다시 그리면 타이핑 중 포커스·한글 IME 조합이 끊긴다(커서 풀림 버그).
     // input이 이미 있으면 결과 영역만 교체해 포커스를 보존한다.
-    const results = document.getElementById('ship-admin-results');
-    if (results && document.getElementById('ship-admin-search')) {
-      results.innerHTML = renderShipList();
-      return;
+    let results = document.getElementById('ship-admin-results');
+    if (!results || !document.getElementById('ship-admin-search')) {
+      results = el('div');
+      results.id = 'ship-admin-results';
+      list.replaceChildren(...buildShipTools(), results);
     }
-    list.innerHTML = `${renderShipSearch()}<div id="ship-admin-results">${renderShipList()}</div>`;
+    results.replaceChildren(...buildShipRows());
     return;
   }
-  list.innerHTML = state.items.length
-    ? state.items.map(renderStandardListItem).join('')
-    : '<p class="admin-message">\ub4f1\ub85d\ub41c \ud56d\ubaa9\uc774 \uc5c6\uc2b5\ub2c8\ub2e4.</p>';
+  list.replaceChildren(...buildStandardRows());
 }
 
 function updateListPagination() {
@@ -667,80 +706,260 @@ function updateListPagination() {
   $('#list-page').textContent = `${pagination.page} / ${pagination.pages} 페이지 · ${pagination.total}건`;
 }
 
-function renderStandardListItem(item) {
-  if (state.tab === 'gallery') return renderGalleryListItem(item);
-  if (state.tab === 'partner-fleets') return renderPartnerFleetListItem(item);
-  if (state.tab === 'leadership') return renderLeaderListItem(item);
-  const pin = state.tab === 'notices' && item.pinned ? '\uace0\uc815' : '';
-  const meta = [item.date || item.dateLabel || item.type || '', pin, item.published === false ? '\ucd08\uc548' : '\uac8c\uc2dc']
-    .filter(Boolean)
-    .join(' - ');
-  return `<button class="item-button${state.editing?.id === item.id ? ' active' : ''}" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(meta)}</span></button>`;
+function buildListState(kind, title, detail, actionLabel, action) {
+  const box = el('div', 'list-state');
+  box.dataset.state = kind;
+  box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+  if (kind === 'loading') {
+    box.textContent = title;
+    return box;
+  }
+  box.append(el('p', 'list-state-title', title));
+  if (detail) box.append(el('p', '', detail));
+  if (actionLabel) {
+    const button = el('button', 'is-sm', actionLabel);
+    button.type = 'button';
+    button.dataset.listAction = action;
+    box.append(button);
+  }
+  return box;
 }
 
-
-function renderLeaderListItem(item) {
-  const meta = [item.role || '', item.published === false ? '초안' : '게시'].filter(Boolean).join(' - ');
-  return `<button class="item-button${state.editing?.id === item.id ? ' active' : ''}" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.name || '임원')}</strong><span>${escapeHtml(meta)}</span></button>`;
+function buildStandardRows() {
+  if (state.listError) {
+    return [buildListState('error', '목록을 불러오지 못했습니다.', state.listError, '다시 시도', 'retry')];
+  }
+  if (state.listLoading && !state.items.length) return [buildListState('loading', '목록을 불러오는 중…')];
+  if (!state.items.length) {
+    return state.listQuery || state.listStatus
+      ? [buildListState('empty', '조건에 맞는 항목이 없습니다.', '검색어나 게시 상태를 바꿔 보세요.', '검색·거르기 지우기', 'clear-filter')]
+      : [buildListState('empty', '아직 등록된 항목이 없습니다.', '‘새로 작성’을 눌러 첫 항목을 만들어 보세요.')];
+  }
+  return state.items.map(buildStandardRow);
 }
 
-function renderPartnerFleetListItem(item) {
-  const meta = [item.region || '', item.game || '', item.focus || '', item.published === false ? '초안' : '게시']
-    .filter(Boolean)
-    .join(' - ');
-  return `<button class="item-button${state.editing?.id === item.id ? ' active' : ''}" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(item.name || '협력함대')}</strong><span>${escapeHtml(meta)}</span></button>`;
+function badge(text, tone) {
+  return el('span', tone ? `badge badge-${tone}` : 'badge', text);
 }
 
-function renderGalleryListItem(item) {
-  const thumb = item.thumb || item.src || item.imageUrl || '';
-  const image = thumb ? `<img src="${escapeHtml(thumb)}" alt="" loading="lazy">` : '<span>\uc774\ubbf8\uc9c0 \uc5c6\uc74c</span>';
-  const meta = [item.category || '\uae30\ud0c0', item.date || '', item.published === false ? '\ucd08\uc548' : '\uac8c\uc2dc']
-    .filter(Boolean)
-    .join(' - ');
-  return `<button class="item-button gallery-admin-item${state.editing?.id === item.id ? ' active' : ''}" type="button" data-id="${escapeHtml(item.id)}"><span class="gallery-admin-thumb">${image}</span><span class="gallery-admin-copy"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(meta)}</small></span></button>`;
+function rowMeta(item) {
+  const meta = el('span', 'list-row-meta');
+  const tab = state.tab;
+  meta.append(isPublished(item) ? badge('게시', 'ok') : badge('초안', 'warn'));
+  const text = (value) => { if (value) meta.append(el('span', '', String(value))); };
+  if (tab === 'notices') {
+    if (item.pinned) meta.append(badge('고정', 'info'));
+    if (item.tag) meta.append(badge(item.tag, 'muted'));
+    if (!item.titleEn || !item.contentEn) meta.append(badge('영어 없음'));
+    text(formatListDate(item.date));
+  } else if (tab === 'events') {
+    if (item.status) meta.append(badge(item.status, item.status === '취소' ? 'danger' : 'info'));
+    if (!item.eventDate) meta.append(badge('날짜 없음'));
+    if (!item.titleEn) meta.append(badge('영어 없음'));
+    text(item.eventDate ? `${formatListDate(item.eventDate)}${item.startTime ? ` ${item.startTime}` : ''}` : item.dateLabel);
+    text(item.type);
+  } else if (tab === 'gallery') {
+    if (!item.titleEn) meta.append(badge('영어 없음'));
+    text(item.category || '기타');
+    text(formatListDate(item.date));
+  } else if (tab === 'partner-fleets') {
+    if (!item.nameEn) meta.append(badge('영어 없음'));
+    text(item.region);
+    text(item.game);
+    text(item.focus);
+  } else if (tab === 'leadership') {
+    if (!item.nameEn) meta.append(badge('영어 없음'));
+    text(item.role);
+  } else if (tab === 'timeline') {
+    if (!item.titleEn) meta.append(badge('영어 없음'));
+    text(item.dateLabel);
+  }
+  return meta;
 }
 
-function renderShipSearch() {
-  return `<label class="admin-search-label">\ud568\uc120 \uac80\uc0c9<input id="ship-admin-search" type="search" value="${escapeHtml(state.shipQuery)}" placeholder="\ud568\uc120\uba85, \uc81c\uc870\uc0ac, \uc5ed\ud560, \ud06c\uae30 \uac80\uc0c9"></label>`;
+function buildStandardRow(item) {
+  const tab = state.tab;
+  const selected = state.editing?.id === item.id;
+  const name = item.title || item.name || (tab === 'leadership' ? '임원' : tab === 'partner-fleets' ? '협력함대' : '(제목 없음)');
+  const button = el('button', `item-button${selected ? ' active' : ''}`);
+  button.type = 'button';
+  button.dataset.id = item.id;
+  if (selected) button.setAttribute('aria-current', 'true');
+  const saved = formatDateTime(item.updatedAt);
+  if (saved) button.title = `마지막 저장 ${saved}`;
+  const title = el('strong', 'list-row-title', name);
+  if (tab === 'gallery') {
+    button.classList.add('has-thumb');
+    const thumb = el('span', 'list-row-thumb');
+    const src = item.thumb || item.src || item.imageUrl || '';
+    if (src) {
+      const image = document.createElement('img');
+      image.src = src;
+      image.alt = '';
+      image.loading = 'lazy';
+      thumb.append(image);
+    } else {
+      thumb.append(el('span', '', '이미지 없음'));
+    }
+    const body = el('span', 'list-row-body');
+    body.append(title, rowMeta(item));
+    button.append(thumb, body);
+  } else {
+    button.append(title, rowMeta(item));
+  }
+  const row = el('div', 'list-row');
+  const actions = el('div', 'row-actions');
+  const published = isPublished(item);
+  const toggle = el('button', 'row-action', published ? '내리기' : '게시');
+  toggle.type = 'button';
+  toggle.dataset.rowAction = 'toggle-publish';
+  toggle.dataset.rowId = item.id;
+  toggle.setAttribute('aria-label', published ? `${name} 홈페이지에서 내리기` : `${name} 홈페이지에 게시`);
+  toggle.title = published ? '홈페이지에서 내리고 초안으로 둡니다' : '홈페이지에 바로 게시합니다';
+  actions.append(toggle);
+  row.append(button, actions);
+  return row;
 }
 
-function renderShipList() {
-  if (state.shipSourceError) return `<p class="admin-message">\ud568\uc120DB\ub97c \uc5f4 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4: ${escapeHtml(state.shipSourceError)}</p>`;
-  if (!state.items.length) return '<p class="admin-message">\uac80\uc0c9 \uacb0\uacfc\uac00 \uc5c6\uc2b5\ub2c8\ub2e4.</p>';
+function buildShipTools() {
+  const label = el('label', 'admin-search-label', '함선 검색');
+  const search = document.createElement('input');
+  search.id = 'ship-admin-search';
+  search.type = 'search';
+  search.value = state.shipQuery;
+  search.placeholder = '함선명, 제조사, 역할, 크기 검색';
+  label.append(search);
+
+  const row = el('div', 'filter-row');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', '함선 목록 거르기와 정렬');
+  const seg = el('div', 'seg');
+  for (const [value, text] of [['all', '전체'], ['renamed', '이름 변경'], ['hidden', '숨김']]) {
+    const button = el('button', '', text);
+    button.type = 'button';
+    button.dataset.shipFilter = value;
+    button.setAttribute('aria-pressed', String(state.shipFilter === value));
+    seg.append(button);
+  }
+  const sortLabel = el('label', 'ship-sort-label', '정렬');
+  const sort = document.createElement('select');
+  sort.id = 'ship-admin-sort';
+  for (const [value, text] of [['default', '기본 순서'], ['name', '이름순'], ['maker', '제조사순']]) {
+    const option = el('option', '', text);
+    option.value = value;
+    option.selected = state.shipSort === value;
+    sort.append(option);
+  }
+  sortLabel.append(sort);
+  row.append(seg, sortLabel);
+  return [label, row];
+}
+
+function buildShipRows() {
+  if (state.listError) {
+    return [buildListState('error', '함선DB를 열 수 없습니다.', state.listError, '다시 시도', 'retry')];
+  }
+  if (state.listLoading && !state.items.length) return [buildListState('loading', '함선 목록을 불러오는 중…')];
+  if (!state.items.length) {
+    return [buildListState('empty', '검색 결과가 없습니다.', '검색어나 거르기 조건을 바꿔 보세요.', '검색·거르기 지우기', 'clear-filter')];
+  }
   return state.items.slice((state.listPage - 1) * 20, state.listPage * 20).map((item) => {
     const ship = item.merged;
-    return `<button class="item-button ship-admin-item${state.editing?.id === item.id ? ' active' : ''}" type="button" data-id="${escapeHtml(item.id)}"><strong>${escapeHtml(ship.name)}</strong><span>${escapeHtml(ship.manufacturer || '')} - ${escapeHtml(ship.role || '')} - ${escapeHtml(ship.cargo || '0 SCU')}</span><small>${item.override ? '\ud45c\uc2dc \uc124\uc815 \uc801\uc6a9\ub428' : 'Erkul canonical'}</small>${item.override?.hidden === true ? '<span class="ship-hidden-badge">숨김</span>' : ''}</button>`;
-  }).join('');
+    const selected = state.editing?.id === item.id;
+    const button = el('button', `item-button ship-admin-item${selected ? ' active' : ''}`);
+    button.type = 'button';
+    button.dataset.id = item.id;
+    if (selected) button.setAttribute('aria-current', 'true');
+    const meta = el('span', 'list-row-meta');
+    if (item.override?.hidden === true) meta.append(el('span', 'badge badge-danger ship-hidden-badge', '숨김'));
+    if (item.override?.name || item.override?.nameKo) meta.append(badge('이름 변경', 'info'));
+    if (!item.override) meta.append(badge('기본값', 'muted'));
+    for (const value of [ship.manufacturer, ship.role, ship.cargo || '0 SCU']) {
+      if (value) meta.append(el('span', '', value));
+    }
+    button.append(el('strong', 'list-row-title', ship.nameKo ? `${ship.name} · ${ship.nameKo}` : ship.name), meta);
+    return button;
+  });
 }
 
-function renderForm(item) {
+// 게시 상태 거르기(전체/게시/초안) 버튼은 admin-tools.js 가 만든다. 여기서는 state.listStatus
+// ('' = 전체, 'published', 'draft')를 목록 요청에 실어 보내고, 지울 때 버튼 표시를 맞춘다.
+function refreshStatusFilter() {
+  if (typeof syncStatusFilter === 'function') syncStatusFilter();
+}
+
+function clearListFilters() {
+  if (state.tab === 'ships') {
+    state.shipQuery = '';
+    state.shipFilter = 'all';
+    const search = $('#ship-admin-search');
+    if (search) search.value = '';
+    syncShipFilter();
+  } else {
+    state.listQuery = '';
+    state.listStatus = '';
+    $('#cms-search').value = '';
+    refreshStatusFilter();
+  }
+  state.listPage = 1;
+  loadItems(false).catch(showFormError);
+}
+
+function syncShipFilter() {
+  document.querySelectorAll('#item-list [data-ship-filter]').forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.shipFilter === state.shipFilter));
+  });
+}
+
+// ===== 편집기 =====
+
+function renderForm(item, draft = null) {
   void cleanupAbandonedUploads();
   revokeLocalPreviews();
   state.formRevision += 1;
   state.editing = item;
-  state.dirty = false;
+  state.dirty = Boolean(draft);
   if (state.tab === 'gallery') {
     state.galleryImageUrls = item ? [item.src || item.imageUrl || ''].filter(Boolean) : [];
     state.galleryFiles = [];
   }
   const config = CONFIG[state.tab];
-  $('#form-title').textContent = `${config.title} ${item ? '\uc218\uc815' : '\uc791\uc131'}`;
-  $('#editing-item-title').textContent = item ? (item.merged?.name || item.title || item.name || item.id) : '새 콘텐츠를 작성합니다.';
-  $('#delete-button').hidden = !item || state.tab === 'ships';
-  $('#delete-button').textContent = '\uc0ad\uc81c';
-  $('#cms-form').innerHTML = state.tab === 'ships'
+  const source = draft || item;
+  const ships = state.tab === 'ships';
+  $('#form-title').textContent = ships && !item ? config.title : `${config.title} ${item ? '수정' : '작성'}`;
+  $('#editing-item-title').textContent = item
+    ? itemDisplayName(item)
+    : ships ? '목록에서 고칠 함선을 선택하세요.' : draft ? '복사한 내용으로 새 항목을 작성합니다.' : '새 항목을 작성합니다.';
+  $('#delete-button').hidden = !item || ships;
+  $('#delete-button').textContent = '삭제';
+  $('#cms-form').innerHTML = ships
     ? renderShipForm(item)
-    : renderCollectionForm(config, item);
+    : renderCollectionForm(config, source);
+  enhanceForm(source);
+  setConflictActions(false);
   setFormMessage('');
   if (state.tab === 'notices') updateNoticePreview();
+  renderEditorTools();
   renderList();
 }
 
 function renderCollectionForm(config, item) {
   if (state.tab === 'notices') return renderNoticeForm(item);
-  const fields = config.fields.filter((field) => !field.endsWith('En')).map((field) => renderField(field, item)).join('')
-    + '<details class="admin-disclosure"><summary>영어 콘텐츠 (EN)</summary><p class="admin-field-hint">영문은 영어 화면에서 표시됩니다. 비워두면 한국어 원문을 표시합니다. 상세 항목은 제목·내용 객체의 JSON 배열, 핵심 역량은 문자열 JSON 배열로 입력하세요.</p>'
+  const koreanFields = config.fields.filter((field) => !field.endsWith('En'));
+  const grouped = new Set();
+  const groups = (FORM_GROUPS[state.tab] || []).map(([legend, entries]) => {
+    const body = entries.map((entry) => {
+      const names = (Array.isArray(entry) ? entry : [entry]).filter((field) => koreanFields.includes(field));
+      names.forEach((field) => { grouped.add(field); });
+      const html = names.map((field) => renderField(field, item)).join('');
+      return Array.isArray(entry) && names.length > 1 ? `<div class="field-pair">${html}</div>` : html;
+    }).join('');
+    return `<fieldset class="admin-fieldset"><legend>${escapeHtml(legend)}</legend>${body}</fieldset>`;
+  }).join('');
+  const rest = koreanFields.filter((field) => !grouped.has(field)).map((field) => renderField(field, item)).join('');
+  const english = '<details class="admin-disclosure"><summary>영어 콘텐츠 (EN)</summary><p class="admin-field-hint">영어 화면에서 보이는 글입니다. 비워두면 한국어 원문이 대신 보입니다.</p>'
     + config.fields.filter((field) => field.endsWith('En')).map((field) => renderField(field, item)).join('') + '</details>';
+  const fields = groups + rest + english;
   return state.tab === 'gallery' ? renderGalleryUpload(item) + fields : fields;
 }
 
@@ -753,7 +972,7 @@ function renderNoticeForm(item) {
       ${hint || ''}
       ${fields.map((field) => renderField(field, item)).join('')}
     </fieldset>`;
-  const enHint = `<p class="admin-field-hint" id="${NOTICE_EN_HINT_ID}">비워두면 한국어 공지가 그대로 표시됩니다. (선택 입력)</p>`;
+  const enHint = `<p class="admin-field-hint" id="${NOTICE_EN_HINT_ID}">비워두면 한국어 공지가 그대로 표시됩니다.</p>`;
   return [
     group('기본 정보', ['date', 'pinned', 'published'], '', 'notice-settings'),
     group('한국어 공지 (필수)', ['title', 'content', 'tag']),
@@ -774,11 +993,11 @@ function renderNoticeEnFields(item) {
   const val = (field) => escapeHtml(getItemValue(item, field) || '');
   const desc = `aria-describedby="${NOTICE_EN_HINT_ID}"`;
   return `<label for="notice-title-en">${LABELS.titleEn}
-      <input type="text" id="notice-title-en" name="titleEn" value="${val('titleEn')}" ${desc}></label>
+      <input type="text" id="notice-title-en" name="titleEn" value="${val('titleEn')}" ${desc}>${fieldFoot('titleEn')}</label>
     <label for="notice-content-en">${LABELS.contentEn}
-      <textarea id="notice-content-en" name="contentEn" ${desc}>${val('contentEn')}</textarea></label>
+      <textarea id="notice-content-en" name="contentEn" ${desc}>${val('contentEn')}</textarea>${fieldFoot('contentEn')}</label>
     <label for="notice-tag-en">${LABELS.tagEn}
-      <input type="text" id="notice-tag-en" name="tagEn" value="${val('tagEn')}" ${desc}></label>`;
+      <input type="text" id="notice-tag-en" name="tagEn" value="${val('tagEn')}" ${desc}>${fieldFoot('tagEn')}</label>`;
 }
 
 function renderNoticePreview() {
@@ -793,14 +1012,14 @@ function renderNoticePreview() {
           <div class="notice-preview-card" id="notice-preview-ko" aria-live="polite"></div>
         </div>
         <div class="notice-preview-col">
-          <span class="notice-preview-lang">English <span class="notice-preview-fallback" id="notice-preview-en-fallback" hidden>한국어 fallback</span></span>
+          <span class="notice-preview-lang">English <span class="notice-preview-fallback" id="notice-preview-en-fallback" hidden>한국어로 대신 표시</span></span>
           <div class="notice-preview-card" id="notice-preview-en" aria-live="polite"></div>
         </div>
       </div>
     </fieldset></details>`;
 }
 
-// 폼 입력값으로 KO/EN 미리보기 카드를 즉시 갱신한다. EN이 비면 KO fallback + 상태 배지.
+// 폼 입력값으로 KO/EN 미리보기 카드를 즉시 갱신한다. EN이 비면 한국어로 대신 보여 주고 배지를 단다.
 function updateNoticePreview() {
   if (state.tab !== 'notices') return;
   const form = $('#cms-form');
@@ -821,7 +1040,7 @@ function updateNoticePreview() {
     title: titleEn || title, content: contentEn || content, tag: tagEn || tag, date, pinned
   });
   const fallback = $('#notice-preview-en-fallback');
-  // 세 EN 필드가 모두 채워졌을 때만 fallback 배지를 숨긴다(하나라도 비면 KO fallback 사용).
+  // 세 EN 필드가 모두 채워졌을 때만 배지를 숨긴다(하나라도 비면 한국어가 대신 보인다).
   if (fallback) fallback.hidden = Boolean(titleEn && contentEn && tagEn);
 }
 
@@ -841,18 +1060,59 @@ function formatPreviewDate(value) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.replace(/-/g, '.') : value;
 }
 
+function isRequiredField(field) {
+  return Boolean(REQUIRED_MESSAGES[state.tab]?.[field]);
+}
+
+function fieldHelp(field) {
+  return FIELD_HELP[`${state.tab}.${field}`] || FIELD_HELP[field] || '';
+}
+
+function fieldLabelHtml(field) {
+  const required = isRequiredField(field) ? '<span class="req" aria-hidden="true">필수</span>' : '';
+  return `<span class="field-label">${escapeHtml(LABELS[field])}${required}</span>`;
+}
+
+// 입력칸 아래 한 줄: 왼쪽 오류, 오른쪽 글자 수.
+function fieldFoot(field) {
+  const limit = FIELD_LIMITS[state.tab]?.[field];
+  const error = `<span class="field-error" id="field-error-${field}"></span>`;
+  // 글자 수 제한이 없는 칸은 오류 문장만 둔다(비어 있으면 자리를 차지하지 않는다).
+  if (!limit) return error;
+  return `<span class="field-foot">${error}<span class="field-count" data-count-for="${field}" data-limit="${limit}"></span></span>`;
+}
+
+function fieldHelpHtml(field) {
+  const help = fieldHelp(field);
+  return help ? `<span class="field-help" id="field-help-${field}">${escapeHtml(help)}</span>` : '';
+}
+
+function fieldAttributes(field) {
+  const described = [`field-error-${field}`];
+  if (fieldHelp(field)) described.push(`field-help-${field}`);
+  return ` aria-describedby="${described.join(' ')}"${isRequiredField(field) ? ' aria-required="true"' : ''}`;
+}
+
+function inputType(field) {
+  if (field === 'eventDate' || field === 'date') return 'date';
+  if (field === 'startTime') return 'time';
+  if (NUMBER_FIELDS.includes(field)) return 'number';
+  if (URL_FIELDS.includes(field)) return 'url';
+  return 'text';
+}
+
 function renderField(field, item) {
-  const original = getItemValue(item, field);
-  const value = Array.isArray(original) ? JSON.stringify(original, null, 2) : original;
-  const label = LABELS[field] || `${LABELS[field.replace(/En$/, '')] || (field === 'detailsEn' ? '상세 항목' : '핵심 역량')} (EN)`;
   if (field === 'published' || field === 'pinned') return renderCheckbox(field, item);
+  const original = getItemValue(item, field);
+  if (REPEAT_FIELDS[field]) return renderRepeatField(field, original);
+  const value = original ?? '';
   if (isImageField(field)) return renderImageField(field, value);
   if (getFieldOptions(field)) return renderSelectField(field, value);
-  if (field === 'content' || field === 'contentEn' || field === 'description' || field === 'duties' || ['descriptionEn', 'dutiesEn', 'detailsEn', 'competenciesEn'].includes(field)) {
-    return `<label>${label}<textarea name="${field}">${escapeHtml(value)}</textarea></label>`;
-  }
-  const type = field === 'eventDate' || field === 'date' ? 'date' : field === 'memberCount' || field === 'sortOrder' ? 'number' : 'text';
-  return `<label>${label}<input type="${type}" name="${field}" value="${escapeHtml(value)}"></label>`;
+  const attributes = fieldAttributes(field);
+  const control = TEXTAREA_FIELDS.has(field)
+    ? `<textarea name="${field}"${attributes}>${escapeHtml(value)}</textarea>`
+    : `<input type="${inputType(field)}" name="${field}" value="${escapeHtml(value)}"${field === 'memberCount' ? ' min="0"' : ''}${field === 'discordUrl' || field === 'websiteUrl' ? ' placeholder="https://"' : ''}${attributes}>`;
+  return `<label>${fieldLabelHtml(field)}${control}${fieldFoot(field)}${fieldHelpHtml(field)}</label>`;
 }
 
 function isImageField(field) {
@@ -866,8 +1126,10 @@ function renderImageField(field, value) {
     <div class="image-field-preview" data-image-preview="${field}">${renderImagePreview(url)}</div>
     <div class="image-field-controls">
       <label class="image-upload-button">이미지 업로드<input type="file" accept="image/jpeg,image/png,image/webp" data-image-upload="${field}"></label>
-      <input type="url" name="${field}" value="${escapeHtml(url)}" placeholder="업로드하거나 이미지 URL을 붙여넣으세요" data-image-url="${field}">
+      <input type="url" name="${field}" value="${escapeHtml(url)}" placeholder="업로드하거나 이미지 주소를 붙여넣으세요" aria-label="${LABELS[field]} 주소" aria-describedby="field-error-${field}" data-image-url="${field}">
+      <button type="button" class="quiet is-sm" data-image-clear="${field}"${url ? '' : ' hidden'}>이미지 제거</button>
     </div>
+    <span class="field-error" id="field-error-${field}"></span>
     <span class="image-field-status" data-image-status="${field}" aria-live="polite"></span>
   </div>`;
 }
@@ -886,28 +1148,150 @@ function renderSelectField(field, value) {
   const options = getFieldOptions(field);
   const normalized = value || options[0];
   const extra = value && !options.includes(value)
-    ? `<option value="${escapeHtml(value)}" selected>\uae30\uc874\uac12: ${escapeHtml(value)}</option>`
+    ? `<option value="${escapeHtml(value)}" selected>기존값: ${escapeHtml(value)}</option>`
     : '';
-  return `<label>${LABELS[field]}<select name="${field}">${extra}${options.map((option) => `<option value="${escapeHtml(option)}" ${option === normalized ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select></label>`;
+  return `<label>${fieldLabelHtml(field)}<select name="${field}">${extra}${options.map((option) => `<option value="${escapeHtml(option)}" ${option === normalized ? 'selected' : ''}>${escapeHtml(option)}</option>`).join('')}</select></label>`;
 }
 
 function getItemValue(item, field) {
-  if (item?.[field] !== undefined) return item[field];
+  if (item?.[field] !== undefined && item?.[field] !== null) return item[field];
   if (state.tab === 'gallery' && field === 'date') return todayDate();
-  if (state.tab === 'gallery' && field === 'category') return '\uae30\ud0c0';
-  if (state.tab === 'notices' && field === 'tag') return '\uacf5\uc9c0';
-  if (state.tab === 'events' && field === 'type') return '\uc815\uae30\uc791\uc804';
-  if (state.tab === 'events' && field === 'status') return '\uc608\uc815';
+  if (state.tab === 'gallery' && field === 'category') return '기타';
+  if (state.tab === 'notices' && field === 'tag') return '공지';
+  if (state.tab === 'events' && field === 'type') return '정기작전';
+  if (state.tab === 'events' && field === 'status') return '예정';
   if (state.tab === 'partner-fleets' && field === 'region') return '한국';
   if (state.tab === 'partner-fleets' && field === 'game') return 'Star Citizen';
-  if (state.tab === 'partner-fleets' && field === 'sortOrder') return '0';
-  if ((state.tab === 'leadership' || state.tab === 'timeline') && field === 'sortOrder') return '0';
+  if (field === 'sortOrder' && ['gallery', 'partner-fleets', 'leadership', 'timeline'].includes(state.tab)) return '0';
   return '';
 }
 
 function renderCheckbox(field, item) {
-  const checked = item ? item[field] !== false && item[field] !== 0 : field === 'published';
-  return `<label class="check-row"><input type="checkbox" name="${field}" ${checked ? 'checked' : ''}> ${LABELS[field]}</label>`;
+  const checked = item ? item[field] !== false && item[field] !== 0 && (field === 'published' || Boolean(item[field])) : field === 'published';
+  return `<label class="check-row"><input type="checkbox" name="${field}" ${checked ? 'checked' : ''}> ${CHECK_LABELS[field] || LABELS[field]}</label>`;
+}
+
+// 임원진 영어 상세 항목·핵심 역량: 줄은 enhanceForm 이 DOM으로 채운다. 서버로 가는 값은 숨은 입력칸 하나다.
+function renderRepeatField(field, original) {
+  const values = Array.isArray(original) ? original : [];
+  const value = values.length ? JSON.stringify(values) : '';
+  const help = field === 'detailsEn'
+    ? '한국어 상세 항목과 같은 순서로 영어 제목과 내용을 적어 주세요. 비워 두면 한국어가 대신 보입니다.'
+    : '한국어 핵심 역량과 같은 순서로 한 줄씩 적어 주세요. 비워 두면 한국어가 대신 보입니다.';
+  return `<div class="repeat-field" data-repeat="${field}">
+    <span class="field-label">${escapeHtml(LABELS[field])}</span>
+    <p class="field-help">${help}</p>
+    <input type="hidden" name="${field}" value="${escapeHtml(value)}">
+    <div class="repeat-rows"></div>
+    <span class="field-error" id="field-error-${field}"></span>
+    <div><button type="button" class="is-sm" data-repeat-add="${field}">줄 추가</button></div>
+  </div>`;
+}
+
+function buildRepeatRow(field, value, korean, index) {
+  const row = el('div', 'repeat-row');
+  const label = plainLabel(field);
+  const fields = el('div', 'repeat-row-fields');
+  if (field === 'detailsEn') {
+    if (korean) row.append(el('p', 'field-help', `한국어 원문: ${korean.title || ''}${korean.content ? ` — ${String(korean.content).slice(0, 80)}` : ''}`));
+    const title = document.createElement('input');
+    title.type = 'text';
+    title.value = value?.title || '';
+    title.placeholder = '영어 제목';
+    title.dataset.repeatPart = 'title';
+    title.setAttribute('aria-label', `${label} ${index + 1} 제목`);
+    const content = document.createElement('textarea');
+    content.value = value?.content || '';
+    content.placeholder = '영어 내용';
+    content.dataset.repeatPart = 'content';
+    content.setAttribute('aria-label', `${label} ${index + 1} 내용`);
+    fields.append(title, content);
+  } else {
+    if (korean) row.append(el('p', 'field-help', `한국어 원문: ${korean}`));
+    const text = document.createElement('input');
+    text.type = 'text';
+    text.value = typeof value === 'string' ? value : '';
+    text.placeholder = '영어로 한 줄';
+    text.dataset.repeatPart = 'text';
+    text.setAttribute('aria-label', `${label} ${index + 1}`);
+    fields.append(text);
+  }
+  const remove = el('button', 'quiet is-sm', '줄 삭제');
+  remove.type = 'button';
+  remove.dataset.repeatRemove = field;
+  remove.setAttribute('aria-label', `${label} ${index + 1} 줄 삭제`);
+  row.append(fields, remove);
+  return row;
+}
+
+function syncRepeatField(container) {
+  const field = container.dataset.repeat;
+  const rows = Array.from(container.querySelectorAll('.repeat-row'), (row) => {
+    const part = (name) => (row.querySelector(`[data-repeat-part="${name}"]`)?.value || '').trim();
+    return field === 'detailsEn' ? { title: part('title'), content: part('content') } : part('text');
+  });
+  const empty = (value) => (typeof value === 'string' ? !value : !value.title && !value.content);
+  // 한국어 항목과 순서를 맞춰야 하므로 중간의 빈 줄은 남기고 끝의 빈 줄만 버린다.
+  while (rows.length && empty(rows.at(-1))) rows.pop();
+  container.querySelector('input[type="hidden"]').value = rows.length ? JSON.stringify(rows) : '';
+}
+
+function enhanceForm(source) {
+  const form = $('#cms-form');
+  form.querySelectorAll('[data-repeat]').forEach((container) => {
+    const field = container.dataset.repeat;
+    const koreanList = Array.isArray(source?.[REPEAT_FIELDS[field]]) ? source[REPEAT_FIELDS[field]] : [];
+    const values = Array.isArray(source?.[field]) ? source[field] : [];
+    const rows = container.querySelector('.repeat-rows');
+    const count = Math.max(values.length, koreanList.length);
+    for (let index = 0; index < count; index += 1) rows.append(buildRepeatRow(field, values[index], koreanList[index], index));
+    if (!count) rows.append(el('p', 'field-help', '아직 입력한 줄이 없습니다. ‘줄 추가’를 눌러 시작하세요.'));
+  });
+  if (state.tab === 'leadership' && form.querySelector('[data-repeat]')) {
+    const note = el('p', 'admin-field-hint', '한국어 상세 항목과 핵심 역량은 이 화면에서 고칠 수 없습니다. 바꾸려면 관리 담당자에게 알려 주세요.');
+    form.querySelector('[data-repeat]').before(note);
+  }
+  form.querySelectorAll('[data-count-for]').forEach((counter) => { updateFieldCounter(counter); });
+}
+
+function updateFieldCounter(counter) {
+  const input = $('#cms-form').elements[counter.dataset.countFor];
+  if (!input) return;
+  const limit = Number(counter.dataset.limit);
+  const length = input.value.trim().length;
+  counter.textContent = `${length.toLocaleString('ko-KR')} / ${limit.toLocaleString('ko-KR')}`;
+  counter.classList.toggle('is-near', length >= limit * 0.9 && length <= limit);
+  counter.classList.toggle('is-over', length > limit);
+}
+
+function findFieldControl(field) {
+  if (field === 'imageUrl') return $('#upload-file');
+  const control = $('#cms-form').elements[field];
+  if (!control) return null;
+  if (control.type === 'hidden') return control.closest('[data-repeat]')?.querySelector('.repeat-row input, [data-repeat-add]') || null;
+  return control;
+}
+
+// 오류를 해당 입력칸에 붙인다: 빨간 테두리, 칸 아래 문장, 접힌 묶음이면 펼치고 그 칸으로 이동.
+function markFieldInvalid(field, message) {
+  const control = findFieldControl(field);
+  if (!control) return;
+  for (let parent = control.closest('details'); parent; parent = parent.parentElement?.closest('details')) parent.open = true;
+  const error = document.getElementById(`field-error-${field}`);
+  if (error) {
+    error.textContent = message;
+    control.setAttribute('aria-errormessage', error.id);
+  }
+  control.setAttribute('aria-invalid', 'true');
+  control.focus();
+}
+
+function clearFieldErrors(scope = $('#cms-form')) {
+  scope.querySelectorAll('[aria-invalid="true"]').forEach((control) => {
+    control.removeAttribute('aria-invalid');
+    control.removeAttribute('aria-errormessage');
+  });
+  scope.querySelectorAll('.field-error').forEach((node) => { node.textContent = ''; });
 }
 
 function renderGalleryUpload(item) {
@@ -915,12 +1299,12 @@ function renderGalleryUpload(item) {
     state.galleryImageUrls = [item.src || item.imageUrl || ''].filter(Boolean);
   }
   const previews = state.galleryImageUrls.length
-    ? state.galleryImageUrls.map((url) => `<img src="${escapeHtml(url)}" alt="\uac24\ub7ec\ub9ac \uc774\ubbf8\uc9c0 \ubbf8\ub9ac\ubcf4\uae30">`).join('')
-    : '<div class="image-placeholder">\uc774\ubbf8\uc9c0 \uc5c6\uc74c</div>';
+    ? state.galleryImageUrls.map((url) => `<img src="${escapeHtml(url)}" alt="갤러리 이미지 미리보기">`).join('')
+    : '<div class="image-placeholder">이미지 없음</div>';
   const fileNames = state.galleryFiles.length
     ? state.galleryFiles.map((file) => escapeHtml(file.name)).join(', ')
-    : '\uc120\ud0dd\ud55c \ud30c\uc77c \uc5c6\uc74c';
-  return `<section class="gallery-upload-panel"><h3>\uc774\ubbf8\uc9c0 \uc5c5\ub85c\ub4dc</h3><p>JPG, PNG, WEBP \u00b7 \uad8c\uc7a5 \ube44\uc728 16:9 \u00b7 \uad8c\uc7a5 \ud574\uc0c1\ub3c4 1920\u00d71080 \uc774\uc0c1 \u00b7 \ud30c\uc77c\ub2f9 10MB \uc774\ud558</p><p class="upload-multi-hint" hidden>\uc5ec\ub7ec \ud30c\uc77c\uc744 \uc120\ud0dd\ud558\uba74 \uc81c\ubaa9\uc5d0 \ubc88\ud638\uac00 \uc790\ub3d9\uc73c\ub85c \ubd99\uc2b5\ub2c8\ub2e4. (\uc608: \uc81c\ubaa9 1, \uc81c\ubaa9 2)</p><div class="gallery-preview" id="gallery-preview">${previews}</div><label>\uc774\ubbf8\uc9c0 \uc120\ud0dd<input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div class="upload-actions"><span id="upload-file-name">${fileNames}</span></div><div class="upload-progress" id="upload-progress" aria-live="polite"></div></section>`;
+    : '선택한 파일 없음';
+  return `<section class="gallery-upload-panel"><h3>이미지 업로드 <span class="req" aria-hidden="true">필수</span></h3><p>JPG, PNG, WEBP · 권장 비율 16:9 · 권장 해상도 1920×1080 이상 · 파일당 10MB 이하</p><p class="upload-multi-hint" hidden>여러 파일을 선택하면 제목에 번호가 자동으로 붙습니다. (예: 제목 1, 제목 2)</p><div class="gallery-preview" id="gallery-preview">${previews}</div><label>이미지 선택<input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="field-error-imageUrl"></label><span class="field-error" id="field-error-imageUrl"></span><div class="upload-actions"><span id="upload-file-name">${fileNames}</span></div><div class="upload-progress" id="upload-progress" aria-live="polite"></div></section>`;
 }
 
 function renderShipForm(item) {
@@ -930,27 +1314,141 @@ function renderShipForm(item) {
   const base = item.base || {};
   const baseKo = getBaseShipKoreanName(base);
   const hidden = override.hidden === true;
-  const nameFields = `<label>${LABELS.shipNameKo}<input name="nameKo" value="${escapeHtml(override.nameKo ?? '')}" placeholder="${escapeHtml(baseKo)}"></label>`
-    + `<label>${LABELS.shipNameEn}<input name="name" value="${escapeHtml(override.name ?? '')}" placeholder="${escapeHtml(base.name ?? '')}"></label>`;
-  const hiddenToggle = `<label class="ship-hidden-toggle"><input type="checkbox" name="hidden" ${hidden ? 'checked' : ''}> 사이트에서 숨김(삭제 상태)</label>`;
+  const nameField = (name, label, value, placeholder) => `<label><span class="field-label">${label}</span><input name="${name}" value="${escapeHtml(value ?? '')}" placeholder="${escapeHtml(placeholder ?? '')}" aria-describedby="field-error-${name}">${fieldFoot(name)}</label>`;
+  const nameFields = nameField('nameKo', LABELS.shipNameKo, override.nameKo, baseKo)
+    + nameField('name', LABELS.shipNameEn, override.name, base.name)
+    + '<p class="admin-field-hint">비워 두면 흐리게 보이는 기본 이름이 그대로 쓰입니다.</p>';
+  const hiddenToggle = `<label class="ship-hidden-toggle"><input type="checkbox" name="hidden" ${hidden ? 'checked' : ''}> 홈페이지에서 숨기기</label><p class="admin-field-hint">숨기면 함선 목록·검색·무역 플래너에서 빠집니다. 언제든 다시 보이게 할 수 있습니다. 저장을 눌러야 적용됩니다.</p>`;
   const buttons = '<div class="ship-form-buttons">'
-    + '<button type="button" class="secondary" id="reset-ship-button">원본으로 되돌리기</button>'
-    + `<button type="button" class="danger" id="hide-ship-button">${hidden ? '숨김 해제' : '삭제(사이트에서 숨김)'}</button>`
+    + '<button type="button" class="secondary" id="reset-ship-button">원래대로 되돌리기</button>'
     + '</div>';
-  const source = `<div class="ship-canonical-note"><strong>Erkul canonical 기준</strong><span>${escapeHtml(ship.manufacturer || '-')} · ${escapeHtml(ship.role || '-')} · ${escapeHtml(ship.cargo || '-')}</span><p>사양·역할·태그·설명은 동기화 데이터에서만 갱신됩니다. 이 화면에서는 표시 이름과 공개 여부만 변경할 수 있습니다.</p></div>`;
-  return `<div class="ship-readonly"><strong>${escapeHtml(ship.name)}</strong><span>ID: ${escapeHtml(ship.id)}</span></div>`
+  const source = `<div class="ship-canonical-note"><strong>게임 자료 기준 (자동)</strong><span>${escapeHtml(ship.manufacturer || '-')} · ${escapeHtml(ship.role || '-')} · ${escapeHtml(ship.cargo || '-')}</span><p>제조사·역할·화물량 같은 정보는 게임 자료에서 자동으로 들어옵니다. 이 화면에서는 홈페이지에 보이는 이름과 숨김 여부만 바꿀 수 있습니다.</p></div>`;
+  return `<div class="ship-readonly"><strong>${escapeHtml(ship.name)}</strong></div>`
     + source + nameFields + hiddenToggle + buttons;
 }
 
 function renderShipFormEmpty() {
-  return '<p class="admin-message">왼쪽 목록에서 수정할 함선을 선택하세요.</p>';
+  return '<p class="admin-message">목록에서 고칠 함선을 선택하세요.</p>';
 }
 
 // 정적 volt-localization 별칭에서 현재 한글명(placeholder용)을 찾는다.
 function getBaseShipKoreanName(base) {
   const aliases = window.VOLT_LOCALIZATION?.ships?.[base?.name];
-  if (!Array.isArray(aliases)) return '';
+  if (!Array.isArray(aliases)) return base?.nameKo || '';
   return aliases.find((alias) => /[가-힣]/.test(alias)) || '';
+}
+
+// 편집기 머리말 아래 보조 줄: 복제, 사이트에서 보기, 마지막 저장 시각.
+function ensureEditorTools() {
+  let tools = $('#editor-tools') || $('.admin-form-card .editor-tools');
+  if (!tools) {
+    tools = el('div', 'editor-tools');
+    $('#editing-item-title').after(tools);
+  }
+  if (!tools.id) tools.id = 'editor-tools';
+  if (!$('#duplicate-button')) {
+    const duplicate = el('button', 'is-sm', '복제해서 새로 쓰기');
+    duplicate.type = 'button';
+    duplicate.id = 'duplicate-button';
+    duplicate.addEventListener('click', duplicateEditing);
+    const link = el('a', 'text-link', '사이트에서 보기');
+    link.id = 'view-on-site';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const saved = el('span', 'editor-saved-at');
+    saved.id = 'editor-saved-at';
+    duplicate.hidden = true;
+    link.hidden = true;
+    saved.hidden = true;
+    tools.prepend(duplicate, link, saved);
+  }
+  return tools;
+}
+
+function renderEditorTools() {
+  const tools = ensureEditorTools();
+  const item = state.editing;
+  const tab = state.tab;
+  $('#duplicate-button').hidden = !item || !DUPLICATE_TABS.has(tab);
+  const link = $('#view-on-site');
+  const visibleOnSite = item && (tab === 'ships' ? item.override?.hidden !== true : isPublished(item));
+  link.hidden = !visibleOnSite;
+  if (visibleOnSite) link.href = tab === 'notices' ? `/?notice=${encodeURIComponent(item.id)}#notices` : PUBLIC_LINKS[tab];
+  const saved = $('#editor-saved-at');
+  const savedAt = item ? formatDateTime(tab === 'ships' ? item.override?.updatedAt : item.updatedAt) : '';
+  saved.textContent = savedAt ? `마지막 저장 ${savedAt}` : item && tab !== 'ships' && !isPublished(item) ? '초안이라 홈페이지에는 보이지 않습니다.' : '';
+  saved.hidden = !saved.textContent;
+  // admin-tools.js 가 같은 줄에 넣는 '이 항목의 변경 이력' 버튼도 이 신호로 상태를 맞춘다.
+  document.dispatchEvent(new Event('cms-form-render'));
+  tools.hidden = Array.from(tools.children).every((child) => child.hidden);
+}
+
+function duplicateEditing() {
+  const source = state.editing;
+  if (!source || !DUPLICATE_TABS.has(state.tab) || isBusy() || !confirmDiscard()) return;
+  const nameKey = state.tab === 'partner-fleets' || state.tab === 'leadership' ? 'name' : 'title';
+  const draft = { ...source, published: false, [nameKey]: `${source[nameKey] || ''} (복사)` };
+  delete draft.id;
+  delete draft.updatedAt;
+  if (state.tab === 'notices') {
+    draft.date = todayDate();
+    draft.pinned = false;
+  }
+  if (state.tab === 'leadership') {
+    // 한국어 상세 항목·핵심 역량은 복사본에 따라오지 않는다(서버가 새 항목에는 넣지 않는다).
+    // 짝이 없는 영어 줄만 남지 않게 함께 비운다.
+    delete draft.details;
+    delete draft.competencies;
+    draft.detailsEn = [];
+    draft.competenciesEn = [];
+  }
+  renderForm(null, draft);
+  updateEditorStatus();
+  openEditorPane();
+  focusFormHeading();
+  showToast('복사본을 만들었습니다. 내용을 고친 뒤 저장하면 새 항목으로 등록됩니다.', 'info');
+}
+
+// 충돌(다른 관리자가 먼저 저장) 때 메시지 옆에 '최신 내용 불러오기'를 보여 준다.
+function setConflictActions(visible) {
+  let box = $('#conflict-actions');
+  if (!box) {
+    if (!visible) return;
+    box = el('div', 'note-actions');
+    box.id = 'conflict-actions';
+    const button = el('button', 'is-sm', '최신 내용 불러오기');
+    button.type = 'button';
+    button.id = 'load-latest-button';
+    button.addEventListener('click', () => { loadLatestVersion().catch(showFormError); });
+    box.append(button);
+    $('#form-message').after(box);
+  }
+  box.hidden = !visible;
+}
+
+async function loadLatestVersion() {
+  if (!state.editing || isBusy()) return;
+  if (!confirm('최신 내용을 불러오면 지금 쓴 내용은 사라집니다. 필요한 부분은 먼저 복사해 두세요. 계속할까요?')) return;
+  const id = state.editing.id;
+  const tab = state.tab;
+  setSaveBusy(true);
+  try {
+    if (tab === 'ships') state.shipOverridesLoaded = false;
+    await loadItems(false);
+    if (tab !== state.tab) return;
+    let latest = state.items.find((item) => item.id === id);
+    if (!latest && tab !== 'ships') {
+      // 현재 목록 쪽에 없으면(다른 쪽·검색 중) 전체 목록에서 찾는다.
+      const all = await api(CONFIG[tab].endpoint);
+      if (tab !== state.tab) return;
+      latest = (all.items || []).find((item) => item.id === id);
+    }
+    renderForm(latest || null);
+    if (latest) setFormMessage('최신 내용을 불러왔습니다.');
+    else setFormMessage('이 항목은 이미 삭제됐습니다.', 'error');
+  } finally {
+    setSaveBusy(false);
+  }
 }
 
 // 낙관적 잠금: 수정 시작 시점의 updatedAt을 서버에 에코해 동시 저장 충돌(409)을 감지한다.
@@ -981,11 +1479,11 @@ function normalizePartnerFleetPayload(payload) {
 }
 
 function applyGalleryPayloadDefaults(payload) {
-  payload.category = payload.category || '\uae30\ud0c0';
+  payload.category = payload.category || '기타';
   payload.date = payload.date || todayDate();
   payload.imageUrl = state.galleryImageUrls[0] || state.editing?.src || state.editing?.imageUrl || '';
   payload.thumbUrl = state.editing?.thumb || payload.imageUrl;
-  payload.sortOrder = state.editing?.sortOrder ?? 0;
+  payload.sortOrder = payload.sortOrder === '' || payload.sortOrder === undefined ? (state.editing?.sortOrder ?? 0) : Number(payload.sortOrder);
 }
 
 function getShipPayload() {
@@ -997,15 +1495,64 @@ function getShipPayload() {
   };
 }
 
+function fieldError(field, message) {
+  const error = new Error(message);
+  error.field = field;
+  return error;
+}
+
+function isHttpUrl(value) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
 function validatePayload(payload) {
-  // 공지 KO 필수(서버 정책과 동일). EN은 선택 — 여기서 필수화하지 않는다.
-  if (state.tab === 'notices' && !payload.title) throw new Error('한국어 제목은 필수입니다.');
-  if (state.tab === 'notices' && !payload.content) throw new Error('한국어 본문은 필수입니다.');
-  if (state.tab === 'leadership' && !payload.name) throw new Error('이름은 필수입니다.');
-  if (state.tab === 'timeline' && !payload.title) throw new Error('제목은 필수입니다.');
-  if (state.tab === 'timeline' && !payload.dateLabel) throw new Error('표시 날짜는 필수입니다.');
-  if (state.tab === 'gallery' && !payload.title) throw new Error('\uac24\ub7ec\ub9ac \uc81c\ubaa9\uc740 \ud544\uc218\uc785\ub2c8\ub2e4.');
-  if (state.tab === 'gallery' && !payload.imageUrl) throw new Error('\uac24\ub7ec\ub9ac \uc774\ubbf8\uc9c0\ub97c \uc5c5\ub85c\ub4dc\ud558\uac70\ub098 \uae30\uc874 \uc774\ubbf8\uc9c0\ub97c \uc120\ud0dd\ud574\uc57c \ud569\ub2c8\ub2e4.');
+  const tab = state.tab;
+  if (tab === 'ships' && !state.editing) throw new Error('목록에서 함선을 먼저 골라 주세요.');
+  // 필수 항목(서버 정책과 동일). 영어는 선택 — 여기서 필수화하지 않는다.
+  for (const [field, message] of Object.entries(REQUIRED_MESSAGES[tab] || {})) {
+    if (!payload[field]) throw fieldError(field, message);
+  }
+  if (tab === 'gallery' && !payload.imageUrl) throw fieldError('imageUrl', '갤러리 이미지를 업로드하거나 기존 이미지를 선택해야 합니다.');
+  for (const [field, limit] of Object.entries(FIELD_LIMITS[tab] || {})) {
+    const value = payload[field];
+    if (typeof value === 'string' && value.length > limit) {
+      const label = tab === 'ships' ? (field === 'nameKo' ? '한글 함선명' : '영문 함선명') : plainLabel(field);
+      throw fieldError(field, `${label} 칸이 ${limit.toLocaleString('ko-KR')}자를 넘었습니다. (지금 ${value.length.toLocaleString('ko-KR')}자)`);
+    }
+  }
+  if (tab === 'ships') return;
+  for (const field of URL_FIELDS) {
+    if (payload[field] && !isHttpUrl(payload[field])) throw fieldError(field, `${plainLabel(field)} 칸의 주소가 올바르지 않습니다. https:// 로 시작하는 주소를 넣어 주세요.`);
+  }
+  for (const field of NUMBER_FIELDS) {
+    if (field in payload && payload[field] !== '' && !Number.isFinite(Number(payload[field]))) throw fieldError(field, `${plainLabel(field)} 칸에는 숫자만 넣어 주세요.`);
+  }
+  if (tab === 'events' && payload.startTime) {
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(payload.startTime)) throw fieldError('startTime', '시작 시간은 21:00 처럼 시와 분으로 넣어 주세요.');
+    if (!payload.eventDate) throw fieldError('eventDate', '시작 시간을 넣으려면 실제 날짜도 골라 주세요.');
+  }
+}
+
+// 서버가 돌려준 검증 오류가 어느 칸 이야기인지 찾는다(서버는 칸 이름을 따로 알려 주지 않는다).
+function serverErrorField(raw, payload, tab) {
+  const text = String(raw || '');
+  let match = text.match(/^Invalid localized field: (\w+)$/) || text.match(/^(\w+): JSON array required$/);
+  if (match) return match[1];
+  if (/^Invalid event date/.test(text)) return 'eventDate';
+  if (/^Invalid start time/.test(text)) return 'startTime';
+  match = text.match(/^Input is too long \(max (\d+) characters\)$/);
+  if (match) return Object.keys(payload).find((key) => typeof payload[key] === 'string' && payload[key].length > Number(match[1])) || '';
+  if (/^Invalid URL/.test(text)) return URL_FIELDS.find((field) => payload[field] && !isHttpUrl(payload[field])) || '';
+  if (/^Invalid number$/.test(text)) return NUMBER_FIELDS.find((field) => field in payload && payload[field] !== '' && !Number.isFinite(Number(payload[field]))) || '';
+  if (/^Missing required fields$/.test(text)) {
+    const required = Object.keys(REQUIRED_MESSAGES[tab] || {});
+    return required.find((field) => !payload[field]) || required[0] || '';
+  }
+  return '';
 }
 
 function setSaveBusy(busy) {
@@ -1015,8 +1562,11 @@ function setSaveBusy(busy) {
   if (button) {
     button.disabled = busy;
     button.textContent = busy ? '저장 중…' : '저장';
+    if (busy) button.setAttribute('aria-busy', 'true');
+    else button.removeAttribute('aria-busy');
   }
-  document.querySelectorAll('#cms-form input, #cms-form textarea, #cms-form select, #cms-form button, [data-tab], #new-button, #cancel-button, #delete-button, #logout-button, #cms-search, #list-prev, #list-next, .admin-tools button, .workspace-switch button').forEach((control) => {
+  $('.admin-form-card')?.setAttribute('aria-busy', String(busy));
+  document.querySelectorAll('#cms-form input, #cms-form textarea, #cms-form select, #cms-form button, [data-tab], #new-button, #cancel-button, #delete-button, #logout-button, #discord-switch-button, #cms-search, #list-prev, #list-next, #status-filter button, .editor-tools button, #back-to-list, #conflict-actions button, .admin-tools button, .workspace-switch button').forEach((control) => {
     control.disabled = busy;
   });
   $('#item-list').inert = busy;
@@ -1025,43 +1575,83 @@ function setSaveBusy(busy) {
 
 async function saveItem(event) {
   event.preventDefault();
-  if (state.saving) return;
+  if (state.saving) {
+    notifyBusy();
+    return;
+  }
   if (state.pendingUploads) {
     setFormMessage('이미지 업로드가 끝난 뒤 저장해 주세요.', 'error');
     return;
   }
+  const tab = state.tab;
+  const focused = document.activeElement;
+  let payload = null;
+  let invalid = null;
+  clearFieldErrors();
   setSaveBusy(true);
   try {
-    if (state.tab === 'gallery' && state.galleryFiles.length) {
+    if (tab === 'gallery' && state.galleryFiles.length) {
       await saveGalleryWithUploads();
       return;
     }
-    const payload = getFormPayload();
+    payload = getFormPayload();
     validatePayload(payload);
     const expectedUpdatedAt = getExpectedUpdatedAt();
     if (expectedUpdatedAt !== undefined) payload.expectedUpdatedAt = expectedUpdatedAt;
     const previousEditingId = state.editing?.id;
     const result = await savePayload(payload);
     releaseSavedUploads(payload);
-    if (state.tab === 'ships') state.shipOverridesLoaded = false;
-    await loadItems(false);
-    const savedId = result?.item?.id || result?.item?.shipId || previousEditingId;
-    if (savedId) {
-      const saved = state.items.find((item) => item.id === savedId || item.shipId === savedId);
-      if (saved) renderForm(saved);
+    if (tab === 'ships') state.shipOverridesLoaded = false;
+    // 저장은 끝났다. 목록 새로고침이 실패해도 저장 결과(result.item)로 편집 상태를 맞춘다.
+    await loadItems(false).catch(() => {});
+    if (tab !== state.tab) return;
+    const saved = resolveSavedItem(result?.item, previousEditingId);
+    if (saved) renderForm(saved);
+    const draftSaved = tab !== 'ships' && payload.published === false;
+    if (tab === 'events' && payload.startTime && result?.startTimeSupported === false) {
+      setFormMessage('일정은 저장했지만 시작 시간은 아직 저장할 수 없습니다. 관리 담당자에게 알려 주세요.');
+      showToast('일정은 저장했지만 시작 시간은 저장되지 않았습니다.', 'warn', 7000);
+    } else {
+      setFormMessage(draftSaved ? '저장했습니다. 초안이라 홈페이지에는 아직 보이지 않습니다.' : '저장했습니다.');
+      showToast(draftSaved ? '초안으로 저장했습니다. 홈페이지에는 아직 보이지 않습니다.' : '저장했습니다.');
     }
-    setFormMessage('\uc800\uc7a5\ud588\uc2b5\ub2c8\ub2e4.');
     state.dirty = false;
+    updateEditorStatus();
   } catch (error) {
     if (error.status === 409) {
-      // 동시 저장 충돌: 작성 내용은 폼에 그대로 유지된다. 안내만 표시.
+      // 동시 저장 충돌: 작성 내용은 폼에 그대로 유지된다. 안내와 '최신 내용 불러오기'만 표시.
       setFormMessage(error.message, 'error');
+      setConflictActions(Boolean(state.editing));
     } else {
       showFormError(error);
+      const field = error.field || (payload && error.serverMessage ? serverErrorField(error.serverMessage, payload, tab) : '');
+      if (field) invalid = { field, message: error.message };
     }
   } finally {
     setSaveBusy(false);
+    if (!$('#dashboard').hidden) {
+      if (invalid) markFieldInvalid(invalid.field, invalid.message);
+      else if (focused?.isConnected && focused !== document.body) focused.focus({ preventScroll: true });
+    }
   }
+}
+
+// 저장 응답의 item 으로 편집 상태를 맞춘다. 저장한 항목이 지금 보이는 목록 쪽에 없어도
+// (날짜·순서가 바뀌었거나 검색 중) 다음 저장이 가짜 충돌이나 중복 등록이 되지 않는다.
+function resolveSavedItem(savedItem, previousEditingId) {
+  const savedId = savedItem?.id || savedItem?.shipId || previousEditingId;
+  if (!savedId) return null;
+  const listed = state.items.find((item) => item.id === savedId || item.shipId === savedId);
+  if (state.tab === 'ships') {
+    if (listed) return listed;
+    const base = shipBaseCache?.items.find((item) => item.id === savedId);
+    if (!base) return null;
+    const override = savedItem?.shipId ? savedItem : state.shipOverrides.get(savedId);
+    if (savedItem?.shipId) state.shipOverrides.set(savedId, savedItem);
+    return mergeShipItem(base, override);
+  }
+  if (savedItem?.id) return listed ? { ...listed, ...savedItem } : savedItem;
+  return listed || null;
 }
 
 async function savePayload(payload, tab = state.tab, editing = state.editing) {
@@ -1073,7 +1663,7 @@ async function savePayload(payload, tab = state.tab, editing = state.editing) {
 
 async function saveGalleryWithUploads() {
   const basePayload = getFormPayload();
-  if (!basePayload.title) throw new Error('\uac24\ub7ec\ub9ac \uc81c\ubaa9\uc740 \ud544\uc218\uc785\ub2c8\ub2e4.');
+  if (!basePayload.title) throw fieldError('title', '갤러리 제목은 필수입니다.');
   const editing = state.editing;
   const files = [...state.galleryFiles];
   if (editing && files.length > 1) throw new Error('기존 갤러리 항목을 수정할 때는 이미지 한 장만 선택해 주세요.');
@@ -1105,9 +1695,11 @@ async function saveGalleryWithUploads() {
   const failures = results.filter((item) => !item.ok);
   setGalleryFiles(failures.map((item) => item.file));
   if (success) {
-    await loadItems(false);
+    await loadItems(false).catch(() => {});
     if (!failures.length) {
-      const saved = editing && state.items.find((item) => item.id === editing.id);
+      const savedItem = editing ? results.find((item) => item.ok)?.item : null;
+      const listed = editing && state.items.find((item) => item.id === editing.id);
+      const saved = listed ? { ...listed, ...(savedItem?.id ? savedItem : {}) } : savedItem?.id ? savedItem : null;
       renderForm(saved || null);
     }
   }
@@ -1115,12 +1707,13 @@ async function saveGalleryWithUploads() {
   const failureDetails = failures.map((item) => `${item.file.name}: ${item.error}`).join(' / ');
   const cleanupFailed = failures.some((item) => item.cleanupErrors.length);
   setFormMessage(`업로드 결과: 성공 ${success}건, 실패 ${failures.length}건.${failures.length ? ` 실패한 파일은 선택 상태로 남아 있습니다. ${failureDetails}` : ''}${cleanupFailed ? ' 실패한 항목의 이미지 정리에도 실패했습니다. 관리자에게 문의해 주세요.' : ''}`, failures.length ? 'error' : 'success');
+  if (success && !failures.length) showToast(`사진 ${success}장을 저장했습니다.`);
   if (progress) progress.textContent = '';
 }
 
 function buildGalleryPayloadForFile(basePayload, imageUrl, thumbUrl, file, editing) {
   const title = !editing && galleryBatchSize > 1 ? `${basePayload.title} ${galleryFileNumbers.get(file)}` : basePayload.title;
-  return { ...basePayload, title, imageUrl, thumbUrl, sortOrder: editing?.sortOrder ?? 0 };
+  return { ...basePayload, title, imageUrl, thumbUrl };
 }
 
 async function cleanupUploadedAssets(assets) {
@@ -1176,29 +1769,93 @@ async function makeGalleryThumbnail(file, { strict = false } = {}) {
   }
 }
 
-async function deleteItem() {
-  if (state.saving || state.pendingUploads) return;
-  if (!state.editing || !confirm('\uc774 \ud56d\ubaa9\uc744 \uc0ad\uc81c\ud560\uae4c\uc694?')) return;
-  const editing = state.editing;
+// 목록 행의 '게시/내리기': 목록에 있는 값 그대로 다시 저장하되 게시 여부만 바꾼다.
+function itemToPayload(item, tab) {
+  const payload = {};
+  for (const field of CONFIG[tab].fields) {
+    // 영어 값은 공지에서만 함께 보낸다(다른 메뉴는 보내지 않으면 서버가 기존 영어 값을 지킨다).
+    if (field.endsWith('En') && tab !== 'notices') continue;
+    if (item[field] !== undefined && item[field] !== null) payload[field] = item[field];
+  }
+  if (tab === 'gallery') {
+    payload.imageUrl = item.src || item.imageUrl || '';
+    payload.thumbUrl = item.thumb || payload.imageUrl;
+  }
+  if (tab === 'partner-fleets' && payload.memberCount === undefined) payload.memberCount = '';
+  return payload;
+}
+
+async function toggleItemPublished(id) {
+  if (isBusy()) return;
+  const tab = state.tab;
+  const item = state.items.find((entry) => entry.id === id);
+  if (!item || tab === 'ships') return;
+  const editingThis = state.editing?.id === id;
+  if (editingThis && state.dirty) {
+    showToast('지금 고치고 있는 항목입니다. 먼저 저장하거나 취소해 주세요.', 'warn');
+    return;
+  }
+  const publish = !isPublished(item);
   setSaveBusy(true);
   try {
-    await api(`${CONFIG[state.tab].endpoint}/${encodeURIComponent(editing.id)}`, {
+    const result = await api(`${CONFIG[tab].endpoint}/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...itemToPayload(item, tab), published: publish, expectedUpdatedAt: item.updatedAt ?? '' })
+    });
+    const index = state.items.findIndex((entry) => entry.id === id);
+    if (index >= 0) state.items[index] = { ...item, published: publish, ...(result?.item?.id ? result.item : {}) };
+    renderList();
+    await loadItems(false).catch(() => {});
+    if (tab !== state.tab) return;
+    if (editingThis && state.editing?.id === id && !state.dirty) {
+      const fresh = state.items.find((entry) => entry.id === id) || (result?.item?.id ? result.item : null);
+      if (fresh) renderForm(fresh);
+    }
+    showToast(publish ? `‘${itemDisplayName(item)}’을(를) 홈페이지에 게시했습니다.` : `‘${itemDisplayName(item)}’을(를) 홈페이지에서 내렸습니다. 초안으로 남아 있습니다.`);
+  } catch (error) {
+    showToast(error.message || '게시 상태를 바꾸지 못했습니다.', 'error');
+    if (error.status === 409) await loadItems(false).catch(() => {});
+  } finally {
+    setSaveBusy(false);
+  }
+}
+
+async function deleteItem() {
+  if (isBusy()) return;
+  const editing = state.editing;
+  if (!editing) return;
+  const tab = state.tab;
+  const name = itemDisplayName(editing);
+  const consequence = tab === 'events'
+    ? '홈페이지에서 사라지고, 이 일정의 참가 기록도 함께 삭제됩니다. 참가 기록은 되살릴 수 없습니다.'
+    : '홈페이지에서 사라집니다. 잘못 지웠다면 ‘변경 이력과 복구’에서 되살릴 수 있습니다.';
+  if (!confirm(`${CONFIG[tab].title} 항목 ‘${name}’을(를) 삭제할까요?\n${consequence}`)) return;
+  setSaveBusy(true);
+  try {
+    await api(`${CONFIG[tab].endpoint}/${encodeURIComponent(editing.id)}`, {
       method: 'DELETE',
       body: JSON.stringify({ expectedUpdatedAt: editing.updatedAt ?? '' })
     });
-    state.editing = null;
-    await loadItems();
-    setFormMessage('삭제했습니다.');
+    // 목록 새로고침이 실패해도 지운 항목이 편집기에 남아 새 항목으로 다시 저장되는 일이 없게 먼저 비운다.
+    state.dirty = false;
+    renderForm(null);
+    await loadItems(false).catch(() => {});
+    if (state.editing === null && tab === state.tab) {
+      if ($('#content-workspace').dataset.pane) setPane('list');
+      setFormMessage('삭제했습니다.');
+    }
+    showToast(`‘${name}’을(를) 삭제했습니다.`);
   } catch (error) {
     showFormError(error);
+    if (error.status === 409) setConflictActions(true);
   } finally {
     setSaveBusy(false);
   }
 }
 
 async function resetShipOverride() {
-  if (state.saving || state.pendingUploads) return;
-  if (!state.editing || !confirm('\uc774 \ud568\uc120\uc758 \uc218\uc815\uac12\uc744 \uc0ad\uc81c\ud558\uace0 \uc6d0\ubcf8\uc73c\ub85c \ub418\ub3cc\ub9b4\uae4c\uc694?')) return;
+  if (isBusy()) return;
+  if (!state.editing || !confirm(`‘${itemDisplayName(state.editing)}’의 이름과 숨김 설정을 지우고 원래대로 되돌릴까요?`)) return;
   setSaveBusy(true);
   try {
     await api(`${CONFIG.ships.endpoint}/${encodeURIComponent(state.editing.id)}`, {
@@ -1207,7 +1864,8 @@ async function resetShipOverride() {
     });
     state.shipOverridesLoaded = false;
     await loadItems();
-    setFormMessage('원본으로 되돌렸습니다.');
+    setFormMessage('원래대로 되돌렸습니다.');
+    showToast('원래대로 되돌렸습니다.');
   } catch (error) {
     showFormError(error);
   } finally {
@@ -1226,20 +1884,25 @@ async function uploadAsset(file) {
     response = await fetch('/api/admin/upload', { method: 'POST', body, signal: controller.signal });
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('업로드 시간이 초과됐습니다. 다시 시도해 주세요.');
-    throw error;
+    throw new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   } finally {
     clearTimeout(timeout);
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || '\uc5c5\ub85c\ub4dc\uc5d0 \uc2e4\ud328\ud588\uc2b5\ub2c8\ub2e4.');
-  if (!result.imageUrl || !result.key) throw new Error('업로드 응답에 이미지 주소가 없습니다.');
+  if (!response.ok) {
+    if (response.status === 401) handleSessionExpired();
+    const error = new Error(result.error ? translateServerError(result.error, response.status) : '업로드에 실패했습니다.');
+    error.status = response.status;
+    throw error;
+  }
+  if (!result.imageUrl || !result.key) throw new Error('사진을 올렸지만 주소를 받지 못했습니다. 다시 시도해 주세요.');
   return result;
 }
 
 function validateImageFile(file) {
   const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!allowed.includes(file.type)) throw new Error(`${file.name}: JPG, PNG, WEBP \ud30c\uc77c\ub9cc \uc5c5\ub85c\ub4dc\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4.`);
-  if (file.size > GALLERY_MAX_SIZE) throw new Error(`${file.name}: 10MB \uc774\ud558 \uc774\ubbf8\uc9c0\ub97c \uad8c\uc7a5\ud569\ub2c8\ub2e4.`);
+  if (!allowed.includes(file.type)) throw new Error(`${file.name}: JPG, PNG, WEBP 파일만 업로드할 수 있습니다.`);
+  if (file.size > GALLERY_MAX_SIZE) throw new Error(`${file.name}: 10MB 이하 사진만 올릴 수 있습니다.`);
 }
 
 function todayDate() {
@@ -1248,7 +1911,7 @@ function todayDate() {
 }
 
 function showFormError(error) {
-  setFormMessage(error.message || '\ucc98\ub9ac \uc911 \uc624\ub958\uac00 \ubc1c\uc0dd\ud588\uc2b5\ub2c8\ub2e4.', 'error');
+  setFormMessage(error.message || '처리 중 오류가 발생했습니다.', 'error');
 }
 
 function setFormMessage(message, tone = 'success') {
@@ -1264,18 +1927,136 @@ function updateEditorStatus() {
   const message = $('#form-message');
   const tone = state.saving ? 'busy' : state.pendingUploads ? 'busy' : message?.dataset.tone === 'error' ? 'error' : state.dirty ? 'dirty' : message?.textContent ? 'success' : 'idle';
   badge.dataset.tone = tone;
-  badge.textContent = ({ busy: state.pendingUploads ? '이미지 업로드 중' : '처리 중', error: '확인 필요', dirty: '저장하지 않은 변경', success: '작업 완료', idle: state.editing ? '저장된 콘텐츠' : '새 콘텐츠' })[tone];
+  badge.textContent = ({ busy: state.pendingUploads ? '이미지 업로드 중' : '처리 중', error: '확인 필요', dirty: '저장하지 않은 변경', success: '작업 완료', idle: state.editing ? '저장됨' : '새 항목' })[tone];
+}
+
+function startNewItem() {
+  if (isBusy() || !confirmDiscard()) return;
+  renderForm(null);
+  openEditorPane();
+  focusFormHeading();
+}
+
+function cancelEditing() {
+  if (isBusy() || !confirmDiscard()) return;
+  renderForm(null);
+  if ($('#content-workspace').dataset.pane) setPane('list');
+}
+
+function backToList() {
+  if (isBusy() || !confirmDiscard()) return;
+  if (state.dirty) renderForm(state.editing);
+  setPane('list');
+  $('.admin-list-card').scrollIntoView({ block: 'start' });
+  ($('#item-list [aria-current="true"]') || $('#new-button')).focus({ preventScroll: true });
+}
+
+function handleFormInput(event) {
+  const target = event.target;
+  state.dirty = true;
+  state.formRevision += 1;
+  setFormMessage('');
+  const repeat = target.closest?.('[data-repeat]');
+  if (repeat) syncRepeatField(repeat);
+  if (target.name) {
+    const counter = $(`#cms-form [data-count-for="${target.name}"]`);
+    if (counter) updateFieldCounter(counter);
+  }
+  if (target.getAttribute?.('aria-invalid') === 'true') {
+    target.removeAttribute('aria-invalid');
+    const errorId = target.getAttribute('aria-errormessage');
+    target.removeAttribute('aria-errormessage');
+    const error = errorId && document.getElementById(errorId);
+    if (error) error.textContent = '';
+  }
+  updateNoticePreview();
+}
+
+function handleFormClick(event) {
+  const add = event.target.closest('[data-repeat-add]');
+  const remove = event.target.closest('[data-repeat-remove]');
+  const clear = event.target.closest('[data-image-clear]');
+  if (add || remove) {
+    const container = event.target.closest('[data-repeat]');
+    const rows = container.querySelector('.repeat-rows');
+    if (add) {
+      rows.querySelector(':scope > .field-help')?.remove();
+      const row = buildRepeatRow(container.dataset.repeat, null, null, rows.querySelectorAll('.repeat-row').length);
+      rows.append(row);
+      row.querySelector('input').focus();
+    } else {
+      remove.closest('.repeat-row').remove();
+      container.querySelector('[data-repeat-add]').focus();
+    }
+    syncRepeatField(container);
+    state.dirty = true;
+    state.formRevision += 1;
+    updateEditorStatus();
+  }
+  if (clear) {
+    const field = clear.dataset.imageClear;
+    const input = $(`#cms-form [data-image-url="${field}"]`);
+    if (input) input.value = '';
+    updateImagePreview(field, '');
+    const status = $(`#cms-form [data-image-status="${field}"]`);
+    if (status) status.textContent = '이미지를 뺐습니다. 저장하면 반영됩니다.';
+    state.dirty = true;
+    state.formRevision += 1;
+    setFormMessage('');
+    input?.focus();
+  }
+}
+
+// 사진 주소가 깨졌으면 깨진 그림 대신 안내 문장을 보여 준다(error 이벤트는 버블링하지 않아 capture 로 듣는다).
+function handleFormImageError(event) {
+  const image = event.target;
+  if (image?.tagName !== 'IMG') return;
+  const preview = image.closest('[data-image-preview], #gallery-preview');
+  if (!preview) return;
+  image.replaceWith(el('div', 'image-placeholder', '이미지를 불러올 수 없습니다. 주소를 확인해 주세요.'));
+}
+
+function handleSaveShortcut(event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') return;
+  if ($('#dashboard').hidden || $('#content-workspace').hidden) return;
+  event.preventDefault();
+  if (state.saving) {
+    notifyBusy();
+    return;
+  }
+  $('#cms-form').requestSubmit();
+}
+
+// 처리 중에는 버튼이 잠겨 눌러도 반응이 없다. 눌렀다는 사실에 답해 준다.
+function handleBusyPointer(event) {
+  if (!state.saving || event.target.closest?.('#toast-region')) return;
+  notifyBusy();
+}
+
+function ensureDynamicNodes() {
+  $('#cms-form').noValidate = true;
+  $('#form-title').tabIndex = -1;
+  ensureEditorTools();
+  if (!$('#back-to-list')) {
+    const back = el('button', 'quiet is-sm back-to-list', '← 목록으로');
+    back.type = 'button';
+    back.id = 'back-to-list';
+    back.addEventListener('click', backToList);
+    $('.admin-form-card').prepend(back);
+  }
 }
 
 function bindEvents() {
+  ensureDynamicNodes();
   $('#login-form').addEventListener('submit', login);
   $('#discord-login-button').addEventListener('click', () => loginWithDiscord());
   $('#discord-switch-button').addEventListener('click', () => loginWithDiscord());
   $('#logout-button').addEventListener('click', logout);
-  $('#erkul-sync-preview-button')?.addEventListener('click', runErkulSyncPreview);
-  $('#new-button').addEventListener('click', () => { if (!state.saving && !state.pendingUploads && confirmDiscard()) renderForm(null); });
-  $('#cancel-button').addEventListener('click', () => { if (!state.saving && !state.pendingUploads && confirmDiscard()) renderForm(null); });
-  $('#cms-form').addEventListener('input', () => { state.dirty = true; state.formRevision += 1; setFormMessage(''); updateEditorStatus(); updateNoticePreview(); });
+  $('#new-button').addEventListener('click', startNewItem);
+  $('#cancel-button').addEventListener('click', cancelEditing);
+  $('#cms-form').addEventListener('input', handleFormInput);
+  $('#cms-form').addEventListener('click', handleFormClick);
+  $('#cms-form').addEventListener('error', handleFormImageError, true);
   $('#delete-button').addEventListener('click', deleteItem);
   $('#cms-form').addEventListener('submit', saveItem);
   document.querySelectorAll('[data-tab]').forEach((button) => {
@@ -1286,6 +2067,8 @@ function bindEvents() {
   document.addEventListener('click', handleDocumentClick);
   document.addEventListener('change', handleDocumentChange);
   document.addEventListener('input', handleDocumentInput);
+  document.addEventListener('keydown', handleSaveShortcut);
+  document.addEventListener('pointerdown', handleBusyPointer, true);
   // 저장하지 않은 변경이 있으면 새로고침/창 닫기 시 브라우저 기본 경고를 띄운다.
   window.addEventListener('beforeunload', (event) => {
     if (!state.dirty) return;
@@ -1307,7 +2090,6 @@ async function handleImageFieldUpload(input) {
   const status = document.querySelector(`[data-image-status="${field}"]`);
   const urlInput = document.querySelector(`[data-image-url="${field}"]`);
   state.pendingUploads += 1;
-  updateEditorStatus();
   state.dirty = true;
   updateEditorStatus();
   state.formRevision += 1;
@@ -1336,9 +2118,17 @@ async function handleImageFieldUpload(input) {
 function updateImagePreview(field, url) {
   const preview = document.querySelector(`[data-image-preview="${field}"]`);
   if (preview) preview.innerHTML = renderImagePreview(url);
+  const clear = document.querySelector(`[data-image-clear="${field}"]`);
+  if (clear) clear.hidden = !url;
 }
 
 function handleListInput(event) {
+  if (event.target?.id === 'ship-admin-sort') {
+    state.shipSort = event.target.value;
+    state.listPage = 1;
+    loadItems(false).catch(showFormError);
+    return;
+  }
   if (event.target?.id !== 'ship-admin-search') return;
   state.shipQuery = event.target.value.trim().toLowerCase();
   state.listPage = 1;
@@ -1350,30 +2140,37 @@ function handleListInput(event) {
 }
 
 function handleListClick(event) {
-  if (state.saving || state.pendingUploads) return;
+  const listAction = event.target.closest('[data-list-action]');
+  if (listAction) {
+    if (listAction.dataset.listAction === 'clear-filter') clearListFilters();
+    else loadItems(false).catch(showFormError);
+    return;
+  }
+  const shipFilter = event.target.closest('[data-ship-filter]');
+  if (shipFilter) {
+    if (shipFilter.dataset.shipFilter === state.shipFilter) return;
+    state.shipFilter = shipFilter.dataset.shipFilter;
+    state.listPage = 1;
+    syncShipFilter();
+    loadItems(false).catch(showFormError);
+    return;
+  }
+  const rowAction = event.target.closest('[data-row-action]');
+  if (rowAction) {
+    toggleItemPublished(rowAction.dataset.rowId);
+    return;
+  }
   const button = event.target.closest('[data-id]');
   if (!button) return;
+  if (isBusy()) return;
   if (!confirmDiscard()) return;
   renderForm(state.items.find((item) => item.id === button.dataset.id));
-  if (window.innerWidth <= 860) $('.admin-form-card').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  openEditorPane();
+  focusFormHeading();
 }
 
 async function handleDocumentClick(event) {
   if (event.target?.id === 'reset-ship-button') resetShipOverride().catch(showFormError);
-  if (event.target?.id === 'hide-ship-button') toggleShipHidden().catch(showFormError);
-}
-
-// 함선 숨김/해제: hidden 체크박스를 뒤집고 저장을 트리거한다(단일 소스 = 체크박스).
-async function toggleShipHidden() {
-  const box = $('#cms-form')?.elements?.hidden;
-  if (!box) return;
-  const willHide = !box.checked;
-  const message = willHide
-    ? '이 함선을 사이트에서 숨길까요? 목록·검색·무역플래너에서 제외됩니다.'
-    : '이 함선의 숨김을 해제할까요?';
-  if (!confirm(message)) return;
-  box.checked = willHide;
-  document.querySelector('button[type="submit"][form="cms-form"]')?.click();
 }
 
 function handleDocumentChange(event) {
@@ -1390,6 +2187,7 @@ function handleDocumentChange(event) {
   state.galleryImageUrls = [];
   state.dirty = true;
   state.formRevision += 1;
+  updateEditorStatus();
 }
 
 function setGalleryFiles(files) {
@@ -1400,7 +2198,7 @@ function setGalleryFiles(files) {
   if (name) {
     name.textContent = state.galleryFiles.length
       ? state.galleryFiles.map((file) => file.name).join(', ')
-      : '\uc120\ud0dd\ud55c \ud30c\uc77c \uc5c6\uc74c';
+      : '선택한 파일 없음';
   }
   const hint = document.querySelector('.upload-multi-hint');
   if (hint) hint.hidden = state.galleryFiles.length < 2;
@@ -1409,10 +2207,8 @@ function setGalleryFiles(files) {
 
 let galleryPreviewGeneration = 0;
 function revokeLocalPreviews() {
+  // 미리보기는 data: 주소라 해제할 것이 없다. 진행 중인 미리보기 작업만 무효로 만든다.
   galleryPreviewGeneration += 1;
-  document.querySelectorAll('#gallery-preview img[data-object-url]').forEach((img) => {
-    URL.revokeObjectURL(img.src);
-  });
 }
 
 async function renderLocalPreviews(files) {
@@ -1421,7 +2217,7 @@ async function renderLocalPreviews(files) {
   revokeLocalPreviews();
   const generation = galleryPreviewGeneration;
   if (!files.length) {
-    preview.innerHTML = '<div class="image-placeholder">\uc774\ubbf8\uc9c0 \uc5c6\uc74c</div>';
+    preview.replaceChildren(el('div', 'image-placeholder', '이미지 없음'));
     return;
   }
   preview.replaceChildren();
@@ -1462,5 +2258,6 @@ async function initializeAdminSession() {
 }
 
 initializeAdminSession().catch((error) => {
+  $('#login-panel').hidden = false;
   $('#login-message').textContent = error.message;
 });

@@ -57,7 +57,7 @@ function evaluate(ship, items, input) {
   const paths = new Set(nodes.filter(node => node.item).map(node => node.path));
   const off = Object.fromEntries(Object.entries(input.off || {}).filter(([path, value]) => value === true && paths.has(path)));
   const operation = calc.sanitizeOperation(ship, items, overrides, input.operation, { off });
-  const totals = calc.summarize(ship, items, overrides, { off });
+  const totals = calc.summarize(ship, items, overrides, { off, operation });
   const power = calc.powerPlan(ship, items, overrides, { off, operation });
   const mining = calc.miningHeads(ship, items, overrides, { off, operation });
   return { totals, power, mining, nodes, off, overrides, ignored: Object.keys(input.overrides || {}).filter(path => input.overrides[path] !== (overrides[path] ?? undefined)).length };
@@ -103,7 +103,7 @@ export async function toolReviewLoadout(env, context, lang = 'ko') {
       `${enabled.length} of ${shields.members.length} enabled; combined minimum ${shields.min} pips. Switch each shield in Power allocation.`));
   }
   const unfunded = now.power.groups.filter(group => group.min > 0 && group.allocated < group.min);
-  if (unfunded.length) check('warning', tr('최소 전력 미배정', 'Minimum allocation missing'), tr(`${unfunded.length}개 계통에 최소 작동 전력이 배정되지 않았습니다. 아래 성능은 켜진 장비의 정격 계산이며 실제 작동을 보장하지 않습니다.`, `${unfunded.length} systems have no minimum allocation. Listed performance is rated for enabled devices; it does not guarantee operation.`));
+  if (unfunded.length) check('warning', tr('최소 전력 미배정', 'Minimum allocation missing'), tr(`${unfunded.length}개 계통에 최소 작동 전력이 배정되지 않았습니다. 이 계통의 장비는 꺼진 것으로 보고 아래 성능에서 뺐습니다.`, `${unfunded.length} systems have no minimum allocation. Their equipment counts as off and is left out of the figures below.`));
   if (context.comparison) {
     const gains = metrics.filter(metric => Number.isFinite(metric.value) && Number.isFinite(metric.baseline) && (metric.better === 'high' ? metric.value > metric.baseline : metric.value < metric.baseline));
     const losses = metrics.filter(metric => Number.isFinite(metric.value) && Number.isFinite(metric.baseline) && (metric.better === 'high' ? metric.value < metric.baseline : metric.value > metric.baseline));

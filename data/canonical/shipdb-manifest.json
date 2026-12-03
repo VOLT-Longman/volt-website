@@ -1,6 +1,6 @@
 {
   "schema": "shipdb-client-manifest/v1",
-  "version": "97473c61eacbb9df",
+  "version": "7d9b42ca47a0d8e7",
   "files": {
     "canonical": {
       "path": "data/canonical/ships-canonical.json",
@@ -30,7 +30,7 @@
     "filterTaxonomy": {
       "path": "data/canonical/ship-filter-taxonomy.json",
       "group": "core",
-      "sha256": "48aeb0f6bc1a6da338d005fe88a4a6322e101a87642ff776bd782a25709fb564"
+      "sha256": "5771ac9ba0ee96ce47cda2ed3dd801aacde10cae842ada75f79bc6a606504a0f"
     },
     "rsiOfficial": {
       "path": "data/canonical/ships-rsi-official.json",

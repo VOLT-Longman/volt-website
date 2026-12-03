@@ -1,7 +1,7 @@
 {
   "layer": "ship-filter-taxonomy",
-  "note": "2축(규모·플랫폼 / 역할) 필터 분류. 사실원=Erkul canonical과 RSI 공식의 명시 size·role·platform만. 레거시 편집분류 미참조.",
-  "generatedFromCommit": "84b3819600f05a8b53d122b0838ac4c6af8ce823",
+  "note": "2축(규모·플랫폼 / 역할) 필터 분류. 사실원=게임 파일 canonical과 RSI 공식의 명시 size·role·platform만. 레거시 편집분류 미참조.",
+  "generatedFromCommit": "4f6cf2785e1179b09b1287c64c5a46cea2776148",
   "source": "ships-canonical.json[].size·role·platform + ships-rsi-official.json[].rsi.size·role",
   "summary": {
     "totalRoles": 67,
@@ -406,15 +406,14 @@
       "ko": "지원",
       "en": "Support",
       "roles": [
+        "Heavy Construction",
         "Heavy Refueling",
         "Heavy Repair",
-        "Light Carrier",
+        "Industrial",
         "Light Refueling",
         "Medical",
         "Medium Repair / Medium Refuel",
-        "Multi-Role / Light Carrier",
-        "Recovery",
-        "Snub Carrier"
+        "Recovery"
       ]
     },
     {
@@ -483,8 +482,8 @@
     },
     {
       "key": "multipurpose",
-      "ko": "다목적",
-      "en": "Multipurpose",
+      "ko": "다목적·모듈",
+      "en": "Multipurpose / modular",
       "roles": [
         "Generalist",
         "Modular",

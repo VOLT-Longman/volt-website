@@ -152,7 +152,7 @@ test.describe('2단계: 무역 화면의 내 함선 · 예산 첫 줄과 조건 
                 const details = mine.locator('details').first();
                 await expect(details).not.toHaveAttribute('open');
                 const row = details.locator('> summary.helper-condition');
-                await expect(row.locator('.helper-cond-chip')).toHaveText(['전체 항성계', '3일 이내 가격']);
+                await expect(row.locator('.helper-cond-chip')).toHaveText(['전체 행성계', '3일 이내 가격']);
                 // 화면 · 구역 · 줄 어디에서도 옆으로 넘치지 않는다.
                 expect(await sideways(page)).toBeLessThanOrEqual(1);
                 const fit = await row.evaluate((node) => {

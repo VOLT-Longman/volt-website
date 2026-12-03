@@ -1,6 +1,6 @@
 {
   "schema": "shipdb-official-spec-overrides/v1",
-  "note": "Erkul live와 RSI 공식 사양이 충돌할 때만 적용하는, 출처·검증일이 보존된 필드 단위 승인 예외입니다.",
+  "note": "게임 파일 사양과 RSI 공식 사양이 충돌할 때만 적용하는, 출처·검증일이 보존된 필드 단위 승인 예외입니다.",
   "records": [
     {
       "id": "intrepid",

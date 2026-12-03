@@ -41,7 +41,7 @@
                 remaining -= 1;
                 if (remaining > 0) return;
                 shipLiveState = window.VOLT_SHIP_LIVE_STATS && window.VOLT_SHIP_MARKET ? 'loaded' : 'idle';
-                // 검색 색인에 Erkul 번역 설명이 포함되도록 전역 검색 캐시를 무효화한다 (C-1).
+                // 검색 색인에 한국어 패치 설명이 포함되도록 전역 검색 캐시를 무효화한다 (C-1).
                 if (shipLiveState === 'loaded') invalidateSearchCache();
                 resolve();
             };
@@ -234,7 +234,7 @@
         { titleKey: 'planner.tradeShip.starter', fallback: '입문/소규모 운송 추천', shipIds: ['hull-a', 'cutlass-black', 'zeus-mk2-cl'] },
         { titleKey: 'planner.tradeShip.bulk', fallback: '대량 수송 추천', shipIds: ['caterpillar', 'hull-c'] },
         { titleKey: 'planner.tradeShip.highValue', fallback: '고가 화물/호송 추천', shipIds: ['constellation-taurus', 'zeus-mk2-cl'] },
-        { titleKey: 'planner.tradeShip.mining', fallback: '채굴/정제 후 운송 추천', shipIds: ['starlancer-max', 'hull-a'] }
+        { titleKey: 'planner.tradeShip.mining', fallback: '채광/정제 후 운송 추천', shipIds: ['starlancer-max', 'hull-a'] }
     ];
     const localizationLookupCache = new Map();
     const RECOMMENDED_COMMODITY_CANDIDATES = [
@@ -403,11 +403,11 @@
         container.innerHTML = data.streamers.map((streamer) => {
             const imagePosition = streamer.imagePosition ? ` data-style-object-position="${escapeHtml(streamer.imagePosition)}"` : '';
             const icon = streamer.image
-                ? `<img src="${escapeHtml(streamer.image)}" alt="${escapeHtml(streamer.name)}" loading="lazy" decoding="async"${imagePosition}>`
+                ? `<img src="${escapeHtml(streamer.image)}" alt="${escapeHtml(tx(streamer, 'name'))}" loading="lazy" decoding="async"${imagePosition}>`
                 : `<div class="streamer-icon-fallback" aria-hidden="true">${escapeHtml((streamer.name || '?').charAt(0).toUpperCase())}</div>`;
             return `<div class="streamer-card reveal">
                 <div class="streamer-icon">${icon}</div>
-                <h3>${escapeHtml(streamer.name)}</h3>
+                <h3>${escapeHtml(tx(streamer, 'name'))}</h3>
                 <span class="streamer-platform">${escapeHtml(tx(streamer, 'platform'))}</span>
                 <p class="streamer-description">${escapeHtml(tx(streamer, 'description'))}</p>
                 <div class="streamer-details">${streamer.sections.map((section) => `<div class="streamer-sub-section"><h4>${escapeHtml(tx(section, 'title'))}</h4><p>${formatMultilineText(tx(section, 'content'))}</p></div>`).join('')}</div>
@@ -462,7 +462,7 @@
         const container = document.getElementById('footer-streamers-list');
         if (!container || !Array.isArray(data.streamers)) return;
         container.innerHTML = data.streamers.map((streamer) => `
-            <li><a href="${escapeHtml(streamer.channelUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(streamer.name)}</a></li>`).join('');
+            <li><a href="${escapeHtml(streamer.channelUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tx(streamer, 'name'))}</a></li>`).join('');
     }
 
     function renderGallery() {
@@ -570,7 +570,7 @@
             const matchesFilters = matches2AxisFilter(ship);
             return matchesManufacturer && matchesReleaseState && matchesFilters && (!query || shipSearchRank(ship, query, tags) > 0);
         });
-        // ON: Erkul live 219척과 RSI 공식 30척을 기본 목록에 함께 표시한다.
+        // ON: 게임 파일 기준 함선과 RSI 공식(미출시) 함선을 기본 목록에 함께 표시한다.
         // 중복 에디션 별칭 7척만 리다이렉트로 제외한다. 지연 로드 전에는 보류한다.
         if (window.VOLT_SHIPDB_CANONICAL) {
             const publicIds = window.VOLT_SHIPDB_CANONICAL.publicShipIds();
@@ -599,7 +599,7 @@
         return ships;
     }
 
-    // Erkul market 레이어에 구매처 또는 렌탈 행이 하나라도 있으면 인게임에서 획득 가능.
+    // 시세(UEX) 레이어에 구매처 또는 렌탈 행이 하나라도 있으면 인게임에서 획득 가능.
     function shipHasInGameMarket(ship) {
         const market = (window.VOLT_SHIP_MARKET || {})[ship.id];
         if (!market) return false;
@@ -643,7 +643,7 @@
         const map = { small: '소형', medium: '중형', large: '대형', capital: '캐피탈', vehicle: '지상' };
         return map[c.size] || ship?.size;
     }
-    // crew 이관(D3): ON이면 Erkul live.crewSize를 정렬 기준값으로. OFF는 레거시 수기값.
+    // crew 이관(D3): ON이면 게임 파일 live.crewSize를 정렬 기준값으로. OFF는 레거시 수기값.
     function crewSortValue(ship) {
         const c = canonicalShip(ship);
         if (c?.source === 'rsi-official') {
@@ -652,7 +652,7 @@
         if (c?.crewSize != null) return c.crewSize;
         return parseLargestNumber(ship.crew);
     }
-    // cargo 이관: ON이면 Erkul live.cargoScu를 화물 기준값으로(정렬·필터·플래너 게이트/시드).
+    // cargo 이관: ON이면 게임 파일 live.cargoScu를 화물 기준값으로(정렬·필터·플래너 게이트/시드).
     // 값은 219척 전부 레거시와 일치라 동작 불변, 출처만 canonical. OFF는 레거시.
     function shipCargoValue(ship) {
         if (!ship) return getCargoValue(undefined);
@@ -667,7 +667,7 @@
         if (ship.cargo) return String(ship.cargo);
         return `${shipCargoValue(ship).toLocaleString(currentLang() === 'en' ? 'en-US' : 'ko-KR')}\u00a0SCU`;
     }
-    // role 이관(PM): ON이면 canonical role(Erkul EN)만 사용. career 조합·VOLT 수기·추론 금지.
+    // role 이관(PM): ON이면 canonical role(영문 원문)만 사용. career 조합·VOLT 수기·추론 금지.
     // {en, ko} 반환(ko는 사실 불변 UI 번역, 없으면 en 폴백). canonical role 없으면 null → 배지·필터 제외.
     function shipCanonicalRole(ship) {
         if (!ship || !window.VOLT_SHIPDB_CANONICAL) return null;
@@ -761,15 +761,12 @@
     // Phase 2 표시명 정책: 한글명 우선, 영문명(ship.name) 보조. 한 곳에 모은다.
     // CMS 한글명 오버라이드(ship.nameKo)가 있으면 정적 별칭보다 우선한다.
     function getShipKoreanName(ship) {
-        if (isRsiOfficialShip(ship)) return '';
         if (ship.nameKo && /[가-힣]/.test(ship.nameKo)) return ship.nameKo;
         return getShipAliases(ship).find((alias) => /[가-힣]/.test(alias)) || '';
     }
 
     // 표시명: EN이면 영문명(ship.name)만, KO면 한글명 우선·영문 보조.
     function getShipDisplayName(ship) {
-        const canonical = canonicalShip(ship);
-        if (canonical?.source === 'rsi-official') return canonical.name;
         if (currentLang() === 'en') return ship.name;
         return getShipKoreanName(ship) || ship.name;
     }
@@ -835,7 +832,7 @@
         const previousId = select.value;
         const selectedShipId = previousId || getPlannerStateFromStorage().shipId;
         select.innerHTML = `<option value="">${escapeHtml(i18nT('planner.shipSelectDefault', '보유 함선 선택'))}</option>${getLogisticsShips().map((ship) => (
-            `<option value="${escapeHtml(ship.id)}">${escapeHtml(ship.name)} · ${escapeHtml(shipCargoLabel(ship))}</option>`
+            `<option value="${escapeHtml(ship.id)}">${escapeHtml(getShipDisplayName(ship))} · ${escapeHtml(shipCargoLabel(ship))}</option>`
         )).join('')}`;
         if (selectedShipId) select.value = selectedShipId;
         const input = document.getElementById('logistics-ship-search');
@@ -980,7 +977,7 @@
         const secondary = getShipSecondaryName(ship);
         const module = plannerCargoShips.get(ship.id)?.configurations?.find(c => c.key === plannerCargoConfig);
         const capacityLabel = module ? module.scu + ' SCU' : shipCargoLabel(ship);
-        summary.innerHTML = `<strong>${escapeHtml(getShipDisplayName(ship))}</strong>${secondary ? `<span class="planner-summary-en">${escapeHtml(secondary)}</span>` : ''}<span>${[shipManufacturerLabel(ship), capacityLabel, ship.size].filter(Boolean).map(escapeHtml).join(' · ')}</span><small>${escapeHtml(getPlannerShipRecommendation(ship))}</small><div class="volt-tool-links"><button type="button" data-volt-open="ship" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'ShipDB' : '함선 DB'}</button><button type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Loadout' : '로드아웃'}</button><button type="button" class="is-ai" data-volt-open="ai" data-volt-context="trade" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Review with AI' : 'AI로 운송 준비 검토'}</button></div>`;
+        summary.innerHTML = `<strong>${escapeHtml(getShipDisplayName(ship))}</strong>${secondary ? `<span class="planner-summary-en">${escapeHtml(secondary)}</span>` : ''}<span>${[shipManufacturerLabel(ship), capacityLabel, ship.size].filter(Boolean).map(escapeHtml).join(' · ')}</span><small>${escapeHtml(getPlannerShipRecommendation(ship))}</small><div class="volt-tool-links"><button type="button" data-volt-open="ship" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Ship DB' : '함선DB'}</button><button type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Loadout' : '로드아웃'}</button><button type="button" class="is-ai" data-volt-open="ai" data-volt-context="trade" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Review with AI' : 'AI로 운송 준비 검토'}</button></div>`;
     }
 
     // 언어를 바꾸면 선택한 함선 요약(이름·추천 문구)과 검색칸 이름을 새 언어로 다시 쓴다.
@@ -1084,9 +1081,9 @@
         'partner-fleets': 'partnerFleets', 'ship-overrides': null, leadership: 'leadership', timeline: 'timeline' };
     const cmsRequests = new Map(); // 받는 중인 목록 → Promise
     const cmsRequested = new Set(); // 한 번이라도 요청한 목록 (다시 시도는 이것만 다시 받는다)
-    // endpoints: 받을 CMS 목록. 기본은 첫 화면(홈)이 쓰는 공지만. 나머지는 쓰는 섹션을 처음 열 때(loadSectionData) 받는다.
+    // endpoints: 받을 CMS 목록. 쓰는 섹션을 처음 열 때(loadSectionData) 받는다.
     // 이미 받은 목록은 다시 받지 않는다. forceRefresh(다시 시도 단추)는 지금까지 요청한 목록을 캐시를 건너뛰고 다시 받는다.
-    function loadCmsContent(forceRefresh = false, endpoints = forceRefresh ? [...cmsRequested] : ['notices']) {
+    function loadCmsContent(forceRefresh = false, endpoints = [...cmsRequested]) {
         return Promise.all(endpoints.filter((endpoint) => Object.hasOwn(CMS_COLLECTIONS, endpoint)).map((endpoint) => {
             if (cmsRequests.has(endpoint)) return cmsRequests.get(endpoint);
             if (!forceRefresh && cmsRequested.has(endpoint)) return Promise.resolve();
@@ -1292,7 +1289,7 @@
         renderShipManufacturers();
         renderShips();
         // live 레이어는 여기서 로드를 시작한다 (모달이 그 전에 열리면 ships.js가 로드 후 재렌더).
-        // 로드 완료 후 한 번 더 렌더한다: 카드 설명(Erkul 번역 통합)과 인게임 구매/렌탈 필터가
+        // 로드 완료 후 한 번 더 렌더한다: 카드 설명(한국어 패치 설명 통합)과 인게임 구매/렌탈 필터가
         // live/market 데이터에 의존하므로 로드 전 렌더된 카드를 최신값으로 갱신한다.
         ensureShipLiveData().then(() => {
             if (renderedLazySections.has('ships')) renderShips();
@@ -1307,10 +1304,11 @@
     const LAZY_SECTIONS = { gear: () => window.VOLT_GEAR?.render?.(), ships: renderShipsSection, gallery: renderGallery, loadout: () => window.VOLT_LOADOUT?.render?.(), mining: () => window.VOLT_MINING?.render?.() };
     const renderedLazySections = new Set();
 
-    // 첫 화면 경량화(P1-8): 섹션이 쓰는 자료는 그 섹션을 처음 열 때 받는다. 홈은 공지만 받는다(loadCmsContent 기본값).
-    // 함선 자료(canonical·CMS 함선 보정·저장한 격납고/플래너)를 쓰지 않는 안내 섹션. 나머지 섹션은 함선 이름·격납고를 보여 줄 수 있다.
-    const SHIP_FREE_SECTIONS = new Set(['home', 'about', 'join', 'notices', 'schedule', 'gallery', 'leadership', 'timeline', 'partner-fleets', 'streamers', 'policy', 'faq', 'comms']);
-    const CMS_SECTIONS = { schedule: ['events'], mypage: ['events'], gallery: ['gallery'], 'partner-fleets': ['partner-fleets'], leadership: ['leadership'], timeline: ['timeline'] };
+    // 첫 화면 경량화(P1-8): 섹션이 쓰는 자료는 그 섹션을 처음 열 때 받는다. 공지와 디스코드 인원 수는 홈(공지는 공지 화면도)에서만 받는다.
+    // 함선 자료(canonical·CMS 함선 보정·저장한 격납고/플래너)를 쓰지 않는 섹션(안내 화면과 개인 장비·임무·제작). 나머지 섹션은 함선 이름·격납고를 보여 줄 수 있다.
+    const SHIP_FREE_SECTIONS = new Set(['home', 'about', 'join', 'notices', 'schedule', 'gallery', 'leadership', 'timeline', 'partner-fleets', 'streamers', 'policy', 'faq', 'comms', 'gear', 'missions', 'fabricator']);
+    let memberCountRequested = false;
+    const CMS_SECTIONS = { home: ['notices'], notices: ['notices'], schedule: ['events'], mypage: ['events'], gallery: ['gallery'], 'partner-fleets': ['partner-fleets'], leadership: ['leadership'], timeline: ['timeline'] };
     // 한 번이라도 함선 자료가 필요했으면(섹션·검색·홈 카드) 공개 정책·로그인 확인으로 받을 수 있게 된 뒤 applyCommunityGates 가 다시 받는다.
     let shipDataWanted = false;
     function loadShipData() {
@@ -1321,6 +1319,7 @@
     }
     function loadSectionData(id) {
         if (CMS_SECTIONS[id]) loadCmsContent(false, CMS_SECTIONS[id]).catch((error) => { console.warn('CMS content refresh failed', error); });
+        if (id === 'home' && !memberCountRequested) { memberCountRequested = true; hydrateMemberCount(); }
         // 일정 참가 현황(/api/events/*/rsvp)은 일정 화면이 열린 뒤에 받는다(섹션 전환이 끝난 다음 프레임).
         if (id === 'schedule') window.requestAnimationFrame(() => window.VOLT_SCHEDULE?.loadScheduleRsvps?.());
         if (!SHIP_FREE_SECTIONS.has(id)) loadShipData();
@@ -1479,6 +1478,8 @@
         // 함선 상세를 보는 것('ship')만으로는 내 함선을 바꾸지 않는다. 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
         if (ship && !['ai', 'planner', 'ship'].includes(action)) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
         if (action === 'loadout') {
+            // 쓸 수 없는 방문자에게는 '자료 없음'이 아니라 로드아웃 화면의 이용 안내를 보여 준다(무역플래너로 보내는 단추와 같게).
+            if (!canUseCommunityTools()) { closeModal(); showSection('loadout'); return; }
             try {
                 // 자료가 늦게 오면 그사이 사용자가 옮겨 간 화면을 덮어쓰지 않는다.
                 const sectionNow = () => window.location.hash.replace(/^#/, '').split('?')[0] || 'home';
@@ -1663,20 +1664,11 @@
         return String(value || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
     }
 
-    // 표시용 이름. 영어 화면은 원문만 쓴다(한글 병기는 한국어 화면에서만). 검색 매칭은 getCommodityKoreanName 등을 따로 쓴다.
-    function formatLocalizedName(rawName, category) {
-        if (!rawName) return '';
-        if (currentLang() === 'en') return rawName;
-        const localized = getLocalizationValue(rawName, category);
-        if (!localized) return rawName;
-        const korean = typeof localized === 'string' ? localized : localized.ko;
-        return korean ? `${rawName} / ${korean}` : rawName;
-    }
-
+    // 표시용 상품 이름. 다른 무역 화면처럼 한국어 화면은 한글 패치 이름만, 영어 화면은 원문만 쓴다.
+    // 검색은 getCommodityKoreanName 으로 두 이름을 다 맞춘다.
     function formatCommodityLabel(name) {
         if (currentLang() === 'en') return name;
-        const korean = getCommodityKoreanName(name);
-        return korean ? `${name} / ${korean}` : name;
+        return getCommodityKoreanName(name) || name;
     }
 
     function formatCredits(value) {
@@ -1920,7 +1912,8 @@
         copyFeedbackState.set(button, { original, timer });
     }
 
-    function showToast(message) {
+    // action({ label, run })을 주면 알림 안에 단추 하나를 넣는다(예: 되돌리기). 누를 시간을 주려고 더 오래 띄운다.
+    function showToast(message, action) {
         let toast = document.getElementById('toast');
         if (!toast) {
             toast = document.createElement('div');
@@ -1930,10 +1923,19 @@
             toast.setAttribute('aria-live', 'polite');
             document.body.appendChild(toast);
         }
+        const hide = () => { toast.classList.remove('visible'); toast.querySelector('button')?.remove(); };
         toast.textContent = message;
+        if (action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'toast-action';
+            button.textContent = action.label;
+            button.addEventListener('click', () => { hide(); action.run(); });
+            toast.append(' ', button);
+        }
         toast.classList.add('visible');
         window.clearTimeout(showToast.timer);
-        showToast.timer = window.setTimeout(() => toast.classList.remove('visible'), 2200);
+        showToast.timer = window.setTimeout(hide, action ? 8000 : 2200);
     }
 
     function setupFaqAccordion() {
@@ -2705,7 +2707,7 @@
         window.VOLT_HELPER?.onToolLoad?.('trade-planner', () => {
             window.VOLT_UEX?.init?.({ getCargoTarget: () => Math.max(0, Number(document.getElementById('logistics-cargo')?.value) || 0), formatCommodityLabel });
             window.VOLT_UEX_PANEL?.init?.({
-                escapeHtml, i18nT, formatCredits, formatPercent, formatLocalizedName,
+                escapeHtml, i18nT, formatCredits, formatPercent,
                 formatCommodityLabel, getCommodityKoreanName,
                 setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
                 UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES,
@@ -2812,7 +2814,7 @@
         // 언어 변경 시 데이터 기반 About 카드(부서·핵심가치)를 다시 렌더한다.
         if (i18n && i18n.onChange) {
             // 한 단계가 실패해도 나머지 화면은 새 언어로 다시 그린다(두 언어가 섞인 화면 방지). 실패는 기록한다.
-            const languageSteps = [renderCmsStatus, () => updateDocumentTitle(parseRouteFromHash().section), renderDepartments, renderCoreValues, renderPolicy, renderFaq, renderSchedule, renderTimeline, renderJoinSteps, renderJoinChecklist, renderHubFeatures, renderTradeGuide, renderLeaders, renderStreamers, renderPartnerFleets, renderAnnouncements, renderNoticeFilters,
+            const languageSteps = [renderCmsStatus, () => updateDocumentTitle(parseRouteFromHash().section), renderDepartments, renderCoreValues, renderPolicy, renderFaq, renderSchedule, renderTimeline, renderJoinSteps, renderJoinChecklist, renderHubFeatures, renderTradeGuide, renderLeaders, renderStreamers, renderFooterStreamers, renderPartnerFleets, renderAnnouncements, renderNoticeFilters,
                 () => window.VOLT_NOTICES?.onLanguageChange?.(), refreshRenderedLazySections, refreshPlannerShipForLanguage, () => window.VOLT_UEX_PANEL?.onLanguageChange?.(), () => window.VOLT_TRADE_PLANNER?.onLanguageChange?.(),
                 () => window.VOLT_MYPAGE?.onLanguageChange?.(), () => window.VOLT_AUTH_UI?.onLanguageChange?.(), applyCommunityGates];
             i18n.onChange(() => {
@@ -2868,7 +2870,6 @@
         window.setInterval(recheckAccess, 15000);
         setupPwaInstallPrompt();
         registerServiceWorker();
-        hydrateMemberCount();
         injectStructuredData();
         const applyRouteFromLocation = () => {
             const route = parseRouteFromHash();
@@ -2879,7 +2880,6 @@
         const initial = getInitialRoute();
         history.replaceState({ section: initial.section }, '', initial.url);
         showSection(initial.section, false, initial.anchorId);
-        loadCmsContent().catch((error) => { console.warn('CMS content refresh failed', error); });
     }
 
     // D-1 방어 2단계(defense-in-depth): 개별 모듈 호출은 이미 옵셔널 체이닝으로 보호되지만,

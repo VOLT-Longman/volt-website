@@ -121,7 +121,7 @@ test('한 번 왕복: 좁힌 조건은 접혀 있어도 보이고, 결과가 없
     await expect(page.locator('#routes-filter-title .routes-filter-on')).toHaveCount(0);
 });
 
-test('시세: "여기서 출발하는 경로"는 내 조건(항성계)을 바꾸지 않고 그 거래소에서 출발하는 경로를 연다', async ({ page }) => {
+test('시세: "여기서 출발하는 경로"는 내 조건(행성계)을 바꾸지 않고 그 거래소에서 출발하는 경로를 연다', async ({ page }) => {
     await prepare(page);
     await gotoSection(page, '#market?t=778&tab=stations');
     await expect(page.locator('[data-market-station]')).toBeVisible();
@@ -233,13 +233,13 @@ test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 수요
     await page.locator('#uex-recommend-refresh').click();
     const cards = page.locator('#uex-recommend-results .uex-recommend-card');
     await expect(cards).toHaveCount(3);
-    const beryl = cards.filter({ hasText: 'Beryl' });
+    const beryl = cards.filter({ hasText: '베릴' });
     await expect(beryl.locator('.uex-recommend-grade')).toHaveText('주의');
     await expect(beryl).toContainText('80.0%');
     await expect(beryl).toContainText('수요 0');
     // 실을 수 없는 상품은 맨 뒤로 간다.
-    await expect(cards.last()).toContainText('Beryl');
-    await expect(cards.filter({ hasText: 'Titanium' }).locator('.uex-recommend-grade')).toHaveText('추천');
+    await expect(cards.last()).toContainText('베릴');
+    await expect(cards.filter({ hasText: '티타늄' }).locator('.uex-recommend-grade')).toHaveText('추천');
 });
 
 test('무역플래너: 자금 칸은 다른 무역 화면처럼 쉼표 숫자로 고쳐 적고, 잘못 적으면 알려 주며, 빠른 단추가 있다', async ({ page }) => {
@@ -282,4 +282,157 @@ test('무역플래너 (휴대폰): 후보는 3곳씩 먼저 보이고, 거래 �
     const clipped = await page.locator('#trade-planner .uex-loc-filter:not([hidden])').evaluateAll((rows) => rows.filter((row) => row.scrollWidth > row.clientWidth + 1).length);
     expect(clipped).toBe(0);
     expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+// ── 2차(2026-12-03): 1차에서 남았던 것 ──────────────────────────────────────
+const MONEY_BAD = '읽을 수 없는 값입니다. 숫자나 500k, 2m, 200만처럼 적어 주세요. 저장된 값은 바꾸지 않았습니다.';
+
+test('돈 칸에 잘못 적으면 한 번 왕복 · 시세 · 여러 곳 돌기가 모두 같은 방식으로 알린다', async ({ page }) => {
+    await prepare(page);
+    const screens = [
+        ['#routes', '#routes-budget', '#routes-budget-hint.is-error'],
+        ['#market', '#market-app input[data-change="budget"]', '#market-app .market-fieldnote'],
+        ['#tours', '#tours-budget', '#tours-app .tours-hint.is-error'],
+    ];
+    for (const [hash, field, note] of screens) {
+        await gotoSection(page, hash);
+        for (const wrong of ['abc', '-5']) {
+            await page.locator(field).fill(wrong);
+            await page.locator(field).press('Tab');
+            // 적은 글자는 칸에 남고, 같은 안내가 나오고, 저장된 값은 그대로다.
+            await expect(page.locator(note), `${hash} ${wrong}`).toHaveText(MONEY_BAD);
+            await expect(page.locator(field)).toHaveValue(wrong);
+            await expect(page.locator(field)).toHaveAttribute('aria-invalid', 'true');
+            expect((await sharedState(page)).budget).toBe(500000);
+        }
+        await page.locator(field).fill('200만');
+        await page.locator(field).press('Tab');
+        await expect(page.locator(field)).toHaveValue('2,000,000');
+        await expect(page.locator(note)).toHaveCount(0);
+        await page.locator(field).fill('500000');
+        await page.locator(field).press('Tab');
+        await expect(page.locator(field)).toHaveValue('500,000');
+    }
+});
+
+test('한 번 왕복: 가격 기준은 행성계 옆에 있고 시간 설정은 내 조건 안에 있다', async ({ page }) => {
+    await prepare(page);
+    await gotoSection(page, '#routes');
+    await expect(routeRows(page).first()).toBeVisible();
+    await expect(page.locator('.routes-context #routes-time')).toHaveCount(1);
+    await expect(page.locator('#routes-options #routes-age')).toHaveCount(0);
+    await expect(page.locator('.routes-context #routes-age')).toHaveCount(1);
+});
+
+test('한 번 왕복: 화물칸의 10%도 못 채우는 경로는 이익률 순서에서 맨 뒤로 가고 까닭을 적는다', async ({ page }) => {
+    const { data, ok } = await prepare(page);
+    const now = Math.floor(Date.now() / 1000);
+    // 재고가 1 SCU뿐인 쓰레기: 이익률은 가장 높지만 120 SCU 화물칸의 1%도 못 채운다.
+    const market = [...data.market, { t: 4, c: 90, buy: 5, stock: 1, sb: 1, box: ALL, at: now - 2 * HOUR }, { t: 1, c: 90, sell: 340, box: ALL, at: now - 2 * HOUR }];
+    await page.route('**/api/uex/market**', (route) => route.fulfill(ok(market)));
+    await page.route('**/api/uex/commodities', (route) => route.fulfill(ok([...data.commodities, { id: 90, name: 'Waste', code: 'WAST', kind: 'Waste', is_illegal: 0 }])));
+    for (const viewport of [PC, PHONE]) {
+        await page.setViewportSize(viewport);
+        await gotoSection(page, '#routes?sort=roi');
+        await expect(routeRows(page).first()).toBeVisible();
+        const count = await routeRows(page).count();
+        expect(count).toBeGreaterThan(1);
+        await expect(routeRows(page).last()).toContainText(/쓰레기|Waste/);
+        await expect(routeRows(page).first()).not.toContainText(/쓰레기|Waste/);
+        await expect(page.locator('#routes-small-last')).toHaveText('화물칸의 10%도 채우지 못하는 경로 1개는 맨 뒤에 두었습니다.');
+        // 기본 순서(한 번 이익)에서는 옮길 것이 없으므로 안내도 없다.
+        await gotoSection(page, '#routes');
+        await expect(routeRows(page).first()).toBeVisible();
+        await expect(page.locator('#routes-small-last')).toHaveCount(0);
+    }
+});
+
+test('한 번 왕복 (휴대폰): 경로 상세의 비교 · 다음 경로 · 계산 가정은 접혀 있다', async ({ page }) => {
+    await prepare(page, { viewport: PHONE });
+    await gotoSection(page, '#routes?d=1.12');
+    const detail = page.locator('#routes-detail');
+    await expect(detail).toBeVisible();
+    const folds = detail.locator('details.routes-block');
+    await expect(folds).toHaveCount(3);
+    expect(await folds.evaluateAll((list) => list.filter((fold) => fold.open).length)).toBe(0);
+    const closed = await detail.evaluate((node) => node.offsetHeight);
+    await folds.first().locator(':scope > summary').click();
+    await expect(folds.first()).toHaveAttribute('open', '');
+    expect(await detail.evaluate((node) => node.offsetHeight)).toBeGreaterThan(closed);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+test('시세 (휴대폰): 상품 카드는 이름과 차익이 한 줄이고 한 화면에 넷은 들어온다', async ({ page }) => {
+    await prepare(page, { viewport: PHONE });
+    await gotoSection(page, '#market');
+    const rows = page.locator('#market-app .market-table[data-sort-source="market-prices"] tbody tr');
+    await expect(rows.first()).toBeVisible();
+    const shape = await rows.evaluateAll((list) => list.map((row) => {
+        const name = row.querySelector('th').getBoundingClientRect();
+        const margin = row.children[3].getBoundingClientRect();
+        return { height: Math.round(row.getBoundingClientRect().height), sameLine: Math.abs((name.top + name.bottom) / 2 - (margin.top + margin.bottom) / 2) < 12 };
+    }));
+    for (const row of shape) {
+        expect(row.sameLine).toBe(true);
+        expect(row.height).toBeLessThanOrEqual(210);
+    }
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+test('무역플래너: 장소 · 상품 · 행성계는 다른 무역 화면과 같은 이름이고, 새 가격에는 붉은 띠가 없다', async ({ page }) => {
+    await planner(page);
+    await page.route(/\/api\/uex\/commodities\/1\/prices/, (route) => {
+        const now = Math.floor(Date.now() / 1000);
+        return route.fulfill({ json: { status: 'ok', data: [
+            { id_terminal: 12, terminal_name: 'TDD - Trade and Development Division - Area 18', city_name: 'Area 18', planet_name: 'ArcCorp', star_system_name: 'Stanton', price_buy: 100, scu_buy: 300, date_modified: now - HOUR },
+            { id_terminal: 778, terminal_name: 'Levski', city_name: 'Levski', planet_name: 'Delamar', star_system_name: 'Nyx', price_sell: 180, scu_sell: 400, date_modified: now - 2 * HOUR },
+        ] } });
+    });
+    await expect(page.locator('.uex-live-badge')).toHaveText('UEX 이용자 보고');
+    await pickGold(page);
+    const columns = page.locator('#uex-results .uex-candidate-column');
+    await expect(columns.first()).toContainText('사는 곳 후보');
+    await expect(columns.last()).toContainText('파는 곳 후보');
+    await expect(columns.first().locator('.uex-candidate-card').first()).toContainText('에어리어 18 [Area 18]');
+    await expect(columns.first().locator('.uex-candidate-card').first()).toContainText('아크콥 [ArcCorp] · 스탠턴');
+    await expect(columns.last().locator('.uex-candidate-card').first()).toContainText('레브스키 [Levski]');
+    await expect(columns.last().locator('.uex-candidate-card').first()).toContainText('델라마르 [Delamar] · 닉스');
+    await expect(columns.first().locator('.uex-candidate-card').first()).toContainText('갱신 1시간 전');
+    await expect(page.locator('#uex-system-filter')).toContainText('스탠턴');
+    await expect(page.locator('#uex-system-filter')).not.toContainText('Stanton');
+    await expect(page.locator('#uex-commodity-search')).toHaveValue('금');
+    await expect(page.locator('#uex-results .uex-stale')).toHaveCount(0);
+    await expect(page.locator('#trade-planner')).not.toContainText(/매수|매도|이윤|과적/);
+});
+
+test('무역플래너: 수익표에 넣은 줄의 수량을 그 자리에서 고칠 수 있다', async ({ page }) => {
+    await planner(page);
+    await pickGold(page);
+    await page.locator('#ledger-qty').fill('10');
+    await page.locator('#ledger-add').click();
+    const field = page.locator('.ledger-table [data-ledger-qty]');
+    await expect(field).toHaveValue('10');
+    await expect(page.locator('.ledger-total-cards')).toContainText('10 / 120 SCU');
+    await field.fill('25');
+    await field.press('Tab');
+    await expect(page.locator('.ledger-total-cards')).toContainText('25 / 120 SCU');
+    await expect(page.locator('.ledger-total-cards')).toContainText('2,000 aUEC');
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-trade-ledger')).items[0].qty)).toBe(25);
+    // 잘못 적으면 알리고 앞의 값으로 되돌린다.
+    await page.locator('.ledger-table [data-ledger-qty]').fill('-3');
+    await page.locator('.ledger-table [data-ledger-qty]').press('Tab');
+    await expect(page.locator('#toast')).toContainText('1 이상');
+    await expect(page.locator('.ledger-table [data-ledger-qty]')).toHaveValue('25');
+});
+
+test('무역플래너 (휴대폰): 후보 목록은 안쪽 스크롤 상자가 아니어서 "더 보기"가 바로 보인다', async ({ page }) => {
+    await planner(page, { viewport: PHONE });
+    await pickGold(page);
+    const lists = await page.locator('#uex-results .uex-candidate-list').evaluateAll((nodes) => nodes.map((node) => ({ inner: node.scrollHeight - node.clientHeight, overflow: getComputedStyle(node).overflowY })));
+    expect(lists.length).toBe(2);
+    for (const list of lists) {
+        expect(list.inner).toBeLessThanOrEqual(1);
+        expect(list.overflow).toBe('visible');
+    }
+    await expect(page.locator('[data-uex-more="buy"]')).toBeVisible();
 });

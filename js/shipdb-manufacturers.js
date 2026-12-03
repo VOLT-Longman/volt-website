@@ -1,5 +1,5 @@
 /*
- * Erkul and RSI Ship Matrix use different manufacturer spellings. Source data
+ * Game files and RSI Ship Matrix use different manufacturer spellings. Source data
  * stays untouched; the UI receives one stable filter key and display label.
  */
 (function () {

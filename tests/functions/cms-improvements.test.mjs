@@ -44,6 +44,35 @@ test('opt-in pagination has stable boundaries, literal search and full-list comp
   assert.equal(filtered.items.length, 1);
 });
 
+test('status filter applies only to paged lists and combines with search', async () => {
+  const env = setup();
+  env.DB.sqlite.exec('DELETE FROM notices');
+  for (let index = 0; index < 30; index++) env.DB.sqlite.prepare('INSERT INTO notices(id,title,content,published,date,updated_at) VALUES(?,?,?,?,?,?)').run(`n${String(index).padStart(2, '0')}`, index % 2 ? `odd ${index}` : `even ${index}`, '', index < 25 ? 1 : 0, '2026-10-01', '2026-10-01');
+  const list = (query) => adminList(env.DB, new Request(`https://volt.ceo/api/admin/notices${query}`), 'notices', (item) => item);
+  const published = await list('?page=1&status=published');
+  assert.equal(published.pagination.total, 25);
+  assert.equal(published.pagination.pages, 2);
+  assert.ok(published.items.every((item) => item.published === 1));
+  const drafts = await list('?page=1&status=draft');
+  assert.equal(drafts.pagination.total, 5);
+  assert.deepEqual(drafts.items.map((item) => item.id), ['n25', 'n26', 'n27', 'n28', 'n29']);
+  const draftSearch = await list('?page=1&status=draft&q=odd');
+  assert.deepEqual(draftSearch.items.map((item) => item.id), ['n25', 'n27', 'n29']);
+  // Unknown values and the full-list contract ignore the filter.
+  assert.equal((await list('?page=1&status=all')).pagination.total, 30);
+  assert.equal((await list('?page=1&status=1%20OR%201')).pagination.total, 30);
+  const full = await list('?status=draft');
+  assert.equal(full.items.length, 30);
+  assert.equal(full.pagination, undefined);
+  // Legacy leadership rows with NULL published are shown as published, like the public API.
+  env.DB.sqlite.exec('DELETE FROM leadership_members');
+  env.DB.sqlite.prepare('INSERT INTO leadership_members(id,name,published,sort_order,updated_at) VALUES(?,?,?,?,?)').run('l-null', 'A', null, 1, 'v1');
+  env.DB.sqlite.prepare('INSERT INTO leadership_members(id,name,published,sort_order,updated_at) VALUES(?,?,?,?,?)').run('l-draft', 'B', 0, 2, 'v1');
+  const leaders = (status) => adminList(env.DB, new Request(`https://volt.ceo/api/admin/leadership?page=1&status=${status}`), 'leadership', (item) => item.id);
+  assert.deepEqual((await leaders('published')).items, ['l-null']);
+  assert.deepEqual((await leaders('draft')).items, ['l-draft']);
+});
+
 test('triggers record changes atomically and do not record rolled-back writes', () => {
   const env = setup();
   env.DB.sqlite.exec("INSERT INTO notices(id,title,content,updated_at) VALUES('test','old','body','v1')");
@@ -104,7 +133,12 @@ test('orphan RSVP cleanup backs up all columns and keeps active participation', 
 test('storage scan protects history and deletion rechecks newly referenced candidates', async () => {
   const env = setup();
   let response = await scan({ env, request: await request(undefined, 'GET', 'maintenance') });
-  assert.equal((await response.json()).candidates.length, 1);
+  const scanned = await response.json();
+  assert.equal(scanned.candidates.length, 1);
+  // The admin UI previews candidates from this public URL.
+  assert.equal(scanned.candidates[0].url, src);
+  const noBase = await scan({ env: { ...env, R2_PUBLIC_BASE_URL: '' }, request: await request(undefined, 'GET', 'maintenance') });
+  assert.equal((await noBase.json()).candidates[0].url, '');
   env.DB.sqlite.prepare('INSERT INTO gallery_items(id,title,image_url,updated_at) VALUES(?,?,?,?)').run('g1', 'photo', src, 'v1');
   response = await maintain({ env, request: await request({ action: 'delete-uploads', keys: [key] }, 'POST', 'maintenance') });
   assert.equal((await response.json()).results[0].deleted, false);

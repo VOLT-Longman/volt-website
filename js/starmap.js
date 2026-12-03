@@ -1,7 +1,7 @@
 /**
  * VOLT 성계지도 (#starmap) — 무역·임무·채광 화면에 글자로만 나오는 장소가 실제로 어디에 있는지 보여 준다.
  *
- * 자료: /data/starmap/index.json + 지금 보는 항성계 파일 하나 (게임 파일에서 뽑은 값, docs/starmap-data.md).
+ * 자료: /data/starmap/index.json + 지금 보는 행성계 파일 하나 (게임 파일에서 뽑은 값, docs/starmap-data.md).
  *       행성 그림은 /assets/models/starmap/tex/** (docs/starmap-assets.md).
  * 3D 화면은 js/starmap-viewer.js (ES 모듈). 함대원 확인을 통과해 이 화면이 열릴 때만 import() 한다.
  * WebGL 을 못 쓰면 목록·검색·정보 칸만으로 그대로 쓸 수 있다.
@@ -9,7 +9,7 @@
  *
  * 주소(#starmap?...) 키 — 다른 화면이 이 주소로 보낸다.
  *   link 키:
- *     sys   = stanton | pyro | nyx        볼 항성계 (없으면 focus·route·mark 에서 찾는다)
+ *     sys   = stanton | pyro | nyx        볼 행성계 (없으면 focus·route·mark 에서 찾는다)
  *     focus = <장소>                       그곳을 고르고 카메라를 옮긴다
  *     route = <장소>,<장소>,…              순서대로 잇고 번호와 구간별 실제 거리를 보여 준다
  *     mark  = <장소>,<장소>,…              그곳들을 강조한다 ("이 상품을 파는 곳", "이 광물이 나오는 곳")
@@ -42,9 +42,9 @@
     const TEXT = {
         ko: {
             loading: '성계지도 자료를 불러오는 중입니다…', retry: '다시 시도',
-            back: '이전 화면으로 돌아가기', systems: '항성계 고르기', share: '이 화면 주소 복사',
-            exits: '다른 항성계로 가는 길', goTo: '{name}{ro} 이동', viaGate: '{gate} 거쳐 감',
-            search: '장소 찾기', searchPh: '장소 이름 (한글·영어)', searchHint: '위치 자료가 없는 곳도 찾습니다. 다른 항성계의 장소도 나옵니다.',
+            back: '이전 화면으로 돌아가기', systems: '행성계 고르기', share: '이 화면 주소 복사',
+            exits: '다른 행성계로 가는 길', goTo: '{name}{ro} 이동', viaGate: '{gate} 거쳐 감',
+            search: '장소 찾기', searchPh: '장소 이름 (한글·영어)', searchHint: '위치 자료가 없는 곳도 찾습니다. 다른 행성계의 장소도 나옵니다.',
             results: '찾은 곳 {n}곳', resultsMore: '찾은 곳 {n}곳 중 {shown}곳', noResult: '맞는 곳이 없습니다.', searching: '찾는 중…',
             list: '장소 목록', listHint: '목록에서 고르면 지도가 그곳으로 옮겨 갑니다.',
             needs: '할 일로 거르기', need_trade: '무역', need_refinery: '정제', need_mine: '채광', need_mission: '임무',
@@ -55,14 +55,14 @@
             kind_lagrange: '라그랑주 포인트', kind_poi: '관심 지점', kind_outpost: '전초기지', kind_asteroid: '소행성', kind_nav: '이동 지점', kind_anomaly: '이상현상', kind_other: '그 밖',
             group_station: '우주 정거장 · 휴게소', group_jump: '점프 포인트', group_lagrange: '라그랑주 포인트', group_asteroid: '소행성 · 채광 구역', group_other: '그 밖',
             noName: '이름 자료 없음', noPos: '위치 자료 없음', hiddenInGame: '게임 지도에는 안 나옴', guess: '추정',
-            mapLabel: '{name} 항성계 지도. 장소를 고르려면 옆의 목록이나 검색을 쓰세요.',
+            mapLabel: '{name} 행성계 지도. 장소를 고르려면 옆의 목록이나 검색을 쓰세요.',
             scaleTitle: '거리는 줄여서 그렸습니다.', scaleBody: '실제 거리는 숫자로 보여 줍니다.', scaleHow: '어떻게 그렸나요',
             scale1: '항성에서 행성·정거장·점프 포인트까지는 실제 비율 그대로입니다. 위아래 높이도 그대로입니다.',
             scale2: '천체는 실제보다 훨씬 크게 그렸습니다. 실제 크기로는 점으로도 안 보입니다.',
             scale3: '위성·궤도 정거장처럼 천체 가까이에 있는 것은 방향은 그대로 두고, 겹치지 않게 벌려 그렸습니다. 표면의 장소는 구 위에 찍었습니다.',
             scale4: '아무것도 움직이지 않습니다. 게임 파일에 궤도 운동이 없기 때문입니다. 둥근 선은 거리를 가늠하는 안내선입니다.',
             scale5: '표면 그림과 장소 표시의 동서 방향 맞춤은 추정입니다. 게임 지도는 이 그림을 계속 돌려 보여 주기 때문에 기준이 없습니다.',
-            scale6: '항성계는 하나씩 따로 그립니다. 항성계끼리의 방향과 거리는 게임 자료에 없습니다.',
+            scale6: '행성계는 하나씩 따로 그립니다. 행성계끼리의 방향과 거리는 게임 자료에 없습니다.',
             scale7: '이름 끝의 * 표시는 게임에 수치가 없어 놓인 자리에서 잰 고리(추정)입니다.',
             home: '전체 보기', zoomIn: '가까이', zoomOut: '멀리', measure: '거리 재기', measureOn: '거리 재기 끄기',
             legend: '표시 설명', legendGuide: '둥근 선 = 거리 안내선 (움직이지 않음)', legendStem: '세로 선 = 궤도면에서 떨어진 높이',
@@ -84,18 +84,18 @@
             bodyPlaces: '이 천체에 있는 곳', bodyPlacesNone: '이 천체에 딸린 장소가 자료에 없습니다.',
             mapLinkName: '{name} 지도에서 보기', mapLinkCount: '{n}곳',
             actFocus: '지도에서 보기', actMeasure: '여기서부터 거리 재기', actShare: '이 장소 주소 복사',
-            otherSystem: '{name} 항성계에 있습니다.', showThere: '{name}에서 보기',
+            otherSystem: '{name} 행성계에 있습니다.', showThere: '{name}에서 보기',
             routeTitle: '경로', routeLeg: '{a} → {b}', routeTotal: '구간 합계 {d}', routeTotalPart: '구간 합계 {d} (거리를 모르는 구간 제외)', routeTotalJump: '구간 합계 {d} (점프 구간은 빼고 더한 값)', routeClear: '경로 지우기',
-            legJump: '다른 항성계로 넘어갑니다. {gate}까지 {d1}, 건너편 {exit}에서 {d2}.', legNoPos: '위치 자료 없음', legUnknown: '찾을 수 없는 장소',
+            legJump: '다른 행성계로 넘어갑니다. {gate}까지 {d1}, 건너편 {exit}에서 {d2}.', legNoPos: '위치 자료 없음', legUnknown: '찾을 수 없는 장소',
             unknownPlace: '찾을 수 없는 장소 ({id})',
-            markTitle: '표시한 곳 {n}곳', markHere: '이 항성계 {n}곳', markClear: '표시 지우기', markGuess: '추정 위치',
+            markTitle: '표시한 곳 {n}곳', markHere: '이 행성계 {n}곳', markClear: '표시 지우기', markGuess: '추정 위치',
             areaTitle: '채광 구역', areaClear: '구역 지우기', areaAt: '이 구역이 있는 곳 {n}곳', areaMore: '외 {n}곳',
             areaRing: '{name} 둘레 {a} ~ {b} (게임 수치)', areaBand: '항성에서 {a} ~ {b} (게임에 수치가 없어 놓인 자리에서 잰 값, 추정)', areaNoShape: '고리 수치: 게임 자료에 없음',
-            areaElsewhere: '이 구역은 {name} 항성계에 있습니다.', areaUnknown: '지도에서 찾을 수 없는 구역 ({id})',
+            areaElsewhere: '이 구역은 {name} 행성계에 있습니다.', areaUnknown: '지도에서 찾을 수 없는 구역 ({id})',
             siteTitle: '임무 현장', siteClear: '현장 지우기', siteAt: '이 현장이 있는 곳 {n}곳', siteSpots: '따로 찍힌 지점 {n}곳', siteSpot: '임무 현장',
             siteNear: '{name} 근처 (정확한 위치 자료 없음)', siteUnknown: '지도에서 찾을 수 없는 임무 현장 ({id})',
             measureTitle: '거리 재기', measureHint: '지도나 목록에서 두 곳을 차례로 고르세요.', measurePick2: '{a} 에서부터 잽니다. 두 번째 곳을 고르세요.',
-            measureSame: '같은 항성계 · 직선 거리 {d}', measureCross: '서로 다른 항성계입니다. 직선 거리는 잴 수 없습니다.', measureNoPos: '위치 자료가 없는 곳이 있어 잴 수 없습니다.',
+            measureSame: '같은 행성계 · 직선 거리 {d}', measureCross: '서로 다른 행성계입니다. 직선 거리는 잴 수 없습니다.', measureNoPos: '위치 자료가 없는 곳이 있어 잴 수 없습니다.',
             measureClear: '다시 재기',
             timeEstimate: '퀀텀 이동 시간 (추정): 약 {t}', timeBasis: '{ship}의 기본 퀀텀 드라이브({drive}) 기준 · 직선 거리 · 게임 안에서 재 보지 않은 값',
             timeJump: '두 번의 퀀텀 이동만 더한 값입니다. 점프에 걸리는 시간은 게임 자료에 없어 넣지 않았습니다.',
@@ -106,11 +106,11 @@
             unplacedNote: '게임 파일에 이곳이 놓인 자리가 없습니다. 지금 게임에서 갈 수 있는 곳인지 확인되지 않아, 거래·정제 연결과 지도 표시를 넣지 않았습니다.',
             fArt: '표면 그림', stubNote: '게임 파일에 임시 천체로만 놓여 있어 크기를 알 수 없습니다.',
             bodyShown: '게임 지도에 나오는 곳 {n}곳',
-            jumpNamed: '기록 이름에 적힌 곳: {named} · 게임 파일에서 이어진 곳: {name}',
-            areaShared: '{name}{wa} 같은 광물이 나오는 곳', areaSharedNote: '이 구역의 광물 목록은 {name} 것을 함께 씁니다. 이름은 다른 항성계의 장소 이름입니다.',
+            jumpNamed: '이름에 적힌 곳: {named} · 실제로 이어지는 곳: {name} (게임 파일 기준)',
+            areaShared: '{name}{wa} 같은 광물이 나오는 곳', areaSharedNote: '이 구역의 광물 목록은 {name} 것을 함께 씁니다. 이름은 다른 행성계의 장소 이름입니다.',
             areaAlso: '같은 광물이 나오는 작은 채광 지점(광구)이 다른 곳에 {n}곳 더 있습니다. 지도에는 따로 표시하지 않았습니다.',
-            areasTitle: '채광 구역 {n}곳', areasElse: '{name} 항성계에 {n}곳', sameName: '같은 이름 {n}곳',
-            needNone: '이 항성계에는 고른 할 일에 맞는 곳이 없습니다.', pickedArea: '채광 구역 {name}{eul} 골랐습니다.',
+            areasTitle: '채광 구역 {n}곳', areasElse: '{name} 행성계에 {n}곳', sameName: '같은 이름 {n}곳',
+            needNone: '이 행성계에는 고른 할 일에 맞는 곳이 없습니다.', pickedArea: '채광 구역 {name}{eul} 골랐습니다.',
         },
         en: {
             loading: 'Loading star map data…', retry: 'Try again',
@@ -178,7 +178,7 @@
             unplacedNote: 'The game files do not place this station anywhere. Whether it can be visited in the current game is unconfirmed, so no trade or refining links and no map marker are shown.',
             fArt: 'Surface picture', stubNote: 'The game files only place a stand-in body here, so its size is unknown.',
             bodyShown: '{n} of them on the in-game map',
-            jumpNamed: 'Named in the record: {named} · leads to, per the game files: {name}',
+            jumpNamed: 'Named after: {named} · actually leads to: {name} (per the game files)',
             areaShared: 'Same minerals as {name}', areaSharedNote: 'This field uses the mineral list of {name}. That name belongs to a place in another system.',
             areaAlso: 'The same minerals are also found at {n} small mining claims elsewhere. They are not marked on the map.',
             areasTitle: '{n} mining fields', areasElse: '{n} in the {name} system', sameName: '{n} with this name',
@@ -256,7 +256,7 @@
     const metaOf = (id) => db.index?.systems.find((system) => system.id === id) || null;
     const systemName = (id) => H.name(metaOf(id)?.name) || id;
 
-    // 장소 글자(게임 기록 이름 또는 UEX 터미널 번호) → { id, sys, o }. 올라와 있는 항성계 자료에서만 찾는다.
+    // 장소 글자(게임 기록 이름 또는 UEX 터미널 번호) → { id, sys, o }. 올라와 있는 행성계 자료에서만 찾는다.
     function find(token) {
         if (token === null || token === undefined || token === '') return null;
         const text = String(token);
@@ -320,7 +320,7 @@
     }
     // 채광 구역(점이 아닌 곳)은 소행성 묶음에 함께 놓는다: 소행성 종류를 껐거나 채광이 아닌 일로 거르는 중이면 뺀다.
     const regionsListed = () => !st.off.includes('asteroid') && (!st.need.length || st.need.includes('mine'));
-    // 채광 구역 이름. 다른 항성계의 장소 이름이 붙은 광물 목록을 함께 쓰는 곳(shared)은 그 이름을 이곳 이름처럼 쓰지 않는다.
+    // 채광 구역 이름. 다른 행성계의 장소 이름이 붙은 광물 목록을 함께 쓰는 곳(shared)은 그 이름을 이곳 이름처럼 쓰지 않는다.
     const regionName = (region) => (region.shared ? t('areaShared', { name: H.name(region.name) }) : H.name(region.name));
 
     // ── 주소 ──────────────────────────────────────────────────────────────
@@ -471,7 +471,7 @@
         if (ids.length > 1) viewer.frame(ids, { instant });
         else viewer.focus(ids[0] === cur().data.star ? null : ids[0], { instant });
     }
-    // 거리를 잰 두 곳이 모두 이 항성계의 지도에 찍혀 있으면 그 두 곳 (아니면 null).
+    // 거리를 잰 두 곳이 모두 이 행성계의 지도에 찍혀 있으면 그 두 곳 (아니면 null).
     function measurePair() {
         if (st.measure.length !== 2) return null;
         const ids = st.measure.map((token) => {
@@ -487,7 +487,7 @@
         }
         return null;
     }
-    // 두 곳 사이: 같은 항성계면 직선 거리, 다르면 점프 포인트를 거치는 두 구간.
+    // 두 곳 사이: 같은 행성계면 직선 거리, 다르면 점프 포인트를 거치는 두 구간.
     function leg(aToken, bToken) {
         const a = find(aToken);
         const b = find(bToken);
@@ -696,7 +696,7 @@
             <ul class="starmap-list">${shown.map((hit) => {
                 const system = db.systems.get(hit.sys);
                 if (hit.region) return `<li>${regionRow(hit.region, hit.sys, hit.sys !== st.sys ? `<span class="starmap-tag is-where">${esc(systemName(hit.sys))}</span>` : '')}</li>`;
-                // 속한 곳이 항성이면 항성계 이름과 같은 말이라 다시 적지 않는다 ("닉스 · 닉스").
+                // 속한 곳이 항성이면 행성계 이름과 같은 말이라 다시 적지 않는다 ("닉스 · 닉스").
                 const parent = system.byId.get(system.anchor.get(hit.object.id) || hit.object.parent);
                 const where = [hit.sys !== st.sys ? systemName(hit.sys) : '', parent && parent.id !== hit.object.id && parent.kind !== 'star' ? mapLabel(parent).text : ''].filter(Boolean).join(' · ');
                 return `<li>${row(hit.object, hit.sys, where ? `<span class="starmap-tag is-where">${esc(where)}</span>` : '')}</li>`;
@@ -977,7 +977,7 @@
                 <ul class="starmap-marks">${items}</ul><button type="button" class="starmap-tool" data-act="mark-clear">${esc(t('markClear'))}</button></section>`);
         }
 
-        // 채광 구역: 카드 한 장에 묶는다. 이 항성계의 구역은 자세히, 다른 항성계의 구역은 항성계마다 한 줄로.
+        // 채광 구역: 카드 한 장에 묶는다. 이 행성계의 구역은 자세히, 다른 행성계의 구역은 행성계마다 한 줄로.
         if (st.area.length) {
             const here = [];
             const elsewhere = new Map();

@@ -207,13 +207,34 @@ test.describe('재점검 1203 · 함선 상세 창', () => {
         expect(boxes.photo).toBeLessThanOrEqual(300);
         const fold = dialog.locator('.ship-market-fold');
         await expect(fold).toHaveCount(1);
-        await expect(fold.locator('summary')).toHaveText(/렌탈\s*\d+곳 · [\d,]+\saUEC부터/);
+        await expect(fold.locator('summary')).toHaveText(/대여\s*\d+곳 · [\d,]+\saUEC부터/);
         await expect(fold.locator('.ship-market-row').first()).toBeHidden();
         await fold.locator('summary').click();
         const rows = await fold.locator('.ship-market-row').allTextContents();
         expect(rows.length).toBeGreaterThan(6);
         // 가게 이름 끝의 장소가 옆 칸과 겹쳐 두 번 적히지 않는다('Vantage Rentals - Lorville · Lorville').
         for (const row of rows) expect(row).not.toMatch(/- (.+?)\s*·\s*\1\s*·/);
+        // 한국어 화면의 장소는 무역 화면과 같은 한글 표기다(가게 이름은 한국어 패치에 한글 이름이 없어 원문 그대로).
+        for (const row of rows) expect(row).toMatch(/[가-힣]+ .*\[[A-Za-z0-9 ()-]+\]/);
+        expect(rows.some((row) => /Vantage Rentals\s*·\s*로어빌 \[Lorville\]/.test(row))).toBe(true);
+        // 속도 항목도 한글로 적는다.
+        await dialog.locator('.ship-live-details summary').click();
+        await expect(dialog.locator('.ship-live-detail-group').first()).toContainText('전투 부스트 속도(전진)');
+    });
+
+    test('D13(이름): RSI 공식 사양만 있는 함선도 한국어 화면에서는 한글 이름으로 나온다', async ({ page }) => {
+        await openShips(page);
+        const titles = [
+            ['javelin', '재블린', '이지스 재블린'], ['hull-e', 'Hull E', 'MISC 헐 E'], ['zeus-mk2-mr', 'Zeus Mk II MR', 'RSI 제우스 Mk II MR'],
+            ['genesis', 'Genesis', '크루세이더 제네시스 스타라이너'], ['ranger-cv', 'Ranger CV', '텀브릴 레인저 CV'],
+        ];
+        for (const [id, query, title] of titles) {
+            await searchShips(page, query);
+            await expect(page.locator(`#ships-grid [data-ship-id="${id}"] .ship-name-btn`), title).toHaveText(title);
+        }
+        const dialog = await openDetail(page, 'javelin', 'Javelin');
+        await expect(dialog.locator('.modal-title')).toHaveText('이지스 재블린');
+        await expect(dialog.locator('.modal-subtitle-en')).toHaveText('Javelin');
     });
 
     test('D14 · N24: 상세 창을 열면 주소에 함선이 담기고, 닫으면 지워지며, 그 주소로 들어오면 창이 열린다', async ({ page }) => {
@@ -242,6 +263,18 @@ test.describe('재점검 1203 · 함선 필터 · 목록', () => {
         await openShips(page);
         const total = await shownCount(page);
         await openShipFilters(page);
+        // 두 줄에 같은 이름으로 있는 칩(전투 · 지원 · 레이싱)은 같은 함선을 고른다. 묶음이 다르면 이름도 다르다('다목적·모듈').
+        const chipNames = (attr) => page.locator(`[${attr}]`).allTextContents();
+        const roleNames = await chipNames('data-role-tag');
+        expect((await chipNames('data-activity')).filter((name) => roleNames.includes(name))).toEqual(['전투', '지원', '레이싱']);
+        for (const key of ['combat', 'support', 'racing']) {
+            await page.locator(`[data-role-tag="${key}"]`).click();
+            const byRole = await shownCount(page);
+            await page.locator(`[data-role-tag="${key}"]`).click();
+            await page.locator(`[data-activity="${key}"]`).click();
+            expect(await shownCount(page), key).toBe(byRole);
+            await page.locator(`[data-activity="${key}"]`).click();
+        }
         await page.locator('[data-role-tag="cargo"]').click();
         await expect.poll(() => shownCount(page)).not.toBe(total);
         await page.locator('[data-activity="combat"]').click();

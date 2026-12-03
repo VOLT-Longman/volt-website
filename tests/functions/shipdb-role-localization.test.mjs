@@ -1,5 +1,5 @@
 // ShipDB 재작성 role 이관 — role KO 지역화 완전성 (PM 계약).
-//  · Erkul canonical과 RSI 공식의 모든 distinct role이 KO 번역을 가진다(missing 0).
+//  · 게임 파일 canonical과 RSI 공식의 모든 distinct role이 KO 번역을 가진다(missing 0).
 //  · localization-roles.roles가 공개 역할 집합과 정확히 1:1(잉여·누락 0).
 //  · KO는 사실 불변 표기 계층 — 각 role에 비어있지 않은 KO.
 
@@ -36,11 +36,11 @@ test('role KO: 공개 역할 전체 커버(missing 0, 1:1)', async () => {
   assert.equal(extra.length, 0, `공개 집합에 없는 잉여 role 키: ${extra.slice(0, 15).join(', ')}`);
 });
 
-test('role KO: 사실원 격리 — Erkul canonical과 RSI 공식 role만 참조(VOLT 수기/career 조합 아님)', async () => {
+test('role KO: 사실원 격리 — 게임 파일 canonical과 RSI 공식 role만 참조(VOLT 수기/career 조합 아님)', async () => {
   const loc = JSON.parse(await read('data/canonical/localization-roles.json'));
   // 소스 표기가 공식 역할 파생임을 명시(운영 문서화 계약).
   assert.equal(loc.layer, 'localization-roles');
-  assert.ok(String(loc.source).includes('ships-canonical'), 'source가 Erkul canonical role 파생임을 명시해야');
+  assert.ok(String(loc.source).includes('ships-canonical'), 'source가 canonical role 파생임을 명시해야');
   assert.ok(String(loc.source).includes('ships-rsi-official'), 'source가 RSI 공식 role 파생임을 명시해야');
   // 모든 KO 값이 문자열 비어있지 않음
   const bad = Object.entries(loc.roles).filter(([, v]) => typeof v !== 'string' || !v.trim()).map(([k]) => k);

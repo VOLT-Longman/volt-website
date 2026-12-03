@@ -18,13 +18,20 @@
         ({ getData, escapeHtml, tx, txArr, i18nT, renderTradeSupport } = deps || {});
     }
 
+    // 연혁의 연도는 실제 연도로 보여 준다. 예전에 게임 속 연도(실제 + 930, 예: 2956)로 적어 둔 줄은
+    // 화면에서만 실제 연도로 바꾼다(저장된 값은 그대로 둔다).
+    const GAME_YEAR_OFFSET = 930;
+    function realYearLabel(label) {
+        return String(label ?? '').replace(/^(\d{4})(?=\D|$)/, (year) => (Number(year) >= 2900 ? String(Number(year) - GAME_YEAR_OFFSET) : year));
+    }
+
     function renderTimeline() {
         const container = document.getElementById('timeline-list');
         const timeline = getData?.().timeline;
         if (!container || !Array.isArray(timeline)) return;
         container.innerHTML = timeline.map((item) => `
             <div class="timeline-item reveal">
-                <div class="timeline-date">${escapeHtml(item.date)}</div>
+                <div class="timeline-date">${escapeHtml(realYearLabel(item.date))}</div>
                 <div class="timeline-title">${escapeHtml(tx(item, 'title'))}</div>
                 <div class="timeline-desc">${escapeHtml(tx(item, 'description'))}</div>
             </div>`).join('');
@@ -104,7 +111,7 @@
                 <h3>${escapeHtml(tx(guide, 'title'))}</h3>
                 <p>${escapeHtml(tx(guide, 'content'))}</p>
                 <ol class="guide-instructions">${txArr(guide, 'steps').map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
-                ${['routes', 'routes?tab=tour', 'trade-planner', 'market', 'hub'].includes(guide.route) ? `<a class="guide-launch" href="#${escapeHtml(guide.route)}">${escapeHtml(tx(guide, 'action'))} →</a>` : ''}
+                ${['routes', 'routes?setup=1', 'routes?tab=tour', 'trade-planner', 'market', 'hub'].includes(guide.route) ? `<a class="guide-launch" href="#${escapeHtml(guide.route)}">${escapeHtml(tx(guide, 'action'))} →</a>` : ''}
             </div>`).join('');
         renderTradeSupport?.();
     }

@@ -138,7 +138,7 @@ test.describe('바로 들어온 주소(차가운 로드)로 탭 화면이 열린
         await mockApi(page, { loggedIn: false });
         await page.route('**/api/ai/chat', (route) => route.fulfill({ json: { enabled: true, mode: 'data', memberOnly: true } }));
         await gotoSection(page, '#ai');
-        await expect(page.locator('#volt-ai-messages')).toContainText('Discord 멤버 전용');
+        await expect(page.locator('#volt-ai-messages')).toContainText('함대원 전용');
     });
 });
 
@@ -384,7 +384,7 @@ test('채광에서 "팔 곳 찾기"로 아직 받지 않은 무역플래너의 �
         return route.fulfill({ json: { status: 'ok', data } });
     });
     await gotoSection(page, '#mining?m=Ore_Gold');
-    const sell = page.locator('#mining-app .journey-mining-next button').first();
+    const sell = page.locator('#mining-app .journey-mining-next').getByRole('button', { name: '팔 곳 찾기' });
     await expect(sell).toBeVisible({ timeout: 20000 });
     expect(scripts).not.toContain('/js/uex-panel.js');
     await sell.click();

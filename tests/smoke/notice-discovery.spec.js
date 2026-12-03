@@ -6,16 +6,26 @@ const notices = Array.from({ length: 7 }, (_, index) => ({
     tag: index === 6 ? '모집' : '작전', tagEn: index === 6 ? 'Recruitment' : 'Operation',
     pinned: index === 0, published: true, date: `2026-09-${20 + index}`,
 }));
+// 사이트 업데이트(태그 시스템·업데이트)는 '사이트 업데이트' 탭에만 나온다: 기본 탭(함대 공지)의 개수에 섞이지 않는다.
+const siteUpdates = [
+    { id: 'site-0', title: '사이트 점검 기록', content: '정기 점검 안내', tag: '시스템', tagEn: 'System', pinned: true, published: true, date: '2026-09-29' },
+    { id: 'site-1', title: '화면 개선 기록', content: '희귀 화물 화면 개선', tag: '업데이트', tagEn: 'Update', published: true, date: '2026-09-30' },
+];
+// 한 쪽은 10개씩이다: 더 보기를 확인하려면 10개보다 많아야 한다.
+const manyNotices = Array.from({ length: 23 }, (_, index) => ({
+    id: `many-${index}`, title: `월간 보고 ${index}`, content: index === 22 ? '희귀 화물 운송 안내' : '정기 작전 안내',
+    tag: '작전', tagEn: 'Operation', published: true, date: `2026-08-${String(index + 1).padStart(2, '0')}`,
+}));
 
-async function setup(page) {
+async function setup(page, items = [...notices, ...siteUpdates]) {
     await mockApi(page);
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items: notices } }));
+    await page.route('**/api/notices', (route) => route.fulfill({ json: { items } }));
     await gotoSection(page, '#notices');
 }
 
 test('search finds content beyond the first page and combines with category filters', async ({ page }) => {
     await setup(page);
-    await expect(page.locator('#notices-list .notice-card')).toHaveCount(4);
+    await expect(page.locator('#notices-list .notice-card')).toHaveCount(7);
     await page.locator('#notice-search').fill('희귀 화물');
     await expect(page.locator('#notices-list .notice-card')).toHaveCount(1);
     await expect(page.locator('#notices-list')).toContainText('무역 브리핑 6');
@@ -25,7 +35,7 @@ test('search finds content beyond the first page and combines with category filt
     await page.locator('#notice-reset').click();
     await expect(page.locator('#notice-search')).toHaveValue('');
     await expect(page.locator('#notice-search')).toBeFocused();
-    await expect(page.locator('#notices-list .notice-card')).toHaveCount(4);
+    await expect(page.locator('#notices-list .notice-card')).toHaveCount(7);
 });
 
 test('pinned toggle and reset expose the correct pressed states', async ({ page }) => {
@@ -40,13 +50,17 @@ test('pinned toggle and reset expose the correct pressed states', async ({ page 
 });
 
 test('pagination count resets when changing a search', async ({ page }) => {
-    await setup(page);
-    await expect(page.locator('#notice-results')).toHaveText('4 / 7개 공지');
+    await setup(page, [...manyNotices, ...siteUpdates]);
+    await expect(page.locator('#notice-results')).toHaveText('10 / 23개 공지');
+    await expect(page.locator('#notice-load-more')).toHaveText('더 보기 (13개 남음)');
     await page.locator('#notice-load-more').click();
-    await expect(page.locator('#notices-list .notice-card')).toHaveCount(7);
-    await expect(page.locator('#notice-results')).toHaveText('7 / 7개 공지');
+    await expect(page.locator('#notices-list .notice-card')).toHaveCount(20);
+    await page.locator('#notice-load-more').click();
+    await expect(page.locator('#notices-list .notice-card')).toHaveCount(23);
+    await expect(page.locator('#notice-results')).toHaveText('23 / 23개 공지');
+    await expect(page.locator('#notice-load-more')).toBeHidden();
     await page.locator('#notice-search').fill('정기');
-    await expect(page.locator('#notice-results')).toHaveText('4 / 6개 공지');
+    await expect(page.locator('#notice-results')).toHaveText('10 / 22개 공지');
 });
 
 test('bilingual search and filters survive language switching', async ({ page }) => {
@@ -69,5 +83,5 @@ test('mobile search, empty feedback and filters remain within the viewport', asy
     await expect(page.locator('.notice-empty')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.locator('#notice-reset').click();
-    await expect(page.locator('#notices-list .notice-card')).toHaveCount(4);
+    await expect(page.locator('#notices-list .notice-card')).toHaveCount(7);
 });

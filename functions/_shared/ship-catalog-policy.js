@@ -21,7 +21,7 @@ export function isExcludedShip(...identities) {
   return identities.some((value) => {
     if (typeof value === 'string') return excluded.has(normalize(value));
     if (!value || typeof value !== 'object') return false;
-    return [value.id, value.voltId, value.name, value.localName, value.erkulLocalName, value.ref, value.erkulRef,
+    return [value.id, value.voltId, value.name, value.localName, value.ref,
       value.data?.ref, value.data?.name].some((identity) => excluded.has(normalize(identity)));
   });
 }

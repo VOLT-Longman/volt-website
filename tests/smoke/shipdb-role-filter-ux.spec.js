@@ -3,7 +3,7 @@ const { SHIPS_ALL, openShipFilters, mockApi, gotoSection } = require('./helpers'
 const canonical = require('../../data/canonical/ships-canonical.json');
 const rsiOfficial = require('../../data/canonical/ships-rsi-official.json');
 
-// role 필터 UX(PM): 역할 칩 → 단일 검색형 역할 선택 콤보박스. Erkul/RSI 공식 role 원문만(KO=UI 번역),
+// role 필터 UX(PM): 역할 칩 → 단일 검색형 역할 선택 콤보박스. 게임 파일/RSI 공식 role 원문만(KO=UI 번역),
 // 버킷팅 없음, 검색·선택·초기화·키보드, role 없는 함선 제외, OFF 완전 불변, 모바일 접근성.
 const ROLE_COUNT = new Set([
     ...canonical.ships.map((ship) => ship.role),
@@ -29,7 +29,7 @@ test.describe('role 필터 UX — 단일 검색형 콤보박스 (ON 전용)', ()
         // VOLT 칩 없음, 옵션 = 전체 + 공식 role 전량(그룹/버킷 헤더 없음: option만)
         expect(await page.locator('#ship-tag-filters [data-ship-tag-filter]').count()).toBe(0);
         expect(await page.locator('[data-role-option]').count()).toBe(ROLE_COUNT + 1);
-        // 옵션 키=Erkul EN, 라벨=KO 번역
+        // 옵션 키=영문 원문, 라벨=KO 번역
         await expect(page.locator('[data-role-option="Light Fighter"]')).toHaveText('경전투기');
         // 리스트박스는 기본 닫힘
         await expect(page.locator('#ship-role-listbox')).toBeHidden();

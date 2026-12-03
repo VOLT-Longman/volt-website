@@ -59,6 +59,11 @@ test('도색 변종만 원형 아래에 묶고 크기가 다른 무기와 내부
     assert.equal(map.get('e4870a3c-b2f8-462b-8be2-dd04520551cf'), 'bd13235d-1261-4b71-b32f-aed1a8beb526');
     assert.ok(!map.has('35d956a4-8297-4327-bb05-415af9f6531a'));
     for (const [child, parent] of map) assert.equal(items[child].size, items[parent].size);
+    // 함선별 짐벌 마운트 사본(내부 이름만 다른 것)은 기본 마운트 아래 한 줄로 묶고, 달 수 있는 것이 다른 사본은 묶지 않는다.
+    const byClass = (cls) => Object.entries(items).find(([, item]) => item.cls === cls)[0];
+    for (const cls of ['Mount_Gimbal_S3_RN', 'Mount_Gimbal_S3_Perseus', 'Mount_Gimbal_S3_Perseus_Remote_L', 'Mount_Gimbal_S3_Perseus_Bottom_Left']) assert.equal(map.get(byClass(cls)), byClass('Mount_Gimbal_S3'));
+    for (const cls of ['Mount_Gimbal_S3', 'Mount_Gimbal_S3_AllSizes', 'Mount_Gimbal_S3_315p', 'Mount_Gimbal_S3_Polaris']) assert.ok(!map.has(byClass(cls)));
+    for (const [child, parent] of map) if (items[child].type === 'Turret') assert.equal(items[child].name, items[parent].name);
 });
 test('함선 선택 자료는 출시 확인 목록과 미확인 목록이 겹치지 않는다', () => {
     const data = JSON.parse(readFileSync(new URL('../../data/loadout/availability.json', import.meta.url)));

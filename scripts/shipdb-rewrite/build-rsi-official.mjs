@@ -1,6 +1,6 @@
 import { isExcludedShip } from '../../functions/_shared/ship-catalog-policy.js';
-// ShipDB Erkul 재작성 v2 — RSI 공식 카탈로그 생성기 (PM 2026-07-18)
-// Erkul live 없는 30척의 사실 기준 = RSI 공식 Ship Matrix만. VOLT 수기 데이터 재사용 금지.
+// ShipDB 재작성 v2 — RSI 공식 카탈로그 생성기 (PM 2026-07-18)
+// 게임 내 자료가 없던 30척의 사실 기준 = RSI 공식 Ship Matrix만. VOLT 수기 데이터 재사용 금지.
 // catalogStatus: "concept"(28) | "flight-ready"(atls·atls-geo 2) — RSI production_status 반영(정확성 우선).
 // RSI가 명시한 역할·제조사·크기·승무원·화물·설명만. RSI 비제공 값(HP·속도·DPS·구매처·시세)은 추정 금지.
 // 공식 근거 없는 값은 빈값(null). expanse는 RSI 설명 미제공 → descriptionEn=null.

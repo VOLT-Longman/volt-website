@@ -1,6 +1,6 @@
-# ShipDB Erkul 재작성 v2 — RSI 공식 카탈로그 출처 감사 (Step 2)
+# ShipDB 재작성 v2 — RSI 공식 카탈로그 출처 감사 (Step 2)
 
-- **정책(PM 2026-07-18)**: Erkul live 없는 30척의 사실 기준 = RSI 공식 자료(Ship Matrix·공식 페이지·브로슈어 PDF)만. VOLT 수기 데이터 재사용 금지. 공식 근거 없는 값은 빈값, 기존 데이터로 보완하지 않음.
+- **정책(PM 2026-07-18)**: 게임 내 자료가 없던 30척의 사실 기준 = RSI 공식 자료(Ship Matrix·공식 페이지·브로슈어 PDF)만. VOLT 수기 데이터 재사용 금지. 공식 근거 없는 값은 빈값, 기존 데이터로 보완하지 않음.
 - **카탈로그 상태**: 정확성 우선(PM). `catalogStatus` = concept 28 · flight-ready 2. 배지: concept="컨셉 · RSI 공식 사양 · 변경 가능", flight-ready="출시 · RSI 공식 사양".
 - **출처**: RSI Ship Matrix (robertsspaceindustries.com/ship-matrix/index)
 - **확인일(retrievedAt)**: 2026-07-18

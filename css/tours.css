@@ -20,6 +20,7 @@
 .tours-app .tours-field { display: grid; gap: 4px; min-width: 0; }
 .tours-app .tours-label { font-size: 13px; font-weight: 600; color: var(--color-text-secondary); }
 .tours-app .tours-hint { font-size: 12px; line-height: 1.5; color: var(--color-text-tertiary); }
+.tours-app .tours-hint.is-error { color: var(--color-warning); }
 .tours-app .tours-input { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--to-line); background: var(--to-card-2); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 .tours-app select.tours-input { text-overflow: ellipsis; }
 .tours-app .tours-input:disabled { opacity: 0.5; }
@@ -33,6 +34,11 @@
 .tours-app .tours-times { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--to-line); }
 .tours-app .tours-times > summary, .tours-app .tours-assume > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-text-primary); cursor: pointer; }
 .tours-app .tours-times[open] > summary { margin-bottom: 8px; }
+/* 접는 구역 표시는 무역 화면 어디서나 같은 모양(＋ / −)이다. */
+.tours-app :is(.tours-times, .tours-assume) > summary { list-style: none; }
+.tours-app :is(.tours-times, .tours-assume) > summary::-webkit-details-marker { display: none; }
+.tours-app :is(.tours-times, .tours-assume) > summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--to-line); border-radius: 6px; color: var(--text-2); font-weight: 400; }
+.tours-app :is(.tours-times, .tours-assume)[open] > summary::before { content: "−"; }
 .tours-app .tours-times .tours-grid { margin: 10px 0; }
 .tours-app .tours-switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--to-line); border-radius: var(--radius-sm); overflow: hidden; }
 .tours-app .tours-switch-btn { min-height: 44px; padding: 6px 10px; border: 0; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -142,5 +148,5 @@
 }
 @media (max-width: 720px) {
     #tours-app .tours-quick { grid-template-columns: minmax(0, 1fr); }
-    #tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > .tours-hint { display: none; }
+    #tours-app .tours-quick .tours-field:has(> .trade-budget-actions) > .tours-hint:not(.is-error) { display: none; }
 }

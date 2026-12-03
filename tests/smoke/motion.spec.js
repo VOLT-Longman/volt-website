@@ -85,7 +85,8 @@ test('히어로의 큰 진입은 모바일에서도 넘치지 않고 끝나며 �
     await expect(page.locator('#home')).toHaveClass(/hero-enter/);
     await expect(page.locator('#home')).toHaveClass(/cinematic-ready/);
     await expect(page.locator('.hero-cine-media')).toHaveCSS('animation-name', 'none');
-    expect(await page.evaluate(() => window.gsap.getTweensOf('.hero-title-line', true).length)).toBeGreaterThan(0);
+    // 제목 줄의 움직임은 진입 시작 0.16초 뒤에 시작한다: 시작할 때까지 기다린다.
+    await expect.poll(() => page.evaluate(() => window.gsap.getTweensOf('.hero-title-line', true).length)).toBeGreaterThan(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(page.locator('.hero-cine-media')).toHaveCSS('transform', 'none');

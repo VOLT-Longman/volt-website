@@ -133,18 +133,23 @@
         return en ? (item[field + 'En'] || item[field + '_en'] || item[field] || '') : (item[field] || '');
     }
 
+    // 화면 제목은 메뉴 이름 하나로 통일했다. 예전의 긴 이름으로 검색해도 같은 화면이 나오게 하는 검색용 낱말(화면에 보이지 않는다).
+    const SECTION_ALIASES = Object.freeze({
+        ships: '함선데이터베이스|shipdatabase', missions: '임무찾기|missionfinder', mining: '채광안내|miningguide',
+        faq: '자주묻는질문|frequentlyaskedquestions', notices: '공지사항', policy: '운영정책|operatingpolicy',
+        schedule: '작전일정|operationsschedule', join: '함대가입|jointhefleet',
+    });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];
-        // 모바일 메뉴는 모든 화면을 본래 이름으로 한 번씩 담고 있다(데스크톱 상단은 '지도'처럼 줄인 이름을 쓴다).
+        // 모바일 메뉴는 모든 화면을 이름 그대로 한 번씩 담고 있다.
         const links = document.querySelectorAll('#mobileMenu .mobile-menu-scroll a[data-section][href^="#"]');
         const shortcuts = Array.from(links, link => {
             const section = link.dataset.section;
             const title = link.textContent.trim();
-            const heading = document.getElementById(section)?.querySelector('.section-header h2')?.textContent.trim() || '';
             const featuredIndex = featured.indexOf(section);
             const body = featuredIndex >= 0 ? t(section + '.subtitle') : '';
             const item = makeSearchItem('search.shortcut', section, title, body);
-            return { ...item, menuName: (title + '|' + heading).toLowerCase().replace(/\s+/g, ''), featuredIndex };
+            return { ...item, menuName: (title + '|' + (SECTION_ALIASES[section] || '')).toLowerCase().replace(/\s+/g, ''), featuredIndex };
         });
         return shortcuts;
     }
@@ -154,7 +159,7 @@
         const result = [
             ...menuShortcuts(),
             ...data.announcements.map((item) => makeSearchItem('search.type.notices', 'notices', localized(item, 'title'), localized(item, 'content'), item.id)),
-            // ON에서는 메인 함선DB와 같은 공개 집합(Erkul 219 + RSI 공식 30)만 색인한다.
+            // ON에서는 메인 함선DB와 같은 공개 집합(게임 파일 기준 함선 + RSI 공식 미출시 함선)만 색인한다.
             ...shipSearchEntries().map(({ ship, title, body, summary }) => makeSearchItem('search.type.ships', 'ships', title, body, ship.id, summary)),
             ...data.faq.map((item, index) => makeSearchItem('search.type.faq', 'faq', localized(item, 'q'), localized(item, 'a'), String(index))),
             ...data.timeline.map((item) => makeSearchItem('search.type.timeline', 'timeline', localized(item, 'title'), localized(item, 'description'))),
@@ -249,7 +254,7 @@
             // 이 검색은 메뉴 · 공지 · 함선 · FAQ 를 찾는다. 장소와 임무는 그 화면의 검색으로 이어 준다(임무는 검색어도 넘긴다).
             const shown = query.trim().slice(0, 40);
             const elsewhere = normalized ? [
-                [window.VOLT_HELPER?.buildHash?.('missions', { q: query.trim().slice(0, 80) }) || '#missions', t('search.inMissions', '임무 찾기에서 ‘{q}’ 검색').replace('{q}', shown)],
+                [window.VOLT_HELPER?.buildHash?.('missions', { q: query.trim().slice(0, 80) }) || '#missions', t('search.inMissions', '임무에서 ‘{q}’ 검색').replace('{q}', shown)],
                 ['#starmap', t('search.inStarmap', '성계지도에서 장소 찾기')],
             ] : [];
             container.innerHTML = `<div class="search-empty">${escapeHtml(t('search.empty', '검색 결과가 없습니다.'))}</div>${elsewhere.length ? `<p class="search-elsewhere">${escapeHtml(t('search.elsewhere', '장소와 임무는 이 검색에 들어 있지 않습니다. 아래 화면에서 찾아보세요.'))}</p>` : ''}${elsewhere.map(([hash, label]) => `

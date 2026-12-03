@@ -313,9 +313,9 @@ test('순회 무역: 같은 곳의 두 터미널은 이름이 구별되고, 가�
     await expect(app.locator('#tours-budget')).toHaveValue('');
     await app.locator('[data-k="budget"]').fill('0');
     await app.locator('[data-k="budget"]').blur();
-    await expect(app.locator('.tours-leg')).toContainText('쓸 수 있는 돈이 0이라');
+    await expect(app.locator('.tours-leg')).toContainText('예산이 0이라');
     await app.locator('[data-act="back"]').click();
-    await expect(app.locator('.tours-main .tours-empty')).toContainText('쓸 수 있는 돈이 0이라');
+    await expect(app.locator('.tours-main .tours-empty')).toContainText('예산이 0이라');
     expect(errors).toEqual([]);
 });
 

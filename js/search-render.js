@@ -1,11 +1,11 @@
-// Keep the browser's native editing session alive when search results change.
+// Keep the browser's native editing session (IME, caret, half-typed number) alive when results change.
 (() => {
     'use strict';
     // Callers supply escaped markup. Keep the native input attached across updates.
     window.VOLT_SEARCH_RENDER = (root, html) => {
         if (!root) return;
         const field = document.activeElement;
-        const editing = root.contains(field) && field?.matches('input[type="search"][id]');
+        const editing = root.contains(field) && field?.matches('input[type="search"][id], input[type="number"][id]');
         const output = editing ? document.createElement('template') : root;
         output.innerHTML = html;
         if (!editing) return;

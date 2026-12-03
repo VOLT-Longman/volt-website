@@ -37,10 +37,15 @@ test('전력 분배: 예산·실행 취소·A/B·저장·공유를 보존하고 
     await page.locator('[data-loadout-power-auto]').click();
     await expect(page.locator('.loadout-power-budget')).not.toHaveClass(/is-over/);
     const weapon = page.locator('#loadout-power-weapons');
+    // 최소 전력만 줘도 수치는 부품 기본값 그대로다(전력량에 따른 성능은 만들지 않는다).
+    await weapon.fill('1'); await weapon.press('Enter');
+    await expect(stat(page, DPS)).toHaveText(before);
     const allocated = await weapon.inputValue();
+    // 0칸(최소 전력 미달)이면 무기는 꺼진 것으로 계산한다.
     await weapon.fill('0'); await weapon.press('Enter');
     await expect(weapon).toHaveValue('0');
-    await expect(stat(page, DPS)).toHaveText(before);
+    await expect(stat(page, DPS)).toHaveText('0');
+    await expect(page.locator('.loadout-shipstate')).toContainText('전력 못 받음');
     await page.locator('[data-loadout-undo]').click();
     await expect(weapon).toHaveValue(allocated);
     await page.locator('[data-loadout-redo]').click();
@@ -287,7 +292,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(changed).toContainText('맨티스 GT-220 개틀링');
         const shopping = page.locator('.loadout-shopping');
         await expect(shopping).toContainText('CenterMass');
-        await expect(shopping).toContainText('Area 18, Stanton');
+        await expect(shopping).toContainText('에어리어 18 [Area 18], 스탠턴');
         await expect(shopping.locator('tfoot')).toContainText('23,500 aUEC');
         await expect(stat(page, '바꾼 부품 구매 비용')).toHaveText('23,500 aUEC');
 
@@ -570,7 +575,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(stat(page, '실드')).toContainText('31,680');
         await expect(shield).toHaveClass(/is-off/);
         await expect(shield).toContainText('전원 꺼짐');
-        await expect(panel(page)).toContainText('부품 1개의 전원을 꺼 둔 상태입니다');
+        await expect(panel(page)).toContainText('부품 1개가 꺼져 있습니다');
         await expect(panel(page)).toContainText(/최대 가동 후 여유|최대 가동 시 부족/);
 
         await page.reload();
@@ -938,7 +943,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(page.locator('.loadout-shoplist')).toContainText('Shared Hub');
         await expect(page.locator('.loadout-carttable tfoot')).toContainText('460');
         const row = page.locator(`[data-loadout-cart-row="${MANTIS}"]`);
-        await row.locator('select').selectOption({ label: 'Stanton / Area 18 / Cheap M · 100 aUEC' });
+        await row.locator('select').selectOption({ label: '스탠턴 / 에어리어 18 [Area 18] / Cheap M · 100 aUEC' });
         await expect(page.locator('.loadout-shoplist li')).toHaveCount(2);
         await expect(row.locator('select')).toHaveValue(JSON.stringify(['Stanton', 'Area 18', 'Cheap M']));
         await page.locator('.loadout-shoplist li').last().locator('[data-loadout-route-move="-1"]').click();

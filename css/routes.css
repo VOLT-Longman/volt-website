@@ -133,7 +133,6 @@
 .routes-app .routes-assume { display: grid; gap: 4px; padding-left: 18px; list-style: disc; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
 
 /* 시간 설정 · 출처 */
-.routes-app .routes-time > summary { font-size: 16px; }
 .routes-app .routes-time .routes-btn { justify-self: start; }
 .routes-app .routes-sources { padding-top: 10px; border-top: 1px solid var(--rt-line); font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
 
@@ -199,6 +198,11 @@
 #routes-app .routes-table td.is-num > strong { color: var(--text-1); font-size: 15px; font-weight: 700; }
 #routes-app .routes-table tbody tr.is-selected { background: var(--surface-4); box-shadow: inset 3px 0 0 var(--accent); }
 #routes-app .routes-fold > summary::before { color: var(--text-2); }
+/* 접는 구역 표시는 무역 화면 어디서나 같은 모양(＋ / −)이다. */
+#routes-app :is(.routes-filters, .routes-count details) > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; list-style: none; }
+#routes-app :is(.routes-filters, .routes-count details) > summary::-webkit-details-marker { display: none; }
+#routes-app :is(.routes-filters, .routes-count details) > summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--rt-line); border-radius: 6px; color: var(--text-2); font-weight: 400; }
+#routes-app :is(.routes-filters, .routes-count details)[open] > summary::before { content: "−"; }
 #routes-app .routes-detail { border-color: var(--line-2); }
 #routes-app .routes-open:hover strong { text-decoration-color: currentColor; }
 #routes-app .routes-chip-x:hover { color: var(--text-1); }

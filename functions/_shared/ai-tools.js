@@ -1,8 +1,8 @@
 import { isExcludedShip } from './ship-catalog-policy.js';
-import { parseDataLayerJs } from './erkul-sync.js';
+import { parseDataLayerJs } from './data-layer.js';
 import { mapLocalization } from './cms-localization.js';
 import { requireDb } from './http.js';
-import { koreanDate } from './cms.js';
+import { eventsHaveStartTime, koreanDate } from './cms.js';
 
 // VOLT AI 도구 계층 (M1) — 모든 수치는 이 결정론적 함수들이 반환한다.
 // 모델은 자연어 해석·문장화만 담당하며, 여기 결과 밖의 수치를 만들 수 없다.
@@ -19,7 +19,7 @@ async function fetchAssetText(env, path) {
 
 export async function loadShipLayers(env) {
   if (shipCache && Date.now() - shipCache.loadedAt < SHIP_CACHE_TTL_MS) return shipCache;
-  // 2.7 canonical 이관(PM): 사실·시장은 canonical, erkulLocalName·syncedAt은 operational 레이어에서 읽는다.
+  // 2.7 canonical 이관(PM): 사실·시장은 canonical, syncedAt은 operational 레이어에서 읽는다.
   // canonical/operational은 live 레이어 파생(219=live 동일 집합·값) → AI 응답 불변.
   const [canonText, opsText, presentationText, localizationText] = await Promise.all([
     fetchAssetText(env, '/data/canonical/ships-canonical.json'),
@@ -78,7 +78,7 @@ export function matchShipIds(ships, text, max = 4) {
   return found;
 }
 
-// KO 의도어 → Erkul role/career 필터 토큰
+// KO 의도어 → 게임 파일 role/career 필터 토큰
 const ROLE_KEYWORDS = [
   { ko: ['화물', '수송', '운송', '무역'], en: ['transport', 'freight', 'hauling', 'cargo'] },
   { ko: ['전투', '파이터'], en: ['combat', 'fighter', 'interdiction'] },
@@ -257,15 +257,23 @@ export async function toolMarketInfo(env, request, query) {
   };
 }
 
+// 시작 시각은 한국 시간 'HH:MM'. 날짜가 있는 일정에만 붙는다(공개 일정 API의 mapEvent 와 같은 규칙).
+function eventStartTime(row) {
+  return row.event_date && /^([01]\d|2[0-3]):[0-5]\d$/.test(String(row.start_time || '')) ? row.start_time : '';
+}
+
 export async function toolUpcomingEvents(env, lang = 'ko') {
   try {
     const timestamp = new Date().toISOString();
     const today = koreanDate(timestamp);
-    const result = await requireDb(env).prepare(
+    const db = requireDb(env);
+    // 시작 시각 컬럼(0019)은 운영 D1에 손으로 넣으므로, 아직 없으면 시각 없이 예전처럼 답한다.
+    const withStartTime = await eventsHaveStartTime(db);
+    const result = await db.prepare(
       // created_at DESC로 먼저 20건을 자르면, 먼 미래 일정을 오래 전에 등록해 둔 경우
       // "최근 등록 20건" 밖으로 밀려 다가오는 일정에서 누락된다.
       // 다가오는 일정(0) → 날짜 미정·지난 일정(1) 순으로 정렬해 잘림이 생기지 않게 한다.
-      `SELECT title, date_label, event_date, status, translations_json FROM events WHERE published = 1
+      `SELECT title, date_label, event_date, status, translations_json${withStartTime ? ', start_time' : ''} FROM events WHERE published = 1
          AND lower(trim(coalesce(status, ''))) NOT IN ('취소', '완료', 'cancelled', 'canceled', 'completed')
          ORDER BY CASE WHEN event_date IS NOT NULL AND event_date <> '' AND event_date >= ? THEN 0 ELSE 1 END,
                   event_date ASC
@@ -275,12 +283,12 @@ export async function toolUpcomingEvents(env, lang = 'ko') {
     // 필터·정렬을 JS에서 수행해 모의 DB로도 계약을 검증할 수 있게 한다.
     const rows = (result.results || []).filter((row) => !/^(취소|완료|cancelled|canceled|completed)$/i.test(String(row.status || '').trim()));
     const dated = rows.filter((row) => row.event_date && row.event_date >= today)
-      .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)));
+      .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || eventStartTime(a).localeCompare(eventStartTime(b)));
     const dateless = rows.filter((row) => !row.event_date);
     const items = [...dated, ...dateless].slice(0, 5)
       .map((row) => {
         const en = lang === 'en' ? mapLocalization('events', row) : {};
-        return { title: en.titleEn || row.title, dateLabel: en.dateLabelEn || row.date_label || row.event_date || '', status: en.statusEn || row.status || '' };
+        return { title: en.titleEn || row.title, dateLabel: en.dateLabelEn || row.date_label || row.event_date || '', startTime: eventStartTime(row), status: en.statusEn || row.status || '' };
       });
     return { data: { status: 'ok', events: items }, sources: [{ label: 'VOLT 일정 (CMS)', url: '#schedule' }], freshness: { label: '일정', at: timestamp } };
   } catch (_error) {

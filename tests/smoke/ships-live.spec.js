@@ -1,8 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 
-// ShipDB 2.0 A-6: Erkul live 스펙/구매처 레이어(data/ship-live-stats.js, ship-market.js) 모달 표시.
-// 기대값 전략(A-7): Erkul 동기화로 가격/수치가 바뀔 수 있으므로, exact 값 검증은
+// ShipDB 2.0 A-6: live 스펙/구매처 레이어(data/ship-live-stats.js, ship-market.js) 모달 표시.
+// 기대값 전략(A-7): 자료 재생성으로 가격/수치가 바뀔 수 있으므로, exact 값 검증은
 // Asgard 대표값(HP·최저가) 1곳만 회귀 기준으로 유지하고 나머지는 표시 형식/정렬/존재 중심으로 검증한다.
 // Asgard 대표값이 동기화로 바뀌면 이 파일의 기준값도 함께 갱신한다.
 async function openShipModalByName(page, query) {
@@ -60,7 +60,8 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await expect(market).toBeVisible();
         const row = market.locator('.ship-market-row').first();
         await expect(row).toContainText('Astro Armada');
-        await expect(row).toContainText('Area 18');
+        // 한국어 화면의 장소는 무역 화면과 같은 한글 표기다.
+        await expect(row).toContainText('에어리어 18 [Area18]');
         // 가격/재고는 동기화로 바뀔 수 있어 형식만 검증
         await expect(row).toContainText(/[\d,]+\saUEC/);
         await expect(row).not.toContainText(/재고 \d+/); // new price catalog does not report ship stock
@@ -134,7 +135,7 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await expect(details).toContainText(/[\d.]+ °\/s/);
     });
 
-    test('EN 모드: Erkul 정제 설명 우선 표시', async ({ browser }) => {
+    test('EN 모드: 게임 영문 설명 우선 표시', async ({ browser }) => {
         const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
@@ -147,26 +148,26 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await ctx.close();
     });
 
-    test('KO 모드: Erkul 기반 한국어 번역 설명 우선 (A-9 정책)', async ({ page }) => {
+    test('KO 모드: 한국어 패치 설명 우선 (A-9 정책)', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#ships');
         const modal = await openShipModalByName(page, 'Asgard');
 
         const desc = modal.locator('.modal-body > p').first();
-        // Erkul EN의 한국어 번역본이 기존 VOLT 설명("중형급 수송선...")을 대체한다
+        // 한국어 패치 설명이 기존 VOLT 설명("중형급 수송선...")을 대체한다
         await expect(desc).toContainText('앤빌');
         await expect(desc).toContainText(/[가-힣]/);
         await expect(desc).not.toContainText('중형급 수송선');
         await expect(desc).not.toContainText('As the battles of today');
     });
 
-    test('카드/모달 설명 통합: 외부 카드 .ship-desc도 Erkul 번역으로 일치(A-9)', async ({ page }) => {
+    test('카드/모달 설명 통합: 외부 카드 .ship-desc도 같은 설명으로 일치(A-9)', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#ships');
         await page.locator('#ship-search').fill('Asgard');
         const card = page.locator('#ships-grid .ship-card').first();
         await expect(card).toBeVisible();
-        // live 로드 후 재렌더로 카드 설명이 Erkul 번역으로 갱신된다(기존 legacy 설명 대체).
+        // live 로드 후 재렌더로 카드 설명이 게임 자료 설명으로 갱신된다(기존 legacy 설명 대체).
         await expect.poll(() => card.locator('.ship-desc').textContent(), { timeout: 10000 })
             .toContain('앤빌');
         await expect(card.locator('.ship-desc')).not.toContainText('중형급 수송선');

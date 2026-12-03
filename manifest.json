@@ -57,7 +57,7 @@
     {
       "name": "함선DB",
       "short_name": "함선DB",
-      "description": "VOLT 함선 데이터베이스를 엽니다.",
+      "description": "VOLT 함선DB를 엽니다.",
       "url": "/#ships",
       "icons": [
         {

@@ -15,9 +15,9 @@ const STRICT_CSP = [
 const NEW_SECTIONS = [
     { id: 'routes', menu: 'trade', mount: 'routes-app', ko: ['무역 경로', '무역 경로'], en: ['Trade Routes', 'Trade Routes'] },
     { id: 'market', menu: 'trade', mount: 'market-app', ko: ['시세', '시세'], en: ['Prices', 'Prices'] },
-    { id: 'missions', menu: 'work', mount: 'missions-app', ko: ['임무', '임무 찾기'], en: ['Missions', 'Mission Finder'] },
+    { id: 'missions', menu: 'work', mount: 'missions-app', ko: ['임무', '임무'], en: ['Missions', 'Missions'] },
     { id: 'fabricator', menu: 'work', mount: 'fabricator-app', ko: ['제작', '제작'], en: ['Crafting', 'Crafting'] },
-    { id: 'starmap', mount: 'starmap-app', ko: ['성계지도', '성계 지도'], en: ['Star Map', 'Star Map'] },
+    { id: 'starmap', mount: 'starmap-app', ko: ['성계지도', '성계지도'], en: ['Star Map', 'Star Map'] },
 ];
 // 기존 섹션도 계속 메뉴에서 열려야 한다.
 const KEPT_SECTIONS = [
@@ -353,14 +353,10 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
     await page.locator('#mining-refine-go').click();
     await expect(page.locator('#mining-view-ref')).toHaveAttribute('aria-selected', 'true');
 
-    // 광물 → 시세
+    // 광물 → 팔 곳: 상세의 '채광 다음 단계' 한 묶음에만 있다 (시세 화면으로 가는 링크를 따로 두지 않는다).
     await gotoSection(page, '?lang=ko#mining?m=Ore_Gold');
-    const priceLink = page.locator('#mining-app a.mining-link[href="#market?c=30"]').first();
-    await expect(priceLink).toBeVisible();
-    await priceLink.click();
-    await expect(page.locator('section#market')).toHaveClass(/active/);
-    await expect(page.locator('#market-app .market-tab.is-active[data-k="tab-prices"]')).toBeVisible();
-    await expect(page.locator('#market-app .market-detailhead h3')).toBeVisible();
+    await expect(page.locator('#mining-app .journey-mining-next').getByRole('button', { name: '팔 곳 찾기' })).toBeVisible();
+    await expect(page.locator('#mining-app .mining-detail a[href^="#market"]')).toHaveCount(0);
 
     // 설계도 → 임무 (주소로 바로)
     await gotoSection(page, `?lang=ko${bpHash}`);

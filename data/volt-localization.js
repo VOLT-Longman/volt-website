@@ -37,7 +37,11 @@ window.VOLT_LOCALIZATION = {
         "Lyria": "리리아",
         "Calliope": "칼리오페",
         "Clio": "클리오",
-        "Euterpe": "유테르페"
+        "Euterpe": "유테르페",
+        "Delamar": "델라마르",
+        "Levski": "레브스키",
+        "Teasa Spaceport": "티사 스페이스포트",
+        "August Dunlow Spaceport": "어거스트 던로우 스페이스포트"
     },
     "terminals": {
         "TDD": "무역개발부",
@@ -611,6 +615,26 @@ window.VOLT_LOCALIZATION = {
         "Ranger TR": [
             "텀브릴 레인저 TR",
             "레인저 TR"
+        ],
+        "Ranger CV": [
+            "텀브릴 레인저 CV",
+            "레인저 CV"
+        ],
+        "Ranger RC": [
+            "텀브릴 레인저 RC",
+            "레인저 RC"
+        ],
+        "Genesis": [
+            "크루세이더 제네시스 스타라이너",
+            "제네시스 스타라이너"
+        ],
+        "Nautilus": [
+            "이지스 노틸러스",
+            "노틸러스"
+        ],
+        "Zeus Mk II MR": [
+            "RSI 제우스 Mk II MR",
+            "제우스 Mk II MR"
         ],
         "Ballista ": [
             "앤빌 발리스타",
@@ -2041,7 +2065,7 @@ window.VOLT_LOCALIZATION = {
         }
     },
     "glossary": {
-        "Commodity": "무역품",
+        "Commodity": "상품 · 무역품",
         "TDD": "무역개발부",
         "Admin": "관리 사무소",
         "Refinery": "정제소",
@@ -2049,13 +2073,43 @@ window.VOLT_LOCALIZATION = {
         "Raw": "원재료",
         "Supplies": "보급품",
         "SCU": "표준 화물 단위",
-        "Buy": "매수",
-        "Sell": "매도",
+        "Buy": "사는 곳 · 매수",
+        "Sell": "파는 곳 · 매도",
         "Demand": "수요",
         "Stock": "재고",
-        "Route": "무역 루트",
-        "Profit": "수익",
+        "Route": "무역 경로",
+        "Profit": "이익 · 수익",
         "Cargo": "화물"
+    },
+    "marketPlaces": {
+        "ARC-L1 Wide Forest Station": "ARC-L1 와이드 포레스트 스테이션 [Wide Forest]",
+        "ARC-L2 Lively Pathway Station": "ARC-L2 라이블리 패스웨이 스테이션 [Lively Pathway]",
+        "ARC-L4 Faint Glen Station": "ARC-L4 페인트 글렌 스테이션 [Faint Glen]",
+        "Area 18": "에어리어 18 [Area18]",
+        "Baijini Point": "바이지니 포인트 [Baijini Point]",
+        "CRU-L1 Ambitious Dream Station": "CRU-L1 엠비셔스 드림 스테이션 [Ambitious Dream]",
+        "Checkmate Station": "체크메이트 [Checkmate]",
+        "Everus Harbor": "에버러스 하버 [Everus Harbor]",
+        "HUR-L1 Green Glade Station": "HUR-L1 그린 글레이드 스테이션 [Green Glade]",
+        "HUR-L2 Faithful Dream Station": "HUR-L2 페이스풀 드림 스테이션 [Faithful Dream]",
+        "Levski": "레브스키 [Levski]",
+        "Lorville": "로어빌 [Lorville]",
+        "MIC-L1 Shallow Frontier Station": "MIC-L1 셸로우 프론티어 스테이션 [Shallow Frontier]",
+        "MIC-L2 Long Forest Station": "MIC-L2 롱 포레스트 스테이션 [Long Forest]",
+        "MIC-L5 Modern Icarus Station": "MIC-L5 모던 이카루스 스테이션 [Modern Icarus]",
+        "New Babbage": "뉴 배비지 [New Babbage]",
+        "Nyx Gateway (Pyro)": "닉스 게이트웨이 (파이로) [Nyx Gateway (Pyro)]",
+        "Nyx Gateway (Stanton)": "닉스 게이트웨이 (스탠턴) [Nyx Gateway (Stanton)]",
+        "Orbituary": "오비추어리 [Orbituary]",
+        "Orison": "오리슨 [Orison]",
+        "Port Tressler": "포트 트레슬러 [Port Tressler]",
+        "Pyro Gateway (Nyx)": "파이로 게이트웨이 (닉스) [Pyro Gateway (Nyx)]",
+        "Pyro Gateway (Stanton)": "파이로 게이트웨이 (스탠턴) [Pyro Gateway (Stanton)]",
+        "Ruin Station": "루인 스테이션 [Ruin Station]",
+        "Seraphim Station": "세라핌 스테이션 [Seraphim Station]",
+        "Stanton Gateway (Nyx)": "스탠턴 게이트웨이 (닉스) [Stanton Gateway (Nyx)]",
+        "Stanton Gateway (Pyro)": "스탠턴 게이트웨이 (파이로) [Stanton Gateway (Pyro)]",
+        "Terra Gateway (Stanton)": "테라 게이트웨이 (스탠턴) [Terra Gateway (Stanton)]"
     },
     "manufacturers": {
         "RSI": "RSI",

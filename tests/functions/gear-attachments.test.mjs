@@ -111,6 +111,9 @@ test('sampled game values: P4-AR slots, suppressor, laser pointer, scope', () =>
     assert.ok(energy.compatible.every((cls) => data.attachments[cls].family !== 'ballistic'));
     assert.deepEqual(data.attachments.arma_barrel_supp_s2.stats, { damage: 0.92, soundRadius: 0.4 });
     assert.equal(data.attachments.nvtc_ubarrel_lasr_s1.stats.spreadMin, 0.885);
+    // 설명문은 '탄분산 -12.5%', 자료는 -11.5%: 다르다고 표시한다. 설명문과 같은 값(토렌트 보정기2의 피해량 +5%)은 표시하지 않는다.
+    assert.deepEqual(data.attachments.nvtc_ubarrel_lasr_s1.descDiffers, ['spreadMin', 'spreadMax', 'spreadPerShot']);
+    assert.deepEqual(data.attachments.arma_barrel_comp_s2_03.descDiffers, ['aimTime']);
     assert.equal(data.attachments.nvtc_ubarrel_lasr_s1.sub, 'laser');
     assert.equal(data.attachments.nvtc_ubarrel_flsh_s1.sub, 'flashlight');
     const touchstone = data.attachments.klwe_optics_disp_x8_s3.stats;

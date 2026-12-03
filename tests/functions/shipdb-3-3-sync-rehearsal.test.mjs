@@ -1,13 +1,10 @@
 // ShipDB 재작성 3.3 — 동기화 연결 리허설 (PM). 전환 전 검증:
-//  · canonical이 Erkul live 레이어(ship-live-stats·ship-market)에서 파생됨을 재확인(드리프트/수기 편집 차단).
-//    → Erkul 동기화 → canonical 재생성 체인이 결정론적임을 CI로 고정.
+//  · canonical과 호환 레이어(ship-live-stats·ship-market)가 같은 게임 파일·UEX 자료에서 나왔음을 재확인(드리프트/수기 편집 차단).
 //  · 레거시 재생성 스크립트가 canonical을 재주입하지 못함(계약: canonical-contract.test.mjs가 별도 강제).
-//  · Safe Apply previewHash 로직 존재 재확인(erkul-sync-preview.test.mjs가 별도 강제).
-// 실제 라이브 Erkul fetch·Safe Apply apply는 Cloudflare/운영 환경 필요 — 리허설은 파생 정합까지.
+// 외부 동기화는 폐기됐다(2026-11-18). 함선 자료는 npm run shipdb:canonical:build로만 다시 만든다.
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -45,7 +42,7 @@ test('canonical과 호환 레이어는 같은 게임 파일·UEX 자료를 사�
   assert.equal(drift.length, 0, `canonical 드리프트: ${drift.slice(0, 15).join(', ')}`);
 });
 
-test('canonical에 Erkul 비파생(금지) 필드가 섞이지 않았다', async () => {
+test('canonical에 금지 필드가 섞이지 않았다', async () => {
   const canon = JSON.parse(await read('data/canonical/ships-canonical.json'));
   const forbidden = ['priceUsd', 'focus', 'tags', 'crew', 'plannerEligible', 'erkulName', 'erkulStatus'];
   const bad = [];
@@ -53,11 +50,4 @@ test('canonical에 Erkul 비파생(금지) 필드가 섞이지 않았다', async
     for (const f of forbidden) if (Object.hasOwn(rec, f)) bad.push(`${rec.id}.${f}`);
   }
   assert.equal(bad.length, 0, `canonical에 금지 필드: ${bad.slice(0, 10).join(', ')}`);
-});
-
-test('Safe Apply previewHash·buildSyncPreview 로직 존재(전환 시 이관 대상)', async () => {
-  const src = await read('functions/_shared/erkul-sync.js');
-  assert.ok(src.includes('export async function computePreviewHash'), 'computePreviewHash 부재');
-  assert.ok(src.includes('export function buildSyncPreview'), 'buildSyncPreview 부재');
-  assert.ok(existsSync(join(ROOT, 'tests/functions/erkul-sync-preview.test.mjs')), 'preview 계약 테스트 부재');
 });

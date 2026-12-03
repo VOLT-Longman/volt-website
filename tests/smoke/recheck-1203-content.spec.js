@@ -7,8 +7,9 @@ const GALLERY = [
     { id: 'g1', title: '단체 사진', description: '첫 사진 설명', date: '2026.10.01', src: '/assets/images/landing/starlancer-crew-1600.webp', thumb: '/assets/images/landing/starlancer-crew-800.webp' },
     { id: 'g2', title: '두 번째 사진', description: '둘째 사진 설명', date: '2026.10.02', src: '/assets/images/landing/starlancer-crew-800.webp', thumb: '/assets/images/landing/starlancer-crew-800.webp' },
 ];
+// 둘 다 함대 공지 탭(기본 탭)에 나오는 태그다. 태그가 시스템·업데이트인 글은 '사이트 업데이트' 탭으로 간다(recheck-1203-decisions-notices).
 const NOTICES = [
-    { id: 'n-tools', title: '도구 추가 안내', tag: '시스템', date: '2026-11-20', pinned: false, published: true,
+    { id: 'n-tools', title: '도구 추가 안내', tag: '안내', date: '2026-11-20', pinned: false, published: true,
         content: '■ 주요 변경 사항\n1. 메뉴 구성\n상단 메뉴를 정리했습니다.\n\n2. 무역 경로\n내 함선과 가진 돈을 넣으면 찾아 줍니다. [시세](#market) 화면에도 이어집니다. [없는 곳](#nope) <b>굵게</b>\n\n1. 디스코드 접속하기\n2. 역할 받기' },
     { id: 'n-fleet', title: '로드아웃 개편', tag: '공지', date: '2026-06-17', pinned: false, published: true, content: '본문입니다.' },
 ];
@@ -202,7 +203,7 @@ test('B11·B12·C05·C16: 함대 정보 칸 이름, 가입 이름, 용어집, �
     await expect(page.locator('#about .info-label')).toHaveText(['FOUNDED', 'PLATFORM', 'TIMEZONE', 'CORE VALUES']);
     await page.locator('.nav-lang [data-set-lang="ko"]').click();
     await gotoSection(page, '#join');
-    await expect(page.locator('#join .section-header h2')).toHaveText('함대 가입');
+    await expect(page.locator('#join .section-header h2')).toHaveText('가입하기');
     await expect(page.locator('#join .join-buttons-top a').first()).toHaveText('가입 신청서 작성 ↗');
     await expect(page.locator('#join-steps')).toContainText('가입 신청서 작성');
     await gotoSection(page, '#faq');
@@ -246,3 +247,67 @@ test('C12 휴대폰: 손님용 VOLT AI 입력칸 안내 글은 한 줄에 들어
     });
     expect(fits).toBe(true);
 });
+
+// ── 2차 ─────────────────────────────────────────────────────────────────────
+test('C16: 가이드 1단계 단추는 내 조건을 펼친 무역 경로로, 2단계 단추는 접힌 첫 화면으로 간다', async ({ page }) => {
+    await mockApi(page, { fleet: true });
+    await gotoSection(page, '#guide');
+    const launch = page.locator('#guide-list .guide-launch');
+    await expect(launch.nth(0)).toHaveAttribute('href', '#routes?setup=1');
+    await expect(launch.nth(1)).toHaveAttribute('href', '#routes');
+    await launch.nth(1).click();
+    await expect(page.locator('#routes .routes-context')).toBeVisible();
+    await expect(page.locator('#routes .routes-context')).not.toHaveAttribute('open', /.*/);
+    await page.goBack();
+    await expect(page.locator('#guide')).toHaveClass(/active/);
+    await launch.nth(0).click();
+    await expect(page.locator('#routes .routes-context')).toHaveAttribute('open', /.*/);
+    await expect(page.locator('#routes-system')).toBeVisible();
+});
+
+test('C09: 용어집 낱말은 무역 경로·무역플래너 화면의 낱말과 같다', async ({ page }) => {
+    await mockApi(page);
+    await gotoSection(page, '#guide');
+    await page.locator('.guide-glossary summary').click();
+    const label = term => page.locator('.guide-glossary-item', { has: page.locator('strong', { hasText: new RegExp(`^${term}$`) }) }).locator('span');
+    await expect(label('Route')).toHaveText('무역 경로');
+    await expect(label('Buy')).toHaveText('사는 곳 · 매수');
+    await expect(label('Sell')).toHaveText('파는 곳 · 매도');
+    await expect(label('Profit')).toHaveText('이익 · 수익');
+    await expect(label('Commodity')).toHaveText('상품 · 무역품');
+    await expect(page.locator('#guide')).not.toContainText('무역 루트');
+});
+
+test('B09: 영어 화면의 스트리머 이름은 로마자와 한글을 함께 적고, 가입 1단계 이름은 단추와 같다', async ({ page }) => {
+    await mockApi(page);
+    await gotoSection(page, '#streamers');
+    await expect(page.locator('#streamers-grid h3')).toHaveText(['루디', '페르마', '쿠욱밥']);
+    await page.locator('.nav-lang [data-set-lang="en"]').click();
+    await expect(page.locator('#streamers-grid h3')).toHaveText(['Rudy (루디)', 'Perma (페르마)', 'Kookbap (쿠욱밥)']);
+    await expect(page.locator('#footer-streamers-list a')).toHaveText(['Rudy (루디)', 'Perma (페르마)', 'Kookbap (쿠욱밥)']);
+    await gotoSection(page, '#join');
+    await expect(page.locator('#join .join-buttons-top a').first()).toHaveText('Fill out the application form ↗');
+    await expect(page.locator('#join-steps')).toContainText('Fill out the application form');
+});
+
+for (const [name, viewport] of [['PC', { width: 1440, height: 900 }], ['휴대폰', PHONE]]) {
+    test(`B14 ${name}: 가입 화면과 첫 화면의 단체 사진은 16:9로 가운데만 보여 모서리 장식을 잘라 낸다`, async ({ page }) => {
+        await mockApi(page);
+        await page.setViewportSize(viewport);
+        // 파일(1600x686)의 흰 세모·로고 딱지는 왼쪽 165px, 오른쪽 155px 안에 있다. 보이는 가로 범위가 그 안쪽이어야 한다.
+        const shown = selector => page.locator(selector).evaluate((img) => {
+            const box = img.getBoundingClientRect();
+            const style = getComputedStyle(img);
+            const visible = (box.width / box.height) * 686;
+            return { fit: style.objectFit, left: (1600 - visible) / 2, right: (1600 + visible) / 2 };
+        });
+        for (const [hash, selector] of [['#join', '#join .fleet-section-photo img'], ['', '#home .landing-card:last-child .landing-card-photo']]) {
+            await gotoSection(page, hash);
+            await page.locator(selector).scrollIntoViewIfNeeded();
+            const photo = await shown(selector);
+            expect(photo.fit).toBe('cover');
+            expect(photo.left).toBeGreaterThan(165);
+            expect(photo.right).toBeLessThan(1445);
+        }
+    });
+}

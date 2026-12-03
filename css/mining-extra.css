@@ -24,11 +24,12 @@
 .mining-app .mining-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mining-app .mining-action { min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-hover); background: var(--mi-card-2); color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .mining-app .mining-notice { flex: 1 1 200px; min-width: 0; font-size: 13px; color: var(--color-text-secondary); }
-.mining-app .mining-chip:focus-visible, .mining-app .mining-action:focus-visible, .mining-app .mining-tab:focus-visible, .mining-app .mining-rowbtn:focus-visible, .mining-app .mining-place:focus-visible, .mining-app .mining-field input:focus-visible, .mining-app .mining-link:focus-visible, .mining-app .mining-tablewrap:focus-visible { outline: 2px solid #ffd1b9; outline-offset: 2px; }
+.mining-app .mining-chip:focus-visible, .mining-app .mining-action:focus-visible, .mining-app .mining-tab:focus-visible, .mining-app .mining-rowbtn:focus-visible, .mining-app .mining-place:focus-visible, .mining-app .mining-field input:focus-visible, .mining-app .mining-tablewrap:focus-visible { outline: 2px solid #ffd1b9; outline-offset: 2px; }
 .mining-app .mining-sites-row { margin: 4px 0 14px; }
 .mining-app .mining-special { margin-top: 6px; }
-.mining-app .mining-link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
 .mining-app .mining-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+/* 상세 맨 위의 "목록으로": 칸 너비만큼 늘이지 않는다 */
+.mining-app .mining-detail > [data-mining-return] { justify-self: start; }
 .mining-app .mining-market { grid-column: 1 / -1; }
 .mining-app .mining-market dd { font-size: 15px; }
 .mining-app .mining-table caption { padding: 8px 12px; text-align: left; font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
@@ -114,7 +115,6 @@
 /* 누르는 곳 크기 */
 .mining-app th > .mining-rowbtn:not(.mining-matrix-col) { min-height: 44px; }
 .mining-app .mining-chip { min-width: 44px; }
-.mining-app .mining-link { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* 정제소 표: 옆으로 밀어도 정제소 이름이 남는다. 좁은 화면에서는 성계·확인 칸을 이름 아래로 내린다 */
 .mining-app .mining-ref-narrow { display: none; }

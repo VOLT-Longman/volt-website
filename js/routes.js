@@ -14,13 +14,14 @@
  *          (다른 화면이 from·to 만 보내면 d 가 없으므로 그 경로를 바로 연다.)
  *   sort   perHour(기본) | profit | margin | roi
  *   st=1   정거장만 · full=1 가득 싣는 경로만 · fresh=1 24시간 안에 보고된 가격만
+ *   setup=1 내 조건을 펼친 채로 연다 (무역가이드 1단계가 보내는 값. 이 화면이 주소를 다시 쓸 때는 싣지 않는다.)
  *   "이 화면 주소 복사"로 만든 주소에만 붙는 값 — 받은 사람이 같은 숫자를 보도록 보낸 사람의 조건을 싣는다.
  *   받은 사람의 저장된 함선·예산은 바꾸지 않고, 그 주소를 보는 동안만 덮어 보여 준다.
- *     ship 함선 id · b 예산 · sys 항성계 · age 가격 기준일 · bx 상자 크기(점으로 구분) · tm 바꾼 시간 설정 · cap 직접 넣은 화물칸
+ *     ship 함선 id · b 예산 · sys 행성계 · age 가격 기준일 · bx 상자 크기(점으로 구분) · tm 바꾼 시간 설정 · cap 직접 넣은 화물칸
  *     g 상품 가짓수 · il=1 불법 포함 · rt=0 돌아오는 길 끔 · af=1 가득 찬 판매처 빼기
  *
  * 저장 (이 브라우저 안에만, 밖으로 나가지 않는다)
- *   내 함선 · 예산 · 항성계 · 가격 기준일 · 시간 설정 · 상자 크기 → VOLT_TRADE_ENGINE.state (공용 키)
+ *   내 함선 · 예산 · 행성계 · 가격 기준일 · 시간 설정 · 상자 크기 → VOLT_TRADE_ENGINE.state (공용 키)
  *   volt-routes-prefs-v1     이 화면의 옵션(상품 가짓수, 합법만, 돌아오는 길, 가득 찬 판매처 빼기, 숨긴 상품, 직접 넣은 화물칸)
  *   volt-routes-steps-v1     경로별 "했어요" 표시
  *   volt-routes-myprices-v1  "내 터미널에는 다른 값이 보여요"로 적어 둔 가격
@@ -57,7 +58,7 @@
             retry: '다시 시도',
             refresh: '가격 새로 받기',
             contextTitle: '내 조건',
-            contextNote: '여기서 고른 함선·예산·항성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
+            contextNote: '여기서 고른 함선·예산·행성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
             ship: '내 함선',
             shipNone: '함선을 고르세요',
             shipGroupCargo: '화물칸이 있는 함선',
@@ -71,12 +72,11 @@
             holdPick: '함선을 고르면 실을 수 있는 양을 보여 줍니다.',
             noDrive: '이 함선은 기본 장착에 퀀텀 드라이브가 없어 비행 시간을 계산할 수 없습니다.',
             capacity: '화물칸 직접 넣기 (SCU, 비워 두면 게임 자료)',
-            budget: '쓸 수 있는 돈 (aUEC)',
+            budget: '예산 (aUEC)',
             budgetHint: '예: 500k, 2m, 200만. 비워 두면 돈으로 수량을 줄이지 않습니다.',
             budgetNone: '정하지 않음 — 돈으로 수량을 줄이지 않습니다',
-            budgetBad: '읽을 수 없는 값입니다. 숫자나 500k, 2m처럼 적어 주세요.',
             capacityBad: '읽을 수 없는 값이라 게임 자료의 화물칸으로 계산합니다. 1 이상의 숫자로 적어 주세요.',
-            system: '항성계',
+            system: '행성계',
             options: '옵션',
             goods: '한 곳에서 싣는 상품 가짓수',
             goodsN: '{n}가지',
@@ -113,13 +113,14 @@
             filterFresh: '24시간 이내 보고만',
             countNone: '보여 줄 경로가 없습니다.',
             emptyFiltered: '경로 좁히기 조건({list})에 맞는 경로가 없습니다. 좁히기를 지우거나 가격 기준을 늘려 보세요.',
-            emptyMoney: '쓸 수 있는 돈이 {b}뿐이라 살 수 있는 화물이 없습니다. 예산을 늘리거나 칸을 비워 보세요.',
+            emptyMoney: '예산이 {b}뿐이라 살 수 있는 화물이 없습니다. 예산을 늘리거나 칸을 비워 보세요.',
             shipModuleScu: '카고 모듈을 달면 최대 {n}',
             pickShip: '함선 고르기',
             pickModule: '카고 모듈 고르기',
             typeCapacity: '화물칸 직접 넣기',
             legPart: '가는 길 {v}',
             perScu: 'SCU당 이익 {v}',
+            smallLast: '화물칸의 {p}%도 채우지 못하는 경로 {n}개는 맨 뒤에 두었습니다.',
             roiShort: '투자 대비 {p}',
             colProfitRound: '왕복 이익 (aUEC)',
             colTimeRound: '왕복 시간',
@@ -143,7 +144,7 @@
             showIllegal: '불법 상품도 보기',
             more: '{n}개 더 보기',
             empty: '조건에 맞는 경로가 없습니다. 좁히기를 지우거나 가격 기준을 늘려 보세요.',
-            emptyBudget: '쓸 수 있는 돈이 0이라 아무것도 살 수 없습니다. 예산 칸을 비우면 돈으로 수량을 줄이지 않습니다.',
+            emptyBudget: '예산이 0이라 아무것도 살 수 없습니다. 예산 칸을 비우면 돈으로 수량을 줄이지 않습니다.',
             legalOff: '상품 이름과 합법 여부를 받아 오지 못해 "합법 상품만"을 적용할 수 없습니다. 지금은 모든 상품을 보여 주고 "합법 여부 모름"으로 표시합니다.',
             namesRetry: '상품 이름 다시 받기',
             refreshFailed: '가격을 새로 받지 못해 앞서 받은 가격을 그대로 보여 줍니다.',
@@ -213,12 +214,12 @@
             partGround: '뜨고 내리기 · 터미널',
             flightQuantum: '퀀텀 비행 약 {d}. 드라이브 수치로 계산하면 {a}~{b} 사이입니다.',
             flightQuantumOne: '퀀텀 비행 약 {d}. 드라이브 수치로 계산한 시간은 약 {a}입니다.',
-            flightJump: '다른 항성계: 게이트웨이까지 퀀텀 비행 두 번(약 {d}), 여기에 점프 시간 {j} 추가.',
+            flightJump: '다른 행성계: 게이트웨이까지 퀀텀 비행 두 번(약 {d}), 여기에 점프 시간 {j} 추가.',
             flightSameBody: '같은 행성·위성 안의 이동이라 우리가 정한 기본값({v})으로 계산합니다.',
             flightSamePlace: '같은 곳에 있는 터미널이라 비행이 없습니다.',
             flightNoPosition: '이 거래소의 위치가 게임 자료에 없어 비행 시간을 계산할 수 없습니다.',
             flightNoDrive: '함선에 퀀텀 드라이브가 없어 비행 시간을 계산할 수 없습니다.',
-            flightNoGateway: '두 항성계를 잇는 게이트웨이를 게임 자료에서 찾지 못했습니다.',
+            flightNoGateway: '두 행성계를 잇는 게이트웨이를 게임 자료에서 찾지 못했습니다.',
             flightUnknown: '비행 시간을 계산할 수 없습니다.',
             loadAuto: '{where}: 자동 적재가 보고된 곳이라 게임 파일의 자동 적재 시간 {v}.',
             loadManualSetting: '{where}: 항상 손으로 싣도록 설정해서 준비 {b} + 상자 {n}개 × {s} = {v}.',
@@ -349,10 +350,9 @@
             holdPick: 'Choose a ship to see how much it can carry.',
             noDrive: 'This ship has no quantum drive in its default loadout, so flight time cannot be calculated.',
             capacity: 'Type in hold size (SCU, empty = game data)',
-            budget: 'Money to spend (aUEC)',
+            budget: 'Budget (aUEC)',
             budgetHint: 'For example 500k, 2m. Leave empty to not limit quantities by money.',
             budgetNone: 'Not set — quantities are not limited by money',
-            budgetBad: 'That value could not be read. Use a number, or shorthand like 500k or 2m.',
             capacityBad: 'That value could not be read, so the hold size from the game files is used. Type a number of 1 or more.',
             system: 'Star system',
             options: 'Options',
@@ -398,6 +398,7 @@
             typeCapacity: 'Type in the hold size',
             legPart: 'Way out {v}',
             perScu: 'Profit per SCU {v}',
+            smallLast: 'Routes that fill less than {p}% of the hold are listed last ({n}).',
             roiShort: 'Return on spend {p}',
             colProfitRound: 'Round-trip profit (aUEC)',
             colTimeRound: 'Round-trip time',
@@ -421,7 +422,7 @@
             showIllegal: 'Show illegal goods too',
             more: 'Show {n} more',
             empty: 'No route matches. Clear the filters or allow older price reports.',
-            emptyBudget: 'Your money to spend is 0, so nothing can be bought. Leave the budget empty to not limit quantities by money.',
+            emptyBudget: 'Your budget is 0, so nothing can be bought. Leave the budget empty to not limit quantities by money.',
             legalOff: 'Good names and legality could not be fetched, so "Legal goods only" cannot be applied. All goods are shown for now and marked "Legality unknown".',
             namesRetry: 'Fetch good names again',
             refreshFailed: 'Prices could not be fetched again, so the prices received earlier are still shown.',
@@ -585,7 +586,7 @@
             toMarketGood: '{name} prices',
             toMarketFrom: 'Buy place details',
             toMarketTo: 'Sell place details',
-            toTours: 'Extend in Multi-stop Tours',
+            toTours: 'Extend under Visit multiple stops',
             toHauling: 'Hauling contracts',
             timeTitle: 'Time settings',
             timeNote: 'The values below are not in the game files; they are our own default guesses. Change them to match how you play and the times on every trade screen follow. Auto-loading and quantum flight times are estimates calculated from game file values.',
@@ -643,7 +644,7 @@
         pageSize = next;
         if (root?.closest('section.active') && data.game === 'ready' && !view.d) drawList();
     });
-    const ui = { contextOpen: false, filtersOpen: false, optionsOpen: false, timeOpen: false, compareAll: false, edit: null, editError: false, budgetError: false, capacityError: false, notice: '', refreshing: false, refreshError: null };
+    const ui = { contextOpen: false, filtersOpen: false, optionsOpen: false, timeOpen: false, compareAll: false, edit: null, editError: false, budgetError: false, budgetDraft: '', capacityError: false, notice: '', refreshing: false, refreshError: null };
     let prefs = { ...PREF_DEFAULTS };
     let steps = {};
     let myPrices = {};
@@ -740,7 +741,7 @@
         const byName = uex ? data.bodyByName.get(`${system}|${String(uex).toLowerCase()}`) : null;
         const joined = entry.bodyId ? data.bodyById.get(entry.bodyId) : null;
         const body = byName || (joined && joined.kind !== 'star' ? joined : null);
-        return body ? H.name(body.name) : uex;
+        return body ? H.name(body.name) : H.uexPlace(uex);
     }
 
     // "지도에서 보기": 성계지도에 실제로 보일 수 있는 곳일 때만 링크가 나온다 (js/starmap.js VOLT_STARMAP.links).
@@ -954,6 +955,10 @@
         return { profit: route.profit, seconds: route.time.known ? route.seconds : null, profitPerHour: route.profitPerHour };
     }
 
+    const RATIO_SORTS = ['roi', 'margin'];
+    const SMALL_LOAD = 0.1;
+    const isSmallLoad = (route) => route.capacity > 0 && route.quantity < route.capacity * SMALL_LOAD;
+
     function sortRoutes(cache) {
         const [key, reverse] = view.sort.split('-');
         const sortKey = `${view.sort}|${opt().returnTrip}|${H.lang()}`;
@@ -968,6 +973,10 @@
         const columns = [null, 'route', 'cargo', 'profit', 'time', 'perHour', opt().returnTrip ? 'back' : null];
         cache.routes.sort((a, b) => score(b).profit - score(a).profit || a.from - b.from || a.to - b.to);
         cache.routes = window.VOLT_TABLE_SORT.ordered(cache.routes, getters[key], desc);
+        // 비율(투자 대비 · SCU당)로 세우면 1 SCU짜리 경로가 맨 위를 채운다. 화물칸을 거의 못 채우는 경로는 순서를 지킨 채 뒤로 보낸다.
+        const small = RATIO_SORTS.includes(key) ? cache.routes.filter(isSmallLoad) : [];
+        if (small.length) cache.routes = [...cache.routes.filter((route) => !isSmallLoad(route)), ...small];
+        cache.smallLast = small.length;
         const column = columns.indexOf(key);
         window.VOLT_TABLE_SORT.select('routes-ranking', column < 0 ? null : column, desc);
         window.VOLT_TABLE_SORT.register('routes-ranking', columns.map(field => getters[field]), (i, down) => {
@@ -1286,8 +1295,10 @@
         if (source.d === undefined && view.from && view.to && view.from !== view.to) view.d = `${view.from}.${view.to}`;
         view.limit = pageSize;
         linkSetup = readLink(source);
+        if (source.setup === '1') ui.contextOpen = true;
         ui.compareAll = false;
         ui.edit = null;
+        ui.budgetError = false;
     }
 
     function hashParams() {
@@ -1356,7 +1367,7 @@
         const modules = E.cargoOptions(model?.ships.get(state.ship), H.lang());
         const what = [state.ship ? shipName(state.ship) : null, budgetText].filter(Boolean).join(' · ');
         const banner = linkSetup ? `<p class="routes-warn" id="routes-link-banner">${esc(t('linkBanner', { what }))} <button type="button" class="routes-link" id="routes-link-drop" data-act="link-drop">${esc(t('linkDrop'))}</button></p>` : '';
-        // 함선과 예산은 늘 보이는 첫 줄이다. 나머지 조건(항성계 · 가격 기준 · 자세한 조건)은 칩 줄을 눌러 펼친다.
+        // 함선과 예산은 늘 보이는 첫 줄이다. 나머지 조건(행성계 · 가격 기준 · 자세한 조건)은 칩 줄을 눌러 펼친다.
         return `<section class="routes-card routes-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
             ${banner}
             <div class="routes-fields routes-quick">
@@ -1368,9 +1379,9 @@
                 </div>
                 <div class="routes-field">
                     <label for="routes-budget">${esc(t('budget'))}</label>
-                    <input type="text" id="routes-budget" data-act="budget" inputmode="decimal" autocomplete="off" value="${esc(state.budget === null ? '' : H.num(state.budget))}" aria-describedby="routes-budget-hint"${ui.budgetError ? ' aria-invalid="true"' : ''}${lock}>
+                    <input type="text" id="routes-budget" data-act="budget" inputmode="decimal" autocomplete="off" value="${esc(ui.budgetError ? ui.budgetDraft : state.budget === null ? '' : H.num(state.budget))}" aria-describedby="routes-budget-hint"${ui.budgetError ? ' aria-invalid="true"' : ''}${lock}>
                     ${H.budgetButtons('routes-budget', Boolean(linkSetup))}
-                    <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? t('budgetBad') : `${budgetText} · ${t('budgetHint')}`)}</p>
+                    <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? H.text('moneyBad') : `${budgetText} · ${t('budgetHint')}`)}</p>
                 </div>
             </div>
             <details class="routes-context" data-fold="contextOpen"${ui.contextOpen || linkSetup ? ' open' : ''}>
@@ -1380,6 +1391,10 @@
                     <label for="routes-system">${esc(t('system'))}</label>
                     <select id="routes-system" data-act="system" data-cond-field="system"${lock}>${['', ...systems].map((system) => option(system, H.systemLabel(system), system === (state.system || ''))).join('')}</select>
                 </div>
+                <div class="routes-field">
+                    <label for="routes-age">${esc(t('age'))}</label>
+                    <select id="routes-age" data-act="age" data-cond-field="age"${lock}>${H.priceAgeOptions(state.maxAgeDays).map((age) => option(age.value, age.label, age.value === state.maxAgeDays)).join('')}</select>
+                </div>
             </div>
             <details class="routes-fold" id="routes-options" data-fold="optionsOpen"${ui.optionsOpen ? ' open' : ''}>
                 <summary>${esc(t('options'))}</summary>
@@ -1387,10 +1402,6 @@
                     <div class="routes-field">
                         <label for="routes-goods">${esc(t('goods'))}</label>
                         <select id="routes-goods" data-act="goods"${lock}>${[1, 2, 3, 4, 5].map((n) => option(n, t('goodsN', { n }), n === o.goods)).join('')}</select>
-                    </div>
-                    <div class="routes-field">
-                        <label for="routes-age">${esc(t('age'))}</label>
-                        <select id="routes-age" data-act="age" data-cond-field="age"${lock}>${H.priceAgeOptions(state.maxAgeDays).map((age) => option(age.value, age.label, age.value === state.maxAgeDays)).join('')}</select>
                     </div>
                     <div class="routes-field">
                         <label for="routes-capacity">${esc(t('capacity'))}</label>
@@ -1409,6 +1420,7 @@
                     <p class="routes-hint">${esc(t('boxesNote'))}</p>
                 </fieldset>
             </details>
+            ${drawTime()}
             <p class="routes-hint">${esc(t('contextNote'))}</p>
             </details>
         </section>`;
@@ -1547,7 +1559,8 @@
         const legal = illegal ? ` ${esc(t('statIllegal', { n: H.num(illegal) }))}${linkSetup ? '' : ` <button type="button" class="routes-link" id="routes-show-illegal" data-act="show-illegal">${esc(t('showIllegal'))}</button>`}` : '';
         const names = o.legalOnly && !namesKnown() && data.market.length
             ? `<p class="routes-warn" id="routes-legal-off">${esc(t('legalOff'))} <button type="button" class="routes-link" id="routes-names-retry" data-act="retry-names">${esc(t('namesRetry'))}</button></p>` : '';
-        return `${names}<div class="routes-count" id="routes-count" tabindex="-1"><span role="status">${esc(lines.shift())}</span>
+        const small = shown && rank.smallLast ? ` <span id="routes-small-last">${esc(t('smallLast', { n: H.num(rank.smallLast), p: H.num(SMALL_LOAD * 100) }))}</span>` : '';
+        return `${names}<div class="routes-count" id="routes-count" tabindex="-1"><span role="status">${esc(lines.shift())}</span>${small}
             ${lines.length || legal ? `<details data-fold="countOpen"${ui.countOpen ? ' open' : ''}><summary>${H.lang() === 'ko' ? '계산에 쓴 조건' : 'How routes were ranked'}</summary>${esc(lines.join(' '))}${legal}</details>` : ''}</div>${shown ? sortBar() : ''}`;
     }
 
@@ -1903,6 +1916,12 @@
         return `<section class="routes-block" aria-labelledby="routes-fuel-title"><h4 id="routes-fuel-title">${esc(t('fuelTitle'))}</h4>${body}</section>`;
     }
 
+    // 휴대폰에서는 덜 급한 구역(다른 함선 · 이어 갈 경로 · 가정한 것)을 접어 둔다. 넓은 화면에서는 늘 펼쳐진 구역이다.
+    function detailBlock(fold, id, title, body) {
+        if (!H.phone()) return `<section class="routes-block" aria-labelledby="${id}"><h4 id="${id}">${title}</h4>${body}</section>`;
+        return `<details class="routes-block routes-fold" data-fold="${fold}"${ui[fold] ? ' open' : ''}><summary id="${id}">${title}</summary>${body}</details>`;
+    }
+
     function drawCompare(result, state) {
         const top = 8;
         let rows = window.VOLT_TABLE_SORT.rows('routes-ships', result.rows, [
@@ -1930,14 +1949,12 @@
         }).join('');
         const toggle = result.rows.length > top ? `<button type="button" class="routes-btn" id="routes-compare-toggle" data-act="compare-toggle">${esc(ui.compareAll ? t('compareLess') : t('compareAll', { n: result.rows.length }))}</button>` : '';
         const unknown = result.unknownCargo.length ? `<p class="routes-hint">${esc(t('compareUnknown', { list: result.unknownCargo.map(shipName).join(', ') }))}</p>` : '';
-        return `<section class="routes-block" aria-labelledby="routes-compare-title">
-            <h4 id="routes-compare-title">${esc(t('compareTitle'))}</h4>
+        return detailBlock('foldCompare', 'routes-compare-title', esc(t('compareTitle')), `
             <p class="routes-hint">${esc(t('compareNote'))}</p>
             ${body ? `<div class="routes-tablewrap"><table class="routes-table is-small is-compare" id="routes-compare" data-sort-source="routes-ships">
                 <thead><tr><th scope="col">${esc(t('colShip'))}</th><th scope="col" class="is-num">${esc(t('colHold'))}</th><th scope="col" class="is-num">${esc(t('colQty'))}</th><th scope="col" class="is-num">${esc(t('colInvest'))}</th><th scope="col" class="is-num">${esc(t('colProfit'))}</th><th scope="col" class="is-num">${esc(t('colTime'))}</th><th scope="col" class="is-num">${esc(t('colPerHour'))}</th><th scope="col"><span class="visually-hidden">${esc(t('useShip'))}</span></th></tr></thead>
                 <tbody>${body}</tbody></table></div>${toggle}` : `<p class="routes-empty">${esc(t('compareEmpty'))}</p>`}
-            ${unknown}
-        </section>`;
+            ${unknown}`);
     }
 
     function drawNext(routes, pair) {
@@ -1951,11 +1968,9 @@
                 ${where ? `<span class="routes-tag">${esc(where)}</span>` : ''}
             </button></li>`;
         }).join('');
-        return `<section class="routes-block" aria-labelledby="routes-next-title">
-            <h4 id="routes-next-title">${esc(t('nextTitle'))}</h4>
+        return detailBlock('foldNext', 'routes-next-title', esc(t('nextTitle')), `
             <p class="routes-hint">${esc(t('nextNote', { place: placeName(pair.to) }))}</p>
-            ${items ? `<ul class="routes-nextlist">${items}</ul>` : `<p class="routes-empty">${esc(t('nextEmpty'))}</p>`}
-        </section>`;
+            ${items ? `<ul class="routes-nextlist">${items}</ul>` : `<p class="routes-empty">${esc(t('nextEmpty'))}</p>`}`);
     }
 
     // 상품 시세 · 사는 곳 · 파는 곳으로 가는 링크는 상세 머리 바로 아래에 둔다 (맨 끝까지 내려가지 않아도 되고, 보고 돌아오면 바로 그 자리다).
@@ -2014,18 +2029,18 @@
             ${drawFuel(route)}
             ${drawCompare(result.compare, state)}
             ${drawNext(result.next, pair)}
-            <section class="routes-block" aria-labelledby="routes-assume-title"><h4 id="routes-assume-title">${esc(t('assumeTitle'))} <span class="routes-est">${esc(t('estimate'))}</span></h4><ul class="routes-assume">${pick}${backBudget}${assumptions}${fee}</ul></section>
+            ${detailBlock('foldAssume', 'routes-assume-title', `${esc(t('assumeTitle'))} <span class="routes-est">${esc(t('estimate'))}</span>`, `<ul class="routes-assume">${pick}${backBudget}${assumptions}${fee}</ul>`)}
             ${drawHandoff(route)}
             <div class="routes-actions routes-detail-foot"><button type="button" class="routes-btn" id="routes-close-bottom" data-act="close">${esc(t('close'))}</button></div>`);
     }
 
-    // ── 그리기: 시간 설정 · 출처 ────────────────────────────────────────────
+    // ── 그리기: 시간 설정(내 조건 안, 여러 곳 돌기와 같은 자리) · 출처 ──────────────
     function drawTime() {
         const own = shared().time || {};
         const time = E.timeSettings(own);
         const changed = Object.keys(own).length > 0;
         const lock = linkSetup ? ' disabled' : '';
-        return `<details class="routes-card routes-fold routes-time" id="routes-time" data-fold="timeOpen"${ui.timeOpen ? ' open' : ''}>
+        return `<details class="routes-fold routes-time" id="routes-time" data-fold="timeOpen"${ui.timeOpen ? ' open' : ''}>
             <summary>${esc(t('timeTitle'))}</summary>
             <p class="routes-hint">${esc(t('timeNote'))}</p>
             <div class="routes-fields">
@@ -2070,14 +2085,14 @@
             context: make('div', 'routes-zone'), filters: make('div', 'routes-zone'), detail: make('div', 'routes-zone routes-detail-zone'),
             list: make('section', 'routes-results'), head: make('div', 'routes-zone'), wrap: make('div', 'routes-tablewrap'),
             table: make('table', 'routes-table'), thead: document.createElement('thead'), more: make('div', 'routes-zone routes-more-zone'),
-            time: make('div', 'routes-zone'), sources: make('div', 'routes-zone'), pages: [],
+            sources: make('div', 'routes-zone'), pages: [],
         };
         shell.table.id = 'routes-table';
         shell.table.dataset.sortSource = 'routes-ranking';
         shell.table.appendChild(shell.thead);
         shell.wrap.appendChild(shell.table);
         shell.list.append(shell.head, shell.more);
-        root.replaceChildren(shell.context, shell.filters, shell.detail, shell.list, shell.time, shell.sources);
+        root.replaceChildren(shell.context, shell.filters, shell.detail, shell.list, shell.sources);
     }
 
     const isShown = () => { const section = document.getElementById(SECTION); return !section || section.classList.contains('active'); };
@@ -2098,7 +2113,7 @@
         if (data.game !== 'ready') {
             paint(shell.context, data.game === 'loading' ? `<p class="routes-empty" role="status">${esc(t('loading'))}</p>`
                 : `<div class="routes-empty" role="alert"><p>${esc(H.errorText(data.gameError))}</p><button type="button" class="routes-btn" id="routes-retry-game" data-act="retry-game">${esc(t('retry'))}</button></div>`);
-            [shell.filters, shell.detail, shell.time, shell.sources].forEach((zone) => { paint(zone, ''); });
+            [shell.filters, shell.detail, shell.sources].forEach((zone) => { paint(zone, ''); });
             shell.list.hidden = true;
         } else {
             paint(shell.context, drawContext());
@@ -2108,7 +2123,6 @@
             // 자세히를 보는 동안 순위표는 그대로 두고 감춘다. 닫으면 보던 자리로 돌아간다.
             shell.list.hidden = Boolean(detail);
             if (!detail) drawList();
-            paint(shell.time, drawTime());
             paint(shell.sources, drawSources());
         }
         let focused = null;
@@ -2346,6 +2360,7 @@
         else if (act === 'budget') {
             const amount = H.parseMoney(value);
             ui.budgetError = amount === undefined;
+            ui.budgetDraft = value; // 읽을 수 없는 글은 칸에 그대로 두고 안내만 단다(저장된 값은 그대로).
             if (amount === undefined) requestDraw();
             else {
                 target.value = amount === null ? '' : H.num(amount);
@@ -2368,7 +2383,7 @@
             const seconds = Number(String(value).trim());
             if (String(value).trim() !== '' && Number.isFinite(seconds) && seconds >= 0) setTime({ [target.dataset.key]: Math.round(seconds) });
             else setTime({ [target.dataset.key]: null });
-            painted.delete(shell.time); // 못 읽은 값은 기본값으로 되돌려 보여 준다.
+            painted.delete(shell.context); // 못 읽은 값은 기본값으로 되돌려 보여 준다.
             requestDraw();
         } else if (act === 'step') {
             const done = new Set(Array.isArray(steps[view.d]) ? steps[view.d] : []);

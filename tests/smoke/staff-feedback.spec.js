@@ -90,7 +90,7 @@ for (const width of [1440, 390]) test(`${width}px 함선 대분류에서 세부 
     await page.locator('[data-activity="support"]').click();
     await expect(page.locator('[data-activity-detail="Light Fighter"]')).toHaveCount(0);
     await expect(page.locator('[data-activity-detail="Heavy Repair"]')).toBeVisible();
-    await expect(page.locator('[data-activity-detail="Light Carrier"]')).toBeVisible();
+    await expect(page.locator('[data-activity-detail="Recovery"]')).toBeVisible();
     await page.locator('[data-activity-detail="Medical"]').click();
     await expect(cards).toHaveCount(6);
     await closeShipFilters(page);

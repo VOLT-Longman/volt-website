@@ -62,7 +62,7 @@ test('함대원: 지도와 목록이 열리고 캔버스에 그림이 그려진�
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await prepare(page);
     await open3d(page);
-    await expect(page.locator('section#starmap .section-header h2')).toHaveText('성계 지도');
+    await expect(page.locator('section#starmap .section-header h2')).toHaveText('성계지도');
     await expect(page.locator('#starmap-app .starmap-canvas')).toBeVisible();
     await expect(page.locator('#starmap-app .starmap-scale')).toContainText('거리는 줄여서 그렸습니다');
     await expect(page.locator('#starmap-app .starmap-source')).toHaveCount(0);
@@ -77,7 +77,7 @@ test('함대원: 지도와 목록이 열리고 캔버스에 그림이 그려진�
     expect(state.viewer.labels).toBeGreaterThan(5);
     expect(state.loaded).toEqual(['stanton']);
 
-    // 지금 보는 항성계 자료만, 그림은 512 만 받는다.
+    // 지금 보는 행성계 자료만, 그림은 512 만 받는다.
     const data = tracker.requests.filter((url) => url.startsWith('/data/starmap/')).map((url) => url.split('?')[0]).sort();
     expect(data).toEqual(['/data/starmap/index.json', '/data/starmap/stanton.json', '/data/starmap/textures.json']);
     const textures = tracker.requests.filter((url) => url.startsWith('/assets/models/starmap/'));
@@ -167,7 +167,7 @@ test('focus 주소: 그 장소를 고르고, 1k 그림은 고른 천체 하나�
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('route 주소: 번호가 붙고 구간마다 실제 거리가 나오며, 다른 항성계로 넘어가는 구간은 점프 포인트를 알려 준다', async ({ page }) => {
+test('route 주소: 번호가 붙고 구간마다 실제 거리가 나오며, 다른 행성계로 넘어가는 구간은 점프 포인트를 알려 준다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await prepare(page);
     const stops = ['Stanton1_Lorville', 'RR_HUR_L1', 'Stanton2_Orison', 'RR_P3_L1'];
@@ -180,23 +180,23 @@ test('route 주소: 번호가 붙고 구간마다 실제 거리가 나오며, �
     await expect(legs.nth(1)).toContainText(gm(metres(S.get(stops[1]).pos, S.get(stops[2]).pos)));
     const link = index.links.find((entry) => entry.a.sys === 'stanton' && entry.b.sys === 'pyro');
     await expect(legs.nth(2)).toHaveAttribute('data-leg', 'jump');
-    await expect(legs.nth(2)).toContainText('다른 항성계로 넘어갑니다');
+    await expect(legs.nth(2)).toContainText('다른 행성계로 넘어갑니다');
     await expect(legs.nth(2)).toContainText(S.get(link.a.station).name.ko.replace(/\s*\[.*$/, ''));
     await expect(legs.nth(2)).toContainText(gm(metres(S.get(stops[2]).pos, link.a.pos)));
     await expect(legs.nth(2)).toContainText(gm(metres(link.b.pos, P.get(stops[3]).pos)));
     await expect(card).toContainText('점프 구간의 길이와 걸리는 시간은 게임 자료에 없습니다');
 
-    // 지도: 이 항성계의 세 곳에 번호, 구간 선 3개(마지막은 점프 포인트까지 점선).
+    // 지도: 이 행성계의 세 곳에 번호, 구간 선 3개(마지막은 점프 포인트까지 점선).
     // 로어빌(1)과 HUR-L1(2)은 멀리서 보면 허스턴 한 점에 겹치므로 번호를 한 표지에 묶는다. 번호 셋이 모두 보여야 한다.
     const badges = await page.locator('#starmap-app .starmap-stop:not([hidden])').allTextContents();
     expect(badges.flatMap((text) => text.split('·')).sort()).toEqual(['1', '2', '3']);
     expect(badges).toContain('1·2');
     await expect(page.locator('#starmap-app .starmap-lines line.is-route')).toHaveCount(3);
     await expect(page.locator('#starmap-app .starmap-lines line.is-route.is-dashed')).toHaveCount(1);
-    expect((await debug(page)).loaded.sort()).toEqual(['nyx', 'pyro', 'stanton']);   // 다른 항성계의 장소를 찾느라 자료만 더 받는다
-    expect(tracker.requests.filter((url) => /\/tex\/ui_sm_(pyro|nyx)/.test(url))).toEqual([]);   // 그림은 지금 항성계 것만
+    expect((await debug(page)).loaded.sort()).toEqual(['nyx', 'pyro', 'stanton']);   // 다른 행성계의 장소를 찾느라 자료만 더 받는다
+    expect(tracker.requests.filter((url) => /\/tex\/ui_sm_(pyro|nyx)/.test(url))).toEqual([]);   // 그림은 지금 행성계 것만
 
-    // 경로의 장소를 누르면 그 항성계로 넘어간다.
+    // 경로의 장소를 누르면 그 행성계로 넘어간다.
     await card.locator('button.starmap-link', { hasText: P.get('RR_P3_L1').name.ko }).click();
     await expect(page.locator('#starmap-app .starmap-tab[aria-pressed="true"]')).toHaveText('파이로');
     await expect(page.locator('#starmap-app .starmap-info-title')).toHaveText(P.get('RR_P3_L1').name.ko);
@@ -210,7 +210,7 @@ test('mark · area 주소: UEX 터미널 번호와 게임 파일에 놓인 자�
     const terminal = S.get('RR_HUR_L1').uex[0];
     await open3d(page, `#starmap?sys=pyro&mark=RR_P3_L1,RR_P1_L2,${terminal}`);
     const marks = page.locator('#starmap-app [data-over="mark"]');
-    await expect(marks.locator('.starmap-h')).toHaveText('표시한 곳 3곳 · 이 항성계 2곳');
+    await expect(marks.locator('.starmap-h')).toHaveText('표시한 곳 3곳 · 이 행성계 2곳');
     await expect(marks.locator('.starmap-marks > li').nth(1)).toContainText('놓인 자리 없음');
     await expect(marks.locator('.starmap-marks > li').nth(2)).toContainText(S.get('RR_HUR_L1').name.ko);
     await expect(marks.locator('.starmap-marks > li').nth(2)).toContainText('스탠턴');
@@ -245,7 +245,7 @@ test('mark · area 주소: UEX 터미널 번호와 게임 파일에 놓인 자�
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('지도에서 누르기 · 항성계 옮기기 · 거리 재기 · 떠나면 3D 를 내려놓는다', async ({ page }) => {
+test('지도에서 누르기 · 행성계 옮기기 · 거리 재기 · 떠나면 3D 를 내려놓는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const ship = cargo.ships.find((row) => row.qd && cargo.drives[row.qd]);
     await page.addInitScript((id) => { window.localStorage.setItem('volt-helper-state-v1', JSON.stringify({ v: 1, ship: id })); }, ship.id);
@@ -269,12 +269,12 @@ test('지도에서 누르기 · 항성계 옮기기 · 거리 재기 · 떠나�
     const everus = stanton.objects.find((object) => object.name?.en === 'Everus Harbor');
     const baijini = stanton.objects.find((object) => object.name?.en === 'Baijini Point');
     const measure = page.locator('#starmap-app [data-over="measure"]');
-    await expect(measure).toContainText(`같은 항성계 · 직선 거리 ${gm(metres(everus.pos, baijini.pos))}`);
+    await expect(measure).toContainText(`같은 행성계 · 직선 거리 ${gm(metres(everus.pos, baijini.pos))}`);
     await expect(measure.locator('.starmap-estimate')).toContainText('추정');
     await expect(measure).toContainText(cargo.drives[ship.qd].name.ko || cargo.drives[ship.qd].name.en);
     await expect(page.locator('#starmap-app .starmap-lines line.is-measure')).toHaveCount(1);
 
-    // 게이트웨이로 다른 항성계에: 그 항성계 자료와 그림만 새로 받는다.
+    // 게이트웨이로 다른 행성계에: 그 행성계 자료와 그림만 새로 받는다.
     await page.locator('#starmap-app .starmap-exit', { hasText: '파이로' }).click();
     await expect(page.locator('#starmap-app .starmap-tab[aria-pressed="true"]')).toHaveText('파이로');
     await expect(page.locator('#starmap-app .starmap-info-title')).toHaveText(P.get('RR_JP_PyroStanton').name.ko);
@@ -580,7 +580,7 @@ test('휴대폰: 목록·검색에서 장소를 고르면 지도가 머리글 �
     await context.close();
 });
 
-test('채광 구역 여러 개는 카드 한 장에 묶고, 다른 항성계의 이름이 붙은 구역은 그 이름을 이곳 이름처럼 쓰지 않는다', async ({ page }) => {
+test('채광 구역 여러 개는 카드 한 장에 묶고, 다른 행성계의 이름이 붙은 구역은 그 이름을 이곳 이름처럼 쓰지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await prepare(page);
     const areas = ['Nyx_GlaciemRing', 'Nyx_KeegerBelt', 'Lagrange_A', 'Pyro_Warm01', 'Pyro_Cool01', 'Stanton2c_Belt', 'AaronHalo', 'Pyro_DeepSpaceAsteroids'];
@@ -589,8 +589,8 @@ test('채광 구역 여러 개는 카드 한 장에 묶고, 다른 항성계의 
     await expect(cards).toHaveCount(1);
     await expect(cards.locator('.starmap-h').first()).toHaveText('채광 구역 8곳');
     await expect(cards.locator('.starmap-area')).toHaveCount(4);   // 파이로에 있는 것: 고온 1, 저온 1, 옐라 목록을 함께 쓰는 터미너스, 심우주 소행성
-    await expect(cards.locator('.starmap-area-else')).toContainText('닉스 항성계에 2곳');   // 글레시엠 고리, 키거 소행성대 (파이로에도 있는 구역은 위에 자세히 나온다)
-    await expect(cards.locator('.starmap-area-else')).toContainText('스탠턴 항성계에 2곳');   // 라그랑주 A형, 아론 헤일로
+    await expect(cards.locator('.starmap-area-else')).toContainText('닉스 행성계에 2곳');   // 글레시엠 고리, 키거 소행성대 (파이로에도 있는 구역은 위에 자세히 나온다)
+    await expect(cards.locator('.starmap-area-else')).toContainText('스탠턴 행성계에 2곳');   // 라그랑주 A형, 아론 헤일로
     const shared = cards.locator('.starmap-area[data-area="Stanton2c_Belt"]');
     await expect(shared.locator('.starmap-big')).toHaveText('옐라 소행성대와 같은 광물이 나오는 곳');
     await expect(shared).toContainText(P.get('Pyro6').name.ko);
@@ -652,7 +652,7 @@ test('정보 칸: 임시 천체의 크기·그림 없는 천체·숨은 곳 수�
     // 기록 이름은 매그너스인데 파일에서 닉스로 이어지는 점프 포인트.
     await page.evaluate(() => window.VOLT_STARMAP.open({ focus: 'JumpPoint_Stanton_Magnus' }));
     await expect(info.locator('.starmap-jump')).toContainText('닉스로 이어지는 점프 포인트');
-    await expect(info).toContainText('기록 이름에 적힌 곳: Magnus · 게임 파일에서 이어진 곳: 닉스');
+    await expect(info).toContainText('이름에 적힌 곳: Magnus · 실제로 이어지는 곳: 닉스 (게임 파일 기준)');
     // 파이로 게이트웨이: 지금 쓰이는 터미널 하나만 건다.
     expect(S.get('RR_JP_StantonPyro').uexLive).toEqual([252]);
     await page.evaluate(() => window.VOLT_STARMAP.open({ focus: 'RR_JP_StantonPyro' }));
@@ -661,7 +661,7 @@ test('정보 칸: 임시 천체의 크기·그림 없는 천체·숨은 곳 수�
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('항성계를 오가도 같은 그림을 다시 받지 않고, 가장 가까이 가도 구가 화면을 넘치지 않으며, 전체 보기는 캔버스를 넉넉히 쓴다', async ({ page }) => {
+test('행성계를 오가도 같은 그림을 다시 받지 않고, 가장 가까이 가도 구가 화면을 넘치지 않으며, 전체 보기는 캔버스를 넉넉히 쓴다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await prepare(page);
     await open3d(page);

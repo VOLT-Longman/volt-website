@@ -1,4 +1,4 @@
-// ShipDB Erkul 재작성 v2 — RSI 공식 카탈로그 KO localization 계층 (별도, PM step3)
+// ShipDB 재작성 v2 — RSI 공식 카탈로그 KO localization 계층 (별도, PM step3)
 // 각 레코드: ko(검증 통과 번역) + sourceEnHash(현재 EN 해시 일치) + status.
 // expanse는 RSI 설명 미제공 → ko:null, status:"no-en"(화면에 "RSI 공식 설명 미제공").
 // 사실원 아님(표시 계층). KO 원천은 검증된 번역 파일(concept-ko-candidate.json, 적대검증 통과분).

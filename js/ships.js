@@ -51,7 +51,7 @@
 
     function shipCat(catKo) { return i18nT(`ship.cat.${catKo}`, catKo); }
 
-    // ShipDB의 유일한 사실원은 canonical(Erkul 219 + RSI 공식 30)이다. 레거시 fallback 경로는 없다.
+    // ShipDB의 유일한 사실원은 canonical(게임 파일 기준 함선 + RSI 공식 미출시 함선)이다. 레거시 fallback 경로는 없다.
     function canonicalShip(ship) {
         return window.VOLT_SHIPDB_CANONICAL ? window.VOLT_SHIPDB_CANONICAL.getShip(ship.id) : null;
     }
@@ -74,6 +74,16 @@
         if (status === 'flight-ready') return i18nT('ships.rsiFlightReadyShort', '출시 · RSI 공식');
         return i18nT('ships.rsiConceptShort', '컨셉 · RSI 공식');
     }
+    // 상세 창 머리의 상태 표시: 목록 카드와 같은 말(컨셉 · 출시 · 출시 미확인)을 줄이지 않고 적는다.
+    function renderModalStatus(ship) {
+        const parts = [];
+        if (canonicalShip(ship)?.catalogStatus === 'unconfirmed') parts.push(`<span class="ship-rsi-status">${currentLang() === 'en' ? 'Release unconfirmed · game files' : '출시 미확인 · 게임 파일 수록'}</span>`);
+        if (isRsiOfficialShip(ship)) {
+            const status = canonicalShip(ship).catalogStatus || 'concept';
+            parts.push(`<span class="ship-rsi-status ship-rsi-status-${escapeHtml(status)}">${escapeHtml(rsiStatusLabel(ship))}</span>`);
+        }
+        return parts.length ? `<p class="ship-reader-status">${parts.join('')}</p>` : '';
+    }
     function rsiSizeDisplay(ship) {
         const size = canonicalShip(ship)?.size;
         const labels = { small: '소형', medium: '중형', large: '대형', capital: '캐피탈', vehicle: '지상' };
@@ -88,7 +98,7 @@
         const grade = String(canonicalShip(ship)?.size || '');
         return /^S\d+$/.test(grade) ? `${label} (${grade})` : label;
     }
-    // crew 이관(D3): ON이면 Erkul live.crewSize(단일 숫자)를 공개 기준값으로. OFF는 레거시 수기값.
+    // crew 이관(D3): ON이면 게임 파일 live.crewSize(단일 숫자)를 공개 기준값으로. OFF는 레거시 수기값.
     function crewDisplay(ship) {
         const c = canonicalShip(ship);
         if (c?.source === 'rsi-official') {
@@ -109,7 +119,7 @@
         if (c?.source === 'rsi-official') return c.crewMin ?? c.crewMax ?? null;
         return c && c.crewSize != null ? c.crewSize : parseSmallestNumber(ship.crew);
     }
-    // cargo 이관: ON이면 Erkul live.cargoScu를 공개 기준값으로(포맷은 레거시와 동일 "N SCU"·콤마 유지).
+    // cargo 이관: ON이면 게임 파일 live.cargoScu를 공개 기준값으로(포맷은 레거시와 동일 "N SCU"·콤마 유지).
     // 값은 219척 전부 레거시와 일치(불일치 0)이므로 표시 불변, 출처만 canonical.
     function cargoDisplay(ship) {
         const c = canonicalShip(ship);
@@ -121,7 +131,7 @@
         if (c?.source === 'rsi-official') return Number.isFinite(c.cargoScu) ? c.cargoScu : 0;
         return c && c.cargoScu != null ? c.cargoScu : getCargoValue(ship.cargo);
     }
-    // role 이관(PM): ON이면 canonical role(Erkul EN)만 사용. career 조합·VOLT 수기·추론 금지.
+    // role 이관(PM): ON이면 canonical role(영문 원문)만 사용. career 조합·VOLT 수기·추론 금지.
     function canonicalRole(ship) {
         const c = canonicalShip(ship);
         return c && c.role ? c.role : null;
@@ -133,7 +143,7 @@
         if (!en) return '';
         return roleLabel(en);
     }
-    // Erkul EN role 문자열의 표시 라벨(필터 칩 등). EN 로케일=원문, 그 외=roleKo(사실 불변 번역).
+    // 영문 role 문자열의 표시 라벨(필터 칩 등). EN 로케일=원문, 그 외=roleKo(사실 불변 번역).
     function roleLabel(enRole) {
         if (!enRole) return '';
         if (currentLang() === 'en') return enRole;
@@ -242,7 +252,7 @@
             useCase_en: 'Suited to wreck recovery, resource collection, and industrial play.'
         },
         '채굴': {
-            criterion: '채굴 또는 정제 관련 함선을 중심으로 추천합니다.',
+            criterion: '채광 또는 정제 관련 함선을 중심으로 추천합니다.',
             criterion_en: 'Recommends ships related to mining or refining.',
             useCase: '광물 채집, 현장 정제, 산업 루프 확장에 적합합니다.',
             useCase_en: 'Suited to ore extraction, on-site refining, and scaling an industrial loop.'
@@ -920,7 +930,7 @@
         if (shipState.cargoMin > 0) add('cargo', shipState.cargoMin, `${shipState.cargoMin}\u00a0SCU+`);
         if (shipState.hideUnreleased) add('unrel', 1, i18nT('ships.hideUnreleased', '미구현 제외'));
         if (shipState.hangarOnly) add('hangar', 1, i18nT('ships.hangarOnly', '내 격납고만'));
-        if (shipState.marketOnly) add('market', 1, i18nT('ships.marketOnly', '인게임 구매/렌탈 가능'));
+        if (shipState.marketOnly) add('market', 1, i18nT('ships.marketOnly', '인게임 구매/대여 가능'));
         return filters;
     }
     function removeShipFilter(kind, value) {
@@ -1351,6 +1361,7 @@
                     const td = cell(row, 'td', value == null ? '—' : format.format(value));
                     if (Number.isFinite(value) && value === Math.max(...known) && known.some(other => other < value)) {
                         td.classList.add('compare-winner');
+                        td.append(' ');
                         const note = cell(td, 'small', en ? 'Highest' : '가장 높음');
                         note.className = 'stock-best';
                     }
@@ -1504,7 +1515,7 @@
         const displays = ships.map((ship, index) => {
             const display = field.format(ship);
             const winner = field.numeric && index === bestIndex && values[index] !== null && comparable.some((value) => value < values[index]);
-            return `<td class="${winner ? 'compare-winner' : ''}">${escapeHtml(display)}${winner ? `<small class="stock-best">${currentLang() === 'en' ? 'Highest' : '가장 높음'}</small>` : ''}</td>`;
+            return `<td class="${winner ? 'compare-winner' : ''}">${escapeHtml(display)}${winner ? ` <small class="stock-best">${currentLang() === 'en' ? 'Highest' : '가장 높음'}</small>` : ''}</td>`;
         }).join('');
         return `<tr class="${new Set(ships.map((ship) => field.format(ship))).size > 1 ? 'is-different' : ''}">
             <th scope="row">${escapeHtml(field.label)}</th>
@@ -1539,14 +1550,14 @@
             const description = currentLang() === 'en' ? canonical.descriptions?.en : canonical.descriptions?.ko;
             return description || officialMissingValue();
         }
-        // A-9 정책: EN 모드 = Erkul 정제 설명 우선, KO 모드 = Erkul 기반 한국어 번역 우선.
+        // A-9 정책: EN 모드 = 게임 영문 설명 우선, KO 모드 = 한국어 패치 설명 우선.
         // 둘 다 없으면 기존 volt-data 설명(legacy)으로 폴백한다.
         if (currentLang() === 'en' && live?.descriptions?.en) return live.descriptions.en;
         if (currentLang() !== 'en' && live?.descriptions?.ko) return live.descriptions.ko;
         if (live?.source === 'game-files') return (currentLang() === 'en' ? live.descriptions?.en : '한국어 패치에 설명이 없어 영문을 표시합니다.\n' + (live.descriptions?.en || '')) || '';
         return tx(ship, 'description');
     }
-    // 카드(외부)·모달(내부) 설명을 하나로 통합. live 레이어가 로드돼 있으면 Erkul 번역 설명,
+    // 카드(외부)·모달(내부) 설명을 하나로 통합. live 레이어가 로드돼 있으면 게임 자료 설명,
     // 아직 로드 전이거나 미매칭 함선이면 기존 volt-data 설명으로 폴백한다.
     // (live는 지연 로드되므로 renderShipsSection이 로드 완료 후 한 번 더 렌더해 카드 설명을 갱신한다.)
     function shipDisplayDescription(ship) {
@@ -1573,7 +1584,7 @@
                     <span class="ship-live-meta">${currentLang() === 'en' ? 'Prices: UEX' : '가격 출처: UEX'}</span>
                 </div>
                 <div class="ship-modal-grid ship-live-grid">${items}</div>
-                <p class="ship-live-meta">${escapeHtml(i18nT('ships.live.cargoScope', '화물량은 일반 화물칸 기준이며 채굴용 광석 저장량과는 다릅니다.'))}</p>
+                <p class="ship-live-meta">${escapeHtml(i18nT('ships.live.cargoScope', '화물량은 일반 화물칸 기준이며 채광용 광석 저장량과는 다릅니다.'))}</p>
             </section>`;
     }
     // 가게 이름 끝에 붙은 장소('Vantage Rentals - Lorville')가 옆의 장소 칸과 겹치면 한 번만 적는다.
@@ -1582,6 +1593,10 @@
         const cut = shop.lastIndexOf(' - ');
         const place = String(row.location || '');
         return cut > 0 && place && place.toLowerCase().startsWith(shop.slice(cut + 3).toLowerCase()) ? shop.slice(0, cut) : shop;
+    }
+    // 한국어 화면의 장소 이름은 무역 화면과 같은 게임 자료 표기('로어빌 [Lorville]')로 적는다. 표에 없는 곳은 원문 그대로.
+    function marketPlaceName(location) {
+        return (currentLang() !== 'en' && window.VOLT_LOCALIZATION?.marketPlaces?.[location]) || location;
     }
     // 줄이 많으면(대여소 30곳 등) '몇 곳 · 얼마부터' 한 줄로 접어 두고 누르면 펼친다.
     const MARKET_ROWS_OPEN = 6;
@@ -1599,7 +1614,7 @@
     function renderMarketRow(row, isRental) {
         const parts = [
             `<strong class="ship-market-shop">${escapeHtml(marketShopName(row))}</strong>`,
-            row.location ? `<span>${escapeHtml(row.location)}</span>` : '',
+            row.location ? `<span>${escapeHtml(marketPlaceName(row.location))}</span>` : '',
             `<span class="ship-market-price">${escapeHtml(typeof row.price === 'number' ? fmtAuec(row.price) : i18nT('ships.live.priceUnknown', '가격 미표기'))}</span>`,
             typeof row.available === 'number' ? `<span class="ship-market-stock">${escapeHtml(`${i18nT('ships.live.stockAvailable', '재고')} ${row.available}`)}</span>` : '',
             typeof row.unavailable === 'number' ? `<span class="ship-market-stock is-out">${escapeHtml(`${i18nT('ships.live.stockUnavailable', '미가용')} ${row.unavailable}`)}</span>` : ''
@@ -1614,7 +1629,7 @@
         if (!purchase.length && !rentals.length) {
             body = `<p class="ship-market-empty">${escapeHtml(i18nT('ships.live.noMarket', '확인된 인게임 구매처 없음'))}</p>`;
         } else {
-            body = renderMarketBlock(i18nT('ships.live.purchase', '구매'), purchase, false) + renderMarketBlock(i18nT('ships.live.rental', '렌탈'), rentals, true);
+            body = renderMarketBlock(i18nT('ships.live.purchase', '구매'), purchase, false) + renderMarketBlock(i18nT('ships.live.rental', '대여'), rentals, true);
         }
         return `<section class="ship-market-panel">
                 <h3>${escapeHtml(i18nT('ships.live.marketTitle', '인게임 구매처'))}</h3>
@@ -1638,8 +1653,8 @@
         const groups = [
             liveDetailGroup(i18nT('ships.live.speeds', '속도'), [
                 [i18nT('ships.live.scm', '전투 속도(SCM)'), fmtSpeed(live.speeds?.scm)],
-                [i18nT('ships.live.scmBoostFwd', 'SCM 부스트(전진)'), fmtSpeed(live.speeds?.scmBoostForward)],
-                [i18nT('ships.live.scmBoostBack', 'SCM 부스트(후진)'), fmtSpeed(live.speeds?.scmBoostBackward)],
+                [i18nT('ships.live.scmBoostFwd', '전투 부스트 속도(전진)'), fmtSpeed(live.speeds?.scmBoostForward)],
+                [i18nT('ships.live.scmBoostBack', '전투 부스트 속도(후진)'), fmtSpeed(live.speeds?.scmBoostBackward)],
                 [i18nT('ships.live.nav', '항행 최고 속도(NAV)'), fmtSpeed(live.speeds?.navMax)]
             ]),
             liveDetailGroup(i18nT('ships.live.rotation', '회전'), [
@@ -1674,8 +1689,8 @@
                 <div class="ship-live-detail-groups">${groups}</div>
             </details>`;
     }
-    // 모달 상단 기본 스펙 그리드. Erkul live 레이어가 있으면 크기/승무원/화물은
-    // renderShipLiveSummary(Erkul 기준)로 단일화하고 여기서는 중복 표기하지 않는다.
+    // 모달 상단 기본 스펙 그리드. live 레이어가 있으면 크기/승무원/화물은
+    // renderShipLiveSummary(게임 파일 기준)로 단일화하고 여기서는 중복 표기하지 않는다.
     // live가 없는 함선(미출시/변형)만 legacy volt-data 값으로 전부 폴백한다.
     function renderShipBaseGrid(ship, live) {
         const stat = (label, value) => `<div class="ship-modal-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
@@ -1720,6 +1735,7 @@
                     <div class="ship-mfr">${escapeHtml(displayedManufacturer(ship))}</div>
                     <h2 class="modal-title">${escapeHtml(getShipDisplayName(ship))}</h2>
                     ${getShipSecondaryName(ship) ? `<p class="modal-subtitle-en">${escapeHtml(getShipSecondaryName(ship))}</p>` : ''}
+                    ${renderModalStatus(ship)}
                 </div>
                 <button class="modal-close" type="button" aria-label="${escapeHtml(i18nT('ships.modalClose', '모달 닫기'))}">×</button>
             </div>

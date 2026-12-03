@@ -22,7 +22,7 @@
  *   isSupported()                      WebGL2 를 쓸 수 있는지
  *   createViewer(host, options)        → viewer
  *     options: { onPick(id), onTextureError(), onContextLost(), label(object) → { text, sub } }
- *   viewer.load({ system, reachM, starColor, textures })   항성계 하나를 올린다 (이전 것은 버린다)
+ *   viewer.load({ system, reachM, starColor, textures })   행성계 하나를 올린다 (이전 것은 버린다)
  *   viewer.update(state)               선택·표시·경로·거르기 상태를 반영한다 (아래 update 참조)
  *   viewer.focus(id, { instant })      그곳으로 카메라를 옮긴다. id 가 없으면 전체 보기
  *   viewer.zoomBy(factor) · viewer.stats() · viewer.screenOf(id) · viewer.dispose()
@@ -114,7 +114,7 @@ function zoneDistance(metres, bodyRadiusM, bodyDrawRadius, unitsPerMetre) {
     return bodyDrawRadius * (ZONE_M / radius) ** ZONE_POW + (metres - ZONE_M) * unitsPerMetre;
 }
 
-// 항성계 하나의 그릴 자리를 계산한다. three.js 장면과 무관한 순수 계산.
+// 행성계 하나의 그릴 자리를 계산한다. three.js 장면과 무관한 순수 계산.
 function buildLayout(system, reachM) {
     const unitsPerMetre = UNITS / reachM;
     const byId = new Map(system.objects.map((object) => [object.id, object]));
@@ -235,7 +235,7 @@ export function createViewer(host, options = {}) {
     const bandHotMaterial = new THREE.LineDashedMaterial({ color: MARK_COLOR, transparent: true, opacity: 0.95, dashSize: 6, gapSize: 5, depthWrite: false });
     const loader = new THREE.TextureLoader();
     // 받은 그림 파일은 이 지도가 열려 있는 동안 메모리에 둔다(압축된 채로, 512 는 전부 · 1k 는 최근 몇 장).
-    // 서버는 그림을 브라우저에 저장하지 못하게 내려 주므로(로그아웃 뒤에 남지 않게), 이렇게 하지 않으면 항성계를 오갈 때마다 다시 받는다.
+    // 서버는 그림을 브라우저에 저장하지 못하게 내려 주므로(로그아웃 뒤에 남지 않게), 이렇게 하지 않으면 행성계를 오갈 때마다 다시 받는다.
     const blobs = new Map();
     const BLOB_1K_LIMIT = 4;
     const canBitmap = typeof createImageBitmap === 'function' && typeof fetch === 'function';
@@ -266,7 +266,7 @@ export function createViewer(host, options = {}) {
     const tmp2 = new THREE.Vector3();
     const measure = document.createElement('canvas').getContext('2d');
     const widths = new Map();
-    let world = null;          // 지금 올라와 있는 항성계
+    let world = null;          // 지금 올라와 있는 행성계
     let state = { selected: null, marks: [], stops: [], paths: [], spots: [], rings: [], filter: {} };
     let generation = 0;
     let disposed = false;

@@ -48,7 +48,7 @@
     const PIN_PATH = 'M8 1.2a4.6 4.6 0 0 0-4.6 4.6c0 3.3 4.6 9 4.6 9s4.6-5.7 4.6-9A4.6 4.6 0 0 0 8 1.2Zm0 6.4a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Z';
     const PIN = `<svg class="volt-map-link-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="${PIN_PATH}"/></svg>`;
     const linkDb = { promise: null, ready: false, sysOf: new Map(), guess: new Set(), uex: new Map(), areas: {}, sites: {}, flat: [] };
-    const names = new Map(); // 항성계 id → (장소 id → 이름 {en, ko})
+    const names = new Map(); // 행성계 id → (장소 id → 이름 {en, ko})
     const linksAllowed = () => Boolean(document.getElementById(SECTION)?.hasAttribute('data-helper-allowed'));
     function loadLinks() {
         if (linkDb.ready) return Promise.resolve(true);
@@ -76,14 +76,14 @@
         const id = linkDb.sysOf.has(text) ? text : (/^\d+$/.test(text) ? linkDb.uex.get(text) : null);
         return id ? { id, sys: linkDb.sysOf.get(id), guess: linkDb.guess.has(id) } : null;
     }
-    // 지도에 적힌 이름(게임 한글 패치 이름). 그 항성계 자료를 이미 받아 두었을 때만 바로 돌려준다.
+    // 지도에 적힌 이름(게임 한글 패치 이름). 그 행성계 자료를 이미 받아 두었을 때만 바로 돌려준다.
     function linkName(id) {
         for (const byId of names.values()) {
             if (byId.has(String(id))) { const name = byId.get(String(id)); return name ? H.name(name) : ''; }
         }
         return '';
     }
-    // 이름이 필요하면 그 장소가 있는 항성계 자료 하나를 받아 온다 (임무 화면의 장소 조건 줄).
+    // 이름이 필요하면 그 장소가 있는 행성계 자료 하나를 받아 온다 (임무 화면의 장소 조건 줄).
     // 성계지도 화면과 같은 주소라 VOLT_HELPER.loadJson 이 한 번만 받는다.
     function loadLinkName(id) {
         const hit = linkPlace(id);

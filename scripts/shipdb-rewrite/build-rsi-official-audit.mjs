@@ -22,8 +22,8 @@ const confirmable = (r) => {
   return f.join('·');
 };
 
-let md = '# ShipDB Erkul 재작성 v2 — RSI 공식 카탈로그 출처 감사 (Step 2)\n\n';
-md += `- **정책(PM 2026-07-18)**: Erkul live 없는 30척의 사실 기준 = RSI 공식 자료(Ship Matrix·공식 페이지·브로슈어 PDF)만. VOLT 수기 데이터 재사용 금지. 공식 근거 없는 값은 빈값, 기존 데이터로 보완하지 않음.\n`;
+let md = '# ShipDB 재작성 v2 — RSI 공식 카탈로그 출처 감사 (Step 2)\n\n';
+md += `- **정책(PM 2026-07-18)**: 게임 내 자료가 없던 30척의 사실 기준 = RSI 공식 자료(Ship Matrix·공식 페이지·브로슈어 PDF)만. VOLT 수기 데이터 재사용 금지. 공식 근거 없는 값은 빈값, 기존 데이터로 보완하지 않음.\n`;
 md += `- **카탈로그 상태**: 정확성 우선(PM). \`catalogStatus\` = concept ${data.byStatus.concept || 0} · flight-ready ${data.byStatus['flight-ready'] || 0}. 배지: concept="컨셉 · RSI 공식 사양 · 변경 가능", flight-ready="출시 · RSI 공식 사양".\n`;
 md += `- **출처**: ${data.source}\n`;
 md += `- **확인일(retrievedAt)**: ${data.retrievedAt}\n`;

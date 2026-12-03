@@ -47,7 +47,15 @@ const component = (entity, type) => (entity.Components || []).find((c) => c && c
 const recordById = new Map(df.records.map((record) => [record.id, record]));
 const follow = (ref, depth = 8) => { const record = ref?.__record ? recordById.get(ref.__record) : null; return record ? { record, data: df.readRecord(record, depth) } : null; };
 const manufacturers = new Map(df.recordsOfType('SCItemManufacturer').map((record) => [record.id, df.readRecord(record, 3)]));
-const manufacturerOf = (ref) => { const m = ref?.__record ? manufacturers.get(ref.__record) : null; return m ? lookup(en, m.Localization?.Name) : undefined; };
+// 제조사 한글 이름(한국어 패치). 화면이 한글과 영어를 함께 보여 줄 수 있게 영어 이름 → 한글 이름 표(makers)를 싣는다.
+const makerKo = new Map();
+const manufacturerOf = (ref) => {
+    const m = ref?.__record ? manufacturers.get(ref.__record) : null; const name = m ? lookup(en, m.Localization?.Name) : undefined;
+    const nameKo = name ? lookup(ko, m.Localization?.Name) : undefined;
+    if (nameKo && nameKo !== name) makerKo.set(name, nameKo);
+    return name;
+};
+const makersOf = (groups) => Object.fromEntries([...new Set(groups.map((g) => g.mfr))].filter((name) => makerKo.has(name)).sort().map((name) => [name, makerKo.get(name)]));
 
 const DAMAGE = { DamagePhysical: 'physical', DamageEnergy: 'energy', DamageDistortion: 'distortion', DamageThermal: 'thermal', DamageBiochemical: 'biochemical', DamageStun: 'stun' };
 const damageOf = (info) => prune(Object.fromEntries(Object.entries(DAMAGE).map(([key, name]) => [name, round(info?.[key], 2)])));
@@ -154,7 +162,7 @@ for (const record of df.recordsOfType('EntityClassDefinition')) {
 }
 
 // 변종 묶기: 같은 기본형 + 수치가 완전히 같은 것.
-function group(list, rankOf, commonNames = false) {
+function group(list, rankOf) {
     const map = new Map();
     for (const item of list) { const key = `${item.family}|${item.mass}|${JSON.stringify(item.stats)}`; map.set(key, [...(map.get(key) || []), item]); }
     const used = new Map();
@@ -162,10 +170,26 @@ function group(list, rankOf, commonNames = false) {
         const slotWord = { helmet: /\bhelmet\b/i, core: /\bcore\b/i, arms: /\barms\b/i, legs: /\blegs\b/i, backpack: /\bbackpack\b/i }[items[0].stats.slot];
         const sorted = [...items].sort((a, b) => Number(slotWord?.test(b.en) || false) - Number(slotWord?.test(a.en) || false) || Number(b.cls.toLowerCase() === b.family) - Number(a.cls.toLowerCase() === a.family) || a.en.length - b.en.length || a.en.localeCompare(b.en));
         const head = sorted[0]; const n = used.get(head.family) || 0; used.set(head.family, n + 1);
-        // 방어구는 변종 이름의 공통 앞부분(제품군 이름)을 묶음 이름으로 쓴다. 예: "ADP-mk4 Core Exec/Woodland" → "ADP-mk4 Core".
+        // 묶음 이름은 변종 이름의 공통 앞부분(제품군 이름). 예: "ADP-mk4 Core Exec/Woodland" → "ADP-mk4 Core", "… Toy Pistol Red/Blue" → "… Toy Pistol".
+        // 대표 이름이 이미 기본 이름이면(모든 변종 이름이 그 낱말을 순서대로 다 품고 있으면) 그대로 둔다. 예: "Quartz Energy SMG" ⊂ 'Quartz "Lumen" Energy SMG'.
         const common = (names) => { const words = names.map((value) => value.split(' ')); const out = []; for (let i = 0; i < words[0].length; i += 1) { if (words.every((list) => list[i] === words[0][i])) out.push(words[0][i]); else break; } return out.join(' '); };
-        const line = commonNames && sorted.length > 1 ? { en: common(sorted.map((item) => item.en)), ko: sorted.every((item) => item.ko) ? common(sorted.map((item) => item.ko)) : '' } : null;
-        const title = line && line.en.split(' ').length >= 2 && (!slotWord || slotWord.test(line.en)) ? prune({ en: line.en, ko: line.ko && line.ko.split(' ').length >= 2 ? line.ko : undefined }) : prune({ en: head.en, ko: head.ko });
+        const within = (inner, outer) => { const words = outer.split(' '); let at = 0; return inner.split(' ').every((word) => { at = words.indexOf(word, at) + 1; return at > 0; }); };
+        const isBase = sorted.every((item) => within(head.en, item.en));
+        const line = sorted.length > 1 && !isBase ? common(sorted.map((item) => item.en)) : '';
+        const framed = line.split(' ').length >= 2 && (!slotWord || slotWord.test(line));
+        // 한글 묶음 이름: 영어 묶음 이름과 같은 변종의 한글 이름. 없으면 변종마다 영어 이름에 덧붙은 낱말 수만큼 한글 이름 뒤를 떼어 가장 많이 나온 것.
+        // 패치 오타로 제품군 낱말이 갈리면(예: 인퀴지터 레그 묶음 안의 '모닝스타 레그 …') 대표 변종의 첫 낱말을 따른다.
+        const koLine = () => {
+            const count = line.split(' ').length; const votes = new Map();
+            for (const item of sorted) {
+                if (!item.ko || !(item.en === line || item.en.startsWith(`${line} `))) continue;
+                const extra = item.en.split(' ').length - count; const words = item.ko.split(' ');
+                if (words.length > extra) { const name = words.slice(0, words.length - extra).join(' '); votes.set(name, (votes.get(name) || 0) + (extra ? 1 : sorted.length)); }
+            }
+            const family = [...votes.keys()][0]?.split(' ')[0];
+            return [...votes].filter(([name]) => name.split(' ')[0] === family).sort((a, b) => b[1] - a[1])[0]?.[0];
+        };
+        const title = framed ? prune({ en: line, ko: koLine() }) : prune({ en: head.en, ko: head.ko });
         return prune({
             id: n ? `${head.family}~${n + 1}` : head.family, name: title, mfr: head.mfr, mass: head.mass, ...head.stats,
             variants: sorted.map((item) => (item.ko ? [item.uuid, item.en, item.ko] : [item.uuid, item.en])),
@@ -175,16 +199,13 @@ function group(list, rankOf, commonNames = false) {
 const WEAPON_ORDER = ['pistol', 'smg', 'rifle', 'lmg', 'hmg', 'shotgun', 'sniper', 'launcher', 'crossbow', 'grenade', 'knife', 'tool'];
 const ARMOR_ORDER = ['helmet', 'core', 'arms', 'legs', 'undersuit', 'backpack'];
 const weaponGroups = group(weapons, (g) => { const i = WEAPON_ORDER.indexOf(g.kind); return i < 0 ? 99 : i; });
-const armorGroups = group(armor, (g) => { const i = ARMOR_ORDER.indexOf(g.slot); return (i < 0 ? 99 : i) * 10 + ['light', 'medium', 'heavy'].indexOf(g.cls); }, true);
-// 같은 묶음 이름이라도 수치·기본형이 다르면 합치지 않는다. 대표 변종의 정식 이름으로 구분한다.
-const titleCounts = new Map();
-for (const g of armorGroups) titleCounts.set(`${g.slot}|${g.name.en}`, (titleCounts.get(`${g.slot}|${g.name.en}`) || 0) + 1);
-for (const g of armorGroups) if (titleCounts.get(`${g.slot}|${g.name.en}`) > 1) g.name = prune({ en: g.variants[0][1], ko: g.variants[0][2] });
+const armorGroups = group(armor, (g) => { const i = ARMOR_ORDER.indexOf(g.slot); return (i < 0 ? 99 : i) * 10 + ['light', 'medium', 'heavy'].indexOf(g.cls); });
+// 같은 묶음 이름이라도 수치·기본형이 다르면 합치지 않는다. 이름이 같은 묶음은 화면(js/gear.js nameTag)이 스킨 이름·버전 수로 구분해 보여 준다.
 
 const meta = { version: `${String(build.Branch || '').replace(/^sc-alpha-/, '')}.${build.RequestedP4ChangeNum || ''}`, gameVersion: build.Version, builtAt: new Date().toISOString(), source: 'game-files', sourceSha256: createHash('sha256').update(dcb).digest('hex'), koSource: ko ? 'korean-patch' : undefined };
 mkdirSync(resolve(ROOT, 'data/gear'), { recursive: true });
-writeFileSync(resolve(ROOT, 'data/gear/weapons.json'), `${JSON.stringify({ ...meta, note: 'variants = [고유번호, 영어 이름, 한글 이름]. modes[].basis: sequence(계산) | automatic(원본) | upperBound(원본·최대 한도).', groups: weaponGroups })}\n`);
-writeFileSync(resolve(ROOT, 'data/gear/armor.json'), `${JSON.stringify({ ...meta, note: 'cut = 피해 감소율(%) [물리, 에너지, 디스토션, 열, 생화학, 기절]. temp = 견디는 온도 [최저, 최고]. rad = [방사선 용량, 해소율]. store = 수납(µSCU).', groups: armorGroups })}\n`);
+writeFileSync(resolve(ROOT, 'data/gear/weapons.json'), `${JSON.stringify({ ...meta, note: 'variants = [고유번호, 영어 이름, 한글 이름]. modes[].basis: sequence(계산) | automatic(원본) | upperBound(원본·최대 한도). makers = 제조사 영어 이름 → 한글 이름.', makers: makersOf(weaponGroups), groups: weaponGroups })}\n`);
+writeFileSync(resolve(ROOT, 'data/gear/armor.json'), `${JSON.stringify({ ...meta, note: 'cut = 피해 감소율(%) [물리, 에너지, 디스토션, 열, 생화학, 기절]. temp = 견디는 온도 [최저, 최고]. rad = [방사선 용량, 해소율]. store = 수납(µSCU). makers = 제조사 영어 이름 → 한글 이름.', makers: makersOf(armorGroups), groups: armorGroups })}\n`);
 // ---- 신체: 부위별 체력과 피해 배율 (착용·피해 시험용) -----------------------------
 // 출처: BodyHealthConfig.HealthConfig_Player (부위별 피해 배율), ActorStatusComponent.PlayerStatus (체력 수치).
 const healthConfig = df.readRecord(df.recordsOfType('BodyHealthConfig').find((record) => idOf(record) === 'HealthConfig_Player'), 6);

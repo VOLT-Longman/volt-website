@@ -169,7 +169,7 @@ for (const width of [375, 1440]) {
         await app(page).locator('[data-k="max-age"]').selectOption('7');
         await expect(row(page, '알루미늄')).toContainText('420 aUEC');
         expect(await settings.evaluate((node) => node.open)).toBe(true);
-        await expect(app(page)).toContainText('복사한 주소에는 내 함선·쓸 수 있는 돈·가격 보고 기준이 들어가지 않습니다');
+        await expect(app(page)).toContainText('복사한 주소에는 내 함선·예산·가격 보고 기준이 들어가지 않습니다');
         expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).maxAgeDays, STATE_KEY)).toBe(7);
 
         // 검색: 글자를 쳐도 입력 칸에 초점이 남고, 주소에 q 가 적힌다.
@@ -283,7 +283,7 @@ for (const width of [375, 1440]) {
 
         await sheet.locator('[data-k="here"]').click();
         await expect(page).toHaveURL(/#routes\?from=12$/);
-        // 공용 조건(항성계)은 말없이 바꾸지 않는다: 그 거래소에서 출발하는 경로만 좁혀 연다.
+        // 공용 조건(행성계)은 말없이 바꾸지 않는다: 그 거래소에서 출발하는 경로만 좁혀 연다.
         expect(await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)) || {}).system ?? null, STATE_KEY)).toBeNull();
         expect(await tracker.collect()).toEqual([]);
     });
@@ -432,7 +432,8 @@ test('가격 기록: 아래쪽 줄에서 열어도 화면이 위로 튀지 않�
     const tracker = await prepare(page);
     await gotoSection(page, '?lang=ko#market?c=5');
     const opener = app(page).locator('[data-k="h-466-5"]');
-    await opener.scrollIntoViewIfNeeded();
+    // 자료가 마저 들어오면 표를 다시 그리므로(줄이 새로 만들어진다) 자리를 잡을 때까지 다시 시도한다.
+    await expect(async () => { await opener.scrollIntoViewIfNeeded({ timeout: 2000 }); }).toPass();
     const before = await page.evaluate(() => window.scrollY);
     expect(before).toBeGreaterThan(400);
     await opener.click();
@@ -513,8 +514,9 @@ test('돈 입력: 잘못 적으면 알리고 값을 바꾸지 않는다. 쉼표�
     expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).budget, STATE_KEY)).toBe(1500000);
     await money.fill('-5');
     await money.press('Tab');
-    await expect(app(page).locator('.market-fieldnote')).toHaveText('0 이상의 숫자만 적을 수 있습니다. 값을 바꾸지 않았습니다.');
-    await expect(money).toHaveValue('1,500,000');
+    await expect(app(page).locator('.market-fieldnote')).toHaveText('읽을 수 없는 값입니다. 숫자나 500k, 2m, 200만처럼 적어 주세요. 저장된 값은 바꾸지 않았습니다.');
+    // 잘못 적은 글자는 칸에 그대로 남겨 고칠 수 있게 한다(한 번 왕복·여러 곳 돌기와 같은 방식).
+    await expect(money).toHaveValue('-5');
     expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).budget, STATE_KEY)).toBe(1500000);
     await money.fill('');
     await money.press('Tab');

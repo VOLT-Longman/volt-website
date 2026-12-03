@@ -172,9 +172,9 @@
                 const item = lookup(itemId);
                 const changed = override !== undefined && override !== (slot.item || '');
                 const next = { turret: state.turret, tags: item?.tags?.length ? [...state.tags, ...item.tags] : state.tags, depth: state.depth + 1 };
-                // 유인 터렛, 원격 터렛, 문 기총(도어 거너)은 승무원이 쏘는 무장이다.
+                // 유인 터렛, 원격 터렛, 문 기총(도어 거너)은 승무원이 쏘는 무장이고, 근접 방어포(PDC)는 스스로 쏜다 — 어느 쪽도 파일럿 화력이 아니다.
                 // 원격 터렛은 게임 자료의 부품 이름(Remote Turret)으로 구분한다 — 짐벌 마운트·기수 터렛도 종류는 같은 Turret이다.
-                if (item && (item.sub === 'MannedTurret' || item.type === 'TurretBase' || (item.type === 'Turret' && /remote turret/i.test(item.name || '')) || /(^|_)door(_|$)|gunner/i.test(slot.port || ''))) next.turret = true;
+                if (item && (item.sub === 'MannedTurret' || item.sub === 'PDCTurret' || item.type === 'TurretBase' || (item.type === 'Turret' && /remote turret/i.test(item.name || '')) || /(^|_)door(_|$)|gunner/i.test(slot.port || ''))) next.turret = true;
                 visit({ slot, path, item, itemId: itemId || '', changed, turret: next.turret, tags: state.tags, depth: state.depth });
                 // 부품을 바꾸면 그 아래에 달려 있던 기본 부품(예: 랙의 미사일)은 더 이상 유효하지 않다.
                 // 새 부품이 가진 장착 자리(ports)를 빈 슬롯으로 펼쳐, 이어서 채울 수 있게 한다.
@@ -239,6 +239,15 @@
         return { groups: rows, plants, generation, capacity, allocated, remaining: capacity - allocated, maximum: rows.reduce((sum, row) => sum + row.max, 0) };
     }
 
+    // 최소 전력을 받지 못한 묶음(배정 0칸)에 든 장비의 경로. 최소 전력에 못 미친 장비는 켜지지 않으므로 수치에서 뺀다.
+    // 최소 전력 이상에서 전력량이 성능을 얼마나 바꾸는지는 자료에 없어, 켜진 장비는 부품 기본 수치 그대로 둔다.
+    // 전력 배분(options.operation)을 넘기지 않은 계산(기본 장착 기준값 등)에는 적용하지 않는다.
+    function unpoweredPaths(ship, items, overrides, options = {}) {
+        if (!ship.systems || !options.operation) return [];
+        return powerPlan(ship, items, overrides, options).groups.filter((group) => group.min > 0 && group.allocated < group.min)
+            .flatMap((group) => group.members.filter((member) => !member.off).map((member) => member.path));
+    }
+
     function autoPowerPlan(plan) {
         const power = Object.fromEntries(plan.groups.map((group) => [group.key, 0]));
         let spare = Math.floor(plan.generation);
@@ -292,7 +301,7 @@
     function miningHeads(ship, items, overrides, options = {}) {
         const nodes = [];
         walkLoadout(ship, items, overrides, (node) => nodes.push(node));
-        const off = Object.keys(options.off || {}).filter((key) => options.off[key]);
+        const off = [...Object.keys(options.off || {}).filter((key) => options.off[key]), ...unpoweredPaths(ship, items, overrides, options)];
         const isOff = (path) => off.some((key) => path === key || path.startsWith(`${key}/`));
         return nodes.filter((node) => node.item?.miningHead).map((head) => {
             const modules = nodes.filter((node) => node.path.startsWith(`${head.path}/`) && node.item?.miningModule).map((node) => ({
@@ -328,20 +337,23 @@
             mass: 0,
             changed: 0,
             off: 0,
+            unpowered: 0,
         };
     }
 
     // 로드아웃 전체 요약: 화력·미사일·실드·동력·냉각·양자 항행·신호.
     // options.off: 전원을 꺼 둔 자리(경로 → true). 꺼진 부품과 그 아래 부품은 수치에 넣지 않는다.
+    // options.operation: 전력 배분. 최소 전력을 받지 못한 장비도 꺼진 것으로 보고 수치에 넣지 않는다.
     function summarize(ship, items, overrides, options) {
         const totals = emptyTotals();
         const offPaths = Object.keys(options?.off || {}).filter((key) => options.off[key]);
-        const isOff = (path) => offPaths.some((key) => path === key || path.startsWith(`${key}/`));
+        const unpowered = unpoweredPaths(ship, items, overrides, options);
+        const isOff = (path) => [...offPaths, ...unpowered].some((key) => path === key || path.startsWith(`${key}/`));
         walkLoadout(ship, items, overrides, ({ item, itemId, changed, turret, path }) => {
             if (changed) totals.changed += 1;
             if (!item) return;
             totals.mass += Number(item.mass) || 0;
-            if (offPaths.length && isOff(path)) { if (offPaths.includes(path)) totals.off += 1; return; }
+            if (isOff(path)) { if (offPaths.includes(path)) totals.off += 1; else if (unpowered.includes(path)) totals.unpowered += 1; return; }
             totals.power.gen += Number(item.power?.gen) || 0;
             totals.power.use += Number(item.power?.use) || 0;
             totals.cooling.gen += Number(item.cool?.gen) || 0;
@@ -441,5 +453,5 @@
         return valid;
     }
 
-    return { DAMAGE_TYPES, COMPONENT_TYPES, sumDamage, weaponStats, weaponSustain, weaponRange, isGun, rackLoad, fitsSlot, normalizeTag, normalizeSlots, walkLoadout, summarize, quantumTravelTime, encodeOverrides, decodeOverrides, sanitizeOverrides, powerPlan, autoPowerPlan, sanitizeOperation, togglePower, miningHeads };
+    return { DAMAGE_TYPES, COMPONENT_TYPES, sumDamage, weaponStats, weaponSustain, weaponRange, isGun, rackLoad, fitsSlot, normalizeTag, normalizeSlots, walkLoadout, summarize, quantumTravelTime, encodeOverrides, decodeOverrides, sanitizeOverrides, powerPlan, unpoweredPaths, autoPowerPlan, sanitizeOperation, togglePower, miningHeads };
 });

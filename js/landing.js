@@ -63,7 +63,11 @@
     function renderNoticeTeaser() {
         const container = document.getElementById('landing-notices-list');
         const source = getAnnouncements();
-        const announcements = Array.isArray(source) ? source.filter(item => item.published !== false) : [];
+        const published = Array.isArray(source) ? source.filter(item => item.published !== false) : [];
+        // 첫 화면에는 함대 공지만 보여 준다. 사이트 업데이트 기록(태그 시스템·업데이트)은 함대 공지가 하나도 없을 때만 대신 보여 준다.
+        const isSiteUpdate = window.VOLT_NOTICES?.isSiteUpdate;
+        const fleet = typeof isSiteUpdate === 'function' ? published.filter(item => !isSiteUpdate(item)) : published;
+        const announcements = fleet.length ? fleet : published;
         if (!container) return;
         container.replaceChildren();
         const spotlight = document.getElementById('hero-notice');

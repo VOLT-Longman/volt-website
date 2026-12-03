@@ -33,7 +33,8 @@
         function markAi(node) {
             const guest = core.deps.isLoggedIn?.() === false;
             const tag = node.querySelector('.journey-members');
-            if (guest && !tag) node.append(el('small', tr('멤버 전용', 'Members only'), 'journey-members'));
+            // 앞의 빈칸: 화면 읽기가 단추 글과 꼬리표를 붙여 읽지 않게 한다(보이는 모양은 그대로).
+            if (guest && !tag) node.append(el('small', ` ${tr('멤버 전용', 'Members only')}`, 'journey-members'));
             else if (!guest && tag) tag.remove();
         }
         function aiButton(label, origin, klass) {
@@ -75,20 +76,24 @@
             else window.VOLT_APP?.showSection?.(section === 'planner' ? 'trade-planner' : section === 'ship' ? 'ships' : section);
         }
         function renderBars() {
-            for (const [section, hostId] of [['loadout', 'loadout-app'], ['mining', 'mining-app'], ['trade', 'logistics-ship-summary']]) {
+            // 띠의 단추가 데려가는 화면(함선DB · 로드아웃 · 무역플래너 · 채광)마다 같은 띠가 있어 계속 오갈 수 있다.
+            // 로드아웃은 머리 링크 묶음이 같은 곳으로 가므로 없는 단추만 덧붙인다.
+            for (const [section, hostId] of [['loadout', 'loadout-app'], ['mining', 'mining-app'], ['trade', 'logistics-ship-summary'], ['ship', 'ships-controls']]) {
                 const host = document.getElementById(hostId); if (!host) continue;
                 if (section === 'loadout') {
                     const links = host.querySelector('.loadout-identity > .volt-tool-links'); if (!links) continue;
                     let bar = document.getElementById('journey-loadout');
                     if (!bar) { bar = el('span', undefined, 'journey-loadout-links'); bar.id = 'journey-loadout'; links.append(bar); }
-                    bar.replaceChildren(button(tr('채광', 'Mining'), () => open('mining')), button(tr(`제작 계획${state.crafts.length ? ` (${state.crafts.length})` : ''}`, `Craft plan${state.crafts.length ? ` (${state.crafts.length})` : ''}`), () => open('craft')));
+                    // '채광'은 채광 헤드가 달린 함선에서만 보인다(전투기에서 갈 곳이 아니다).
+                    bar.replaceChildren(...(links.hasAttribute('data-loadout-mines') ? [button(tr('채광', 'Mining'), () => open('mining'))] : []), button(tr(`제작 계획${state.crafts.length ? ` (${state.crafts.length})` : ''}`, `Craft plan${state.crafts.length ? ` (${state.crafts.length})` : ''}`), () => open('craft')));
                     continue;
                 }
                 let bar = document.getElementById(`journey-${section}`);
                 if (!bar) { bar = el('nav', undefined, 'journey-bar'); bar.id = `journey-${section}`; host.before(bar); }
                 bar.setAttribute('aria-label', tr('선택한 정보로 이어서 보기', 'Continue with your selection'));
                 bar.replaceChildren();
-                bar.hidden = !state.shipId && !state.mineralId && !state.crafts.length;
+                // 채광 화면의 띠는 처음부터 자리를 잡는다 — 광물을 고르는 순간 생기면 보던 목록이 아래로 밀린다.
+                bar.hidden = section !== 'mining' && !state.shipId && !state.mineralId && !state.crafts.length;
                 if (bar.hidden) continue;
                 const summary = el('div', undefined, 'journey-selection');
                 summary.append(el('span', tr('이어서 보기', 'Continue')), el('strong', shipLabel() || tr('채광·제작 계획', 'Mining and crafting')));
@@ -96,7 +101,7 @@
                 if (section === 'trade' && document.getElementById('logistics-ship')?.value !== state.shipId) summary.append(el('small', tr(`운송 함선: ${document.getElementById('logistics-ship-search')?.value || '선택 필요'}`, `Transport: ${document.getElementById('logistics-ship-search')?.value || 'select a ship'}`)));
                 bar.append(summary);
                 const actions = el('div', undefined, 'journey-links');
-                for (const [target, ko, en] of [['ship', '함선DB', 'Ship DB'], ['loadout', '로드아웃', 'Loadout'], ['planner', '무역', 'Trade'], ['mining', '채광', 'Mining'], ['craft', `제작 계획${state.crafts.length ? ` (${state.crafts.length})` : ''}`, `Craft plan${state.crafts.length ? ` (${state.crafts.length})` : ''}`]]) {
+                for (const [target, ko, en] of [['ship', '함선DB', 'Ship DB'], ['loadout', '함선 로드아웃', 'Ship Loadout'], ['planner', '무역플래너', 'Trade Planner'], ['mining', '채광', 'Mining'], ['craft', `제작 계획${state.crafts.length ? ` (${state.crafts.length})` : ''}`, `Craft plan${state.crafts.length ? ` (${state.crafts.length})` : ''}`]]) {
                     if ((target === 'ship' || target === 'loadout') && !state.shipId) continue;
                     const link = button(tr(ko, en), () => open(target));
                     if (target === (section === 'mining' && craftView ? 'craft' : section) || (target === 'planner' && section === 'trade')) link.setAttribute('aria-current', 'page');
@@ -177,7 +182,7 @@
                 else row.append(note('채집 장소 자료 없음', 'No verified gathering locations'));
                 links.append(button(tr('판매처 확인', 'Check market'), () => marketResource(material.id, 'buy'))); row.append(links); rows.append(row);
             }
-            target.append(rows, note('설계도 첫 단계 재료 합계입니다. SCU와 낱개는 따로 계산합니다. 채굴량·정제 수율·제작 품질은 추정하지 않습니다.', 'Totals for the first recipe tier. SCU and pieces are kept separate. Mining yield, refining output and crafted quality are not estimated.'));
+            target.append(rows, note('설계도 첫 단계 재료 합계입니다. SCU와 낱개는 따로 계산합니다. 채광량·정제 수율·제작 품질은 추정하지 않습니다.', 'Totals for the first recipe tier. SCU and pieces are kept separate. Mining yield, refining output and crafted quality are not estimated.'));
             if (result.missing.length) target.append(note('일부 설계도 자료가 없어 합계가 불완전합니다. 해당 부품을 다시 선택해 주세요.', 'Some recipes are unavailable. Totals are incomplete; please reselect those parts.'));
             target.append(aiButton(tr('AI로 재료 확보 계획 검토', 'Review material plan with AI'), 'craft', 'journey-primary')); panel.append(target);
         }
@@ -201,7 +206,9 @@
             const block = el('div', undefined, 'journey-mining-next'), sold = mineral.refined || mineral;
             block.append(el('strong', tr('채광 다음 단계', 'After mining')));
             block.append(note(mineral.refined ? `정제 후 상품: ${name(sold.name)} · 정제 수율과 시간 자료는 없습니다.` : '정제 없이 판매하는 상품입니다. 실제 보유량을 직접 입력하세요.', mineral.refined ? `Refined commodity: ${name(sold.name)} · refinery yields and times are unavailable.` : 'This commodity is sold without refining. Enter the quantity actually held.'));
-            const links = el('div', undefined, 'journey-links');
+            // 채광 화면이 그린 '정제소 찾기'도 같은 줄 맨 앞에 둔다 — 다음에 할 일은 이 한 묶음에만 있다.
+            const links = el('div', undefined, 'journey-links'), own = detail.querySelector('.mining-detail-actions');
+            if (own) { links.append(...own.children); own.remove(); }
             links.append(button(tr('팔 곳 찾기', 'Find buyers'), () => marketResource(sold.id)), button(tr('제작에 쓰는 부품 보기', 'Find recipes using this material'), () => showUses(sold.id)), aiButton(tr('AI로 채광 계획 검토', 'Review mining plan with AI'), 'mining'));
             block.append(links); detail.querySelector('header')?.after(block);
         }
@@ -242,7 +249,7 @@
             });
             ageLabel.append(ageInput); root.append(ageLabel);
             const routes = el('a', tr('더 좋은 경로 찾기', 'Find trade routes')); routes.href = '#routes'; root.append(routes);
-            for (const [key, ko, en] of [['budget', '사용할 자금 (aUEC)', 'Budget (aUEC)'], ['quantity', '운송할 양 (SCU)', 'Quantity (SCU)']]) {
+            for (const [key, ko, en] of [['budget', '예산 (aUEC)', 'Budget (aUEC)'], ['quantity', '운송할 양 (SCU)', 'Quantity (SCU)']]) {
                 const label = el('label', tr(ko, en)), input = el('input'); input.id = `journey-${key}`; input.value = key === 'budget' ? budgetText(state.budget) : state[key] ?? '';
                 if (key === 'budget') {
                     // 내 예산(공용 선택)과 같은 값이다. "100만", "1억 5천만", "200만원" 같은 표기도 읽는다(VOLT_HELPER.parseMoney).
@@ -251,9 +258,9 @@
                     input.setAttribute('aria-describedby', error.id);
                     input.addEventListener('input', () => {
                         const value = readBudget(input.value);
-                        input.toggleAttribute('aria-invalid', value === undefined);
+                        if (value === undefined) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
                         error.hidden = value !== undefined;
-                        error.textContent = value === undefined ? tr('읽을 수 없는 값입니다. 숫자나 500k, 200만처럼 적어 주세요.', 'That value could not be read. Use a number, or shorthand like 500k or 2m.') : '';
+                        error.textContent = value === undefined ? window.VOLT_HELPER.text('moneyBad') : '';
                         if (value !== undefined) { update({ budget: value }); renderTrade(); }
                     });
                     // 칸을 떠나면 다른 무역 화면처럼 쉼표 넣은 숫자로 고쳐 적는다. 읽을 수 없는 글은 그대로 두고 안내를 남긴다.
@@ -349,7 +356,7 @@
             select.value = now.ship || '';
             const bad = panel.dataset.budgetError === '1', input = find('#v-context-budget');
             if (!bad) input.value = now.budget === null ? '' : H.num(now.budget);
-            input.toggleAttribute('aria-invalid', bad);
+            if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
             const quick = find('.trade-budget-actions');
             quick.setAttribute('aria-label', tr('예산 빠른 설정', 'Quick budget settings'));
             [tr('+10만', '+100k'), tr('+100만', '+1m'), tr('제한 없음', 'No limit')].forEach((label, index) => { quick.children[index].textContent = label; });
@@ -385,7 +392,7 @@
             const budgetInput = document.getElementById('journey-budget'); if (budgetInput) budgetInput.disabled = state.mode === 'sell';
             for (const quick of document.querySelectorAll('.journey-budget-quick button')) quick.disabled = state.mode === 'sell';
             document.getElementById('trade-planner')?.classList.remove('has-trip-plan');
-            if (!core.tradeModel) { root.append(note('상품과 거래 후보를 고르면 구매·운송·판매 순서로 보여줍니다. 입력한 자금은 화면을 이동해도 유지됩니다.', 'Select a commodity and trade locations to see the steps. Your budget is retained when switching tools.')); return; }
+            if (!core.tradeModel) { root.append(note('상품과 거래 후보를 고르면 구매·운송·판매 순서로 보여줍니다. 입력한 예산은 화면을 이동해도 유지됩니다.', 'Select a commodity and trade locations to see the steps. Your budget is retained when switching tools.')); return; }
             const model = core.tradeModel, result = calc.trade(model.bestBuy, model.bestSell, tradeChoices());
             document.getElementById('trade-planner')?.classList.toggle('has-trip-plan', result.status === 'ok' || state.mode === 'sell');
             const formatLocation = row => window.VOLT_UEX_PANEL?.formatLocation?.(row) || tr('장소 미선택', 'No location selected');
@@ -397,7 +404,7 @@
                 [tr('판매', 'Sell'), formatLocation(model.bestSell)],
             ]) { const li = el('li'); li.append(el('span', title), el('strong', detail)); steps.append(li); }
             root.append(steps);
-            const statuses = { unavailable: ['매수 또는 매도 가격 자료가 없습니다.', 'Buy or sell prices are unavailable.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], quantity: ['함선 화물량과 실제 운송할 양을 입력하세요.', 'Enter cargo capacity and the quantity to transport.'], budget: ['사서 운송할 때는 사용할 자금을 입력하세요.', 'Enter a budget before buying cargo.'] };
+            const statuses = { unavailable: ['사는 값 또는 파는 값 자료가 없습니다.', 'Buy or sell prices are unavailable.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], quantity: ['함선 화물량과 실제 운송할 양을 입력하세요.', 'Enter cargo capacity and the quantity to transport.'], budget: ['사서 운송할 때는 예산을 입력하세요.', 'Enter a budget before buying cargo.'] };
             if (result.status !== 'ok') root.append(note(...statuses[result.status]));
             else {
                 const stats = el('dl', undefined, 'journey-totals');
@@ -405,11 +412,11 @@
                     if (state.mode === 'sell' && value === null) continue;
                     const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)}${NBSP}${unit}`)); stats.append(entry);
                 } root.append(stats);
-                if (result.limited) root.append(note('자금·화물량·보고된 재고와 수요에 맞춰 수량을 줄였습니다.', 'Quantity was reduced to fit budget, capacity and reported stock/demand.'));
+                if (result.limited) root.append(note('예산·화물량·보고된 재고와 수요에 맞춰 수량을 줄였습니다.', 'Quantity was reduced to fit budget, capacity and reported stock/demand.'));
                 if (state.mode === 'sell') root.append(note('구매 원가를 모르므로 이익이 아닌 판매 금액만 표시합니다.', 'Only sale value is shown; profit requires a known acquisition cost.'));
             }
             root.append(note(`UEX 시세·재고 제보 · 재고 ${number(result.stock)} / 수요 ${number(result.demand)}${NBSP}SCU. —는 자료 없음입니다. 실제 거래 가능량을 보장하지 않습니다.`, `UEX price/stock reports · stock ${number(result.stock)} / demand ${number(result.demand)}${NBSP}SCU. — means unknown. Availability is not guaranteed.`));
-            root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 자금을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
+            root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 예산을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
             const actions = el('div', undefined, 'journey-links');
             if (model.bestSell?.id_terminal) actions.append(button(tr('판매한 곳에서 다음 운송 찾기', 'Find next cargo at destination'), () => nextCargo(model.bestSell)));
             actions.append(aiButton(tr('AI로 이 운송 계획 검토', 'Review this trip with AI'), 'trade', 'journey-primary'));

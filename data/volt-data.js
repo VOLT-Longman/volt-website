@@ -17,7 +17,7 @@ const VOLT_DATA = {
         fullName: "Voyagers of Logistics & Trade",
         tagline: "물류와 무역을 위해 여행하는 항해자",
         description: "한국 기반 Star Citizen 물류·무역 전문 함대.\n안전한 운송, 체계적인 무역, 전문적인 정보 전달을 핵심 가치로 운영됩니다.",
-        founded: "2953.06.18",
+        founded: "2023.06.18",
         platform: "Star Citizen",
         timezone: "아시아 (KST)",
         coreValues: "효율 · 조직화 · 확장",
@@ -94,9 +94,9 @@ const VOLT_DATA = {
             discord: "@carbon_tanso",
             description: "함대의 운송 자원을 감독하고, 물자와 자원 흐름을 분석하며, 게임 내 핵심 정보를 수집하고 분류합니다.",
             description_en: "Oversees the fleet\u2019s transport resources, analyzes the flow of goods, and collects and classifies key in-game information.",
-            duties: "함대 운송 관련 지원 및 운영 시스템 연구 · 무역 루트 최적화 및 위험 분석 · 신규 콘텐츠 및 시스템 정보 브리핑",
+            duties: "함대 운송 관련 지원 및 운영 시스템 연구 · 무역 경로 최적화 및 위험 분석 · 신규 콘텐츠 및 시스템 정보 브리핑",
             duties_en: "Research on fleet transport support & operating systems · Trade route optimization & risk analysis · Briefings on new content and systems",
-            responsibilities: ["함대 운송 관련 지원 및 운영 시스템 연구 · 무역 루트 최적화 및 위험 분석 · 신규 콘텐츠 및 시스템 정보 브리핑"]
+            responsibilities: ["함대 운송 관련 지원 및 운영 시스템 연구 · 무역 경로 최적화 및 위험 분석 · 신규 콘텐츠 및 시스템 정보 브리핑"]
         },
         {
             id: "cso",
@@ -135,6 +135,7 @@ const VOLT_DATA = {
         {
             id: "rudy",
             name: "루디",
+            name_en: "Rudy (루디)",
             platform: "치지직",
             platform_en: "Chzzk",
             description: "토크 중심 방송과 종합게임을 함께 즐기는 스타시티즌 뉴비",
@@ -167,6 +168,7 @@ const VOLT_DATA = {
         {
             id: "perma",
             name: "페르마",
+            name_en: "Perma (페르마)",
             platform: "치지직",
             platform_en: "Chzzk",
             description: "순수함·청순함·순백함의 상징",
@@ -198,6 +200,7 @@ const VOLT_DATA = {
         {
             id: "kookbap",
             name: "쿠욱밥",
+            name_en: "Kookbap (쿠욱밥)",
             platform: "치지직",
             platform_en: "Chzzk",
             description: "탐험과 전투를 사랑하는 우주 개척자",
@@ -241,7 +244,7 @@ const VOLT_DATA = {
             game: "Star Citizen",
             focus: "합동 작전",
             focus_en: "Joint Operations",
-            description: "VOLT와 합동 작전 및 교류를 진행하는 협력 함대입니다.",
+            description: "VOLT와 합동 작전 및 교류를 진행하는 협력함대입니다.",
             description_en: "A partner fleet that runs joint operations and exchanges with VOLT.",
             memberCount: null,
             discordUrl: "",
@@ -257,70 +260,70 @@ const VOLT_DATA = {
     // ===== 함대 연혁 =====
     timeline: [
         {
-            date: "2953.06.18",
+            date: "2023.06.18",
             title: "VOLT 함대 창설",
             title_en: "VOLT Fleet Founded",
             description: "한국 커뮤니티 기반 Star Citizen 물류·무역 함대 출범.",
             description_en: "Launch of a Korean-community Star Citizen logistics and trade fleet."
         },
         {
-            date: "2955.02",
+            date: "2025.02",
             title: "운영 체계 정비",
             title_en: "Operations Restructured",
             description: "부서 운영 체계를 정비하고 부서별 정기 활동 도입. 분기별 이벤트 시스템 구축.",
             description_en: "Reorganized the departmental operating system, introduced regular departmental activities, and built a quarterly event system."
         },
         {
-            date: "2955.02",
+            date: "2025.02",
             title: "전략자원부 신설 · 전리품 장터 개설",
             title_en: "Strategic Resources Dept. & Loot Market",
             description: "기존 보안부서를 전략자원부로 개편. 함대 내부 경제 시스템인 전리품 장터 운영 시작.",
             description_en: "Reorganized the former security department into Strategic Resources, and launched the Loot Market — the fleet's internal economy."
         },
         {
-            date: "2955.04",
+            date: "2025.04",
             title: "디스코드 시스템 전면 개편 · 홍보부 신설",
             title_en: "Discord Overhaul & Outreach Dept.",
             description: "카테고리 및 채널 구조 전면 개편, 역할 체계 재정비. 스트리머 중심의 홍보부 신설.",
             description_en: "Fully reworked the category and channel structure, reorganized the role system, and created a streamer-focused Outreach department."
         },
         {
-            date: "2955.06",
+            date: "2025.06",
             title: "디스코드 서버 부스터 레벨 3 달성",
             title_en: "Discord Server Boost Level 3",
             description: "함대원들의 적극적인 참여로 서버 기능 확장.",
             description_en: "Active member participation unlocked expanded server features."
         },
         {
-            date: "2955.08",
+            date: "2025.08",
             title: "Lazarus Complex 레이드",
             title_en: "Lazarus Complex Raid",
             description: "하반기 첫 공식 단체 작전. Pyro 시스템 기반 중형 협동 콘텐츠 진행.",
             description_en: "Our first official group operation of the second half — a mid-size co-op event in the Pyro system."
         },
         {
-            date: "2955.11",
+            date: "2025.11",
             title: "VOLT-무역허브 공식 개설",
             title_en: "VOLT Trade Hub Launched",
             description: "통합 교역 시스템 구축. 인게임 아이템 거래 및 단기 임무 모집을 지원하는 전용 플랫폼.",
             description_en: "Built an integrated trading system — a dedicated platform for in-game item trades and short-term mission listings."
         },
         {
-            date: "2956.01",
+            date: "2026.01",
             title: "VOLT AI 봇 도입",
             title_en: "VOLT AI Bot Introduced",
             description: "Google Gemini 기반 함선 정보 AI 시스템 오픈. 함대원 전용 정보 분석 도구.",
             description_en: "Opened a Google Gemini–based ship-info AI system, a members-only analysis tool."
         },
         {
-            date: "2956.02",
+            date: "2026.02",
             title: "VOLT × MJO 합동 교류 작전",
             title_en: "VOLT × MJO Joint Operation",
             description: "외부 함대와의 친선 협력 강화. 향후 정기 연합 작전의 기반 마련.",
             description_en: "Strengthened friendly cooperation with an outside fleet, laying the groundwork for regular joint operations."
         },
         {
-            date: "2956.05",
+            date: "2026.05",
             title: "함대 홈페이지 리뉴얼",
             title_en: "Fleet Website Renewal",
             description: "함대 정체성과 방향성을 명확히 보여주기 위한 공식 홈페이지 개편.",
@@ -333,7 +336,7 @@ const VOLT_DATA = {
         {
             name: "물류 & 무역",
             name_en: "Logistics & Trade",
-            description: "안정적인 운송망 구축과 고가치 화물 운송. 시장 분석과 무역 루트 연구를 통해 함대의 경제 기반을 만듭니다.",
+            description: "안정적인 운송망 구축과 고가치 화물 운송. 시장 분석과 무역 경로 연구를 통해 함대의 경제 기반을 만듭니다.",
             description_en: "Building reliable supply lines and moving high-value cargo. We study markets and trade routes to fund the fleet's economy."
         },
         {
@@ -345,7 +348,7 @@ const VOLT_DATA = {
         {
             name: "정보 & 정찰",
             name_en: "Intel & Recon",
-            description: "패치 업데이트, 신규 시스템 분석, 무역 루트 정보 수집. 데이터 기반의 의사결정을 지원합니다.",
+            description: "패치 업데이트, 신규 시스템 분석, 무역 경로 정보 수집. 데이터 기반의 의사결정을 지원합니다.",
             description_en: "Tracking patch updates, analyzing new systems, and gathering trade-route intel to support data-driven decisions."
         },
         {
@@ -417,7 +420,7 @@ const VOLT_DATA = {
         {
             number: 1,
             title: "가입 신청서 작성",
-            title_en: "Submit Application",
+            title_en: "Fill out the application form",
             description: "구글 폼으로 간단한 가입 신청서를 작성합니다. 게임 경험과 무관하게 누구나 환영합니다.",
             description_en: "Fill out a short application via Google Form. Everyone is welcome, regardless of game experience."
         },
@@ -707,7 +710,7 @@ const VOLT_DATA = {
             "content_en": "Open Trade Routes and expand your trade settings.",
             "steps": [
                 "내 함선을 고르세요. SCU는 화물의 부피 단위입니다. 화물칸이 40 SCU라면 최대 40 SCU를 실을 수 있습니다.",
-                "가진 돈에는 이번에 화물을 사는 데 쓸 게임 머니(aUEC)를 넣으세요. 처음에는 지금 있는 항성계를 고르면 가까운 후보부터 살펴보기 쉽습니다."
+                "가진 돈에는 이번에 화물을 사는 데 쓸 게임 머니(aUEC)를 넣으세요. 처음에는 지금 있는 행성계를 고르면 가까운 후보부터 살펴보기 쉽습니다."
             ],
             "steps_en": [
                 "Choose your ship. SCU measures cargo volume. A 40 SCU hold fits up to 40 SCU.",
@@ -715,7 +718,7 @@ const VOLT_DATA = {
             ],
             "action": "무역 경로 열기",
             "action_en": "Open Trade Routes",
-            "route": "routes"
+            "route": "routes?setup=1"
         },
         {
             "step": 2,
@@ -725,7 +728,7 @@ const VOLT_DATA = {
             "content_en": "Choose the round-trip tab in Trade Routes.",
             "steps": [
                 "결과 한 줄에서 상품, 사는 곳, 파는 곳을 함께 읽으세요. 한 번 운송해서 벌 금액을 보려면 이익을, 시간까지 따져 보려면 시간당 이익을 비교하세요.",
-                "상품 이름을 눌러 가격이 언제 보고됐는지 보세요. 기본은 최근 3일입니다. 결과가 없으면 내 조건에서 항성계 범위를 넓혀 보세요."
+                "상품 이름을 눌러 가격이 언제 보고됐는지 보세요. 기본은 최근 3일입니다. 결과가 없으면 내 조건에서 행성계 범위를 넓혀 보세요."
             ],
             "steps_en": [
                 "Read the commodity, buying location and selling location in one result. Compare profit for one trip or profit per hour when time matters.",
@@ -739,11 +742,11 @@ const VOLT_DATA = {
             "step": 3,
             "title": "고른 경로로 운송 계획을 세우세요",
             "title_en": "Plan the trip you picked",
-            "content": "마음에 드는 경로에서 ‘자세히’를 연 뒤 ‘이 경로를 무역플래너로 보내기’를 누르세요. 고른 상품과 거래 장소가 플래너에 들어갑니다.",
+            "content": "마음에 드는 경로에서 ‘자세히’를 연 뒤 ‘이 경로를 무역플래너로 보내기’를 누르세요. 고른 상품과 거래소가 플래너에 들어갑니다.",
             "content_en": "Open the details for a route, then choose ‘Send route to trade planner’. Your commodity and trading locations carry over.",
             "steps": [
                 "플래너를 직접 열었다면 ‘내 함선 검색’에서 함선을 고르세요. ‘거래 상품 검색’에서 상품을 고르고 ‘거래 후보 조회’를 누르세요. 매수는 내가 사는 곳, 매도는 내가 파는 곳입니다.",
-                "‘이번 운송 계획’에서 ‘사용할 자금’과 ‘운송할 양’을 입력하세요. 예를 들어 빈자리가 20 SCU라면 20까지 입력합니다.",
+                "‘이번 운송 계획’에서 ‘예산’과 ‘운송할 양’을 입력하세요. 예를 들어 빈자리가 20 SCU라면 20까지 입력합니다.",
                 "구매 금액과 판매 금액의 차이가 매매 차익입니다. 이미 가진 화물을 파는 경우에는 판매 금액을 확인하세요. 계획을 함께 살펴보려면 ‘AI로 이 운송 계획 검토’를 누르세요."
             ],
             "steps_en": [
@@ -759,7 +762,7 @@ const VOLT_DATA = {
             "step": 4,
             "title": "여러 곳을 돌거나 화물을 섞어 실으세요",
             "title_en": "Visit several stops or mix cargo",
-            "content": "거래 장소를 이어 다니려면 무역 경로에서 ‘여러 곳 돌기’를 고르세요.",
+            "content": "거래소를 이어 다니려면 무역 경로에서 ‘여러 곳 돌기’를 고르세요.",
             "content_en": "To link several trades, open the multi-stop tab in Trade Routes.",
             "steps": [
                 "출발지와 들를 곳 수를 고르고 ‘여러 곳 돌기’를 누르세요. 결과의 첫 구간부터 각 장소에서 살 상품과 다음에 팔 장소를 순서대로 보세요.",
@@ -778,9 +781,9 @@ const VOLT_DATA = {
             "title": "가격이나 판매 장소만 찾고 싶나요?",
             "title_en": "Check a price or find a trading location",
             "content": "시세에서 찾으려는 대상에 맞는 탭을 고르세요.",
-            "content_en": "Open Market and pick the tab for what you want to look up.",
+            "content_en": "Open Prices and pick the tab for what you want to look up.",
             "steps": [
-                "상품을 알고 있으면 ‘상품 시세’에서 이름을 찾으세요. 장소를 알고 있으면 ‘거래 장소’에서 그곳이 어떤 물건을 사고파는지 보세요.",
+                "상품을 알고 있으면 ‘상품 시세’에서 이름을 찾으세요. 장소를 알고 있으면 ‘거래소’에서 그곳이 어떤 물건을 사고파는지 보세요.",
                 "이전 보고와 비교하려면 ‘가격 변동’, 예산에 맞는 함선이 궁금하면 ‘화물선 고르기’를 여세요. 보고 뒤에는 가격과 재고가 달라질 수 있으니 구매 직전 게임 안에서 다시 확인하세요."
             ],
             "steps_en": [
@@ -788,7 +791,7 @@ const VOLT_DATA = {
                 "Use price changes to compare reports, or the freighter picker to browse ships within budget. Check in game before buying because prices and stock can change after a report."
             ],
             "action": "시세 열기",
-            "action_en": "Open Market",
+            "action_en": "Open Prices",
             "route": "market"
         },
         {

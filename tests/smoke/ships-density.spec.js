@@ -5,6 +5,11 @@ const { mockApi, gotoSection, openShipFilters, trackConsoleErrors } = require('.
 const grid = (page) => page.locator('#ships-grid');
 const items = (page) => page.locator('#ships-grid [data-ship-id]');
 const scrollY = (page) => page.evaluate(() => Math.round(window.scrollY));
+// 구매처 · 제원(지연 로드)이 오면 목록을 한 번 더 그린다. 줄을 붙잡고 재는 검사는 그 뒤에 시작한다(그리는 도중에 잡은 줄이 사라지지 않게).
+async function gotoShipsSettled(page, hash) {
+    await gotoSection(page, hash);
+    await page.waitForFunction(() => Boolean(window.VOLT_SHIP_LIVE_STATS && window.VOLT_SHIP_MARKET));
+}
 const params = (page) => page.evaluate(() => Object.fromEntries(new URLSearchParams(window.location.hash.split('?')[1] || '')));
 
 test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 상태', () => {
@@ -43,7 +48,7 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
     test('휴대폰 390px: 기본이 한 줄 목록이고 화면 길이가 예전(카드 24장 14,594px)의 절반 아래다', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoShipsSettled(page, '#ships');
         await expect(grid(page)).toHaveAttribute('data-view', 'list');
         await expect(items(page)).toHaveCount(24);
         // 목록이 첫 화면에서 바로 시작한다(필터가 여러 줄을 차지하지 않는다).
@@ -59,7 +64,7 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
         test(`나눠 보기(${view}): 더 보기 · 비교 추가에도 화면이 튀지 않고 초점이 이어진다`, async ({ page }) => {
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await mockApi(page);
-            await gotoSection(page, `#ships?view=${view}`);
+            await gotoShipsSettled(page, `#ships?view=${view}`);
             await expect(items(page)).toHaveCount(24);
             await expect(page.locator('.ships-pager-count')).toHaveText('248척 중 24척 표시');
 
@@ -102,7 +107,7 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
 
     test('비교함: 결과가 0척이어도 고른 수가 그대로 보이고, 이름 칩으로 뺄 수 있다', async ({ page }) => {
         await mockApi(page);
-        await gotoSection(page, '#ships');
+        await gotoShipsSettled(page, '#ships');
         await items(page).nth(0).locator('[data-compare-ship-id]').click();
         await items(page).nth(1).locator('[data-compare-ship-id]').click();
         await expect(page.locator('#ship-compare-summary')).toHaveText('2 / 3척 선택');

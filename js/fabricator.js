@@ -60,7 +60,7 @@
             maker: '만든 곳', size: '크기', grade: '등급 (게임 파일 값)', craftTime: '제작 시간', craftTimeNote: '게임 파일 값',
             noOutput: '이 설계도로 만들어지는 물건이 게임 자료에 없습니다.',
             quality: '재료 품질', qualityHelp: '품질을 움직이면 아래 칸마다 적힌 값이 바뀝니다. 0 ~ 1000, 처음 값은 게임 기본 품질 {n}입니다.',
-            slots: '필요한 재료', slot: '칸', slotNoName: '칸 이름이 게임 자료에 없음', pickSlots: '아래 칸 가운데 {n}칸만 채우면 됩니다. 그래서 준비물 합계에는 넣지 않습니다.',
+            slots: '필요한 재료', slot: '칸', slotNoName: '칸 이름이 게임 자료에 없음', pickSlots: '아래 칸 가운데 {n}칸만 채우면 됩니다. 그래서 모을 재료 합계에는 넣지 않습니다.',
             alternatives: '아래 재료 가운데 하나를 고릅니다 (더하지 않습니다).', or: '또는',
             pieces: '{n}개', minQuality: '최소 품질 {q}', multiplier: '수량 배수 {x}가 적혀 있지만 필요량에 곱해지는지 확인되지 않아 곱하지 않았습니다.',
             effects: '품질에 따라 바뀌는 값', noEffects: '이 칸은 품질에 따라 바뀌는 값이 게임 자료에 없습니다.',
@@ -76,10 +76,10 @@
             missionsBtn: '이 설계도를 주는 임무 찾기', missionsBtnPool: '이 묶음을 주는 임무 찾기', missionsHint: '임무 자료는 커서 누를 때만 불러옵니다.',
             missionsLoading: '임무 자료를 불러오는 중입니다…', missionsNone: '이 묶음을 주는 임무가 임무 자료에 없습니다.', missionsTitle: '이 설계도를 주는 임무', missionsTitlePool: '이 묶음을 주는 임무',
             missionCount: '같은 이름 {n}건', chance: '나올 확률 {p}', resultSlot: '결과 구분: {slot}', minRank: '최소 등급 {rank}', illegal: '불법', eventOnly: '이벤트 전용',
-            missionOpen: '임무 찾기에서 보기', missionNoTitle: '제목이 게임 자료에 없음', moreMissions: '임무 더 보기 ({n}건 남음)',
+            missionOpen: '임무 화면에서 보기', missionNoTitle: '제목이 게임 자료에 없음', moreMissions: '임무 더 보기 ({n}건 남음)',
             matsTitle: '재료 {n}종', matName: '재료', matUnit: '세는 단위', matUses: '쓰는 설계도', matSource: '얻는 곳', matShow: '{n}개 보기', unitScu: 'SCU', unitPc: '낱개', unitBoth: 'SCU · 낱개',
             poolBy: '{giver} 보상 · {name}', giverMore: '{name} 외 {n}곳', giverEvent: '이벤트 점수', giverTrade: '위켈로 교환', poolNoGiver: '주는 임무 자료에 없음', goneBp: '주소에 있던 설계도를 지금 자료에서 찾지 못했습니다.', gonePool: '주소에 있던 설계도 묶음을 지금 자료에서 찾지 못했습니다.', qualityRange: '품질 {a}~{b}: {v}',
-            poolsTitle: '설계도 묶음 {n}개', poolPick: '묶음을 고르면 들어 있는 설계도와 쓰이는 곳이 나옵니다.', poolItems: '들어 있는 설계도 {n}개',
+            poolsTitle: '설계도 묶음 {n}개', poolPick: '묶음을 고르면 들어 있는 설계도와 쓰이는 곳이 나옵니다.', poolItems: '들어 있는 설계도 {n}개', poolItemsOne: '들어 있는 설계도 1개',
             poolMissing: '게임 파일에서 설계도 이름이 비어 있는 칸 {n}개', poolRepeat: '같은 설계도가 여러 번 적힌 묶음입니다. 한 번만 보여 줍니다.', poolUsed: '이 묶음이 쓰이는 곳', poolNoUse: '이벤트 보상 · 위켈로 교환에는 쓰이지 않습니다.', noPool: '맞는 묶음이 없습니다.',
             tradesTitle: '위켈로 교환 {n}건', tradeAll: '전체', tradeShips: '함선 교환', tradeItems: '물품 교환', tradeNeed: '가져갈 것', tradeGive: '받는 것', tradeRoll: '받는 물건 묶음',
             tradeRollNote: '게임 파일 가중치 값 {w}. 이 값이 확률인지는 확인되지 않았습니다.', tradeRollAll: '받는 물건 묶음에는 게임 파일 가중치 값이 적혀 있습니다. 1이 아닌 값만 카드에 적었고, 이 값이 확률인지는 확인되지 않았습니다.', tradeBp: '함께 받는 설계도 묶음', tradeAccess: '조건', noTrade: '맞는 교환이 없습니다.',
@@ -130,10 +130,10 @@
             missionsBtn: 'Find missions that award this blueprint', missionsBtnPool: 'Find missions that award this pool', missionsHint: 'The mission data is large, so it is loaded only when you ask.',
             missionsLoading: 'Loading mission data…', missionsNone: 'No mission in the mission data awards this pool.', missionsTitle: 'Missions that award this blueprint', missionsTitlePool: 'Missions that award this pool',
             missionCount: '{n} with the same name', chance: 'drop chance {p}', resultSlot: 'result slot: {slot}', minRank: 'min. rank {rank}', illegal: 'Illegal', eventOnly: 'Event only',
-            missionOpen: 'Open in Mission Finder', missionNoTitle: 'Title not in the game files', moreMissions: 'Show more missions ({n} left)',
+            missionOpen: 'Open in Missions', missionNoTitle: 'Title not in the game files', moreMissions: 'Show more missions ({n} left)',
             matsTitle: '{n} materials', matName: 'Material', matUnit: 'Counted in', matUses: 'Blueprints using it', matSource: 'Where to get it', matShow: 'Show {n}', unitScu: 'SCU', unitPc: 'pieces', unitBoth: 'SCU · pieces',
             poolBy: '{giver} reward · {name}', giverMore: '{name} and {n} more', giverEvent: 'Event score', giverTrade: 'Wikelo trade', poolNoGiver: 'no awarding mission in the data', goneBp: 'The blueprint in the link is not in the current data.', gonePool: 'The blueprint pool in the link is not in the current data.', qualityRange: 'quality {a}–{b}: {v}',
-            poolsTitle: '{n} blueprint pools', poolPick: 'Pick a pool to see its blueprints and where it is used.', poolItems: '{n} blueprints inside',
+            poolsTitle: '{n} blueprint pools', poolPick: 'Pick a pool to see its blueprints and where it is used.', poolItems: '{n} blueprints inside', poolItemsOne: '1 blueprint inside',
             poolMissing: '{n} entries whose blueprint name is empty in the game files', poolRepeat: 'This pool lists the same blueprint more than once. It is shown once.', poolUsed: 'Where this pool is used', poolNoUse: 'Not used by event rewards or Wikelo trades.', noPool: 'No pool matches.',
             tradesTitle: '{n} Wikelo trades', tradeAll: 'All', tradeShips: 'Ship trades', tradeItems: 'Item trades', tradeNeed: 'Bring', tradeGive: 'You get', tradeRoll: 'Item set you get',
             tradeRollNote: 'Game file weighting value {w}. Whether it is a chance is not verified.', tradeRollAll: 'Item sets carry a weighting value in the game files. Only values other than 1 are shown on the cards; whether it is a chance is not verified.', tradeBp: 'Blueprint pool given with it', tradeAccess: 'Conditions', noTrade: 'No trade matches.',
@@ -163,6 +163,8 @@
     };
 
     const t = H.translator(TEXT);
+    // 영어는 1개일 때 단수로 적는다(1 blueprint inside).
+    const poolItemsText = (count) => (count === 1 ? t('poolItemsOne') : t('poolItems', { n: fmt(count, 0) }));
     const e = H.esc;
 
     let root = null;
@@ -285,6 +287,7 @@
         const current = modAt(mod, quality);
         if (!(base > 0) || !Number.isFinite(current)) return '';
         const percent = Number(((current / base - 1) * 100).toFixed(2));
+        if (!percent) return '';    // 기본 품질과 같으면 '보정값 0%' 줄은 적지 않는다 (바로 아래 '품질 500일 때 …' 줄과 같은 말)
         return t('comparedQuality', { q: fmt(baseQuality, 0), p: signed(percent) });
     }
 
@@ -640,7 +643,7 @@
             const name = bpName(i);
             const mats = (X.recipeMats[bp.r] || []).map(matName).join(', ');
             const label = `<span class="fab-rowname">${e(name)}</span><span class="fab-meta">${e(bpMeta(i))}</span><span class="fab-meta">${e(mats)}</span>`;
-            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${btn('add', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }) })}</span></li>`;
+            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }) })}</span></li>`;
         }).join('');
         const count = list.length > shown.length ? t('countOf', { n: fmt(list.length, 0), shown: fmt(shown.length, 0) }) : t('count', { n: fmt(list.length, 0) });
         return `<p class="fab-count">${e(count)}</p><ul class="fab-list">${rows}</ul>${list.length > shown.length ? btn('more', '', e(t('more'))) : ''}`;
@@ -675,16 +678,46 @@
         const choose = slot.o.length > 1 ? `<p class="fab-note fab-choose">${e(t('alternatives'))}</p>` : '';
         return `<li class="fab-slot"><h5>${slotLabel(slot)}</h5>${choose}<ul class="fab-options${slot.o.length > 1 ? ' is-alt' : ''}">${options.join(slot.o.length > 1 ? `<li class="fab-or" aria-hidden="true">${e(t('or'))}</li>` : '')}</ul>${effects}</li>`;
     }
-    // 묶음을 주는 쪽: 임무의 세력(pool-givers.json), 없으면 위켈로 교환 · 이벤트 점수 보상. 어느 것도 아니면 빈 글자.
+    // 묶음을 주는 쪽: 임무의 세력(pool-givers.json), 없으면 위켈로 교환 · 이벤트 점수 보상, 그것도 아니면 세력이 안 적힌 임무의 의뢰처. 어느 것도 아니면 빈 글자.
     function poolGiver(id) {
-        const by = (G?.pools?.[id]?.by || []).map((faction) => H.name(G.factions?.[faction])).filter(Boolean);
-        if (by.length) return by.length > 2 ? t('giverMore', { name: by[0], n: fmt(by.length - 1, 0) }) : by.join(' · ');
+        const pool = G?.pools?.[id];
+        const names = (list) => [...new Set(list.map((name) => H.name(name)).filter(Boolean))];
+        const few = (list) => (list.length > 2 ? t('giverMore', { name: list[0], n: fmt(list.length - 1, 0) }) : list.join(' · '));
+        const by = names((pool?.by || []).map((faction) => G.factions?.[faction]));
+        if (by.length) return few(by);
         const use = X.poolUse[id];
-        return use?.trades.length ? t('giverTrade') : use?.tiers.length ? t('giverEvent') : '';
+        return use?.trades.length ? t('giverTrade') : use?.tiers.length ? t('giverEvent') : few(names(pool?.con || []));
     }
     // 이름은 '주는 쪽 보상 · 첫 설계도 외 N개'. 첫 설계도와 개수만으로는 묶음끼리 구분이 안 된다.
+    // 그래도 이름이 같은 묶음끼리는, 서로 함께 갖지 않은 설계도를 앞세우고(lead), 내용까지 같으면 둘째부터 번호를 붙인다.
     function poolName(id) {
-        const items = X.poolItems[id]?.items || [];
+        const key = `${H.lang()}|${G ? 1 : 0}`;
+        if (X.poolNames?.key !== key) {
+            const map = new Map();
+            const same = new Map();
+            for (const pool of Object.keys(X.poolItems)) {
+                const name = poolLabel(pool);
+                map.set(pool, name);
+                same.set(name, [...(same.get(name) || []), pool]);
+            }
+            for (const pools of same.values()) {
+                if (pools.length < 2) continue;
+                const lists = pools.map((pool) => X.poolItems[pool].items);
+                const taken = new Map();
+                pools.forEach((pool, at) => {
+                    const lead = lists[at].find((item) => !lists.every((list) => list.includes(item)));
+                    const name = lead === undefined ? map.get(pool) : poolLabel(pool, lead);
+                    taken.set(name, (taken.get(name) || 0) + 1);
+                    map.set(pool, taken.get(name) > 1 ? `${name} (${taken.get(name)})` : name);
+                });
+            }
+            X.poolNames = { key, map };
+        }
+        return X.poolNames.map.get(id) ?? poolLabel(id);
+    }
+    function poolLabel(id, lead) {
+        const all = X.poolItems[id]?.items || [];
+        const items = lead === undefined ? all : [lead, ...all.filter((item) => item !== lead)];
         const names = items.map(i => H.name(D.blueprints[i].name)).filter(Boolean);
         const more = items.length - 1;
         const base = !names.length ? (H.lang() === 'ko' ? '이름이 확인되지 않은 설계도 묶음' : 'Unnamed blueprint pool')
@@ -710,7 +743,7 @@
         if (bp.d) body += `<p>${e(t('srcDefault'))}</p>`;
         if (!bp.d && !pools.length) body += `<p class="fab-unknown">${e(t('srcNone'))}</p>`;
         if (pools.length) {
-            const rows = pools.map((id) => `<li>${btn('pool', id, e(poolName(id)), { cls: 'fab-linkbtn', aria: `${t('poolOpen')}: ${poolName(id)}` })}<ul class="fab-sublist">${poolUseHtml(id)}</ul></li>`).join('');
+            const rows = pools.map((id) => `<li>${btn('pool', id, e(poolName(id)), { cls: 'fab-linkbtn', aria: `${t('poolOpen')}: ${poolName(id)}` })}${poolOrphan(id) ? ` <span class="fab-meta">${e(t('poolNoGiver'))}</span>` : ''}<ul class="fab-sublist">${poolUseHtml(id)}</ul></li>`).join('');
             body += `<h4>${e(t('srcPools'))} <small>${e(t('count', { n: pools.length }))}</small></h4><ul class="fab-poolrefs">${rows}</ul>${missionsHtml(pools, false)}`;
         }
         return `<section class="fab-block"><h4 class="fab-blocktitle">${e(t('sources'))}</h4>${body}</section>`;
@@ -767,7 +800,7 @@
             return words.every((word) => hay.includes(word));
         });
         if (!ids.length) return `<p class="fab-empty">${e(t('noPool'))}</p>`;
-        const rows = ids.map((id) => `<li class="fab-row${S.pool === id ? ' is-selected' : ''}">${btn('pool', id, `<span class="fab-rowname">${e(poolName(id))}</span><span class="fab-meta">${e(t('poolItems', { n: fmt(X.poolItems[id].items.length, 0) }))}${poolOrphan(id) ? ` · ${e(t('poolNoGiver'))}` : ''}</span>`, { cls: 'fab-rowbtn', pressed: S.pool === id })}</li>`).join('');
+        const rows = ids.map((id) => `<li class="fab-row${S.pool === id ? ' is-selected' : ''}">${btn('pool', id, `<span class="fab-rowname">${e(poolName(id))}</span><span class="fab-meta">${e(poolItemsText(X.poolItems[id].items.length))}${poolOrphan(id) ? ` · ${e(t('poolNoGiver'))}` : ''}</span>`, { cls: 'fab-rowbtn', pressed: S.pool === id })}</li>`).join('');
         return `<p class="fab-count">${e(t('count', { n: fmt(ids.length, 0) }))}</p><ul class="fab-list">${rows}</ul>`;
     }
     function poolDetailHtml() {
@@ -780,7 +813,7 @@
             ${btn('back', '', `<span aria-hidden="true">←</span> ${e(t('back'))}`, { cls: 'fab-btn fab-back' })}
             <header class="fab-detailhead"><div><h3 id="fab-detail-title" tabindex="-1">${e(poolName(S.pool))}</h3></div></header>
             <div class="fab-actions">${btn('copy', '', e(t('copyLink')))}</div>
-            <section class="fab-block"><h4 class="fab-blocktitle">${e(t('poolItems', { n: fmt(info.items.length, 0) }))}</h4>${info.repeat ? `<p class="fab-note">${e(t('poolRepeat'))}</p>` : ''}${H.isKnown(info.missing) && info.missing > 0 ? `<p class="fab-note">${e(t('poolMissing', { n: fmt(info.missing, 0) }))}</p>` : ''}<ul class="fab-poolitems">${items}</ul><p class="fab-note">${e(t('poolDraw'))}</p></section>
+            <section class="fab-block"><h4 class="fab-blocktitle">${e(poolItemsText(info.items.length))}</h4>${info.repeat ? `<p class="fab-note">${e(t('poolRepeat'))}</p>` : ''}${H.isKnown(info.missing) && info.missing > 0 ? `<p class="fab-note">${e(t('poolMissing', { n: fmt(info.missing, 0) }))}</p>` : ''}<ul class="fab-poolitems">${items}</ul><p class="fab-note">${e(t('poolDraw'))}</p></section>
             <section class="fab-block"><h4 class="fab-blocktitle">${e(t('poolUsed'))}</h4>${used ? `<ul class="fab-sublist">${used}</ul>` : `<p class="fab-note">${e(t('poolNoUse'))}</p>`}${missionsHtml([S.pool], true)}</section>
         </article>`;
     }
@@ -931,15 +964,12 @@
         // 같은 이름표를 가진 버튼이 목록과 상세에 함께 있을 수 있어서 몇 번째였는지도 기억한다.
         const sameKey = () => [...root.querySelectorAll('[data-fk]')].filter((node) => node.getAttribute('data-fk') === key);
         const nth = key && !focusKey ? Math.max(0, sameKey().indexOf(active)) : 0;
-        // 목록과 상세가 따로 스크롤되므로, 같은 탭을 다시 그릴 때는 보던 자리를 지킨다.
-        const panes = ['.fab-listpane', '.fab-detailpane'];
-        const tops = paintedTab === S.tab ? panes.map((selector) => root.querySelector(selector)?.scrollTop || 0) : [0, 0];
+        // 넓은 화면의 목록은 제 칸 안에서 스크롤되므로, 같은 탭을 다시 그릴 때는 보던 자리를 지킨다.
+        const listTop = paintedTab === S.tab ? root.querySelector('.fab-listpane')?.scrollTop || 0 : 0;
         paint(root, pageHtml());
         paintedTab = D ? S.tab : '';
-        panes.forEach((selector, index) => {
-            const pane = root.querySelector(selector);
-            if (pane && tops[index]) pane.scrollTop = tops[index];
-        });
+        const listPane = root.querySelector('.fab-listpane');
+        if (listPane && listTop) listPane.scrollTop = listTop;
         if (!key) return;
         const matches = sameKey();
         const next = matches[nth] || matches[0];
@@ -966,13 +996,11 @@
             root.scrollIntoView({ block: 'start' });
             return;
         }
-        // 넓은 화면: 상세 칸을 맨 위로 돌리고, 화면 밖에 있으면 보이는 데까지만 끌어온다.
+        // 넓은 화면: 상세는 페이지와 함께 스크롤된다. 상세의 위나 아래가 화면 밖이면 머리줄 바로 아래에서 시작하게 맞춘다
+        // (목록 칸도 같은 자리에 붙으므로 둘이 나란히 보인다).
         const pane = root.querySelector('.fab-detailpane');
         if (!pane) return;
-        pane.scrollTop = 0;
         const box = pane.getBoundingClientRect();
-        // 칸 높이는 화면 높이에 맞춰져 있다(100vh − 머리줄). 칸의 아래가 화면 밖이면 칸이 머리줄 바로 아래에 오게 맞춰,
-        // 페이지와 칸을 번갈아 내리지 않고 칸 안에서만 끝까지 볼 수 있게 한다.
         if (box.top < 80 || box.bottom > window.innerHeight) pane.scrollIntoView({ block: 'start' });
     }
     function isNarrow() {

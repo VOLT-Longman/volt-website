@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection, SHIPS_ALL, openShipFilters } = require('./helpers');
+const { mockApi, gotoSection, SHIPS_ALL, openShipFilters, closeShipFilters } = require('./helpers');
 
 // 커밋 C: 2축 태그 필터(규모·플랫폼 + 역할) + 세부 역할 검색. 같은 축 OR·축 간 AND·세부는 원문 role 단일.
 async function onShips(page) {
@@ -38,6 +38,10 @@ test.describe('2축 태그 필터 (규모·플랫폼 + 역할, 커밋 C)', () =>
             const sizes = await visibleCardTagTexts(page, '.ship-tag-size');
             return sizes.length > 0 && sizes.every((t) => t === '지상');
         }).toBe(true);
+        // 필터를 바꾸면 다시 24척부터 보여 준다. 지상 35척을 다 펼친 뒤에 센다(이름 순서에 기대지 않는다).
+        await closeShipFilters(page);
+        await page.locator('#ships-grid [data-ships-more]').click();
+        await expect(page.locator('#ships-grid [data-ship-id]')).toHaveCount(35);
         expect(await page.locator('[data-ship-id="cyclone-tr"]').count()).toBe(1);
         expect(await page.locator('[data-ship-id="freelancer"]').count()).toBe(0);
     });

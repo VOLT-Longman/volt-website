@@ -42,6 +42,27 @@
     const label = (name) => (lang() === 'ko' && name?.ko ? name.ko : name?.en || '');
     const num = (value) => (Number(value) || 0).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR');
 
+    // 고른 조건은 주소에 담는다(#missions?tab=hauling&by=…&kind=…&rank=…&all=1) — 주소를 복사해 열면 같은 화면이 나온다.
+    const routeParams = () => ({ by: state.by, kind: state.kind, rank: state.rank, all: state.includeMissing ? '1' : '' });
+    function readRoute(params = {}) {
+        state.by = String(params.by || '');
+        state.kind = KINDS.includes(params.kind) ? params.kind : '';
+        state.rank = /^\d+$/.test(params.rank || '') ? String(Number(params.rank)) : '';
+        state.includeMissing = params.all === '1';
+        state.limit = PAGE;
+        checkRoute();
+    }
+    // 자료에 없는 의뢰처 · 등급이 주소에 있으면 조용히 버린다.
+    function checkRoute() {
+        if (!state.data) return;
+        if (!Object.hasOwn(state.data.contractors, state.by)) state.by = '';
+        if (state.rank !== '' && !state.data.ranks[Number(state.rank)]) state.rank = '';
+    }
+    function syncHash() {
+        const helper = window.VOLT_HELPER;
+        if (helper?.parseHash().section === 'hauling') helper.writeHash('hauling', routeParams());
+    }
+
     const hasCargo = (contract) => Boolean(contract.cargo?.length);
     function filtered(includeMissing = state.includeMissing) {
         const rank = state.rank === '' ? null : Number(state.rank);
@@ -164,29 +185,35 @@
                 state.data = await response.json();
             }
         } catch (_error) { state.error = true; }
+        checkRoute();
         draw();
     }
 
-    function render() {
+    function render(_mount, context) {
         root = document.getElementById('hauling-app');
         if (!root || started) return;
         started = true;
+        readRoute(context?.params);
+        const status = document.getElementById('hauling-share-status');
+        document.getElementById('hauling-share')?.addEventListener('click', () => {
+            window.VOLT_HELPER.copyShareUrl('hauling', routeParams()).then((ok) => { if (status) status.textContent = window.VOLT_HELPER.text(ok ? 'copied' : 'copyFailed'); });
+        });
         root.addEventListener('click', (event) => {
             const target = event.target.closest('button'); if (!target || !root.contains(target)) return;
             if (target.hasAttribute('data-hauling-retry')) { state.error = false; load(); return; }
             if (target.hasAttribute('data-hauling-more')) { const before = state.limit; state.limit += PAGE; draw(`.hauling-table tbody tr:nth-child(${before + 1}) th`); return; }
-            if (target.hasAttribute('data-hauling-rank')) { const value = target.getAttribute('data-hauling-rank'); state.rank = state.rank === value ? '' : value; state.limit = PAGE; draw(`[data-hauling-rank="${value}"]`); }
+            if (target.hasAttribute('data-hauling-rank')) { const value = target.getAttribute('data-hauling-rank'); state.rank = state.rank === value ? '' : value; state.limit = PAGE; syncHash(); draw(`[data-hauling-rank="${value}"]`); }
         });
         root.addEventListener('change', (event) => {
-            if (event.target.id === 'hauling-missing') { state.includeMissing = event.target.checked; state.limit = PAGE; draw('#hauling-missing'); return; }
+            if (event.target.id === 'hauling-missing') { state.includeMissing = event.target.checked; state.limit = PAGE; syncHash(); draw('#hauling-missing'); return; }
             const map = { 'hauling-by': 'by', 'hauling-kind': 'kind', 'hauling-rank': 'rank' };
             const key = map[event.target.id]; if (!key) return;
-            state[key] = event.target.value; state.limit = PAGE; draw(`#${event.target.id}`);
+            state[key] = event.target.value; state.limit = PAGE; syncHash(); draw(`#${event.target.id}`);
         });
         window.VOLT_I18N?.onChange?.(() => draw());
         load();
         window.VOLT_STARMAP?.links?.load?.().then((ready) => { if (ready && state.data) draw(); });
     }
 
-    window.VOLT_HAULING = { init: render, render };
+    window.VOLT_HAULING = { init: render, render, onRoute(params) { readRoute(params); draw(); } };
 })();

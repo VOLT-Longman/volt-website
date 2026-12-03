@@ -43,7 +43,9 @@ test('A4/A6: stalled gallery does not block notices, canonical ships, or authori
         // 함선DB는 24척씩 나눠 그린다. 전체가 왔는지는 주소 값(n)으로 모두 펼쳐서 센다.
         await page.evaluate(() => { window.location.hash = '#ships?n=1000'; });
         await expect(page.locator('#ships-grid [data-compare-ship-id]')).toHaveCount(248);
-        expect(await page.evaluate(() => window.VOLT_DATA.announcements[0].title)).toBe('Fresh audit notice');
+        // 공지 목록도 쓰는 화면(첫 화면·공지)을 처음 열 때 받는다.
+        await page.evaluate(() => { window.location.hash = '#notices'; });
+        await expect.poll(() => page.evaluate(() => window.VOLT_DATA.announcements[0].title)).toBe('Fresh audit notice');
         await page.evaluate(() => { window.location.hash = '#leadership'; });
         await expect.poll(() => page.evaluate(() => window.VOLT_DATA.leadership.length)).toBe(0);
         await expect(page.locator('#leadership-grid > *')).toHaveCount(0);

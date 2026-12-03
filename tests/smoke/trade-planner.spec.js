@@ -52,8 +52,8 @@ test.describe('무역플래너', () => {
         await page.locator('#uex-commodity-results [data-commodity-id="1"]').click();
 
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('매수 후보');
-        await expect(page.locator('#uex-results')).toContainText('매도 후보');
+        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('파는 곳 후보');
         await expect(page.locator('#uex-results .uex-location-list-btn')).toHaveCount(2);
         const clippedMetaCount = await page.locator('#uex-results .uex-candidate-card').evaluateAll((cards) => (
             cards.filter((card) => {
@@ -69,10 +69,10 @@ test.describe('무역플래너', () => {
         await page.locator('#uex-results .uex-location-list-btn').first().click();
         await expect(page.locator('.uex-location-modal')).toBeVisible();
         await expect(page.locator('.uex-location-modal')).toContainText('Port A');
-        await expect(page.locator('.uex-location-modal')).toContainText('매수 가능 품목');
-        await expect(page.locator('.uex-location-modal')).toContainText('매도 가능 품목');
-        await expect(page.locator('.uex-location-modal')).toContainText('Beryl');
-        await expect(page.locator('.uex-location-modal')).toContainText('Medical Supplies');
+        await expect(page.locator('.uex-location-modal')).toContainText('여기서 살 수 있는 상품');
+        await expect(page.locator('.uex-location-modal')).toContainText('여기서 팔 수 있는 상품');
+        await expect(page.locator('.uex-location-modal')).toContainText('베릴');
+        await expect(page.locator('.uex-location-modal')).toContainText('의약용품');
         await page.keyboard.press('Shift+Tab');
         await expect.poll(() => page.locator('.uex-location-modal').evaluate((modal) => modal.contains(document.activeElement))).toBe(true);
         await page.keyboard.press('Escape');
@@ -188,26 +188,26 @@ test.describe('무역플래너', () => {
 
         // 전체: Gold + Beryl 모두 추천
         await recBtn.click();
-        await expect(recResults).toContainText('Gold');
-        await expect(recResults).toContainText('Beryl');
+        await expect(recResults).toContainText('금');
+        await expect(recResults).toContainText('베릴');
         await expect(recStatus).toHaveText(/전체 거래 후보/);
 
         // 스테이션/도시: Gold만 (지상 전용 Beryl 제외)
         await page.locator('[data-uex-loc="auto"]').click();
         await recBtn.click();
-        await expect(recResults).toContainText('Gold');
-        await expect(recResults).not.toContainText('Beryl');
+        await expect(recResults).toContainText('금');
+        await expect(recResults).not.toContainText('베릴');
         await expect(recStatus).toHaveText(/스테이션\/도시 거래 후보/);
 
         // 지상기지: Beryl만 (스테이션 전용 Gold 제외)
         await page.locator('[data-uex-loc="ground"]').click();
         await recBtn.click();
-        await expect(recResults).toContainText('Beryl');
-        await expect(recResults).not.toContainText('Gold');
+        await expect(recResults).toContainText('베릴');
+        await expect(recResults).not.toContainText('금');
         await expect(recStatus).toHaveText(/지상기지 거래 후보/);
     });
 
-    test('UEX 항성계 필터: 복수 선택으로 거점 좁히기 + 칩 동적 노출', async ({ page }) => {
+    test('UEX 행성계 필터: 복수 선택으로 거점 좁히기 + 칩 동적 노출', async ({ page }) => {
         await mockApi(page);
         await page.route(/\/api\/uex\/commodities$/, (route) => route.fulfill({
             json: { status: 'ok', data: [{ id: 1, name: 'Gold', code: 'G', category_name: 'Metal', is_visible: 1, is_available_live: 1 }] },
@@ -223,7 +223,7 @@ test.describe('무역플래너', () => {
         await gotoSection(page, '#trade-planner');
         await expect(page.locator('#uex-status')).toHaveText(/상품 1종/);
 
-        // 조회 전에는 항성계 필터 행이 숨겨져 있어야 한다(빈 라벨 노출 방지).
+        // 조회 전에는 행성계 필터 행이 숨겨져 있어야 한다(빈 라벨 노출 방지).
         await expect(page.locator('#uex-system-filter')).toBeHidden();
 
         const search = page.locator('#uex-commodity-search');
@@ -232,13 +232,13 @@ test.describe('무역플래너', () => {
         await page.locator('#uex-commodity-results [data-commodity-id="1"]').click();
         await page.locator('#uex-refresh').click();
 
-        // 항성계 칩이 데이터 기반으로 노출(전체/Pyro/Stanton)
+        // 행성계 칩이 데이터 기반으로 노출(전체/Pyro/Stanton)
         await expect(page.locator('#uex-system-filter')).toBeVisible();
         await expect(page.locator('#uex-system-chips [data-uex-system="Stanton"]')).toBeVisible();
         await expect(page.locator('#uex-system-chips [data-uex-system="Pyro"]')).toBeVisible();
 
         const results = page.locator('#uex-results');
-        // 전체: 양쪽 항성계 모두
+        // 전체: 양쪽 행성계 모두
         await expect(results).toContainText('StantonBuy');
         await expect(results).toContainText('PyroBuy');
 
@@ -335,7 +335,7 @@ test.describe('무역플래너', () => {
         await page.locator('#ledger-add').click();
 
         // 매수 10,000 / 매도 18,000 / 이윤 8,000
-        await expect(page.locator('.ledger-total-cards')).toContainText('예상 이윤');
+        await expect(page.locator('.ledger-total-cards')).toContainText('예상 이익');
         await expect(page.locator('.ledger-total-cards')).toContainText('8,000');
         await expect(page.locator('.ledger-total-cards')).toContainText('100 / 120 SCU');
         await expect(page.locator('.ledger-total-cards')).toContainText('남은 20 SCU');
@@ -347,17 +347,17 @@ test.describe('무역플래너', () => {
 
         // 기존 수익표 사용량까지 포함해 남은 카고를 넘으면 과적으로 표시하되 추가는 허용
         await page.locator('#ledger-qty').fill('30');
-        await expect(page.locator('#profit-selection-status')).toHaveText('과적');
+        await expect(page.locator('#profit-selection-status')).toHaveText('화물칸 초과');
         await expect(page.locator('#ledger-add')).toBeEnabled();
         await page.locator('#ledger-add').click();
         await expect(page.locator('.ledger-table tbody tr')).toHaveCount(2);
         await expect(page.locator('.ledger-cargo-warning')).toContainText('10 SCU');
         await expect(page.locator('.ledger-total-cards')).toContainText('130 / 120 SCU');
-        await expect(page.locator('.ledger-total-cards')).toContainText('과적 10 SCU');
+        await expect(page.locator('.ledger-total-cards')).toContainText('화물칸 초과 10 SCU');
 
         // 함선 카고를 줄이면 기존 수익표 총량 기준으로 과적 폭을 다시 계산
         await page.locator('#logistics-cargo').fill('80');
-        await expect(page.locator('#profit-selection-status')).toHaveText('과적');
+        await expect(page.locator('#profit-selection-status')).toHaveText('화물칸 초과');
         await expect(page.locator('.ledger-cargo-warning')).toContainText('50 SCU');
         await expect(page.locator('.ledger-total-cards')).toContainText('130 / 80 SCU');
         await expect(page.locator('#ledger-add')).toBeEnabled();
@@ -435,7 +435,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await selectGold(page);
         await page.locator('#uex-refresh').click();
 
-        await expect(page.locator('#uex-results')).toContainText('매수 후보');
+        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
         await expect(page.locator('#uex-results .uex-stale')).toBeVisible();
         await expect(page.locator('#uex-results .uex-stale')).toContainText('최신이 아닐 수 있습니다');
     });
@@ -449,7 +449,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await selectGold(page);
         await page.locator('#uex-refresh').click();
 
-        await expect(page.locator('#uex-results')).toContainText('매수 후보');
+        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
         await expect(page.locator('#uex-results .uex-stale')).toHaveCount(0);
     });
 
@@ -491,7 +491,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await page.locator('#logistics-cargo').fill('1000');
         await selectGold(page);
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('매수 후보');
+        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
 
         for (const bad of ['0', '-5']) {
             await page.locator('#ledger-qty').fill(bad);
@@ -508,7 +508,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await page.locator('#ledger-qty').fill('12.9');
         await page.locator('#ledger-add').click();
         await expect(page.locator('.ledger-table tbody tr')).toHaveCount(1);
-        await expect(page.locator('.ledger-table tbody tr').first()).toContainText('12 SCU');
+        await expect(page.locator('.ledger-table tbody tr').first().locator('[data-ledger-qty]')).toHaveValue('12');
     });
 
     test('EN 문구: UEX error/stale 영어 표기', async ({ browser }) => {
@@ -543,7 +543,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await page.locator('#logistics-cargo').fill('1000');
         await selectGold(page);
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('매수 후보');
+        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
 
         await page.locator('#ledger-qty').fill('50');
         await page.locator('#ledger-add').click();

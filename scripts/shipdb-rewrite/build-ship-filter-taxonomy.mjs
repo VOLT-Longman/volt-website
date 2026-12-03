@@ -1,10 +1,10 @@
 // ShipDB 필터 분류(2축) 데이터 계약 생성기 (PM 확정 지시서 커밋 B).
 // 2축: ① 규모·플랫폼(canonical size + 지상 platform) ② 역할(다중 태그 가능).
-// 입력 = canonical의 size·role·platform만. Erkul raw를 읽지 않는다(platform은 B-2에서 canonical에 포함됨).
+// 입력 = canonical의 size·role·platform만. 외부 raw 자료를 읽지 않는다(platform은 B-2에서 canonical에 포함됨).
 // 금지 입력: 레거시 focus·tags·career·설명·화물량·승무원·가격·함선ID 추측.
 //  · 역할 태그 매핑은 원문 role의 정확한 값만(문자열 추론·부분일치 자동분류 금지) — 아래 ROLE_TAGS 표.
 //  · 매핑에 없는 원문 role은 태그를 붙이지 않고 unmapped(미분류 사유)로 기록 + 세부 역할 검색/원문 라벨로 노출.
-//  · 지상은 canonical.platform==='ground'(Erkul calculatorType 파생, canonical 소유). 크기 태그 대신 지상 태그.
+//  · 지상은 canonical.platform==='ground'(게임 파일 파생, canonical 소유). 크기 태그 대신 지상 태그.
 //  · RSI 공식 데이터도 메인 함선DB에 포함한다. 해당 값은 RSI가 명시한 role·size만 사용한다.
 //
 //   node scripts/shipdb-rewrite/build-ship-filter-taxonomy.mjs
@@ -18,7 +18,7 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-// 규모·플랫폼 축. 지상은 크기가 아니라 플랫폼(Erkul calculatorType).
+// 규모·플랫폼 축. 지상은 크기가 아니라 플랫폼(canonical.platform).
 const SIZE_TAGS = [
   { key: 'small', ko: '소형', en: 'Small' },
   { key: 'medium', ko: '중형', en: 'Medium' },
@@ -113,7 +113,7 @@ for (const [role, tags] of Object.entries(ROLE_TAGS_MAP)) {
 const unmapped = distinctRoles.filter((r) => !ROLE_TAGS_MAP[r]).map((r) => ({ role: r, reason: '매핑 표 미포함 — 세부 역할 검색·원문 라벨로만 노출' }));
 if (problems.length) { console.error('taxonomy 매핑 오류:\n  ' + problems.join('\n  ')); process.exit(1); }
 
-// platform 분포(감사용) — Erkul canonical + RSI 공식 공개 집합에서 집계.
+// platform 분포(감사용) — 게임 파일 canonical + RSI 공식 공개 집합에서 집계.
 const platformCount = { ground: 0, space: 0, unknown: 0 };
 for (const ship of publicShips) if (ship.platform in platformCount) platformCount[ship.platform]++;
 
@@ -140,12 +140,13 @@ for (const r of distinctRoles) roleTagMap[r] = ROLE_TAGS_MAP[r] || [];
 // VOLT navigation groups derived from explicit source roles, not new capability claims.
 const browseGroups = [
   { key: 'combat', ko: '전투', en: 'Combat', tags: ['combat'] },
-  { key: 'support', ko: '지원', en: 'Support', tags: ['support'], include: ['Snub Carrier', 'Light Carrier', 'Multi-Role / Light Carrier'], exclude: ['Industrial', 'Heavy Construction'] },
+  // 역할 줄에 같은 이름의 칩이 있는 묶음(전투·지원·레이싱)은 그 역할 태그와 똑같은 함선을 담는다. 태그를 여럿 묶은 것은 이름에 둘 다 적는다.
+  { key: 'support', ko: '지원', en: 'Support', tags: ['support'] },
   { key: 'industry', ko: '산업', en: 'Industry', tags: ['cargo', 'mining', 'salvage', 'refining'], include: ['Industrial', 'Heavy Construction'] },
   { key: 'transport', ko: '운송·여행', en: 'Transport / touring', tags: ['transport'] },
   { key: 'exploration', ko: '탐사·과학', en: 'Exploration / science', tags: ['exploration', 'science'] },
   { key: 'racing', ko: '레이싱', en: 'Racing', tags: ['racing'] },
-  { key: 'multipurpose', ko: '다목적', en: 'Multipurpose', tags: ['multipurpose', 'modular'] },
+  { key: 'multipurpose', ko: '다목적·모듈', en: 'Multipurpose / modular', tags: ['multipurpose', 'modular'] },
 ].map(({ key, ko, en, tags, include = [], exclude = [] }) => ({
   key, ko, en,
   roles: distinctRoles.filter((role) => !exclude.includes(role) && (include.includes(role) || tags.some((tag) => roleTagMap[role].includes(tag)))),
@@ -153,7 +154,7 @@ const browseGroups = [
 
 const out = {
   layer: 'ship-filter-taxonomy',
-  note: '2축(규모·플랫폼 / 역할) 필터 분류. 사실원=Erkul canonical과 RSI 공식의 명시 size·role·platform만. 레거시 편집분류 미참조.',
+  note: '2축(규모·플랫폼 / 역할) 필터 분류. 사실원=게임 파일 canonical과 RSI 공식의 명시 size·role·platform만. 레거시 편집분류 미참조.',
   generatedFromCommit: commit,
   source: 'ships-canonical.json[].size·role·platform + ships-rsi-official.json[].rsi.size·role',
   summary: {

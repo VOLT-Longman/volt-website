@@ -67,6 +67,7 @@ Cloudflare D1 `migrations` 프레임워크(자동 추적 테이블)를 쓰지 �
 | `0016_cms_localization_actor.sql` | CMS 영어·작성자 이력·명확한 일정 날짜 보정 | `ALTER` + 트리거 교체 | ❌ |
 | `0017_published_content_english.sql` | 원문 일치·영문 미입력 공개 콘텐츠 번역 | 조건부 `UPDATE` | ✅ |
 | `0018_revoked_admin_sessions.sql` | 로그아웃한 관리자 세션 폐기 목록 (미적용이어도 서버가 첫 요청 때 자동 생성) | `CREATE IF NOT EXISTS` | ✅ |
+| `0019_event_start_time.sql` | 일정 시작 시각 컬럼(`events.start_time`, 한국 시간 `HH:MM`) + 일정 변경 이력 트리거 교체 (미적용이어도 일정 저장·표시는 정상, 시각만 저장되지 않음) | `ALTER TABLE ADD COLUMN` + 트리거 교체 | ❌ |
 
 > **핵심:** `ALTER TABLE ADD COLUMN`(0007·0008·0010)은 **재실행하면 `duplicate column name` 오류로 실패**한다.
 > 이미 적용한 마이그레이션은 다시 실행하지 않는다. `CREATE IF NOT EXISTS`/`INSERT OR IGNORE`류는 재실행해도 무해하다.
@@ -170,6 +171,28 @@ ALTER TABLE partner_fleets DROP COLUMN photo_url;
 - 0008을 되돌려도 **KO 공지(title/content/tag)와 기존 데이터는 그대로**다(EN은 nullable 추가였음).
 - `CREATE TABLE`류(0001·0003~0006)는 되돌릴 일이 거의 없다. 굳이 제거하려면 `DROP TABLE <name>;`(데이터 삭제 주의).
 
+### 5-2a. 0019 일정 시작 시각 — 수동 적용 절차
+
+코드는 `start_time` 컬럼이 없어도 동작한다(일정 저장·목록·공개 표시 정상, 시작 시각만 저장되지 않고 빈 값으로 보임).
+따라서 **코드 배포 → 0019 적용** 순서로 진행하면 되고, 적용 전까지 관리자가 넣은 시작 시각은 버려진다.
+적용은 한 번만 한다(`ALTER TABLE ADD COLUMN`이라 다시 실행하면 `duplicate column name` 오류).
+
+```bash
+# (1) 이미 적용됐는지 확인 — 결과에 start_time 이 있으면 적용하지 않는다
+npx wrangler d1 execute <DB_NAME> --remote --command "SELECT name FROM pragma_table_info('events') WHERE name = 'start_time';"
+
+# (2) 백업(5-1) 후 적용
+npx wrangler d1 execute <DB_NAME> --remote --file=migrations/0019_event_start_time.sql
+
+# (3) 확인 — 컬럼과 적용 기록
+npx wrangler d1 execute <DB_NAME> --remote --command "SELECT name FROM pragma_table_info('events') WHERE name = 'start_time';"
+npx wrangler d1 execute <DB_NAME> --remote --command "SELECT id, applied_at FROM schema_migrations WHERE id = '0019';"
+```
+
+- 적용 후 확인: 관리자 화면에서 일정 하나에 시작 시각을 넣고 저장 → 다시 열었을 때 시각이 남아 있으면 정상.
+- 되돌리기: `migrations/0016_cms_localization_actor.sql`의 `cms_history_events_create/update/delete` 트리거 3개를 먼저 다시 만들고(트리거가 `start_time`을 참조하므로 순서 중요),
+  그다음 `ALTER TABLE events DROP COLUMN start_time;` 과 `DELETE FROM schema_migrations WHERE id = '0019';` 를 실행한다. 입력해 둔 시작 시각은 함께 삭제된다.
+
 ### 5-3. 프런트/코드 롤백
 
 - 배포 롤백은 Git: 문제 커밋 이전으로 되돌려 push하면 Cloudflare Pages가 재배포한다.
@@ -212,17 +235,13 @@ Cloudflare Pages 는 배포마다 고유 주소(`<hash>.volt-ceo.pages.dev`)를 
 
 ## 7. 데이터 파이프라인 (함선 DB / 가격 / EN)
 
-공개 ShipDB 는 게임 파일(게임 캐시 + 한국어 패치)에서 재생성한다. 소유자 결정(2026-11-18)으로 Erkul 데이터·API 는 쓰지 않으며, `scripts/erkul/` 의 동기화 스크립트는 실행하면 바로 종료되는 폐기 스텁이다(`shipdb:erkul:*` npm 스크립트도 없다).
+공개 ShipDB 는 게임 파일(게임 캐시 + 한국어 패치)에서 재생성한다. 소유자 결정(2026-11-18)으로 다른 팬 사이트의 데이터·API 는 쓰지 않으며, 예전 외부 동기화 스크립트·보관 자료·관리자 미리보기 기능은 2026-12-03에 저장소에서 삭제했다.
 
 ```bash
 npm run shipdb:canonical:build        # canonical·localization·taxonomy·manifest 재생성
 ```
 
-> 아래 Erkul 관련 서술(이 문단과 7-1절)은 2026-11-18 이전 기록이다. 따라 하지 않는다.
-
-(기록) 2026-10-05부터 Erkul `cdn.erkul.games/LIVE/catalog.bin`(schema 8)과 `prices.bin`(schema 2)을 사용한다. 압축 해제와 SHA-256 검증 후 기존 정규화 형식으로 변환한다. 가격의 LIVE 게임 버전이 함선 catalog와 다르면 중단한다. `catalog-details.json`은 공개 원본의 최소 상세 자료와 파일 해시를 보관하며, CMS는 변하지 않은 파일을 다시 받지 않는다. 무료 Workers 요청 한도를 위해 한 번의 미리보기에서 변경 상세 35건까지 확인하며, 그보다 많으면 로컬 Safe Apply를 안내한다.
-
-반영되지 않은 신규 후보는 자동 추가하지 않는다. 원본에서 빠진 변형은 기존 수치와 기존 날짜를 유지하며 과거 자료로 표시한다. 재매칭을 하지 않는 Safe Apply가 현재 운영 갱신 경로다. 공개 화물량은 일반 화물칸 기준이고 광석 저장량을 포함하지 않는다.
+공개 화물량은 일반 화물칸 기준이고 광석 저장량을 포함하지 않는다.
 
 UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 같은 가격 요청의 원본 조회를 최대 1분 간격으로 제한한다. 최신성은 선택 매수·매도 중 오래된 보고 시각으로 판정하며, 미확인·미래 시각도 경고한다. 예상 수익은 보고된 재고·수요 범위로 계산하고, 미보고 수량은 제한으로 추정하지 않는다. 수익표의 직접 입력 수량은 유지하되 보고량을 넘으면 이론 수익 안내를 표시한다.
 
@@ -235,14 +254,6 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
   `name`·`name_ko`·`hidden` 3개뿐**이다 — 사양·분류·설명(`role`·`size`·`crew`·`cargo`·`price_usd`·`tags` 등)은
   canonical이 소유하므로 API가 거부한다(`CANONICAL_OVERRIDE_FIELDS`). D1에 남은 해당 컬럼은 읽지도 쓰지도 않는
   정지 데이터이며, 물리 삭제는 백업·복구 리허설 확인 후 별도 마이그레이션으로만 진행한다.
-
----
-
-## 7-1. ShipDB 2.0 — Erkul Live 동기화 런북 (폐기)
-
-소유자 결정(2026-11-18)으로 Erkul Live 동기화는 폐기됐다. 예전 절차(`shipdb:erkul:apply`·`translate-descriptions`·`post-apply` 등)는 실행하지 않는다 —
-실행하면 게임 파일 기준 함선 데이터와 한국어 설명을 옛 Erkul 값으로 되돌린다. `scripts/erkul/` 의 해당 스크립트는 메시지를 출력하고 실패로 끝나는 스텁이며,
-예전 절차 전문은 git 이력(`git log -- docs/OPERATIONS_RUNBOOK.md`)에 남아 있다. 함선 데이터 갱신은 7절의 `npm run shipdb:canonical:build` 를 따른다.
 
 ---
 

@@ -83,6 +83,7 @@
             errData: '게임 자료를 불러오지 못했습니다. 다시 시도해 주세요.',
             copied: '주소를 복사했습니다.',
             copyFailed: '주소를 복사하지 못했습니다. 주소창에서 직접 복사해 주세요.',
+            moneyBad: '읽을 수 없는 값입니다. 숫자나 500k, 2m, 200만처럼 적어 주세요. 저장된 값은 바꾸지 않았습니다.',
             chipAny: '상관없음',
             chipInclude: '포함',
             chipExclude: '제외',
@@ -116,6 +117,7 @@
             errData: 'Game data could not be loaded. Please try again.',
             copied: 'Link copied.',
             copyFailed: 'The link could not be copied. Please copy it from the address bar.',
+            moneyBad: 'That value could not be read. Use a number, or shorthand like 500k or 2m. The saved value was not changed.',
             chipAny: 'Any',
             chipInclude: 'Include',
             chipExclude: 'Exclude',
@@ -831,9 +833,19 @@
     });
 
     function systemLabel(system) {
-        if (!system) return lang() === 'ko' ? '전체 항성계' : 'All systems';
+        if (!system) return lang() === 'ko' ? '전체 행성계' : 'All systems';
         const labels = { Stanton: '스탠턴', Pyro: '파이로', Nyx: '닉스' };
         return lang() === 'ko' ? labels[system] || system : system;
+    }
+
+    // UEX 가 보낸 장소 이름 가운데 게임 자료와 잇지 못한 것: 사이트 번역표(data/volt-localization.js, 한글 패치 이름)에 있으면
+    // 다른 장소 이름처럼 "한글 [English]"로 적는다. 없으면 UEX 이름 그대로.
+    function uexPlace(uex) {
+        if (!uex || lang() !== 'ko') return uex || '';
+        const key = (value) => String(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+        const table = window.VOLT_LOCALIZATION?.locations || {};
+        const found = Object.keys(table).find((entry) => key(entry) === key(uex));
+        return found ? `${table[found]} [${uex}]` : uex;
     }
 
     // 가격 보고를 언제 것까지 쓸지: 무역 화면(한 번 왕복 · 여러 곳 돌기 · 시세)이 모두 같은 목록과 같은 말을 쓴다.
@@ -843,7 +855,7 @@
         const days = PRICE_AGE_CHOICES.includes(current) || !(current > 0) ? PRICE_AGE_CHOICES : [...PRICE_AGE_CHOICES, current].sort((a, b) => a - b);
         return days.map((value) => {
             const amount = num(value < 1 ? value * 24 : value, { digits: 1 });
-            const label = value < 1 ? (ko ? `${amount}시간 이내` : `${amount} hours old`) : (ko ? `${amount}일 이내` : `${amount} days old`);
+            const label = value < 1 ? (ko ? `${amount}시간 이내` : `${amount} hours old`) : (ko ? `${amount}일 이내` : `${amount} ${value === 1 ? 'day' : 'days'} old`);
             return { value, label: value === DEFAULT_PRICE_AGE_DAYS ? `${label} ${ko ? '(기본)' : '(default)'}` : label };
         });
     }
@@ -913,15 +925,28 @@
             const button = event.target.closest('button[data-budget-for]');
             if (button && document.activeElement?.id === button.dataset.budgetFor) event.preventDefault();
         });
+        // 칸에 읽을 수 없는 값이 남아 있어도(오류 상태) 더하기 단추가 듣도록, 마지막으로 읽을 수 있었던 값을 칸 id별로 기억한다.
+        const lastValid = new Map();
+        const remember = event => {
+            const field = event.target;
+            if (!field?.id || !root.querySelector(`button[data-budget-for="${CSS.escape(field.id)}"]`)) return;
+            const value = parseMoney(field.value);
+            if (value !== undefined) lastValid.set(field.id, value);
+        };
+        root.addEventListener('focusin', remember);
+        root.addEventListener('input', remember);
         root.addEventListener('click', event => {
             const button = event.target.closest('button[data-budget-for]');
             if (!button || button.disabled) return;
             const field = document.getElementById(button.dataset.budgetFor);
             if (!field || field.disabled || !root.contains(field)) return;
             const step = Number(button.dataset.increment);
-            const current = parseMoney(field.value);
+            const parsed = parseMoney(field.value);
+            // 오류 상태면 마지막으로 읽을 수 있었던 값(없으면 0)에서 시작한다. 아래 change 가 화면의 오류 표시를 지운다.
+            const current = parsed !== undefined ? parsed : lastValid.get(field.id) ?? 0;
             if (!step) field.value = '';
-            else if (current !== undefined) field.value = String((current ?? 0) + step);
+            else field.value = String((current ?? 0) + step);
+            lastValid.set(field.id, step ? (current ?? 0) + step : null);
             field.dispatchEvent(new Event('change', { bubbles: true }));
         });
     }
@@ -1241,7 +1266,7 @@
 
     window.VOLT_HELPER = {
         conditionRow, parseMoney, budgetButtons, bindBudgetButtons,
-        conditionSummary, systemLabel, priceAgeOptions,
+        conditionSummary, systemLabel, uexPlace, priceAgeOptions,
         SECTIONS, HASH_SECTIONS, DEFAULT_PRICE_AGE_DAYS, CACHE_VERSION,
         lang, text, translator, name, esc,
         isKnown, unknown, num, price, scu, unit, percent, age, ageSeconds, ageLevel, duration, sourceLine,

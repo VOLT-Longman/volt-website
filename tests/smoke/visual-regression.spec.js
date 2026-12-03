@@ -31,7 +31,8 @@ async function stabilize(page) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForFunction(() => {
         const image = document.querySelector('.hero-cine-image');
-        return !image || (image.complete && image.naturalWidth > 0);
+        // 첫 화면이 아니면 그림은 받지 않는다(loading="lazy", 숨은 첫 화면 안).
+        return !image || !image.getClientRects().length || (image.complete && image.naturalWidth > 0);
     });
     await page.locator('.fleet-section-photo img:visible').evaluateAll(async images => {
         await Promise.all(images.map(image => image.decode()));

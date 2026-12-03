@@ -63,6 +63,28 @@ test.describe('3단계: 초점을 잃지 않는다', () => {
         expect(await page.evaluate(() => document.activeElement?.getAttribute('data-tag'))).toBe('all');
     });
 
+    test('공지 목록이 늦게 도착해 태그 단추 줄을 다시 그려도 초점이 같은 단추에 남는다', async ({ page }) => {
+        await mockApi(page);
+        // 공지 응답을 붙잡아 둔다: 그동안 화면은 저장소의 기본 공지로 단추 줄을 그려 둔다.
+        let release;
+        const held = new Promise((resolve) => { release = resolve; });
+        await page.route('**/api/notices', async (route) => { await held; await route.fallback(); });
+        await gotoSection(page, '#notices');
+        const second = page.locator('#notice-filters .notice-filter-btn').nth(1);
+        const tag = await second.getAttribute('data-tag');
+        await second.focus();
+        await second.evaluate((node) => { node.dataset.before = '1'; });
+        const arrived = page.waitForResponse('**/api/notices');
+        release();
+        await arrived;
+        // 줄이 새로 그려졌고(표시해 둔 예전 단추는 사라짐) 초점은 같은 태그의 새 단추에 있다.
+        await expect(page.locator('#notice-filters [data-before]')).toHaveCount(0);
+        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-tag'))).toBe(tag);
+        await page.keyboard.press('Enter');
+        await expect(page.locator(`#notice-filters [data-tag="${tag}"]`)).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.evaluate(() => document.activeElement?.getAttribute('data-tag'))).toBe(tag);
+    });
+
     test('함선 비교에 넣고 빼도 초점이 화면 안에 남는다', async ({ page }) => {
         await mockApi(page);
         await page.setViewportSize({ width: 1440, height: 900 });

@@ -25,7 +25,7 @@ test.describe('인터랙티브 랜딩 (D)', () => {
         await gotoSection(page, '');
         const cards = page.locator('.landing-card');
         await expect(cards).toHaveCount(3);
-        // 함선 수는 volt-data 기준 실수치 (하드코딩 폴백 240이 아니어야 함)
+        // 함선 수는 volt-data 기준 실수치 (자료에서 읽은 값이어야 함)
         const shipsCount = await page.locator('[data-landing-count="ships"]').textContent();
         expect(Number(shipsCount)).toBeGreaterThan(200);
         await expect(page.locator('[data-landing-count="members"]')).not.toHaveText('');
@@ -49,13 +49,18 @@ test.describe('인터랙티브 랜딩 (D)', () => {
             await page.route('**/api/notices', route => route.fulfill({ json: { items: [
                 { id: 'old-pin', title: '지난 고정 공지', date: '2026-01-01', pinned: true, content: '이전 공지' },
                 { id: 'earlier', title: '먼저 게시한 공지', date: '2026-10-05', updatedAt: '2026-10-05T01:00:00.100Z' },
-                { id: 'latest & safe', title: '최신 함대 업데이트 <안전>', titleEn: 'Latest fleet update <safe>', date: '2026-10-05', updatedAt: '2026-10-05T02:00:00.100Z', tag: '시스템', tagEn: 'System', content: '공지 본문', contentEn: 'Notice body' }
+                { id: 'latest & safe', title: '최신 함대 업데이트 <안전>', titleEn: 'Latest fleet update <safe>', date: '2026-10-05', updatedAt: '2026-10-05T02:00:00.100Z', tag: '작전', tagEn: 'Operation', content: '공지 본문', contentEn: 'Notice body' },
+                // 사이트 업데이트 기록(태그 시스템·업데이트)은 더 새 글이어도 첫 화면에 나오지 않는다.
+                { id: 'site-log', title: '사이트 업데이트 기록', titleEn: 'Site update log', date: '2026-10-06', pinned: true, tag: '시스템', tagEn: 'System', content: '기록' },
+                { id: 'site-log-2', title: '화면 개선 기록', titleEn: 'Screen update log', date: '2026-10-07', tag: '업데이트', tagEn: 'Update', content: '기록' }
             ] } }));
             await gotoSection(page, '');
             const latest = page.locator('.hero-notice-link');
             await expect(latest).toContainText(title);
             await expect(latest).toHaveAttribute('href', '?notice=latest%20%26%20safe#notices');
             await expect(page.locator('.landing-notice-row').first()).toContainText('지난 고정 공지');
+            await expect(page.locator('.landing-notice-row')).toHaveCount(3);
+            await expect(page.locator('#hero-news, #landing-notices-list')).not.toContainText([/기록|update log/i, /기록|update log/i]);
             expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
             await latest.click();
             await expect(page.locator('#global-modal-title')).toHaveText(title);
@@ -166,7 +171,7 @@ test.describe('인터랙티브 랜딩 (D)', () => {
         await gotoSection(page, '');
         const buttons = page.locator('#home .hero-content .hero-buttons .btn');
         await expect(buttons).toHaveCount(3);
-        await expect(page.locator('.hero-proof dd').first()).toHaveText('2953');
+        await expect(page.locator('.hero-proof dd').first()).toHaveText('2023');
         await expect(buttons.nth(0)).toHaveClass(/btn-secondary/);
         await expect(buttons.nth(1)).toHaveClass(/btn-secondary/);
         await expect(buttons.nth(2)).toHaveClass(/btn-primary/);

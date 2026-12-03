@@ -5,8 +5,9 @@ const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 test.describe('화면 평가 보완', () => {
     test('공지 미리보기: 소제목·구분선을 건너뛰고 실제 문장을 보여준다', async ({ page }) => {
         await mockApi(page);
+        // 두 글 모두 함대 공지 탭(기본 탭)에 나오는 태그를 쓴다. '업데이트'·'시스템' 태그는 사이트 업데이트 탭으로 간다.
         await page.route(/\/api\/notices$/, (route) => route.fulfill({ json: { items: [
-            { id: 'n1', title: '함선DB 정리', tag: '업데이트', date: '2026-10-18', pinned: true, published: true,
+            { id: 'n1', title: '함선DB 정리', tag: '공지', date: '2026-10-18', pinned: true, published: true,
                 content: '■ 내용\n\n함선DB에서 사진이 없던 8개 항목을 정리했습니다.\n\n⸻\n\n■ 주요 변경 사항\n\n1. 이미지 미등록 항목 정리',
                 titleEn: 'Ship DB cleanup', contentEn: '■ Overview\n\nWe removed eight entries without photos.\n\n---\n\n■ Changes' },
             { id: 'n2', title: '소제목 없는 공지', tag: '안내', date: '2026-10-17', pinned: false, published: true, content: '첫 문장입니다.\n둘째 문장입니다.' },

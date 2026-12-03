@@ -36,10 +36,6 @@
         return typeof deps.formatCommodityLabel === 'function' ? deps.formatCommodityLabel(name) : name;
     }
 
-    // 데이터 최신성 임계값. date_modified 기준으로 stale 여부를 판정한다.
-    const UEX_STALE_WARNING_MS = 15 * 60 * 1000;
-    const UEX_STALE_DANGER_MS = 60 * 60 * 1000;
-
     // 실패 종류(timeout/network/invalid)를 uexType으로 실어 보내 패널이 상태별 문구를 고르게 한다.
     function createUexError(type, message) {
         const error = new Error(message);
@@ -50,16 +46,6 @@
     // 캐치한 에러에서 실패 종류를 뽑는다. 분류 못하면 network로 본다.
     function uexErrorType(error) {
         return (error && error.uexType) || 'network';
-    }
-
-    // date_modified(unix seconds) 기준 최신성 등급: fresh / warning / danger / unknown.
-    function getStaleLevel(lastUpdatedSec) {
-        if (!lastUpdatedSec) return 'unknown';
-        const ageMs = Date.now() - Number(lastUpdatedSec) * 1000;
-        if (!Number.isFinite(ageMs) || ageMs < 0) return 'unknown';
-        if (ageMs >= UEX_STALE_DANGER_MS) return 'danger';
-        if (ageMs >= UEX_STALE_WARNING_MS) return 'warning';
-        return 'fresh';
     }
 
     // fetchUexData(path, ttlMs, options)
@@ -124,12 +110,12 @@
         return false; // 미분류는 auto/ground 어느 필터에도 포함하지 않는다.
     }
 
-    // 항성계(Star System) 분류. UEX commodities_prices의 star_system_name을 그대로 쓴다.
+    // 행성계(Star System) 분류. UEX commodities_prices의 star_system_name을 그대로 쓴다.
     function getStarSystem(row) {
         return (row && row.star_system_name) ? row.star_system_name : '';
     }
 
-    // 가격 데이터에 실제로 존재하는 항성계 목록(중복 제거·정렬). 칩 UI 소스로 쓴다.
+    // 가격 데이터에 실제로 존재하는 행성계 목록(중복 제거·정렬). 칩 UI 소스로 쓴다.
     function listStarSystems(prices) {
         const set = new Set();
         (Array.isArray(prices) ? prices : []).forEach((row) => {
@@ -139,7 +125,7 @@
         return Array.from(set).sort((a, b) => a.localeCompare(b));
     }
 
-    // systems가 비어 있으면(전체) 모두 통과. 지정 시 해당 항성계만, 항성계 미상 행은 제외.
+    // systems가 비어 있으면(전체) 모두 통과. 지정 시 해당 행성계만, 행성계 미상 행은 제외.
     function systemMatchesFilter(row, systems) {
         if (!Array.isArray(systems) || systems.length === 0) return true;
         const name = getStarSystem(row);
@@ -148,7 +134,7 @@
 
     // selectionState는 호출자(main.js)가 소유한다. 여기서는 인자로만 받아 갱신한다.
     // locationFilter: 'all' | 'auto'(스테이션·도시) | 'ground'(지상기지) — best 선정 입력까지 좁힌다.
-    // systemFilter: 항성계 이름 배열(빈 배열=전체) — 위치 필터와 AND로 적용한다.
+    // systemFilter: 행성계 이름 배열(빈 배열=전체) — 위치 필터와 AND로 적용한다.
     function buildUexCandidateModel(prices, commodity = null, selectionState = { buyKey: '', sellKey: '' }, locationFilter = 'all', systemFilter = []) {
         const noLoc = !locationFilter || locationFilter === 'all';
         const noSys = !Array.isArray(systemFilter) || systemFilter.length === 0;
@@ -270,5 +256,5 @@
         return '추천';
     }
 
-    window.VOLT_UEX = { init, fetchUexData, buildUexCandidateModel, scoreRecommendedCommodity, getLocationType, getStarSystem, listStarSystems, uexErrorType, getStaleLevel };
+    window.VOLT_UEX = { init, fetchUexData, buildUexCandidateModel, scoreRecommendedCommodity, getLocationType, getStarSystem, listStarSystems, uexErrorType };
 })();

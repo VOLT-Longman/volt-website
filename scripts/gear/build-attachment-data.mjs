@@ -316,10 +316,13 @@ for (const cls of [...used].sort((a, b) => a.localeCompare(b))) {
     if (!attachmentsOut[cls].stats) attachmentsOut[cls].stats = {};
     // 게임 설명문 수치와 자료 값이 다른 곳(둘 다 게임 파일이다. 수치는 자료 칸을, 설명은 설명문 그대로를 싣는다)
     const pct = (label) => { const line = lines.find((l) => l.label.toLowerCase() === label); const m = line?.value.match(/^([+-]?\d+(?:\.\d+)?)\s*%$/); return m ? Number(m[1]) : undefined; };
-    for (const [label, key] of [['damage', 'damage'], ['fire rate', 'fireRate'], ['projectile speed', 'projectileSpeed'], ['audible range', 'soundRadius'], ['aim time', 'aimTime'], ['heat', 'heat'], ['charge time', 'chargeTime'], ['recoil time', 'recoilTime']]) {
+    for (const [label, key] of [['damage', 'damage'], ['fire rate', 'fireRate'], ['projectile speed', 'projectileSpeed'], ['audible range', 'soundRadius'], ['aim time', 'aimTime'], ['heat', 'heat'], ['charge time', 'chargeTime'], ['recoil time', 'recoilTime'],
+        ['spread', 'spreadMin'], ['spread', 'spreadMax'], ['spread', 'spreadPerShot'], ['spread min', 'spreadMin'], ['spread max', 'spreadMax'], ['spread per shot', 'spreadPerShot'],
+        ['aim recoil', 'recoilAimYaw'], ['aim recoil', 'recoilAimPitch'], ['horizontal aim recoil', 'recoilAimYaw'], ['vertical aim recoil', 'recoilAimPitch']]) {
         const said = pct(label); if (said === undefined) continue;
         const have = Math.round(((stats[key] ?? 1) - 1) * 1000) / 10;
-        if (Math.abs(said - have) > 1) { descMismatch.push(`${cls}: ${label} 설명 ${said}% / 자료 ${have}%`); attachmentsOut[cls].descDiffers = [...(attachmentsOut[cls].descDiffers || []), key]; }
+        // 화면은 자료 값을 0.1% 단위로 보여 준다. 설명문과 1%p 이상 벌어지면(예: 설명 -12.5% / 자료 -11.5%) 다르다고 표시한다.
+        if (Math.round(Math.abs(said - have) * 10) >= 10 && !attachmentsOut[cls].descDiffers?.includes(key)) { descMismatch.push(`${cls}: ${label} 설명 ${said}% / 자료 ${have}%`); attachmentsOut[cls].descDiffers = [...(attachmentsOut[cls].descDiffers || []), key]; }
     }
 }
 // 종류 낱말: 한국어 패치가 그 물건의 설명문을 옮기지 않아 영어로 남은 곳은, 같은 영어 낱말을 쓰는 다른 부착물의

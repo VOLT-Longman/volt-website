@@ -151,3 +151,159 @@ test('N13 휴대폰: 운송 표의 시간 칸 이름은 "예상 시간"이다', 
     expect(await cell.evaluate((node) => getComputedStyle(node, '::before').content)).toBe('"예상 시간"');
     await expect(page.locator('#hauling')).not.toContainText('제한 시간');
 });
+
+// ── 2차 마무리 (2026-12-03) ─────────────────────────────────────────────────
+const koTitle = (c) => (data.texts[c.t]?.[1] || data.texts[c.t]?.[0] || '');
+const chipLabels = (page, key) => page.locator(`[data-ms-chip="${key}"]`).evaluateAll((chips) => chips.map((chip) => chip.textContent.trim()));
+
+test('H07 임무 거르기: 이벤트 칩은 게임 글의 이벤트 이름, 뜻 모를 임무 종류에는 설명이 붙는다', async ({ page }) => {
+    const problems = await open(page, PC, '?lang=ko#missions');
+    await missionsReady(page);
+    await page.locator('[data-ms-filters] > summary').click();
+    await page.locator('[data-ms-fold="ev"] > summary').click();
+    const events = await chipLabels(page, 'ev');
+    // 이벤트 임무 제목이 모두 같은 머리말로 시작하면 그 머리말이 이벤트 이름이다 (예: '연합 구호: …').
+    const heads = {};
+    for (const c of data.contracts) {
+        for (const id of c.ev || []) {
+            if (!heads[id]) heads[id] = new Set();
+            heads[id].add(/^([^:{]+):/.exec(koTitle(c))?.[1].trim() || '');
+        }
+    }
+    const named = Object.values(heads).filter((set) => set.size === 1 && [...set][0]).map((set) => [...set][0]);
+    expect(named.length).toBeGreaterThan(2);
+    for (const name of named) expect(events).toContain(name);
+    expect(events.length).toBe(Object.keys(heads).length);
+    expect(new Set(events).size).toBe(events.length);
+    // 내부 이름을 띄어 쓴 영어(Clean Air, Ro X …)는 남지 않는다.
+    for (const id of Object.keys(heads)) expect(events).not.toContain(data.scenarios[id].name.replace(/_(Mission)?Scenario$/, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' '));
+    for (const label of events) expect(label).toMatch(/[가-힣]/);
+
+    const types = await chipLabels(page, 'type');
+    const local = data.contracts.filter((c) => c.type === 'Local');
+    const localCon = [...new Set(local.map((c) => data.texts[c.con][1]))];
+    expect(localCon).toHaveLength(1);
+    expect(types).toContain(`${data.types.Local.ko} (${localCon[0]})`);
+    expect(types.some((label) => label.startsWith(`${data.types.Priority.ko} (`))).toBe(true);
+    expect(types.some((label) => label.startsWith(`${data.types.Courier.ko} (`))).toBe(true);
+    expect(types).toContain(data.types.Delivery.ko);
+
+    // 카드의 의뢰처 이름은 칩과 같은 표기다 (한 의뢰처에 한글 표기가 둘이어도 하나로).
+    await page.locator('[data-ms-fold="con"] > summary').click();
+    const contractors = await chipLabels(page, 'con');
+    const event = Object.keys(heads).find((id) => data.contracts.some((c) => c.ev?.includes(id) && c.by));
+    await gotoSection(page, `?lang=ko#missions?ev=${event}`);
+    await expect(page.locator('.missions-tile').first()).toBeVisible();
+    for (const sub of await page.locator('.missions-tile .missions-sub').allTextContents()) expect(contractors).toContain(sub.split(' · ')[0]);
+    expect(problems).toEqual([]);
+});
+
+test('H07 영어: 임무 종류 이름은 모두 대문자로 시작한다', async ({ page }) => {
+    await open(page, PC, '?lang=en#missions');
+    await missionsReady(page);
+    await page.locator('[data-ms-filters] > summary').click();
+    const types = await chipLabels(page, 'type');
+    expect(types.length).toBeGreaterThan(10);
+    for (const label of types) expect(label).toMatch(/^[A-Z]/);
+});
+
+test('H12 PC 제작: 상세는 페이지와 함께 스크롤되고, 목록 칸만 머리줄 아래에 붙어 따로 스크롤된다', async ({ page }) => {
+    const problems = await open(page, PC, '?lang=ko#fabricator?bp=BP_CRAFT_Mining_Laser_THCN_Helix_S1');
+    await expect(page.locator('#fab-detail-title')).toBeVisible({ timeout: 20000 });
+    const detail = fab(page).locator('.fab-detailpane');
+    const list = fab(page).locator('.fab-listpane');
+    // 상세 칸에는 안쪽 스크롤이 없다.
+    expect(await detail.evaluate((node) => [getComputedStyle(node).overflowY, node.scrollHeight - node.clientHeight])).toEqual(['visible', 0]);
+    expect(await list.evaluate((node) => getComputedStyle(node).position)).toBe('sticky');
+    // 임무 목록을 펴서 상세가 화면보다 길어져도 페이지 하나만 내리면 끝까지 보인다.
+    await fab(page).locator('[data-act="missions"]').first().click();
+    await expect(fab(page).locator('a.fab-link[data-mission-preview]').first()).toBeVisible();
+    expect(await detail.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(900);
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await expect.poll(() => list.evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBe(96);
+    expect(await list.evaluate((node) => Math.round(node.getBoundingClientRect().bottom))).toBeLessThanOrEqual(900);
+    expect(await detail.evaluate((node) => Math.round(node.getBoundingClientRect().top))).toBeLessThan(0);
+    expect(problems).toEqual([]);
+});
+
+test('H15 운송 계약: 탭 줄 오른쪽에 주소 복사 단추가 있고, 고른 조건이 주소에 담겨 그대로 다시 열린다', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const problems = await open(page, PC, '?lang=ko#missions?tab=hauling');
+    await expect(page.locator('#hauling-app .hauling-table')).toBeVisible({ timeout: 20000 });
+    const share = page.locator('#hauling-share');
+    await expect(share).toHaveText('이 화면 주소 복사');
+    // 임무 화면의 단추와 같은 자리: 탭 줄과 같은 줄, 오른쪽 끝.
+    const boxes = await page.evaluate(() => ['#hauling .tool-view-links', '#hauling-share'].map((selector) => { const box = document.querySelector(selector).getBoundingClientRect(); return { top: box.top, bottom: box.bottom, right: box.right, left: box.left }; }));
+    expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].top);
+    expect(boxes[1].bottom).toBeLessThanOrEqual(boxes[0].bottom);
+    expect(boxes[1].left).toBeGreaterThan(boxes[0].right);
+
+    await page.locator('#hauling-kind').selectOption('solar');
+    await page.locator('#hauling-missing').check();
+    await page.locator('.hauling-rank').nth(1).click();
+    await expect(page).toHaveURL(/#missions\?all=1&kind=solar&rank=1&tab=hauling$/);
+    const count = await page.locator('.hauling-count').innerText();
+    await share.click();
+    await expect(page.locator('#hauling-share-status')).toHaveText('주소를 복사했습니다.');
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(page.url().replace('?lang=ko', ''));
+
+    // 복사한 주소를 새로 열면 같은 조건 · 같은 결과다.
+    await page.goto('about:blank');
+    await gotoSection(page, `?lang=ko${new URL(copied).hash}`);
+    await expect(page.locator('#hauling-kind')).toHaveValue('solar');
+    await expect(page.locator('#hauling-rank')).toHaveValue('1');
+    await expect(page.locator('#hauling-missing')).toBeChecked();
+    await expect(page.locator('.hauling-count')).toHaveText(count);
+
+    // 자료에 없는 값은 조용히 버린다.
+    await page.goto('about:blank');
+    await gotoSection(page, '?lang=ko#missions?tab=hauling&by=__proto__&kind=nope&rank=99');
+    await expect(page.locator('#hauling-app .hauling-table')).toBeVisible();
+    await expect(page.locator('#hauling-by')).toHaveValue('');
+    await expect(page.locator('#hauling-kind')).toHaveValue('');
+    await expect(page.locator('#hauling-rank')).toHaveValue('');
+    expect(problems).toEqual([]);
+});
+
+test('H15 휴대폰: 운송 계약의 주소 복사 단추는 탭 줄 바로 아래 한 줄을 차지한다', async ({ page }) => {
+    await open(page, PHONE, '?lang=ko#missions?tab=hauling');
+    await expect(page.locator('#hauling-app .hauling-table')).toBeAttached({ timeout: 20000 });
+    const boxes = await page.evaluate(() => ['#hauling .tool-view-links', '#hauling-share'].map((selector) => { const box = document.querySelector(selector).getBoundingClientRect(); return { top: box.top, bottom: box.bottom, width: box.width }; }));
+    expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom);
+    expect(boxes[1].width).toBeGreaterThan(300);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('N42 제작: 설계도 묶음 이름이 서로 겹치지 않고, 주는 쪽이 없으면 그렇다고 적혀 있다', async ({ page }) => {
+    const problems = await open(page, PC, '?lang=ko#fabricator?tab=pools');
+    const rows = fab(page).locator('.fab-listpane .fab-row');
+    await expect(rows.first()).toBeVisible({ timeout: 20000 });
+    // 주는 쪽 자료(pool-givers.json)를 받은 뒤의 이름을 본다.
+    await expect(fab(page).locator('.fab-list [data-act="pool"]', { hasText: ' 보상 · ' }).first()).toBeVisible();
+    const list = await rows.evaluateAll((nodes) => nodes.map((node) => [node.querySelector('.fab-rowname').textContent, node.querySelector('.fab-meta').textContent]));
+    expect(list.length).toBeGreaterThan(100);
+    expect(new Set(list.map(([name]) => name)).size).toBe(list.length);
+    for (const [name, meta] of list) expect(name.includes(' 보상 · ') || meta.includes('주는 임무 자료에 없음'), name).toBe(true);
+    expect(problems).toEqual([]);
+});
+
+test('H04 · H05 제작: 기본 품질에서는 "보정값 0%" 줄이 없고, 얻는 법 모르는 설계도 줄에는 담기 단추가 없다', async ({ page }) => {
+    const problems = await open(page, PC, '?lang=ko#fabricator?bp=BP_CRAFT_Mining_Laser_THCN_Helix_S1');
+    const detail = fab(page).locator('.fab-detail');
+    await expect(page.locator('#fab-detail-title')).toBeVisible({ timeout: 20000 });
+    const delta = detail.locator('.fab-delta').first();
+    await expect(delta).toBeHidden();
+    await expect(detail).not.toContainText('보정값 0%');
+    await detail.locator('#fab-quality').fill('1000');
+    await expect(delta).toHaveText(/^품질 500 대비 보정값 [+-][\d.]+%$/);
+
+    await fab(page).locator('.fab-tabs [data-id="unavailable"]').click();
+    await expect(fab(page).locator('.fab-list .fab-row').first()).toBeVisible();
+    await expect(fab(page).locator('.fab-list [data-act="add"]')).toHaveCount(0);
+    // 상세에서는 재료 목록에 담을 수 있다 (재료는 자료에 적혀 있다).
+    await fab(page).locator('.fab-list [data-act="bp"]').first().click();
+    await expect(fab(page).locator('.fab-detail [data-act="add"]')).toBeVisible();
+    expect(problems).toEqual([]);
+});

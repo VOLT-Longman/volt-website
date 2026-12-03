@@ -20,7 +20,7 @@
  *   tab    'mix' 이면 섞어 싣기 탭
  *   start, end  출발 · 도착 터미널 id      n  들르는 곳 수(2~8)       rt  1 = 출발지로 돌아오기
  *   goal   'profit' | 'short' (기본: 시간당 이익)   leg  한 구간 최대 시간(분)
- *   same   1 = 한 항성계 안에서만            diff  1 = 구간마다 다른 상품   g  한 곳에서 싣는 상품 가짓수(1~4)
+ *   same   1 = 한 행성계 안에서만            diff  1 = 구간마다 다른 상품   g  한 곳에서 싣는 상품 가짓수(1~4)
  *   ill    1 = 불법 화물·합법 여부 모르는 화물도 넣기 (기본: 합법 화물만)
  *   mix    'board' 이면 "이미 실은 화물"      at  지금 있는 터미널 id
  *   fx     꼭 실을 상품 "상품id:SCU,..."       fill  0 = 남는 칸을 채우지 않음
@@ -53,17 +53,16 @@
             tabMix: '섞어 싣기',
             tabsLabel: '도구 고르기',
             mine: '내 조건',
-            mineHint: '다른 무역 화면과 함께 쓰는 값입니다. 이 브라우저에만 저장됩니다.',
+            mineHint: '여기서 고른 함선·예산·행성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
             ship: '내 함선',
             shipNone: '함선을 고르세요',
             shipCargo: '{name} · {scu}\u00a0SCU',
             shipCargoUnknown: '{name} · 게임 자료에 없음',
             shipHold: '화물칸 {scu} · 가장 큰 상자 {box}\u00a0SCU',
-            budget: '쓸 수 있는 돈 (aUEC)',
-            budgetHint: '비워 두면 돈으로 수량을 줄이지 않습니다.',
+            budget: '예산 (aUEC)',
+            budgetHint: '예: 500k, 2m, 200만. 비워 두면 돈으로 수량을 줄이지 않습니다.',
             age: '가격 보고를 언제 것까지 쓸지',
-            ageHint: '더 오래된 보고는 계산에 넣지 않습니다.',
-            timeTitle: '시간 가정 고치기',
+            timeTitle: '시간 설정',
             timeHint: '아래 값은 게임 파일에 없어서 우리가 정한 기본값입니다. 직접 재 본 값으로 바꾸면 추정이 그만큼 맞아집니다. 단위는 초입니다.',
             timeReset: '기본값으로 되돌리기',
             'time.loading': '싣고 내리는 방법',
@@ -93,7 +92,7 @@
             goalShort: '빨리 끝나는 순',
             leg: '한 구간 최대 시간 (분)',
             legHint: '비워 두면 제한하지 않습니다.',
-            same: '한 항성계 안에서만',
+            same: '한 행성계 안에서만',
             diff: '구간마다 다른 상품 싣기',
             goods: '한 곳에서 싣는 상품 가짓수',
             goodsN: '{n}가지',
@@ -121,7 +120,7 @@
             reinvest: '앞 구간에서 번 돈은 다음 구간에서 다시 씁니다. 그래서 "한 번에 가장 많이 드는 돈"이 내 예산({b})보다 클 수 있습니다.',
             partial: '조합이 너무 많아 전부 견주지는 못했습니다. 마지막에 들른 곳마다 좋은 후보를 남기며 찾았으므로 더 좋은 경로가 빠졌을 수 있습니다. 출발지를 정하거나 들르는 곳 수를 줄이면 전부 견줍니다.',
             searchFailed: '계산하다가 문제가 생겼습니다. 조건을 바꾸거나 잠시 뒤 다시 해 주세요.',
-            noMoney: '쓸 수 있는 돈이 0이라 아무것도 살 수 없습니다. "내 조건"에서 돈을 늘리거나 칸을 비워 두세요.',
+            noMoney: '예산이 0이라 아무것도 살 수 없습니다. "내 조건"에서 예산을 늘리거나 칸을 비워 두세요.',
             hasIllegal: '불법 화물 포함',
             hasUnknownLegal: '합법 여부 모르는 화물 포함',
             namesMissing: '상품 이름 자료를 받지 못했습니다. 상품이 번호로 보이고 합법 여부를 알 수 없습니다.',
@@ -168,7 +167,7 @@
             partPads: '뜨고 내리기 {v}',
             partTerminal: '터미널 {v}',
             partHandling: '싣고 내리기 {v}',
-            flightJump: '다른 항성계로 점프',
+            flightJump: '다른 행성계로 점프',
             flightSameBody: '같은 행성·위성 안',
             flightSameBodyOrbit: '같은 행성·위성의 지표면과 궤도 사이 — 거리로 계산한 값이 아니라 우리가 정한 기본값',
             flightSamePlace: '같은 곳',
@@ -245,7 +244,7 @@
             alongNoHold: '이 함선은 기본 장착에 화물칸이 없어, 가는 김에 더 실을 것을 계산하지 않습니다.',
             profitNeedsPaid: '산 값을 적으면 계산',
             noSellPlace: '쓸 수 있는 가격 보고 가운데 이 상품을 사 주는 곳이 없습니다.',
-            system: '항성계 {name}',
+            system: '행성계 {name}',
         },
         en: {
             loading: 'Loading data…',
@@ -254,17 +253,16 @@
             tabMix: 'Mixed cargo',
             tabsLabel: 'Choose a tool',
             mine: 'My conditions',
-            mineHint: 'Shared with the other trade screens. Stored in this browser only.',
+            mineHint: 'The ship, budget, system and price age chosen here are shared with the other trade screens and stored only in this browser.',
             ship: 'My ship',
             shipNone: 'Choose a ship',
             shipCargo: '{name} · {scu}\u00a0SCU',
             shipCargoUnknown: '{name} · not in the game files',
             shipHold: 'Hold {scu} · largest box {box}\u00a0SCU',
-            budget: 'Money I can spend (aUEC)',
-            budgetHint: 'Leave empty to not limit quantities by money.',
+            budget: 'Budget (aUEC)',
+            budgetHint: 'For example 500k, 2m. Leave empty to not limit quantities by money.',
             age: 'Use price reports up to',
-            ageHint: 'Older reports are left out of the calculation.',
-            timeTitle: 'Change the time assumptions',
+            timeTitle: 'Time settings',
             timeHint: 'These values are not in the game files; they are our own default guesses. Replace them with times you measured and the estimates get that much closer. All in seconds.',
             timeReset: 'Back to defaults',
             'time.loading': 'How cargo is loaded',
@@ -322,7 +320,7 @@
             shortened: 'No tour visits {want} places, so tours with {got} places are shown.',
             partial: 'There were too many combinations to compare them all. Good candidates were kept for every last stop, so a better tour may be missing. Set a start or visit fewer places to compare everything.',
             searchFailed: 'Something went wrong during the calculation. Change the conditions or try again shortly.',
-            noMoney: 'Your money is set to 0, so nothing can be bought. Raise it under "My conditions" or leave the field empty.',
+            noMoney: 'Your budget is set to 0, so nothing can be bought. Raise it under "My conditions" or leave the field empty.',
             hasIllegal: 'Includes illegal cargo',
             hasUnknownLegal: 'Includes cargo of unknown legality',
             namesMissing: 'The goods list could not be loaded. Goods show as numbers and their legality is unknown.',
@@ -461,6 +459,7 @@
     let conditionsOpen = false;
     let advancedOpen = false;
     let notice = '';
+    let budgetDraft = null;  // 돈 칸에 읽을 수 없는 글을 적었으면 그 글 (칸에 그대로 두고 안내를 단다)
     let focusNext = null;
     let autoRun = { tour: false, mix: false };
     let muted = false;       // 이 화면이 공용 값을 적는 동안에는 구독 알림을 건너뛴다
@@ -1487,7 +1486,7 @@
         return `<label class="tours-check"><input type="checkbox" data-k="${esc(key)}"${checked ? ' checked' : ''}><span>${esc(label)}</span></label>`;
     }
 
-    // 터미널 고르기: 항성계별로 묶는다. keep(terminal) 로 거른다.
+    // 터미널 고르기: 행성계별로 묶는다. keep(terminal) 로 거른다.
     function terminalOptions(first, keep) {
         const groups = new Map();
         data.terminals.filter(keep).forEach((terminal) => {
@@ -1510,7 +1509,7 @@
     const timeValue = (seconds) => (seconds === null || seconds === undefined ? esc(t('unknownTime')) : `${esc(H.duration(seconds))} ${estMark()}`);
     const hourValue = (value) => (H.isKnown(value) ? `${esc(money(Math.round(value)))} ${estMark()}` : esc(t('unknownTime')));
 
-    // 항성계 목록의 순서: 한 번 왕복 · 시세 화면과 같게 스탠턴 · 파이로 · 닉스 먼저, 나머지는 이름순.
+    // 행성계 목록의 순서: 한 번 왕복 · 시세 화면과 같게 스탠턴 · 파이로 · 닉스 먼저, 나머지는 이름순.
     function systemOrder(systems) {
         const known = ['Stanton', 'Pyro', 'Nyx'];
         const list = [...new Set(systems.filter(Boolean))].sort();
@@ -1560,18 +1559,17 @@
             }
             return field(t(`time.${key}`), numberInput(`time.${key}`, times[key], ' min="0" max="14400" step="10"'));
         }).join('');
-        // 함선과 예산은 늘 보이는 첫 줄이다. 항성계 · 가격 기준 · 시간 설정은 칩 줄을 눌러 펼친다.
+        // 함선과 예산은 늘 보이는 첫 줄이다. 행성계 · 가격 기준 · 시간 설정은 칩 줄을 눌러 펼친다.
         return `<section class="tours-panel tours-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
             <div class="tours-grid tours-quick">
                 ${field(t('ship'), select('ship', state.ship, [{ value: '', label: t('shipNone') }, ...ships]), hold)}
-                <div class="tours-field"><label class="tours-label" for="tours-budget">${esc(t('budget'))}</label><input class="tours-input" id="tours-budget" type="text" inputmode="decimal" data-k="budget" value="${esc(state.budget == null ? '' : H.num(state.budget))}" aria-describedby="tours-budget-hint">${H.budgetButtons('tours-budget')}<span class="tours-hint" id="tours-budget-hint">${esc(t('budgetHint'))}</span></div>
+                <div class="tours-field"><label class="tours-label" for="tours-budget">${esc(t('budget'))}</label><input class="tours-input" id="tours-budget" type="text" inputmode="decimal" data-k="budget" value="${esc(budgetDraft ?? (state.budget == null ? '' : H.num(state.budget)))}" aria-describedby="tours-budget-hint"${budgetDraft === null ? '' : ' aria-invalid="true"'}>${H.budgetButtons('tours-budget')}${budgetDraft === null ? `<span class="tours-hint" id="tours-budget-hint">${esc(t('budgetHint'))}</span>` : `<span class="tours-hint is-error" id="tours-budget-hint" role="alert">${esc(H.text('moneyBad'))}</span>`}</div>
             </div>
             <details class="tours-conditions" data-conditions${conditionsOpen ? ' open' : ''}>
             <summary class="helper-condition">${H.conditionRow(state)}</summary>
-            <p class="tours-hint">${esc(t('mineHint'))}</p>
             <div class="tours-grid">
-                ${field(H.lang() === 'ko' ? '항성계' : 'Star system', select('system', state.system, ['', ...systemOrder(data.terminals.map((row) => row.system))].map((value) => ({ value, label: H.systemLabel(value) })), ' data-cond-field="system"'))}
-                ${field(t('age'), select('age', state.maxAgeDays, H.priceAgeOptions(state.maxAgeDays), ' data-cond-field="age"'), t('ageHint'))}
+                ${field(H.lang() === 'ko' ? '행성계' : 'Star system', select('system', state.system, ['', ...systemOrder(data.terminals.map((row) => row.system))].map((value) => ({ value, label: H.systemLabel(value) })), ' data-cond-field="system"'))}
+                ${field(t('age'), select('age', state.maxAgeDays, H.priceAgeOptions(state.maxAgeDays), ' data-cond-field="age"'))}
             </div>
             <details class="tours-times" data-times${timeOpen ? ' open' : ''}>
                 <summary>${esc(t('timeTitle'))}</summary>
@@ -1579,6 +1577,7 @@
                 <div class="tours-grid">${timeFields}</div>
                 <button type="button" class="tours-btn" data-act="time-reset" data-k="time-reset">${esc(t('timeReset'))}</button>
             </details>
+            <p class="tours-hint">${esc(t('mineHint'))}</p>
             </details>
         </section>`;
     }
@@ -1957,8 +1956,9 @@
         if (key === 'ship') { shared({ ship: raw || null }); return; }
         if (key === 'budget') {
             const budget = H.parseMoney(raw);
-            if (budget === undefined) notice = H.lang() === 'ko' ? '예산을 읽을 수 없습니다. 예: 200만' : 'Enter a budget such as 2m.';
-            else shared({ budget });
+            // 읽을 수 없는 글은 칸에 그대로 두고 안내만 단다(저장된 값은 그대로). 다른 무역 화면과 같다.
+            budgetDraft = budget === undefined ? String(raw) : null;
+            if (budget !== undefined) shared({ budget });
             return;
         }
         if (key === 'system') { shared({ system: raw || null }); return; }
@@ -2117,6 +2117,7 @@
         const before = JSON.stringify([view.tab, view.tour, view.mix]);
         applyParams(params);
         notice = '';
+        budgetDraft = null;
         // 뒤로 가기로 계획 화면에서 목록으로 돌아올 때처럼 조건이 그대로면, 찾아 둔 결과를 그대로 둔다.
         const same = before === JSON.stringify([view.tab, view.tour, view.mix]);
         if (!same) {
@@ -2146,7 +2147,9 @@
             root.addEventListener('toggle', onToggle, true);
             // 화면이 가려져 있을 때(다른 섹션·다른 탭의 storage 변경)는 다시 계산하지 않고, 다시 열릴 때(onRoute) 한 번 한다.
             E.state.subscribe(() => {
-                if (muted || data.status !== 'ready') return;
+                if (muted) return;
+                budgetDraft = null;
+                if (data.status !== 'ready') return;
                 if (!isShown()) { staleWhileHidden = true; return; }
                 scheduleRefresh();
             });

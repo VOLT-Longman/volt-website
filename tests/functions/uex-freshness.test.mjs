@@ -11,7 +11,7 @@ function client(fetchImpl = async () => ({ ok: true, json: async () => ({ data: 
   return context.window.VOLT_UEX;
 }
 
-test('selected stale route cannot inherit a fresh unrelated report; unknown and future reports stay unknown', () => {
+test('selected stale route cannot inherit a fresh unrelated report; a report with no date stays unknown', () => {
   const uex = client();
   const now = Math.floor(Date.now() / 1000);
   const rows = [
@@ -21,13 +21,10 @@ test('selected stale route cannot inherit a fresh unrelated report; unknown and 
   ];
   const model = uex.buildUexCandidateModel(rows);
   assert.equal(model.lastUpdated, now - 86400);
-  assert.equal(uex.getStaleLevel(model.lastUpdated), 'danger');
   rows[0].date_modified = null;
   // A report with no date is older than any price-age limit: it is not picked first, but stays unknown when the player picks it.
   assert.equal(uex.buildUexCandidateModel(rows).bestBuy.id_terminal, 3);
   assert.equal(uex.buildUexCandidateModel(rows, null, { buyKey: '1|10', sellKey: '' }).lastUpdated, 0);
-  assert.equal(uex.getStaleLevel(now + 100), 'unknown');
-  assert.equal(uex.getStaleLevel('bad'), 'unknown');
 });
 
 test('reported stock and demand limit estimated profit; zero differs from unknown', () => {

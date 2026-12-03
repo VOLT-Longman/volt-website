@@ -29,19 +29,19 @@
             noRefine: '정제 없음', priceUnknown: '시세 정보 없음', priceLoading: '시세 확인 중', priceFailed: '시세를 불러오지 못했습니다',
             noResult: '맞는 항목이 없습니다.', pick: '광물을 고르면 캐는 곳이 나옵니다.', pickLocation: '장소를 고르면 나오는 광물이 나옵니다.',
             whereTitle: '{name} — 캐는 곳', place: '장소', rock: '암석', rockShare: '스폰 확률', content: '함량',
-            placesCount: '{count}곳', system: '항성계', whatTitle: '{name} — 나오는 광물', rocksCount: '암석 {count}종',
+            placesCount: '{count}곳', system: '행성계', whatTitle: '{name} — 나오는 광물', rocksCount: '암석 {count}종',
             areaNote: '이 이름은 게임에 표시되는 이름이 아니라 내부 구분을 풀어 쓴 것입니다.',
             traits: '채광 특성', window: '최적 구간 위치', windowThinness: '최적 구간 좁기', explosion: '폭발 보정값',
             sourcePrice: '시세: UEX 이용자 보고', sourceRef: '정제 수율 보너스: UEX 이용자 보고', sourceRefAt: '{age} 받아 옴', sourceNote: '스폰 확률은 같은 장소·채광 방식에서 종류가 확인된 암석끼리 등장 가중치를 비교한 값입니다.',
             perScu: 'aUEC/SCU', backToList: '목록으로', unofficial: '임시 구분명',
             priceUnitNote: '시세는 SCU당 값입니다. 손 채광 광물 한 개의 판매 가격이 아닙니다.',
             detailNote: '암석의 스폰 확률이 높은 순서입니다. 함량이 두 개 적힌 줄은 그 암석 안에 이 광물이 두 부분(적게 든 부분 · 많이 든 부분)으로 들어 있다는 뜻입니다. 게임 파일 값을 그대로 적었습니다.',
-            craftLink: '이 광물을 쓰는 설계도', sameParts: '× {count}부분', offMap: '{count}곳은 지도에 위치 자료 없음', sigBad: '0보다 큰 숫자만 넣어 주세요. 쉼표는 써도 됩니다.',
+            sameParts: '× {count}부분', offMap: '{count}곳은 지도에 위치 자료 없음', sigBad: '0보다 큰 숫자만 넣어 주세요. 쉼표는 써도 됩니다.',
             traitsVary: '암석에 따라 특성 정의가 다릅니다. 하나로 확정할 수 없는 값은 —로 표시합니다.',
             // ── 추가 화면 ──
             bySig: '신호값으로 찾기', byRef: '정제소 찾기', harvest: '채집', salvage: '잔해 수거', activities: '할 수 있는 일',
             layout: '목록 모양', layTiles: '묶음', layTable: '표', layMatrix: '광물 × 장소',
-            typeChips: '장소 종류', sysChips: '항성계', chipHelp: '누를 때마다 포함 → 제외 → 상관없음으로 바뀝니다.',
+            typeChips: '장소 종류', sysChips: '행성계', chipHelp: '누를 때마다 포함 → 제외 → 상관없음으로 바뀝니다.',
             tPlanet: '행성', tMoon: '위성', tBelt: '소행성대', tLagrange: '라그랑주 포인트', tCluster: '소행성 무리', tCave: '동굴', tEvent: '행사', tSite: '시설',
             goneMineral: '주소에 있던 광물을 지금 자료에서 찾지 못했습니다.', goneLocation: '주소에 있던 장소를 지금 자료에서 찾지 못했습니다.',
             type: '종류', share: '주소 복사', csv: 'CSV 내려받기', copyTable: '표 복사', tableCopied: '표를 복사했습니다. 표 계산 프로그램에 붙여 넣을 수 있습니다.',
@@ -93,7 +93,7 @@
             refNoReport: '{name}: UEX에 정제 수율 보고가 없는 광물입니다. 그래서 가장 좋은 정제소를 고를 수 없습니다. 아래에서 다른 광물을 고를 수 있습니다.',
             refNoNames: 'UEX 정제소 이름 목록을 받지 못했습니다. 마지막으로 정제 단말이 확인된 장소를 보여 줍니다.',
             refFind: '정제소 찾기',
-            marketBest: '최근 보고 최고 판매가 ({days}일 이내)', marketNone: '{days}일 이내 보고 없음', marketLink: '시세 화면에서 보기', marketLoading: '확인 중', marketFailed: '최근 보고를 받지 못했습니다',
+            marketBest: '최근 보고 최고 판매가 ({days}일 이내)', marketNone: '{days}일 이내 보고 없음', marketLoading: '확인 중', marketFailed: '최근 보고를 받지 못했습니다',
             avgNote: 'UEX 평균 판매 시세는 여러 거래소 보고의 평균이라 보고 시각이 따로 없습니다. 그래서 보고 시각이 있는 "최근 보고 최고 판매가"를 함께 적습니다.',
             priceAvg: 'UEX 평균 판매 시세', ageLabel: '가격 보고 기준', ageOption: '{n}일 이내 보고만', priceRetry: '시세 다시 받기',
             shareOf: '비중', sameRows: '× {count}종', rocksUnknown: '암석 종류: 게임 자료에 없음', qPlace: '{place} 전용 값', slotInternal: '내부 이름 {name}',
@@ -114,7 +114,7 @@
             perScu: 'aUEC/SCU', backToList: 'Back to list', unofficial: 'Descriptive label',
             priceUnitNote: 'Prices are per SCU, not the sale price of one hand-mined gem.',
             detailNote: 'Rocks are sorted by spawn chance. A row with two content ranges means the rock holds this mineral in two parts (a small one and a large one). The game file values are shown as written.',
-            craftLink: 'Blueprints using this mineral', sameParts: '× {count} parts', offMap: '{count} not placed on the map', sigBad: 'Type a number above 0. Commas are fine.',
+            sameParts: '× {count} parts', offMap: '{count} not placed on the map', sigBad: 'Type a number above 0. Commas are fine.',
             traitsVary: 'Traits vary between rock definitions. Values without a single confirmed definition are shown as —.',
             bySig: 'Signature finder', byRef: 'Refinery finder', harvest: 'Harvesting', salvage: 'Salvage', activities: 'What you can do here',
             layout: 'List layout', layTiles: 'Tiles', layTable: 'Table', layMatrix: 'Mineral × location',
@@ -170,7 +170,7 @@
             refNoReport: '{name}: UEX has no refining yield reports for this mineral, so no best refinery can be picked. You can pick other minerals below.',
             refNoNames: 'The UEX refinery directory is unavailable. Showing the last verified refinery locations.',
             refFind: 'Find a refinery',
-            marketBest: 'Best recent sell report (within {days} d)', marketNone: 'No report within {days} d', marketLink: 'Open in Market Prices', marketLoading: 'Checking', marketFailed: 'Recent reports could not be loaded',
+            marketBest: 'Best recent sell report (within {days} d)', marketNone: 'No report within {days} d', marketLoading: 'Checking', marketFailed: 'Recent reports could not be loaded',
             avgNote: 'The UEX average sell price is an average over many shops, so it has no single report time. The "best recent sell report" shown with it carries its report time.',
             priceAvg: 'UEX average sell price', ageLabel: 'Price report cut-off', ageOption: 'Reports up to {n} d old', priceRetry: 'Reload prices',
             shareOf: 'Share', sameRows: '× {count} kinds', rocksUnknown: 'Rock types: not in the game files', qPlace: '{place} only', slotInternal: 'internal name {name}',
@@ -508,10 +508,10 @@
         const rows = qualityRecords(mineralIds, systems);
         if (!rows.length) return '';
         return `<div class="mining-group"><h4>${esc(text('qualityTitle'))}</h4>
-            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('qualityTitle'))}"><table class="mining-table">
+            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('qualityTitle'))}"><table class="mining-table mining-cards">
             <thead><tr><th scope="col">${esc(text('mineral'))}</th><th scope="col" class="is-num">${esc(text('qMin'))}</th><th scope="col" class="is-num">${esc(text('qMax'))}</th><th scope="col" class="is-num">${esc(text('qMean'))}</th><th scope="col" class="is-num">${esc(text('qDev'))}</th></tr></thead>
             <tbody>${rows.map((row) => `<tr><th scope="row">${esc([...new Set(row.names)].join(', '))} <small class="mining-muted">${esc(row.tag)}</small></th>
-                <td class="is-num">${esc(known(row.record.min))}</td><td class="is-num">${esc(known(row.record.max))}</td><td class="is-num">${esc(known(row.record.mean))}</td><td class="is-num">${esc(known(row.record.stddev))}</td></tr>`).join('')}</tbody></table></div>
+                <td class="is-num" data-label="${esc(text('qMin'))}">${esc(known(row.record.min))}</td><td class="is-num" data-label="${esc(text('qMax'))}">${esc(known(row.record.max))}</td><td class="is-num" data-label="${esc(text('qMean'))}">${esc(known(row.record.mean))}</td><td class="is-num" data-label="${esc(text('qDev'))}">${esc(known(row.record.stddev))}</td></tr>`).join('')}</tbody></table></div>
             <p class="mining-note">${esc(text('qualityNote'))}</p></div>`;
     }
 
@@ -577,9 +577,7 @@
     }
     // 상세의 최근 가격 칸은 받기 전에도 자리를 잡아 둔다 (늦게 와서 아래 내용을 밀지 않게).
     function marketLine(mineral) {
-        const id = soldId(mineral);
-        const link = id && H?.buildHash ? ` <a class="mining-link" href="${esc(H.buildHash('market', { c: id }))}">${esc(text('marketLink'))}</a>` : '';
-        return `<div class="mining-market"><dt>${esc(text('marketBest', { days: num(maxAgeDays(), 1) }))}</dt><dd>${recentCell(mineral)}${link}</dd></div>`;
+        return `<div class="mining-market"><dt>${esc(text('marketBest', { days: num(maxAgeDays(), 1) }))}</dt><dd>${recentCell(mineral)}</dd></div>`;
     }
 
     // "지도에서 보기": 성계지도에 실제로 보일 수 있는 곳일 때만 링크가 나온다 (js/starmap.js VOLT_STARMAP.links).
@@ -613,6 +611,19 @@
         const oneSig = same(sigOf);
         const common = rows.length ? [oneMode ? actTag(rows[0].mode) : '', oneRock ? `<span><small class="mining-muted">${esc(text('rock'))}</small> ${esc(rockOf(rows[0]))}</span>` : '',
             oneSig ? `<span><small class="mining-muted">${esc(text('sig'))}</small> ${esc(sigOf(rows[0]))}</span>` : ''].filter(Boolean).join('') : '';
+        // 쓰는 곳을 찾지 못한 목록(갈 수 있는 장소가 아닐 수 있다)은 표 아래에 접어 둔다. 머리의 장소 수에도 들어가지 않는다.
+        const reachable = rows.filter((row) => !row.location.unplaced);
+        const unplaced = rows.filter((row) => row.location.unplaced);
+        const whereTable = (list, id) => `<div class="mining-tablewrap"><table class="mining-table mining-cards"${id ? ` id="${id}"` : ''}>
+                <thead><tr><th scope="col">${esc(text('place'))}</th>${oneMode ? '' : `<th scope="col">${esc(text('method'))}</th>`}${oneRock ? '' : `<th scope="col">${esc(text('rock'))}</th>`}<th scope="col" class="is-num">${esc(text('rockShare'))}</th><th scope="col" class="is-num">${esc(text('content'))}</th>${oneSig ? '' : `<th scope="col" class="is-num">${esc(text('sig'))}</th>`}</tr></thead>
+                <tbody>${list.map((row) => `<tr>
+                    <th scope="row"><button type="button" class="mining-rowbtn" data-mining-location="${esc(row.location.id)}">${esc(label(row.location.name))}</button>${!row.location.named ? ` <small class="mining-muted">${esc(text('unofficial'))}</small>` : ''} <small class="mining-muted">${esc(sysName(row.location.system))}</small></th>
+                    ${oneMode ? '' : `<td>${actTag(row.mode)}</td>`}
+                    ${oneRock ? '' : `<td data-label="${esc(text('rock'))}">${esc(rockOf(row))}</td>`}
+                    <td class="is-num" data-label="${esc(text('rockShare'))}">${esc(num(row.rock.share, 1))}%</td>
+                    <td class="is-num" data-label="${esc(text('content'))}">${rangeHtml(row.parts)}</td>
+                    ${oneSig ? '' : `<td class="is-num" data-label="${esc(text('sig'))}">${esc(sigOf(row))}</td>`}
+                </tr>`).join('')}</tbody></table></div>`;
         return `<section class="mining-detail" aria-labelledby="mining-detail-title">
             <button type="button" class="mining-action" data-mining-return>← ${esc(text('backToList'))}</button><header class="mining-detail-head"><h3 id="mining-detail-title" tabindex="-1">${esc(text('whereTitle', { name: label(mineral.name) }))}</h3><span class="mining-muted">${esc(fixedSources.length ? text('unnamedSite') : text('placesCount', { count: places }))}</span>${rows.length ? mapLink(params, { name: text('whereTitle', { name: label(mineral.name) }), count: true, cls: 'mining-maplink-mineral' }) : ''}${offMap > 0 ? `<small class="mining-muted" id="mining-offmap">${esc(text('offMap', { count: num(offMap) }))}</small>` : ''}</header>
             ${rows.length ? `<p class="mining-note">${esc(text('detailNote'))}</p>` : ''}${mineral.traitsVary ? `<p class="mining-note">${esc(text('traitsVary'))}</p>` : ''}
@@ -625,17 +636,8 @@
                 <div><dt>${esc(text('priceAvg'))}</dt><dd>${priceCell(mineral)}</dd></div>
                 ${marketLine(mineral)}
             </dl>
-            <div class="mining-detail-actions">${mineral.refined && mineral.modes.includes('ship') ? `<button type="button" id="mining-refine-go" class="mining-action" data-mining-refine="${esc(mineral.id)}">${esc(text('refFind'))}</button>` : ''}<a class="mining-link" id="mining-craft-link" href="${esc(H.buildHash('fabricator', { mineral: mineral.id }))}">${esc(text('craftLink'))}</a></div>
-            ${rows.length ? `${common ? `<p class="mining-common" id="mining-where-common">${common}</p>` : ''}<div class="mining-tablewrap"><table class="mining-table mining-cards" id="mining-where-table">
-                <thead><tr><th scope="col">${esc(text('place'))}</th>${oneMode ? '' : `<th scope="col">${esc(text('method'))}</th>`}${oneRock ? '' : `<th scope="col">${esc(text('rock'))}</th>`}<th scope="col" class="is-num">${esc(text('rockShare'))}</th><th scope="col" class="is-num">${esc(text('content'))}</th>${oneSig ? '' : `<th scope="col" class="is-num">${esc(text('sig'))}</th>`}</tr></thead>
-                <tbody>${rows.map((row) => `<tr>
-                    <th scope="row"><button type="button" class="mining-rowbtn" data-mining-location="${esc(row.location.id)}">${esc(label(row.location.name))}</button>${!row.location.named ? ` <small class="mining-muted">${esc(text('unofficial'))}</small>` : ''} <small class="mining-muted">${esc(sysName(row.location.system))}</small></th>
-                    ${oneMode ? '' : `<td>${actTag(row.mode)}</td>`}
-                    ${oneRock ? '' : `<td data-label="${esc(text('rock'))}">${esc(rockOf(row))}</td>`}
-                    <td class="is-num" data-label="${esc(text('rockShare'))}">${esc(num(row.rock.share, 1))}%</td>
-                    <td class="is-num" data-label="${esc(text('content'))}">${rangeHtml(row.parts)}</td>
-                    ${oneSig ? '' : `<td class="is-num" data-label="${esc(text('sig'))}">${esc(sigOf(row))}</td>`}
-                </tr>`).join('')}</tbody></table></div>` : fixedSources.length ? `<h4>${esc(text('fixedSources'))}</h4><p class="mining-note">${esc(text('fixedNote'))}</p>
+            ${mineral.refined && mineral.modes.includes('ship') ? `<div class="mining-detail-actions"><button type="button" id="mining-refine-go" class="mining-action" data-mining-refine="${esc(mineral.id)}">${esc(text('refFind'))}</button></div>` : ''}
+            ${rows.length ? `${common ? `<p class="mining-common" id="mining-where-common">${common}</p>` : ''}${reachable.length ? whereTable(reachable, 'mining-where-table') : ''}${unplaced.length ? `<details class="mining-where-unplaced"${root?.querySelector(`.mining-where-unplaced[data-mineral="${CSS.escape(mineral.id)}"]`)?.open ? ' open' : ''} data-mineral="${esc(mineral.id)}"><summary>${esc(text('unplacedGroup'))} (${esc(num(unplaced.length))})</summary><p class="mining-note mining-warn">${esc(text('unplacedNote'))}</p>${whereTable(unplaced)}</details>` : ''}` : fixedSources.length ? `<h4>${esc(text('fixedSources'))}</h4><p class="mining-note">${esc(text('fixedNote'))}</p>
                 <ul>${fixedSources.map(entry => `<li><button type="button" class="mining-rowbtn" data-mining-location="${esc(entry.id)}">${esc(entryName(entry))}</button></li>`).join('')}</ul>` : `<p class="mining-empty">${esc(text('noResult'))}</p>`}
         </section>${quality ? `<section class="mining-panel">${quality}</section>` : ''}`;
     }
@@ -676,9 +678,9 @@
         const reachable = all.filter((entry) => !entry.isSite && !entry.unplaced);
         const unplaced = all.filter((entry) => !entry.isSite && entry.unplaced);
         const sites = all.filter((entry) => entry.isSite);
-        // 여러 항성계의 장소가 함께 쓰는 목록(예: 옐라 소행성대 = 스탠턴 옐라 + 파이로 터미너스)은 그 항성계 묶음마다 보여 준다.
+        // 여러 행성계의 장소가 함께 쓰는 목록(예: 옐라 소행성대 = 스탠턴 옐라 + 파이로 터미너스)은 그 행성계 묶음마다 보여 준다.
         const systemsOf = (entry) => (entry.systems.length ? entry.systems : ['']);
-        // 항성계 칩으로 거르는 중이면 고른 항성계 묶음만 남긴다 (함께 쓰는 목록이 빠진 항성계 묶음에 다시 나오지 않게).
+        // 행성계 칩으로 거르는 중이면 고른 행성계 묶음만 남긴다 (함께 쓰는 목록이 빠진 행성계 묶음에 다시 나오지 않게).
         const wanted = state.sysChips.included();
         const unwanted = state.sysChips.excluded();
         const systems = [...new Set(reachable.flatMap(systemsOf))].filter((system) => !system || (!unwanted.includes(system) && (!wanted.length || wanted.includes(system))));
@@ -769,7 +771,7 @@
             }).join('')}</tr>`).join('')}</tbody></table></div>`;
     }
     function specialBlock() {
-        // 위 목록과 같은 필터(검색 · 방식 · 장소 종류 · 항성계)를 따른다. 이름 · 등급 · 신호 값이 같은 암석(지표 · 소행성 변종)은 한 줄로 모은다.
+        // 위 목록과 같은 필터(검색 · 방식 · 장소 종류 · 행성계)를 따른다. 이름 · 등급 · 신호 값이 같은 암석(지표 · 소행성 변종)은 한 줄로 모은다.
         const shown = new Set(visibleEntries().map((entry) => entry.id));
         const merged = new Map();
         for (const item of state.data.special || []) {
@@ -811,10 +813,10 @@
             return `<li><span>${esc(name)}</span> <small>${esc(known(part.w, 3))}${Number.isFinite(part.wDeep) ? ` · ${esc(text('slotDeep', { value: num(part.wDeep, 3) }))}` : ''} · ${esc(text('sig'))} ${esc(known(sig))}</small></li>`;
         };
         return `<div class="mining-group"><h4>${esc(text('slotTitle'))}</h4><p class="mining-note mining-warn">${esc(text('caveNote'))}</p>
-            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('slotTitle'))}"><table class="mining-table">
+            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('slotTitle'))}"><table class="mining-table mining-cards">
             <thead><tr><th scope="col">${esc(text('slotName'))}</th><th scope="col" class="is-num">${esc(text('slotChance'))}</th><th scope="col">${esc(text('slotItems'))}</th></tr></thead>
             <tbody>${slots.map((slot, order) => `<tr><th scope="row">${esc(slotLabel(slot.name, order))}</th>
-                <td class="is-num">${esc(known(slot.chance, 3))}${Number.isFinite(slot.chanceDeep) ? ` <small>${esc(text('slotDeep', { value: num(slot.chanceDeep, 3) }))}</small>` : ''}</td>
+                <td class="is-num" data-label="${esc(text('slotChance'))}">${esc(known(slot.chance, 3))}${Number.isFinite(slot.chanceDeep) ? ` <small>${esc(text('slotDeep', { value: num(slot.chanceDeep, 3) }))}</small>` : ''}</td>
                 <td><ul class="mining-parts">${(slot.items || []).map(item).join('')}</ul></td></tr>`).join('')}</tbody></table></div>
             ${entry.source.also?.length ? `<p class="mining-note">${esc(text('also', { count: num(entry.source.also.length) }))}</p>` : ''}</div>`;
     }
@@ -822,16 +824,16 @@
         const harvest = entry.source.harvest;
         if (!harvest?.items?.length) return '';
         return `<div class="mining-group"><h4>${actTag('harvest')} ${esc(text('harvestTitle'))} <span class="mining-muted">${esc(text('groupWeight', { value: known(harvest.weight, 4) }))}</span></h4>
-            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('harvestTitle'))}"><table class="mining-table">
+            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('harvestTitle'))}"><table class="mining-table mining-cards">
             <thead><tr><th scope="col">${esc(text('plant'))}</th><th scope="col" class="is-num">${esc(text('shareOf'))}</th><th scope="col" class="is-num">${esc(text('sig'))}</th><th scope="col" class="is-num">${esc(text('clusterSize'))}</th><th scope="col">${esc(text('gives'))}</th><th scope="col" class="is-num">${esc(text('slotChanceShort'))}</th></tr></thead>
             <tbody>${harvest.items.map((item) => {
                 const plant = state.data.harvestables?.[item.id] || {};
                 return `<tr><th scope="row">${esc(label(plant.name) || item.id)}${plant.kind && plant.kind !== 'plant' ? ` <small class="mining-muted">${esc(text('notPlant'))}</small>` : ''}</th>
-                    <td class="is-num">${esc(num(item.share, 1))}%</td>
-                    <td class="is-num">${esc(known(plant.sig))}</td>
-                    <td class="is-num">${esc(sizeRange(item.cluster))}</td>
-                    <td>${esc((plant.gives || []).map((give) => label(give.name) || give.id).join(', ') || text('unknownGame'))}</td>
-                    <td class="is-num">${esc(known(plant.slotChance, 2))}</td></tr>`;
+                    <td class="is-num" data-label="${esc(text('shareOf'))}">${esc(num(item.share, 1))}%</td>
+                    <td class="is-num" data-label="${esc(text('sig'))}">${esc(known(plant.sig))}</td>
+                    <td class="is-num" data-label="${esc(text('clusterSize'))}">${esc(sizeRange(item.cluster))}</td>
+                    <td data-label="${esc(text('gives'))}">${esc((plant.gives || []).map((give) => label(give.name) || give.id).join(', ') || text('unknownGame'))}</td>
+                    <td class="is-num" data-label="${esc(text('slotChanceShort'))}">${esc(known(plant.slotChance, 2))}</td></tr>`;
             }).join('')}</tbody></table></div></div>`;
     }
     // 화면에 보이는 값이 모두 같은 줄(이름·종류·비중·신호 값·개수)은 한 줄로 모으고 몇 종인지 적는다. 비중은 더하지 않는다.
@@ -852,26 +854,26 @@
         const salvage = entry.source.salvage || [];
         if (!salvage.length) return '';
         return `<div class="mining-group"><h4>${actTag('salvage')} ${esc(text('salvageTitle'))}</h4><p class="mining-note">${esc(text('salvageNote'))}</p>
-            ${salvage.map((part) => `<div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('salvageTitle'))}"><table class="mining-table">
+            ${salvage.map((part) => `<div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('salvageTitle'))}"><table class="mining-table mining-cards">
             <caption>${esc(text(SALVAGE_KEYS[part.kind] || part.kind))} <span class="mining-muted">${esc(text('groupWeight', { value: known(part.weight, 5) }))}</span></caption>
             <thead><tr><th scope="col">${esc(text('plant'))}</th><th scope="col">${esc(text('salvageKind'))}</th><th scope="col" class="is-num">${esc(text('shareOf'))}</th><th scope="col" class="is-num">${esc(text('sig'))}</th><th scope="col" class="is-num">${esc(text('clusterSize'))}</th></tr></thead>
             <tbody>${salvageRows(part.set).map((row) => `<tr><th scope="row">${esc(row.name)}</th>
-                    <td>${esc(row.kind)}</td>
-                    <td class="is-num">${esc(row.share)}%${row.count > 1 ? ` <small class="mining-muted">${esc(text('sameRows', { count: row.count }))}</small>` : ''}</td>
-                    <td class="is-num">${esc(row.sig)}</td>
-                    <td class="is-num">${esc(row.size)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
+                    <td data-label="${esc(text('salvageKind'))}">${esc(row.kind)}</td>
+                    <td class="is-num" data-label="${esc(text('shareOf'))}">${esc(row.share)}%${row.count > 1 ? ` <small class="mining-muted">${esc(text('sameRows', { count: row.count }))}</small>` : ''}</td>
+                    <td class="is-num" data-label="${esc(text('sig'))}">${esc(row.sig)}</td>
+                    <td class="is-num" data-label="${esc(text('clusterSize'))}">${esc(row.size)}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`;
     }
     function areasBlock(entry) {
         const areas = entry.source.areas || [];
         if (!areas.length) return '';
         const itemName = (id) => label(state.data.harvestables?.[id]?.name) || label(state.data.rocks?.[id]?.name) || id;
         return `<div class="mining-group"><h4>${esc(text('areasTitle'))}</h4><p class="mining-note">${esc(text('areasNote'))}</p>
-            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('areasTitle'))}"><table class="mining-table">
+            <div class="mining-tablewrap" tabindex="0" role="region" aria-label="${esc(text('areasTitle'))}"><table class="mining-table mining-cards">
             <thead><tr><th scope="col">${esc(text('areaName'))}</th><th scope="col" class="is-num">${esc(text('areaGlobal'))}</th><th scope="col">${esc(text('areaMods'))}</th></tr></thead>
-            <tbody>${areas.map((area) => `<tr><th scope="row">${esc(areaLabel(area.name))}${areaLabel(area.name) !== area.name ? ` <small class="mining-muted">${esc(text('slotInternal', { name: area.name }))}</small>` : ''}</th><td class="is-num">${esc(known(area.global, 2))}</td>
+            <tbody>${areas.map((area) => `<tr><th scope="row">${esc(areaLabel(area.name))}${areaLabel(area.name) !== area.name ? ` <small class="mining-muted">${esc(text('slotInternal', { name: area.name }))}</small>` : ''}</th><td class="is-num" data-label="${esc(text('areaGlobal'))}">${esc(known(area.global, 2))}</td>
                 <td><ul class="mining-parts">${Object.entries(area.mods || {}).map(([id, value]) => `<li><span>${esc(itemName(id))}</span> <small>${esc(known(value, 2))}</small></li>`).join('')}</ul></td></tr>`).join('')}</tbody></table></div></div>`;
     }
-    // 장소 상세의 지도 링크. 여러 항성계에 걸친 구역은 항성계마다 하나씩 준다 (지도는 항성계를 하나씩 그린다).
+    // 장소 상세의 지도 링크. 여러 행성계에 걸친 구역은 행성계마다 하나씩 준다 (지도는 행성계를 하나씩 그린다).
     function locationMapLinks(entry) {
         const location = entry.source;
         const options = { name: entryName(entry), cls: 'mining-maplink-location' };
@@ -985,6 +987,7 @@
             <div class="mining-sig-axis" aria-hidden="true"><span>${esc(num(low))}</span><span>${esc(num((low + high) / 2))}</span><span>${esc(num(high))}</span></div>
             <p class="mining-note">${esc(text('sigLegend'))}${query && query.high > query.low ? ` · ${esc(text('sigLegendBand'))}` : ''}</p></div>`;
     }
+    let sigBadTold = false;
     function sigPanel() {
         const query = sigQuery();
         const how = (id, key) => `<button type="button" id="mining-sig-how-${id}" class="mining-chip${state.sig.how === id ? ' is-active' : ''}" aria-pressed="${state.sig.how === id}" data-mining-sig-how="${id}">${esc(text(key))}</button>`;
@@ -992,6 +995,9 @@
         const bad = (value) => String(value || '').trim() !== '' && parseValue(value) === null;
         const field = (id, key, value, placeholder) => `<label class="mining-field"><span>${esc(text(key))}</span><input type="text" inputmode="numeric" id="${id}" value="${esc(value)}" placeholder="${esc(placeholder || '')}" autocomplete="off"${bad(value) ? ' aria-invalid="true" aria-describedby="mining-sig-bad"' : ''}></label>`;
         const invalid = bad(state.sig.value) || (state.sig.how === 'approx' && bad(state.sig.tol)) || (state.sig.how === 'range' && bad(state.sig.to));
+        // 안내는 잘못된 값이 처음 들어온 때 한 번만 알린다. 글자를 칠 때마다 다시 그려도 되풀이해 읽히지 않게, 그 뒤에는 입력칸 설명(aria-describedby)으로만 남는다.
+        const tell = invalid && !sigBadTold;
+        sigBadTold = invalid;
         const all = query ? sigMatches(query) : [];
         const listed = all.filter((row) => row.listed);
         const other = all.filter((row) => !row.listed);
@@ -1009,7 +1015,7 @@
                 ${state.sig.how === 'approx' ? field('mining-sig-tol', 'sigTol', state.sig.tol) : ''}
                 ${state.sig.how === 'range' ? field('mining-sig-to', 'sigTo', state.sig.to) : ''}
             </div>
-            ${invalid ? `<p class="mining-note mining-warn" id="mining-sig-bad" role="alert">${esc(text('sigBad'))}</p>` : ''}
+            ${invalid ? `<p class="mining-note mining-warn" id="mining-sig-bad"${tell ? ' role="alert"' : ''}>${esc(text('sigBad'))}</p>` : ''}
             <p class="mining-note mining-warn" id="mining-sig-unverified">${esc(text('sigUnverified'))}</p>
             ${result}
             ${other.length ? `<div class="mining-group"><h4>${esc(text('sigOtherTitle', { count: other.length }))}</h4><p class="mining-note">${esc(text('sigOtherNote'))}</p>${sigTable(other.slice(0, SIG_MAX_ROWS), false)}</div>` : ''}
@@ -1280,6 +1286,10 @@
     }
 
     let drawnDetail = '';
+    // 다시 그린 뒤 맞출 목록 자리. undefined = 아직 재지 않음, null = 맞추지 않음.
+    let keptListTop;
+    // 목록과 상세가 한 줄로 쌓이는 너비 (css/styles.css 의 .mining-columns 규칙과 같은 값).
+    const stackedScreen = window.matchMedia('(max-width: 1200px)');
     function draw(focusDetail) {
         // 한글 조합 중에 다시 그리면 조합이 끊긴다 — 조합이 끝나면(compositionend) 다시 그린다.
         if (!root || composingSearch?.isConnected) return;
@@ -1288,10 +1298,12 @@
         const focusId = focused ? focused.id : '';
         const active = Boolean(focusId) && focused.tagName === 'INPUT';
         const caret = active ? focused.selectionStart : null;
-        // 좁은 화면에서 목록 아래의 상세를 보고 있을 때, 뒤늦게 온 자료(가격·지도 연결)로 다시 그리면서
-        // 위쪽 목록 길이가 달라져도 보던 상세가 밀려나지 않게 자리를 기억한다.
+        // 한 줄로 쌓인 화면에서 상세 아래의 목록을 보고 있을 때, 뒤늦게 온 자료(가격·지도 연결)로 다시 그리면서
+        // 위쪽 상세 길이가 달라져도 보던 목록이 밀려나지 않게 자리를 기억한다.
         const shown = `${state.view}|${state.mineral}|${state.location}`;
-        const keepTop = active || shown !== drawnDetail ? null : stackedSideTop();
+        // 한 번에 잇달아 다시 그릴 때는 처음 잰 자리를 쓴다 (사이에 재면 덜 그려진 화면을 잰다).
+        const firstDraw = keptListTop === undefined;
+        keptListTop = active || focusDetail || shown !== drawnDetail ? null : firstDraw ? stackedListTop() : keptListTop;
         drawnDetail = shown;
         let html;
         if (state.error) html = `<div class="mining-status" role="alert"><p>${esc(state.error.helperType && H?.errorText ? H.errorText(state.error) : text('loadError'))}</p><button type="button" class="btn btn-secondary" data-mining-retry>${esc(text('retry'))}</button></div>`;
@@ -1304,10 +1316,14 @@
             else if (state.view === 'sig') list = sigPanel();
             else list = refPanel();
             const wide = state.view === 'sig' || state.view === 'ref' || (state.view === 'location' && state.layout !== 'tiles');
+            // 목록과 상세가 한 줄로 쌓이는 화면(좁은 화면 · 넓은 표 배치)에서는 고른 광물·장소의 상세를 목록 위에 둔다.
+            // 긴 목록 끝까지 내려가야 상세가 나오지 않게 한다. 나란히 놓이는 화면에서는 목록이 왼쪽, 상세가 오른쪽이다.
+            const sidePart = side ? `<div class="mining-side">${side}</div>` : '';
+            const sideFirst = Boolean(state.view === 'mineral' ? state.mineral : state.location) && (wide || stackedScreen.matches);
             html = `${toolbar()}${state.gone ? `<p class="mining-notice" role="status" data-mining-gone>${esc(text(state.gone))}</p>` : ''}${state.view === 'mineral' ? '' : actionBar()}
             <div class="mining-columns${wide ? ' is-wide' : ''}">
-                <div class="mining-list" id="mining-list-panel" role="tabpanel" aria-labelledby="mining-view-${state.view}">${list}</div>
-                ${side ? `<div class="mining-side">${side}</div>` : ''}
+                ${sideFirst ? sidePart : ''}<div class="mining-list" id="mining-list-panel" role="tabpanel" aria-labelledby="mining-view-${state.view}">${list}</div>
+                ${sideFirst ? '' : sidePart}
             </div>
             ${sourcesLine()}`;
         }
@@ -1320,39 +1336,41 @@
         }
         if (active && !focused.isConnected) { const input = document.getElementById(focusId); input?.focus(); if (caret !== null) { try { input?.setSelectionRange(caret, caret); } catch (_error) { /* 글자 위치를 못 옮기는 입력칸 */ } } }
         else if (!active && focusId) document.getElementById(focusId)?.focus({ preventScroll: true });
-        const movedTop = keepTop === null ? null : stackedSideTop(true);
-        if (movedTop !== null && Math.abs(movedTop - keepTop) > 1) window.scrollBy({ top: movedTop - keepTop, behavior: 'instant' });
+        // 표 머리의 정렬 단추(js/table-sort.js)는 다시 그린 바로 뒤에 붙어 표 높이를 바꾼다. 그 뒤에 재야 자리가 맞는다.
+        if (firstDraw) queueMicrotask(() => {
+            const keepTop = keptListTop;
+            keptListTop = undefined;
+            const movedTop = keepTop === null ? null : stackedListTop(true);
+            if (movedTop !== null && Math.abs(movedTop - keepTop) > 1) window.scrollBy({ top: movedTop - keepTop, behavior: 'instant' });
+        });
         if (focusDetail) {
             document.getElementById('mining-detail-title')?.focus({ preventScroll: true });
-            // 상세가 화면 위쪽에 보이지 않으면(좁은 화면에서는 긴 목록 아래에 있다) 상세 머리를 화면 맨 위로 올린다.
-            showTop(root.querySelector('.mining-side'));
+            const side = root.querySelector('.mining-side');
+            // 쌓인 화면에서는 상세 머리를 화면 맨 위로 올린다. 나란히 놓인 화면에서는 상세 머리가 이미 보이면 그대로 둔다(누른 줄이 달아나지 않게).
+            showTop(side, side?.nextElementSibling?.matches('.mining-list') ? 0.4 : 0.75);
         }
     }
-    function showTop(node) {
+    // 머리글에 가렸거나 화면의 아래쪽(높이의 low 배 아래)에 있으면 화면 맨 위로 올린다.
+    function showTop(node, low = 0.4) {
         const top = node?.getBoundingClientRect().top;
-        if (Number.isFinite(top) && (top < 72 || top > window.innerHeight * 0.4)) node.scrollIntoView({ block: 'start', behavior: 'instant' });
+        if (Number.isFinite(top) && (top < 72 || top > window.innerHeight * low)) node.scrollIntoView({ block: 'start', behavior: 'instant' });
     }
-    // 목록 아래에 놓인 상세의 화면 안 위치. 상세 머리가 화면에 보일 때만 값을 준다(anywhere = 화면 밖이어도).
-    function stackedSideTop(anywhere) {
-        const side = root.querySelector('.mining-side');
-        const list = root.querySelector('.mining-list');
-        if (!side || !list) return null;
-        const top = side.getBoundingClientRect().top;
-        if (top < list.getBoundingClientRect().bottom) return null;
-        return anywhere || (top >= 0 && top < window.innerHeight) ? top : null;
+    // 상세 아래에 쌓인 목록의 화면 안 위치. 목록 머리가 화면 아래 끝보다 위에 있을 때(목록을 보고 있을 때)만 값을 준다(anywhere = 어디에 있든).
+    function stackedListTop(anywhere) {
+        const top = root.querySelector('.mining-side + .mining-list')?.getBoundingClientRect().top;
+        return Number.isFinite(top) && (anywhere || top < window.innerHeight) ? top : null;
     }
-    // 광물·장소가 적힌 주소로 바로 열었거나 다른 화면에서 넘어왔을 때: 좁은 화면에서는 상세가 긴 목록 아래에 있어
-    // 고른 것이 첫 화면에 보이지 않는다. 목록에서 눌렀을 때처럼 상세로 데려가고 초점도 상세 제목에 둔다.
+    // 광물·장소가 적힌 주소로 바로 열었거나 다른 화면에서 넘어왔을 때: 쌓인 화면에서는 상세가 탭·검색 줄 아래에 있어
+    // 고른 것이 첫 화면에 다 보이지 않는다. 목록에서 눌렀을 때처럼 상세로 데려가고 초점도 상세 제목에 둔다.
     let arriving = false;
     function revealArrival() {
         if (!arriving || !state.data) return;
         arriving = false;
         const side = root.querySelector('.mining-side');
-        const list = root.querySelector('.mining-list');
-        if (!side || !list || !(state.view === 'mineral' ? state.mineral : state.location)) return;
+        if (!side || !(state.view === 'mineral' ? state.mineral : state.location)) return;
         // 주소로 고른 것도 목록에서 누른 것처럼 '이어서 보기'(AI 검토 · 팔 곳 찾기)가 넘겨받는 선택이 된다.
         window.VOLT_JOURNEY?.miningSelection?.(state.mineral, state.location);
-        if (side.getBoundingClientRect().top < list.getBoundingClientRect().bottom) return;
+        if (!side.nextElementSibling?.matches('.mining-list')) return;
         document.getElementById('mining-detail-title')?.focus({ preventScroll: true });
         showTop(side);
     }
@@ -1518,6 +1536,7 @@
         // 다른 화면에서 가격 보고 기준을 바꾸면 이 화면의 최근 가격도 따라간다.
         window.VOLT_TRADE_ENGINE?.state?.subscribe?.(() => { if (state.data && state.view === 'mineral') draw(); });
         window.VOLT_I18N?.onChange?.(() => draw());
+        stackedScreen.addEventListener('change', () => { if (state.data) draw(); });
         const params = H?.readHash ? H.readHash('mining') : null;
         applyHash(params);
         arriving = Boolean(params?.m || params?.loc);

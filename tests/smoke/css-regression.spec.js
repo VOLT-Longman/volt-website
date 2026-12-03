@@ -10,15 +10,12 @@ test.describe('CSS 회귀 (P2-4)', () => {
 
         const empty = page.locator('.gallery-empty');
         await expect(empty).toBeVisible();
-        const styles = await empty.evaluate((el) => {
-            const s = getComputedStyle(el);
-            return { display: s.display, padding: s.padding, textAlign: s.textAlign, justifyItems: s.justifyItems };
-        });
         // 공용 빈 상태(design system v2, docs/design-system.md): display grid / padding 40px 20px / center 정렬.
-        expect(styles.display).toBe('grid');
-        expect(styles.padding).toBe('40px 20px');
-        expect(styles.textAlign).toBe('center');
-        expect(styles.justifyItems).toBe('center');
+        // 갤러리 목록이 도착하면 빈 상태 상자를 새로 그리므로, 그때 화면에 있는 상자를 다시 찾아 확인한다.
+        await expect(empty).toHaveCSS('display', 'grid');
+        await expect(empty).toHaveCSS('padding', '40px 20px');
+        await expect(empty).toHaveCSS('text-align', 'center');
+        await expect(empty).toHaveCSS('justify-items', 'center');
     });
 
     // P3-2: 여러 모바일/태블릿 폭 + EN 모드(긴 문장)에서 가로 overflow 회귀 가드.

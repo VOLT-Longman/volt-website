@@ -385,7 +385,7 @@ for (const [name, access] of [['로그아웃', { loggedIn: false }], ['함대원
     });
 }
 
-test('함대원: 다른 화면은 작은 연결 목록(links.json)만 받고, 항성계 자료는 지도를 열 때 받는다', async ({ page }) => {
+test('함대원: 다른 화면은 작은 연결 목록(links.json)만 받고, 행성계 자료는 지도를 열 때 받는다', async ({ page }) => {
     const tracker = await prepare(page);
     await gotoSection(page, '#routes');
     await expect(page.locator('#routes-table tbody a.volt-map-link').first()).toBeVisible({ timeout: 20000 });
@@ -528,14 +528,14 @@ test('지도 → 임무: 그 장소의 임무만 걸러서 열고, 장소 조건
     await page.reload();
     await expect(page.locator('section#missions')).toHaveClass(/active/, { timeout: 20000 });
     await expect(page.locator('#missions-app [data-ms-placebar] strong')).toHaveText(`장소: ${S.get('Stanton3_Area18').name.ko}`, { timeout: 30000 });
-    // 이름을 알려고 그 항성계 자료 하나만 받았고, 지도 화면 파일(js/starmap.js)은 받지 않았다.
+    // 이름을 알려고 그 행성계 자료 하나만 받았고, 지도 화면 파일(js/starmap.js)은 받지 않았다.
     const afterReload = tracker.requests.slice(beforeReload);
     expect(afterReload.filter((url) => /^\/data\/starmap\/(?:stanton|pyro|nyx)\.json$/.test(url))).toEqual(['/data/starmap/stanton.json']);
     expect(afterReload.filter((url) => url === '/js/starmap.js')).toEqual([]);
 
-    // (4) 항성계 전체에서 나오는 임무: "나오는 곳"에 항성 하나를 찍는 링크를 달지 않는다.
+    // (4) 행성계 전체에서 나오는 임무: "나오는 곳"에 항성 하나를 찍는 링크를 달지 않는다.
     const systemWide = missions.contracts.find((c) => (c.at || []).length === 1 && c.at[0] === 'StantonStar' && !(c.loc || []).length);
-    expect(systemWide, '항성계 전체 임무가 자료에 있어야 함').toBeTruthy();
+    expect(systemWide, '행성계 전체 임무가 자료에 있어야 함').toBeTruthy();
     await page.evaluate((id) => { window.location.hash = `#missions?m=${id}`; }, systemWide.id);
     await expect(page.locator('#missions-app .missions-kv').first()).toBeVisible({ timeout: 20000 });
     await expect(page.locator('#missions-app a.missions-maplink-offer')).toHaveCount(0);

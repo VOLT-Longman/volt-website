@@ -95,7 +95,7 @@ Discord Developer Portal의 OAuth2 Redirects에는 `DISCORD_REDIRECT_URI`와 동
 6. `원본으로 되돌리기`를 누르면 해당 함선의 관리자 수정값이 삭제됩니다.
 
 함선의 사양·역할·태그·설명은 **canonical 계층이 유일 사실원**이며 관리자 화면에서 바꿀 수 없습니다
-(편집 화면에도 그렇게 표시됩니다). 이 값들은 게임 파일에서 `npm run shipdb:canonical:build` 로만 갱신됩니다 — `OPERATIONS_RUNBOOK.md` 7절 참조(Erkul 동기화는 2026-11-18 폐기).
+(편집 화면에도 그렇게 표시됩니다). 이 값들은 게임 파일에서 `npm run shipdb:canonical:build` 로만 갱신됩니다 — `OPERATIONS_RUNBOOK.md` 7절 참조.
 관리자 수정값은 D1 `ship_overrides`의 `name`·`name_ko`·`hidden` 3개 컬럼에만 저장되고,
 그 외 필드를 API로 보내면 거부됩니다. 원본 `data/volt-data.js`에는 함선 데이터가 더 이상 없습니다.
 
@@ -147,7 +147,7 @@ Discord Developer Portal의 OAuth2 Redirects에는 `DISCORD_REDIRECT_URI`와 동
 
 ## 함선DB 태그 — 관리자 편집 대상이 아님 (2026-07-25 갱신)
 
-함선 태그는 더 이상 관리자가 입력하지 않습니다. 공개 필터의 역할 태그는 Erkul canonical role에서
+함선 태그는 더 이상 관리자가 입력하지 않습니다. 공개 필터의 역할 태그는 게임 파일 기준 canonical role에서
 `data/canonical/ship-filter-taxonomy.json`으로 파생되며, 수기 태그 편집 경로는 제거됐습니다.
 분류 기준을 바꾸려면 taxonomy 생성기(`scripts/shipdb-rewrite/build-ship-filter-taxonomy.mjs`)를
 수정해 재생성해야 합니다 — 관리자 화면에서 저장할 수 없습니다.

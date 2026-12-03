@@ -77,7 +77,7 @@ test('I02 지도 "채광" 거르기: 닉스에서 맞는 곳만 남고, 하나�
     const untagged = await page.locator('.starmap-tree .starmap-row:not(.is-group)').evaluateAll((rows) => rows.filter((row) => !row.querySelector('.is-mine')).map((row) => row.textContent.trim()));
     expect(untagged).toEqual([]);
     await page.goto('/#starmap?sys=nyx&with=mine&off=asteroid,station');
-    await expect(page.locator('.starmap-none')).toHaveText('이 항성계에는 고른 할 일에 맞는 곳이 없습니다.');
+    await expect(page.locator('.starmap-none')).toHaveText('이 행성계에는 고른 할 일에 맞는 곳이 없습니다.');
     await expect(page.locator('.starmap-tree .starmap-row')).toHaveCount(0);
 });
 
@@ -147,16 +147,98 @@ test.describe('휴대폰', () => {
     });
 });
 
-test('I08 항성계 이름: 한국어 화면은 한글, 영어 화면은 영어로 한 가지만 쓴다', async ({ page }) => {
+test('I08 행성계 이름: 한국어 화면은 한글, 영어 화면은 영어로 한 가지만 쓴다', async ({ page }) => {
     await openMining(page, '#mining?tab=location');
     const titles = page.locator('.mining-system h3');
     await expect(titles.filter({ hasText: '스탠턴' }).first()).toBeVisible();
     await expect(page.locator('[data-mining-chip="sys"][data-mining-chip-id="Pyro"]')).toHaveText(/파이로/);
-    await expect(page.locator('.mining-filter-name', { hasText: '항성계' })).toHaveCount(1);
+    await expect(page.locator('.mining-filter-name', { hasText: '행성계' })).toHaveCount(1);
     for (const word of ['Stanton', 'Pyro', 'Nyx']) await expect(page.locator('.mining-system h3', { hasText: word })).toHaveCount(0);
     await page.goto('/#mining?m=Ore_Gold');
     await expect(page.locator('#mining-where-table tbody tr').first()).toBeVisible();
     expect(await page.locator('#mining-where-table').innerText()).not.toMatch(/Stanton|Pyro|Nyx/);
     await page.locator('.nav-lang [data-set-lang="en"]').click();
     await expect(page.locator('#mining-where-table')).toContainText(/Stanton|Pyro|Nyx/);
+});
+
+// ── 2차 (남은 항목) ─────────────────────────────────────────────────────────
+test.describe('휴대폰 2차', () => {
+    test.use(PHONE);
+    test('I07 광물을 고르면 상세가 목록 위에 놓인다 (긴 목록 아래가 아니다)', async ({ page }) => {
+        await openMining(page);
+        const firstBlock = () => page.locator('.mining-columns').evaluate((node) => node.firstElementChild.className);
+        expect(await firstBlock()).toBe('mining-list');
+        await page.locator('.mining-list [data-mining-mineral="Ore_Gold"]').click();
+        await expect(page.locator('.mining-detail h3')).toBeFocused();
+        expect(await firstBlock()).toBe('mining-side');
+        const tops = await page.evaluate(() => ({ side: document.querySelector('.mining-side').getBoundingClientRect().bottom, list: document.querySelector('.mining-list').getBoundingClientRect().top }));
+        expect(tops.list).toBeGreaterThanOrEqual(tops.side);
+        // 목록으로 돌아가면 고른 줄에 초점이 간다.
+        await page.locator('[data-mining-return]').click();
+        await expect(page.locator('.mining-list [data-mining-mineral="Ore_Gold"]')).toBeFocused();
+    });
+
+    test('N17 장소 상세의 표(암석 · 채집 식물 · 품질 분포)는 휴대폰에서 옆으로 밀지 않는다', async ({ page }) => {
+        await openMining(page, '#mining?tab=location&loc=Stanton2b');
+        await expect(page.locator('.mining-detail h3')).toBeVisible();
+        const tables = await page.locator('.mining-side .mining-tablewrap').evaluateAll((wraps) => wraps.map((wrap) => wrap.scrollWidth - wrap.clientWidth));
+        expect(tables.length).toBeGreaterThanOrEqual(5);
+        expect(Math.max(...tables)).toBeLessThanOrEqual(0);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+    });
+});
+
+test('I12 광물 상세: 다음에 할 일은 "채광 다음 단계" 한 묶음에 한 번씩만 있고, 띠가 처음부터 있어 고를 때 목록이 밀리지 않는다', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openMining(page);
+    const bar = page.locator('#journey-mining');
+    await expect(bar).toBeVisible();
+    const listTop = () => page.locator('.mining-list').evaluate((node) => Math.round(node.getBoundingClientRect().top + window.scrollY));
+    const before = await listTop();
+    await page.locator('.mining-list [data-mining-mineral="Raw_Quantainium"]').click();
+    const next = page.locator('.mining-detail .journey-mining-next');
+    await expect(next.locator('strong')).toHaveText('채광 다음 단계');
+    await expect(next.getByRole('button')).toHaveText(['정제소 찾기', '팔 곳 찾기', '제작에 쓰는 부품 보기', /AI로 채광 계획 검토/]);
+    expect(await listTop()).toBe(before);
+    // 같은 목적의 두 번째 단추 · 링크는 없다.
+    await expect(page.locator('.mining-detail button, .mining-detail a').filter({ hasText: /정제소 찾기|팔 곳|시세 화면|설계도|부품 보기/ })).toHaveCount(3);
+    await expect(page.locator('.mining-detail :is(a[href^="#market"], a[href^="#fabricator"])')).toHaveCount(0);
+    await expect(page.locator('.mining-detail .mining-detail-actions')).toHaveCount(0);
+    await next.getByRole('button', { name: '정제소 찾기' }).click();
+    await expect(page.locator('#mining-view-ref')).toHaveAttribute('aria-selected', 'true');
+});
+
+test('N18 신호값: 잘못된 값 안내는 처음 한 번만 알림(role=alert)이고, 이어 입력하는 동안에는 되풀이하지 않는다', async ({ page }) => {
+    await openMining(page, '#mining?tab=sig');
+    const input = page.locator('#mining-sig-value');
+    await input.pressSequentially('a');
+    await expect(page.locator('#mining-sig-bad')).toHaveAttribute('role', 'alert');
+    await input.pressSequentially('b');
+    await expect(input).toHaveValue('ab');
+    await expect.poll(() => page.locator('#mining-sig-bad').getAttribute('role')).toBeNull();
+    await expect(page.locator('#mining-sig-value')).toHaveAttribute('aria-describedby', 'mining-sig-bad');
+    await page.locator('#mining-sig-value').fill('3170');
+    await expect(page.locator('#mining-sig-bad')).toHaveCount(0);
+    await page.locator('#mining-sig-value').fill('x');
+    await expect(page.locator('#mining-sig-bad')).toHaveAttribute('role', 'alert');
+});
+
+test('I07 쌓인 화면에서 상세 아래 목록을 보는 중 다시 그려져도 보던 자리가 그대로다', async ({ page }) => {
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await openMining(page, '#mining?m=Ore_Gold');
+    await expect(page.locator('.mining-market dd')).not.toContainText('확인 중');
+    const top = (selector) => page.locator(selector).evaluate((node) => Math.round(node.getBoundingClientRect().top));
+    // 목록 안의 가격 보고 기준을 바꾼다 (목록과 상세를 모두 다시 그린다).
+    await page.locator('#mining-age').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const ageTop = await top('#mining-age');
+    await page.locator('#mining-age').selectOption('7');
+    await expect(page.locator('.mining-market dt')).toContainText('7일 이내');
+    expect(Math.abs(await top('#mining-age') - ageTop)).toBeLessThanOrEqual(1);
+    // 다른 화면에서 바뀐 값으로 뒤에서 다시 그릴 때.
+    const row = '.mining-list tbody tr:nth-child(11) [data-mining-mineral]';
+    await page.locator(row).evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const rowTop = await top(row);
+    await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: 14 }));
+    await expect(page.locator('.mining-market dt')).toContainText('14일 이내');
+    expect(Math.abs(await top(row) - rowTop)).toBeLessThanOrEqual(1);
 });

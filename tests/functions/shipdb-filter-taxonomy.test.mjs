@@ -1,7 +1,7 @@
-// ShipDB 필터 분류(2축) — 데이터 계약 (PM 확정 지시서 §5). canonical size·role + Erkul 직접 필드만.
+// ShipDB 필터 분류(2축) — 데이터 계약 (PM 확정 지시서 §5). canonical size·role·platform만.
 //  · canonical 원문 역할 전부 매핑됨 or 미분류 사유 있음. 매핑 없는 역할은 자동 태그 생성 금지.
 //  · 카드 역할 태그는 taxonomy에서만. focus/tags/career 참조 0. RSI 공식 30척도 같은 계약에 포함.
-//  · 지상은 Erkul calculatorType==='vehicle'(직접 필드)로만 — 추론 아님.
+//  · 지상은 canonical.platform==='ground'(직접 필드)로만 — 추론 아님.
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -69,7 +69,6 @@ test('taxonomy: 규모 매핑 S1~S6 전수 + 지상은 canonical.platform으로(
   // 지상 판정은 canonical.platform 소유(B-2). taxonomy는 platformGroundIds를 보관하지 않는다.
   assert.ok(!('platformGroundIds' in tax), 'platformGroundIds는 canonical.platform으로 이동돼 제거돼야');
   assert.ok(tax.axes.size.platform && tax.axes.size.platform.key === 'ground', '지상 태그 정의는 유지');
-  // (지상 함선 정확성·분포는 erkul-platform.test.mjs가 canonical.platform으로 검증)
 });
 
 test('taxonomy: 생성기가 레거시 focus/tags/career/설명/가격을 참조하지 않는다', async () => {
@@ -85,7 +84,7 @@ test('taxonomy: RSI 공식 30척도 같은 역할·규모 계약으로 필터링
   const { canon, rsi, tax } = await load();
   const canonSet = new Set(canon.ships.map((s) => s.id));
   const overlap = rsi.records.filter((record) => canonSet.has(record.id)).map((record) => record.id);
-  assert.equal(overlap.length, 0, `RSI가 Erkul canonical에 중복: ${overlap.join(', ')}`);
+  assert.equal(overlap.length, 0, `RSI가 게임 파일 canonical에 중복: ${overlap.join(', ')}`);
   for (const record of rsi.records) {
     const role = record.rsi.role;
     assert.ok(tax.roleTagMap[role]?.length, `RSI 역할 태그 누락: ${record.id} (${role})`);

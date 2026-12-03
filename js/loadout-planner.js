@@ -66,6 +66,21 @@
             const parent = base !== item.cls && byClass.get(base);
             if (parent && items[parent].type === item.type && items[parent].size === item.size) parents.set(id, parent);
         }
+        // Ship-specific copies of one gimbal mount / turret (Mount_Gimbal_S3_Perseus, …_RN): every extracted field and
+        // what the mount carries are identical; only the internal class and port names differ. List them as one row
+        // under the base class. Browsing only, like the Meteor rack: ids and shop offers stay separate.
+        const shape = ({ cls: _cls, ports, ...rest }) => JSON.stringify([rest, (ports || []).map(({ name: _name, ...port }) => port)]);
+        const mounts = new Map();
+        for (const [id, item] of Object.entries(items)) {
+            if (item.type !== 'Turret' || item.hidden || !item.cls) continue;
+            const key = shape(item);
+            if (!mounts.has(key)) mounts.set(key, []);
+            mounts.get(key).push(id);
+        }
+        for (const ids of mounts.values()) {
+            const base = ids.find((id) => ids.every((other) => other === id || items[other].cls.startsWith(`${items[id].cls}_`)));
+            if (base) for (const id of ids) if (id !== base) parents.set(id, base);
+        }
         return parents;
     }
     // Hidden alias ids grouped by their visible base, computed once per catalog object

@@ -2,110 +2,132 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#111113">
   <title>VOLT 관리자 CMS</title>
-  <link rel="stylesheet" href="admin.css?v=20261203-01">
+  <link rel="icon" type="image/webp" href="/assets/images/VOLT_logo.webp">
+  <link rel="stylesheet" href="admin.css?v=20261203-02">
 </head>
 <body>
   <main class="admin-shell">
-    <p id="preview-environment" class="admin-message" role="status" hidden>테스트 환경입니다. 이곳의 수정은 운영 홈페이지에 반영되지 않습니다.</p>
-    <section class="login-panel" id="login-panel">
-      <h1>VOLT 관리자</h1>
-      <p>공지, 일정, 갤러리, 협력함대, 임원진, 연혁, 함선DB를 관리합니다.</p>
-      <button id="discord-login-button" type="button" hidden>Discord 계정으로 로그인</button>
-      <p id="discord-login-note" hidden>대표이사·임원진 역할의 계정으로 로그인합니다. 기존 관리자 비밀번호 로그인도 사용할 수 있습니다.</p>
+    <p id="preview-environment" class="admin-banner" role="status" hidden>테스트 환경입니다. 이곳의 수정은 운영 홈페이지에 반영되지 않습니다.</p>
+
+    <!-- 로그인 확인이 끝나기 전에는 숨겨 둔다(로그인 화면이 잠깐 비치는 것을 막음). admin.js 의 checkSession 이 연다. -->
+    <section class="login-panel" id="login-panel" aria-labelledby="login-title" hidden>
+      <img class="login-logo" src="/assets/images/VOLT_logo.webp" alt="" width="56" height="56">
+      <h1 id="login-title">VOLT 관리자</h1>
+      <p class="login-lead">공지, 일정, 갤러리, 협력함대, 임원진, 연혁, 함선DB를 관리합니다.</p>
+      <button id="discord-login-button" class="primary" type="button" hidden>Discord 계정으로 로그인</button>
+      <p id="discord-login-note" class="login-note" hidden>대표이사·임원진 역할의 계정으로 로그인합니다. 기존 관리자 비밀번호 로그인도 사용할 수 있습니다.</p>
       <form id="login-form">
         <label>관리자 비밀번호 또는 토큰<input id="login-password" type="password" autocomplete="current-password" required></label>
-        <button type="submit">로그인</button>
+        <button type="submit" class="primary login-submit">로그인</button>
       </form>
-      <p class="admin-message" id="login-message" role="status"></p>
     </section>
 
-    <section class="dashboard" id="dashboard" hidden>
-      <header class="admin-header">
-        <div><span class="eyebrow">VOLT CMS</span><h1>관리자 대시보드</h1><p id="admin-identity" class="admin-message"></p><button class="secondary" id="discord-switch-button" type="button" hidden>Discord 계정으로 전환</button></div>
-        <button class="secondary" id="logout-button" type="button">로그아웃</button>
+    <section class="dashboard admin-app" id="dashboard" hidden>
+      <a class="skip-link" href="#admin-main">본문으로 건너뛰기</a>
+      <header class="admin-topbar">
+        <h1 class="admin-brand"><img src="/assets/images/VOLT_logo.webp" alt="" width="28" height="28">VOLT <span>관리자</span></h1>
+        <div class="admin-account">
+          <p id="admin-identity" class="admin-identity"></p>
+          <a class="button-link quiet site-link" href="/" target="_blank" rel="noopener">홈페이지 열기</a>
+          <button class="secondary" id="discord-switch-button" type="button" hidden>Discord 계정으로 전환</button>
+          <button class="quiet" id="logout-button" type="button">로그아웃</button>
+        </div>
       </header>
 
-      <nav class="workspace-switch" aria-label="작업 영역">
-        <button id="workspace-content" type="button" aria-pressed="true" aria-controls="content-workspace">콘텐츠 편집</button>
-        <button id="workspace-tools" type="button" aria-pressed="false" aria-controls="tools-workspace">이미지·데이터 정리</button>
-      </nav>
+      <div class="admin-sidebar">
+        <p class="nav-group" id="workspace-switch-title">작업 영역</p>
+        <nav class="workspace-switch" aria-labelledby="workspace-switch-title">
+          <button id="workspace-content" type="button" aria-pressed="true" aria-controls="content-workspace">콘텐츠 편집</button>
+          <button id="workspace-tools" type="button" aria-pressed="false" aria-controls="tools-workspace">이미지·데이터 정리</button>
+        </nav>
 
-      <div id="content-workspace">
-
-      <nav class="admin-tabs" aria-label="관리 메뉴">
-        <button type="button" class="active" data-tab="notices" aria-pressed="true">공지</button>
-        <button type="button" data-tab="events" aria-pressed="false">일정</button>
-        <button type="button" data-tab="gallery" aria-pressed="false">갤러리</button>
-        <button type="button" data-tab="partner-fleets" aria-pressed="false">협력함대</button>
-        <button type="button" data-tab="leadership" aria-pressed="false">임원진</button>
-        <button type="button" data-tab="timeline" aria-pressed="false">연혁</button>
-        <button type="button" data-tab="ships" aria-pressed="false">함선DB</button>
-      </nav>
-
-      <section class="admin-sync-card" id="erkul-sync-card" hidden>
-        <div class="card-head">
-          <h2>Erkul Live 동기화 미리보기</h2>
-          <button type="button" id="erkul-sync-preview-button">미리보기 실행</button>
-        </div>
-        <!-- E-1: 현재 배포된 데이터 레이어 상태 (읽기 전용 — 탭 진입 시 자동 표시) -->
-        <div class="admin-sync-status" id="erkul-sync-status" role="status"></div>
-        <p class="admin-sync-note">실제 데이터는 변경되지 않습니다.</p>
-        <div class="admin-sync-result" id="erkul-sync-result" role="status" aria-live="polite"></div>
-      </section>
-
-      <section class="admin-grid">
-        <article class="admin-list-card">
-          <div class="card-head"><h2 id="list-title">공지 목록</h2><button type="button" id="new-button">새로 작성</button></div>
-          <label id="cms-search-label">목록 검색<input id="cms-search" type="search" maxlength="200" placeholder="제목, 이름, 내용 검색"></label>
-          <div class="item-list" id="item-list"></div>
-          <div class="list-pagination"><button id="list-prev" type="button" class="secondary">이전</button><span id="list-page" role="status"></span><button id="list-next" type="button" class="secondary">다음</button></div>
-        </article>
-
-        <article class="admin-form-card">
-          <div class="editor-heading"><h2 id="form-title">공지 작성</h2><span class="editor-status" id="editor-status" role="status">새 콘텐츠</span></div>
-          <p class="editing-item-title" id="editing-item-title">새 콘텐츠를 작성합니다.</p>
-          <form id="cms-form"></form>
-          <div class="editor-action-bar">
-            <p class="admin-message" id="form-message" role="status"></p>
-            <div class="form-actions">
-              <button type="submit" form="cms-form">저장</button>
-              <button type="button" class="secondary" id="cancel-button">취소</button>
-              <button type="button" class="danger" id="delete-button" hidden>삭제</button>
-            </div>
-          </div>
-        </article>
-      </section>
-      <section class="admin-tools">
-        <details id="history-panel">
-          <summary>변경 이력과 복구</summary>
-          <p>새 변경 이력에는 로그인한 관리자 이름이 기록됩니다. 공통 비밀번호 로그인은 공통 관리자로 표시되며, 이전 기록에는 작성자가 없습니다. 복구는 새 변경으로 저장됩니다. 삭제된 일정의 참가 기록은 복구되지 않습니다.</p>
-          <button id="history-load" type="button">현재 메뉴 이력 조회</button>
-          <div id="history-result" role="status"></div>
-          <button id="history-more" type="button" hidden>이전 이력 더 보기</button>
-        </details>
-      </section>
+        <nav class="admin-tabs" aria-label="관리 메뉴">
+          <p class="nav-group">소식</p>
+          <button type="button" class="active" data-tab="notices" aria-pressed="true">공지</button>
+          <button type="button" data-tab="events" aria-pressed="false">일정</button>
+          <button type="button" data-tab="gallery" aria-pressed="false">갤러리</button>
+          <p class="nav-group">함대 소개</p>
+          <button type="button" data-tab="partner-fleets" aria-pressed="false">협력함대</button>
+          <button type="button" data-tab="leadership" aria-pressed="false">임원진</button>
+          <button type="button" data-tab="timeline" aria-pressed="false">연혁</button>
+          <p class="nav-group">자료</p>
+          <button type="button" data-tab="ships" aria-pressed="false">함선DB</button>
+        </nav>
+        <p class="nav-tools-note">글이나 사진을 고치려면 위에서 ‘콘텐츠 편집’을 누르세요.</p>
       </div>
-      <section class="admin-tools" id="tools-workspace" hidden aria-labelledby="tools-title">
-        <div class="tools-heading"><span class="eyebrow">유지관리</span><h2 id="tools-title">이미지와 데이터 정리</h2><p>콘텐츠 편집과 별도로 필요한 작업을 실행합니다.</p></div>
-        <details id="maintenance-panel">
-          <summary>데이터와 이미지 정리</summary>
-          <p>사용 중인 이미지와 복구용 이미지는 보호합니다. 파일 삭제는 되돌릴 수 없으므로 목록을 확인한 뒤 선택하세요.</p>
-          <button id="maintenance-scan" type="button">정리 후보 확인</button>
-          <button id="maintenance-more" type="button" hidden>다음 파일 확인</button>
-          <button id="rsvp-cleanup" type="button" hidden>참가 기록 백업 후 정리</button>
-          <button id="gallery-optimize" type="button">기존 갤러리 썸네일 최적화</button>
-          <div id="maintenance-result" role="status"></div>
-          <div id="upload-candidates"></div>
-          <button id="maintenance-delete" type="button" hidden>선택한 미사용 파일 삭제</button>
-        </details>
-      </section>
+
+      <div class="admin-main" id="admin-main" tabindex="-1">
+        <div id="content-workspace">
+          <section class="admin-grid">
+            <article class="admin-list-card" aria-labelledby="list-title">
+              <div class="card-head"><h2 id="list-title">공지 목록</h2><button type="button" id="new-button" class="primary">새로 작성</button></div>
+              <label id="cms-search-label" class="search-field">목록 검색<input id="cms-search" type="search" maxlength="200" placeholder="제목, 이름, 내용 검색"></label>
+              <div class="item-list" id="item-list"></div>
+              <div class="list-pagination"><button id="list-prev" type="button" class="quiet">이전</button><span id="list-page" role="status"></span><button id="list-next" type="button" class="quiet">다음</button></div>
+            </article>
+
+            <article class="admin-form-card" aria-labelledby="form-title">
+              <div class="editor-heading"><h2 id="form-title">공지 작성</h2><span class="editor-status" id="editor-status" role="status">새 항목</span></div>
+              <p class="editing-item-title" id="editing-item-title">새 항목을 작성합니다.</p>
+              <form id="cms-form"></form>
+              <div class="editor-action-bar">
+                <p class="admin-message" id="form-message" role="status"></p>
+                <div class="form-actions">
+                  <button type="button" class="danger" id="delete-button" hidden>삭제</button>
+                  <button type="button" class="quiet" id="cancel-button">취소</button>
+                  <button type="submit" class="primary" form="cms-form">저장</button>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <section class="admin-tools">
+            <details id="history-panel">
+              <summary>변경 이력과 복구</summary>
+              <div class="tool-body">
+                <p>새 변경 이력에는 로그인한 관리자 이름이 기록됩니다. 공통 비밀번호 로그인은 공통 관리자로 표시되며, 이전 기록에는 작성자가 없습니다. 복구는 새 변경으로 저장됩니다. 삭제된 일정의 참가 기록은 복구되지 않습니다.</p>
+                <div class="tool-actions"><button id="history-load" type="button">현재 메뉴 이력 조회</button></div>
+                <div id="history-result" role="status"></div>
+                <div class="tool-actions"><button id="history-more" type="button" class="quiet" hidden>이전 이력 더 보기</button></div>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <section class="admin-tools" id="tools-workspace" hidden aria-labelledby="tools-title">
+          <div class="tools-heading"><span class="eyebrow">유지관리</span><h2 id="tools-title">이미지와 데이터 정리</h2><p>콘텐츠 편집과 별도로 필요한 작업을 실행합니다.</p></div>
+          <details id="maintenance-panel">
+            <summary>데이터와 이미지 정리</summary>
+            <div class="tool-body">
+              <p>사용 중인 이미지와 복구용 이미지는 보호합니다. 파일 삭제는 되돌릴 수 없으므로 목록을 확인한 뒤 선택하세요.</p>
+              <div class="tool-actions">
+                <button id="maintenance-scan" type="button">정리 후보 확인</button>
+                <button id="maintenance-more" type="button" hidden>다음 파일 확인</button>
+                <button id="rsvp-cleanup" type="button" hidden>참가 기록 백업 후 정리</button>
+                <button id="gallery-optimize" type="button">기존 갤러리 썸네일 최적화</button>
+              </div>
+              <div id="maintenance-result" role="status"></div>
+              <div id="upload-candidates"></div>
+              <div class="tool-actions"><button id="maintenance-delete" type="button" class="danger" hidden>선택한 미사용 파일 삭제</button></div>
+            </div>
+          </details>
+        </section>
+      </div>
     </section>
+
+    <!-- 로그인 실패·접속 오류 안내. 로그인 카드 밖에 두어 카드가 숨겨져 있어도 보인다. -->
+    <p class="login-message" id="login-message" role="status"></p>
+    <p class="admin-boot" id="admin-boot" role="status">로그인 상태를 확인하는 중입니다…</p>
   </main>
 
-  <script src="admin.js?v=20261203-01"></script>
-  <script src="admin-tools.js?v=20261203-01"></script>
+  <!-- 잠깐 떴다 사라지는 알림(토스트)이 들어가는 자리: .toast 를 여기에 넣는다. -->
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="admin.js?v=20261203-02"></script>
+  <script src="admin-tools.js?v=20261203-02"></script>
 </body>
 </html>

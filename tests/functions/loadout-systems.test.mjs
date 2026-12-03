@@ -78,7 +78,17 @@ test('전력 계획은 캐패시터 환산식을 추정하지 않으며 공유 �
     assert.deepEqual(operation.power, calc.sanitizeOperation(stalker, items, {}, { power: { weapons: 0 } }).power);
     assert.equal(operation.power.bogus, undefined);
     assert.deepEqual(operation.activeModules, {});
-    assert.deepEqual(calc.summarize(stalker, items, {}, { operation }), calc.summarize(stalker, items, {}));
+    // 최소 전력 이상을 받은 장비는 전력량과 상관없이 기본 수치 그대로다(환산식을 추정하지 않는다).
+    const rated = calc.summarize(stalker, items, {});
+    const funded = calc.sanitizeOperation(stalker, items, {}, { power: Object.fromEntries(plan.groups.map((g) => [g.key, g.min])) });
+    assert.deepEqual(calc.summarize(stalker, items, {}, { operation: funded }), rated);
+    // 0칸(최소 전력 미달)인 무기는 꺼진 것으로 계산하고, 다른 계통은 그대로 둔다. 전력 배분을 넘기지 않으면 적용하지 않는다.
+    const starved = calc.summarize(stalker, items, {}, { operation });
+    assert.ok(rated.dps.total > 0);
+    assert.equal(starved.dps.total, 0);
+    assert.equal(starved.unpowered, rated.weapons);
+    assert.equal(starved.shield.hp, rated.shield.hp);
+    assert.deepEqual(calc.unpoweredPaths(stalker, items, {}, {}), []);
     assert.deepEqual(calc.sanitizeOperation(prospector, items, { [modulePath]: rieger }, { activeModules: { [modulePath]: true } }).activeModules, {});
 });
 
@@ -177,4 +187,16 @@ test('실드 재시작: 다른 계통의 배정을 빼앗지 않고 부족한 �
     assert.deepEqual(result, { blocked: true, needed: 2 });
     assert.equal(JSON.stringify(options), snapshot);
     assert.equal(calc.togglePower(titan, items, {}, 'unknown', options), null);
+});
+
+test('근접 방어포(PDC)는 파일럿 화력이 아니라 터렛 화력으로 센다', () => {
+    const polaris = ship('rsi_polaris');
+    let pdcGuns = 0;
+    const under = [];
+    calc.walkLoadout(polaris, items, {}, ({ item, path, turret }) => {
+        if (item?.sub === 'PDCTurret') under.push(path);
+        if (calc.isGun(item) && under.some((parent) => path.startsWith(parent + '/'))) { pdcGuns += 1; assert.equal(turret, true, path); }
+    });
+    assert.ok(pdcGuns > 0);
+    assert.equal(calc.summarize(polaris, items, {}).dps.pilot, 0);
 });

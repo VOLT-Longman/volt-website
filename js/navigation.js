@@ -17,7 +17,7 @@
     const VALID_SECTIONS = ['about', 'timeline', 'leadership', 'partner-fleets', 'hub', 'streamers', 'gallery', 'join', 'mypage', 'notices', 'ships', 'loadout', 'trade-planner', 'schedule', 'policy', 'faq', 'guide', 'mining', 'hauling', 'gear', 'ai', 'comms', 'routes', 'market', 'tours', 'missions', 'fabricator', 'starmap'];
     // 도우미 도구 섹션은 주소 뒤에 화면 상태를 붙일 수 있다: #routes?from=...  (형식: docs/helper-tools.md)
     // 함선DB도 검색·필터·정렬·보기 방식·그린 척 수를 주소에 적는다: #ships?size=large&view=list (js/ships.js)
-    const PARAM_SECTIONS = ['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap'];
+    const PARAM_SECTIONS = ['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap', 'notices'];
 
     // 상단 묶음(함대 · 함선 · 무역 · 활동)과 그 안의 화면. 묶음에 속한 화면이 열리면 묶음 버튼도 함께 표시한다.
     const NAV_GROUPS = {
@@ -47,7 +47,12 @@
     // 뒤로·앞으로 가기인지 알아 둔다 (Navigation API 가 있는 브라우저만. 없으면 예전처럼 동작한다).
     let lastNavigationType = null;
     try {
-        window.navigation?.addEventListener?.('navigate', (event) => { lastNavigationType = event.navigationType || null; });
+        window.navigation?.addEventListener?.('navigate', (event) => {
+            // 화면이 주소만 고쳐 쓴 것(history.replaceState)은 이동이 아니다: 앞으로 가기로 함선 상세 주소에 돌아오면
+            // 함선DB 가 주소를 고쳐 쓴 뒤에 hashchange 가 오는데, 그때도 '뒤로·앞으로'로 온 것임을 알아야 한다.
+            if (event.navigationType === 'replace' && !event.hashChange) return;
+            lastNavigationType = event.navigationType || null;
+        });
     } catch (_error) { /* 지원하지 않는 브라우저 */ }
 
     function showSection(id, push = true, anchorId = null) {
@@ -77,7 +82,7 @@
         }
         window.VOLT_CINEMATIC?.onSectionChange?.(id);
         updateActiveNav(id);
-        if (!stays) moveFocusToSection(id);
+        if (!stays) moveFocusToSection(id, anchorId);
         deps.updateDocumentTitle?.(id);
         window.VOLT_HELPER?.updateTitle?.(id);
         if (anchorId) scrollToAnchor(anchorId);
@@ -91,7 +96,7 @@
     // 처음 열 때는 옮기지 않고 Tab 의 시작점만 문서 맨 위로 돌린다(주소에 #화면 이 있으면 브라우저가 그 화면 뒤,
     // 곧 바닥글에서 Tab 을 시작한다). 첫 화면은 히어로 제목이 h1 이므로 숨은 사이트 제목(h1)은 그때만 뺀다.
     let firstShow = true;
-    function moveFocusToSection(id) {
+    function moveFocusToSection(id, anchorId = null) {
         const siteTitle = document.getElementById('site-title');
         if (siteTitle) siteTitle.hidden = id === 'home';
         if (firstShow) {
@@ -108,7 +113,9 @@
             }
             return;
         }
-        const heading = [...(document.getElementById(id)?.querySelectorAll('h1, h2') || [])].find((node) => node.offsetHeight);
+        // 화면 안의 특정 자리로 가는 길이면 그 자리의 제목으로 옮긴다(화면 맨 위 제목에 두면 다음 Tab 이 위로 되돌아간다).
+        const visibleHeading = (root) => [...(root?.querySelectorAll('h1, h2') || [])].find((node) => node.offsetHeight);
+        const heading = visibleHeading(anchorId && document.getElementById(anchorId)) || visibleHeading(document.getElementById(id));
         if (heading) heading.tabIndex = -1;
         const target = heading || document.getElementById('main-content');
         target?.focus({ preventScroll: true });
@@ -162,14 +169,40 @@
     // 자리는 배치 기준(offsetTop)으로 잰다: 등장 효과(.reveal 의 transform)로 내려가 있는 동안 재면
     // 그만큼 더 내려가 제목이 고정 메뉴 밑에 가린다.
     let anchorFrame = 0;
+    let anchorHold = null;
+    function anchorTop(target) {
+        let top = -(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+        for (let node = target; node; node = node.offsetParent) top += node.offsetTop;
+        return Math.max(0, top);
+    }
+    function releaseAnchor() {
+        anchorHold?.disconnect();
+        anchorHold = null;
+    }
+    // 그 자리에 간 뒤에 위쪽 내용이 늦게 채워지면(첫 화면의 최신 공지 등) 자리가 그만큼 밀린다:
+    // 방문자가 직접 움직이거나 다른 주소로 가기 전까지는 밀린 만큼 다시 맞춘다.
+    function holdAnchor(anchorId, target, top) {
+        releaseAnchor();
+        if (!('ResizeObserver' in window)) return;
+        let held = top;
+        anchorHold = new ResizeObserver(() => {
+            if (window.location.hash.slice(1) !== anchorId || !target.isConnected) { releaseAnchor(); return; }
+            const next = anchorTop(target);
+            if (next === held) return;
+            held = next;
+            window.scrollTo({ top: next, behavior: 'instant' });
+        });
+        anchorHold.observe(document.getElementById('main-content'));
+        for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) window.addEventListener(type, releaseAnchor, { once: true, passive: true });
+    }
     function scrollToAnchor(anchorId) {
         window.cancelAnimationFrame(anchorFrame);
         anchorFrame = window.requestAnimationFrame(() => {
             const target = document.getElementById(anchorId);
             if (!target) return;
-            let top = -(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
-            for (let node = target; node; node = node.offsetParent) top += node.offsetTop;
-            window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+            const top = anchorTop(target);
+            window.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+            holdAnchor(anchorId, target, top);
         });
         // 주소로 바로 연 경우 브라우저가 로딩을 마치며 그 자리로 한 번 더 옮긴다(등장 효과로 내려간 자리 기준이라
         // 제목이 메뉴 밑에 가린다): 로딩이 끝난 뒤 한 번 더 맞춘다.
@@ -338,7 +371,8 @@
             menu.dataset.returnFocusId = document.activeElement?.id || '';
             menu.scrollTop = 0;
             menu.querySelector('.mobile-menu-scroll')?.scrollTo({ top: 0 });
-            deps.getFocusableElements?.(menu)[0]?.focus();
+            // 처음 초점은 닫기 단추(머리줄에서 언어 전환 다음에 놓인다).
+            (menu.querySelector('#mobileMenuClose') || deps.getFocusableElements?.(menu)[0])?.focus();
         } else {
             const returnTarget = menu.dataset.returnFocusId ? document.getElementById(menu.dataset.returnFocusId) : button;
             returnTarget?.focus();

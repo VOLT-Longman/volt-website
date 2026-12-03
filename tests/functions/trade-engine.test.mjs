@@ -306,7 +306,7 @@ test('time model: every part is listed, defaults are ours and editable, profit p
     assert.equal(route.time.flight.mode, 'same-body'); assert.equal(route.time.parts.flight, 600); assert.equal(route.time.flight.orbit, false);
     assert.equal(route.time.parts.depart, 120); assert.equal(route.time.parts.arrive, 180);
     assert.ok(route.assumptions.includes('time.sameBody'));
-    // 다른 항성계: 게이트웨이까지 115 + 점프 300 + 게이트웨이에서 115
+    // 다른 행성계: 게이트웨이까지 115 + 점프 300 + 게이트웨이에서 115
     route = only(engine.rankRoutes(model([buyGold(), sellGold({ t: 5 })]), S()));
     assert.equal(route.time.flight.mode, 'jump'); assert.equal(route.time.parts.flight, 530);
     assert.deepEqual(route.time.flight.gateways, ['G12', 'G21']); assert.ok(route.assumptions.includes('time.jump'));
@@ -433,7 +433,7 @@ const NETWORK = [
     { t: 3, c: 4, buy: 20, stock: 100, box: ALL, at: HOUR_AGO }, { t: 4, c: 4, sell: 45, at: HOUR_AGO }, // 3 → 4 주석, 차익 25
     { t: 4, c: 5, buy: 5, stock: 100, box: ALL, at: HOUR_AGO }, { t: 1, c: 5, sell: 15, at: HOUR_AGO },  // 4 → 1 아연, 차익 10
     { t: 1, c: 2, buy: 50, stock: 100, box: ALL, at: HOUR_AGO }, { t: 2, c: 2, sell: 500, at: HOUR_AGO }, // 1 → 2 위도우 (2번 관할에서 금지)
-    { t: 5, c: 4, sell: 60, at: HOUR_AGO },                                                  // 3 → 5 주석 (다른 항성계)
+    { t: 5, c: 4, sell: 60, at: HOUR_AGO },                                                  // 3 → 5 주석 (다른 행성계)
 ];
 
 test('filters: good, from, to, system, stations only, legal only, sorting and limit', () => {
@@ -445,7 +445,7 @@ test('filters: good, from, to, system, stations only, legal only, sorting and li
     assert.deepEqual(pairs({ commodity: [1, 5] }), ['1>2:1', '4>1:5']);
     assert.deepEqual(pairs({ from: 3 }), ['3>5:4', '3>4:4']);
     assert.deepEqual(pairs({ to: [1, 4] }), ['3>4:4', '4>1:5']);
-    assert.deepEqual(pairs({ system: 'S1' }), ['1>2:2', '2>3:3', '3>4:4', '4>1:5']);       // 양쪽 다 그 항성계
+    assert.deepEqual(pairs({ system: 'S1' }), ['1>2:2', '2>3:3', '3>4:4', '4>1:5']);       // 양쪽 다 그 행성계
     assert.deepEqual(pairs({ toSystem: 's2' }), ['3>5:4']);
     assert.deepEqual(pairs({ fromSystem: 'S2' }), []);
     assert.deepEqual(pairs({ sameSystem: true, commodity: 4 }), ['3>4:4']);
@@ -512,7 +512,7 @@ test('chain search: fly-on and round trip, no terminal twice, money carried forw
         assert.equal(new Set(found.stops).size, 3);
     }
     assert.deepEqual(flyOn.chains[0].stops, [1, 2, 3]);                                     // 800 + 480
-    // 한 항성계 안에서만 / 한 구간 최대 시간
+    // 한 행성계 안에서만 / 한 구간 최대 시간
     const anywhere = engine.findChains(m, S(), { stops: 2, start: 3, goal: 'profit' });
     assert.deepEqual(anywhere.chains.map((found) => found.stops), [[3, 5], [3, 4]]);
     assert.deepEqual(engine.findChains(m, S(), { stops: 2, start: 3, goal: 'profit', stayInSystem: true }).chains.map((found) => found.stops), [[3, 4]]);

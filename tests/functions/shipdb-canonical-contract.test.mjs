@@ -1,7 +1,7 @@
 import { isExcludedShip } from '../../functions/_shared/ship-catalog-policy.js';
-// ShipDB Erkul 재작성 v2 — 공개 canonical 필드·선정·입력 계약 CI 차단 (0단계 0.4, PM 보강 반영)
-// PM 조건 이행: 재생성 스크립트가 Erkul 정규 데이터 외 필드를 공개 canonical에 재주입하면 CI 실패,
-// canonical 선정 기준(Erkul live 존재)·입력 출처를 CI로 강제.
+// ShipDB 재작성 v2 — 공개 canonical 필드·선정·입력 계약 CI 차단 (0단계 0.4, PM 보강 반영)
+// PM 조건 이행: 재생성 스크립트가 승인된 자료 외 필드를 공개 canonical에 재주입하면 CI 실패,
+// canonical 선정 기준(기준선 hasLive)·입력 출처를 CI로 강제.
 // 문서 경고가 아니라 실행되는 테스트. `npm run test:functions`(CI smoke.yml)로 게이트된다.
 
 import assert from 'node:assert/strict';
@@ -18,7 +18,7 @@ import {
   OFFICIAL_SPEC_OVERRIDE_SOURCE,
   CANONICAL_GENERATOR_PATH,
   BASELINE_PATH,
-  CATALOG_REVIEW_PATH,
+  REVIEWED_ADDITION_IDS,
   FORBIDDEN_PUBLIC_FIELDS,
   CANONICAL_SELECTION,
   DELETED_LEGACY_PATHS,
@@ -50,7 +50,7 @@ test('계약이 PM 제거/격리 필드를 모두 포함한다 (계약 약화 �
   }
 });
 
-// PM 보강 2: canonical 선정 기준 = Erkul live 존재(hasLive), erkulStatus='matched' 아님.
+// PM 보강 2: canonical 선정 기준 = 기준선 hasLive, erkulStatus='matched' 아님.
 test('canonical 선정 기준: 기준선 hasLive:true = 정확히 219척 (railen 포함)', async () => {
   const b = await loadBaseline();
   const hasLive = b.idList.filter((x) => x.hasLive);
@@ -107,11 +107,10 @@ test('공개 canonical ID 집합 = 동결 기준선 + 검토된 신규 identity 
   }
   const b = await loadBaseline();
   const expected = new Set(b.idList.filter((x) => x.hasLive).map((x) => x.id));
-  const review = JSON.parse(await readRoot(CATALOG_REVIEW_PATH));
-  assert.equal(review.additions.length, 5);
-  for (const row of review.additions) {
-    assert.ok(!expected.has(row.id), `기준선과 중복된 신규 id: ${row.id}`);
-    expected.add(row.id);
+  assert.equal(REVIEWED_ADDITION_IDS.length, 5);
+  for (const id of REVIEWED_ADDITION_IDS) {
+    assert.ok(!expected.has(id), `기준선과 중복된 신규 id: ${id}`);
+    expected.add(id);
   }
   const data = JSON.parse(await readFile(abs, 'utf8'));
   const records = Array.isArray(data) ? data : Array.isArray(data.ships) ? data.ships : Object.values(data);
@@ -189,9 +188,9 @@ test('RSI 공식 카탈로그: 게임플레이 값 없음 + rsi 화이트리스�
   assert.equal(violations.length, 0, `RSI 공식 카탈로그 계약 위반: ${violations.slice(0, 20).join(', ')}`);
 });
 
-// Erkul canonical과 RSI 공식 데이터는 서로 다른 사실원으로 유지한다.
-// 메인 목록은 둘을 결합하지만, 플래너·AI는 Erkul live canonical만 사용한다.
-test('사실원 분리: canonical ∩ rsi-official = ∅ (Erkul live와 RSI 공식 중복 금지)', async () => {
+// 게임 파일 canonical과 RSI 공식 데이터는 서로 다른 사실원으로 유지한다.
+// 메인 목록은 둘을 결합하지만, 플래너·AI는 게임 파일 canonical만 사용한다.
+test('사실원 분리: canonical ∩ rsi-official = ∅ (게임 파일 canonical과 RSI 공식 중복 금지)', async () => {
   const catAbs = join(ROOT, CANONICAL_DATASET_PATH);
   const rsiAbs = join(ROOT, RSI_OFFICIAL_DATASET_PATH);
   if (!existsSync(catAbs) || !existsSync(rsiAbs)) {
@@ -202,7 +201,7 @@ test('사실원 분리: canonical ∩ rsi-official = ∅ (Erkul live와 RSI 공�
   const rsi = JSON.parse(await readFile(rsiAbs, 'utf8'));
   const canonIds = new Set((canon.ships || []).map((s) => s.id));
   const overlap = (rsi.records || []).map((r) => r.id).filter((id) => canonIds.has(id));
-  assert.equal(overlap.length, 0, `RSI 공식 레코드가 Erkul canonical과 겹침: ${overlap.join(', ')}`);
+  assert.equal(overlap.length, 0, `RSI 공식 레코드가 게임 파일 canonical과 겹침: ${overlap.join(', ')}`);
 });
 
 // PM: RSI 공식 카탈로그 KO localization — 설명 있는 함선은 전부 KO(missing 0), RSI 설명 미제공은 no-en.

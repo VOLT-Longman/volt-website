@@ -4,7 +4,7 @@
 (function () {
     'use strict';
 
-    const state = { enabled: false, assisted: false, loggedIn: false, authKnown: false, sending: false, history: [], context: null, contextLabel: '', contextVersion: 0 };
+    const state = { enabled: false, assisted: false, loggedIn: false, signedIn: false, authKnown: false, sending: false, history: [], context: null, contextLabel: '', contextVersion: 0 };
     const CONTEXT_KEY = 'volt-ai-selected-context';
 
     const english = () => window.VOLT_I18N?.getLang() === 'en';
@@ -346,15 +346,18 @@
         const known = window.VOLT_APP?.getAuth?.();
         if (known?.status === 'ready') {
             state.loggedIn = Boolean(known.loggedIn && known.roles?.length);
+            state.signedIn = Boolean(known.loggedIn);
             state.authKnown = true;
             return;
         }
         const auth = await fetchJson('/auth/me').catch(() => null);
         if (auth && (auth.ok || auth.status === 401)) {
             state.loggedIn = Boolean(auth.data?.logged_in && auth.data.user?.roles?.length);
+            state.signedIn = Boolean(auth.data?.logged_in);
             state.authKnown = true;
         } else {
             state.loggedIn = false;
+            state.signedIn = false;
             state.authKnown = false;
         }
     }
@@ -365,15 +368,58 @@
         renderState();
     }
 
+    // 손님 화면: 대화 흉내 없이 "무엇을 해 주는지 · 함대원 전용 · 로그인/가입" 만 보여 준다.
+    // 항목은 실제로 답할 수 있는 것만 적는다(functions/_shared/ai-tools.js 의 도구 목록과 같다).
+    function renderGuestIntro() {
+        const container = messagesContainer();
+        if (!container) return;
+        const card = el('section', 'volt-ai-guest');
+        card.setAttribute('aria-label', tr('VOLT AI 안내', 'About VOLT AI'));
+        const list = el('ul', 'volt-ai-guest-list');
+        const topics = english()
+            ? ['Ship recommendations and comparisons', 'Trade prices and hauling plans', 'Mining and crafting plans, loadout reviews', 'Fleet events and notices']
+            : ['함선 추천과 비교', '무역 시세와 운송 계획', '채광·제작 계획과 장착 구성 검토', '함대 일정과 공지'];
+        for (const topic of topics) list.append(el('li', '', topic));
+        const notice = el('p', 'volt-ai-guest-notice');
+        notice.append(el('strong', '', tr('함대원 전용', 'Fleet members only')));
+        notice.append(state.signedIn
+            ? tr(' 기능입니다. 로그인은 되어 있지만 함대원 역할이 아직 없습니다. 가입 안내를 확인해 주세요.', '. You are signed in, but your account has no fleet member role yet. See how to join.')
+            : tr(' 기능입니다. Discord로 로그인하면 바로 쓸 수 있습니다.', '. Sign in with Discord to start using it.'));
+        const actions = el('div', 'volt-ai-guest-actions');
+        if (!state.signedIn) {
+            const login = el('a', 'btn btn-primary volt-ai-login-link', tr('Discord 로그인 →', 'Sign in with Discord →'));
+            login.href = '/auth/discord/login';
+            actions.append(login);
+        }
+        const join = el('a', `btn ${state.signedIn ? 'btn-primary' : 'btn-secondary'} volt-ai-join-link`, tr('함대 가입 안내 보기', 'How to join the fleet'));
+        join.href = '#join';
+        actions.append(join);
+        card.append(
+            el('h3', 'volt-ai-guest-title', tr('VOLT AI가 하는 일', 'What VOLT AI does')),
+            el('p', 'volt-ai-guest-lead', tr('이 사이트에 있는 자료에서 답을 찾아 알려 주는 도우미입니다. 숫자를 지어내지 않고, 어디서 가져온 값인지 함께 보여 줍니다.',
+                'An assistant that answers from this site’s own data. It does not make numbers up, and every answer shows where the figures came from.')),
+            list, notice, actions
+        );
+        container.replaceChildren(card);
+        // 잠긴 단추에 남아 있던 "준비 중입니다" 풍선말을 실제 이유로 바꾼다.
+        const reason = state.signedIn ? tr('함대원만 사용할 수 있습니다', 'Fleet members only') : tr('로그인 후 사용할 수 있습니다', 'Sign in to use this');
+        document.querySelectorAll('#volt-ai-send, #volt-ai-new-chat, #ai .volt-ai-example').forEach((control) => { control.title = reason; });
+    }
+
     function renderState(reset = true) {
         renderContext();
         const subtitle = state.assisted
             ? tr('AI 해설 베타 · 출처 있는 데이터에 짧은 설명을 더합니다.', 'AI commentary beta · Sourced data with a little more context.')
             : tr('데이터 기반 베타 · 함선, 시세, 일정과 공지를 출처와 함께 확인하세요.', 'Data-based beta · Ships, prices, events and notices, with sources.');
+        // 손님(로그인 전·함대원 역할 없음)에게는 "무엇을 하는 화면인지 · 누가 쓸 수 있는지"를 먼저 말한다.
+        const guest = !state.loggedIn && state.authKnown;
+        // 손님 안내는 대화 칸 안에서 따로 스크롤하지 않고 한 번에 다 보이게 한다(css .volt-ai.is-guest).
+        document.getElementById('ai')?.classList.toggle('is-guest', guest);
         const heading = document.querySelector('#ai .section-header p');
-        if (heading) heading.textContent = subtitle;
-        setSubtitle(subtitle);
-        setBadges(state.loggedIn ? 'BETA' : 'MEMBERS');
+        if (heading) heading.textContent = guest ? tr('사이트 자료에서 답을 찾아 주는 도우미 · 함대원 전용', 'Answers from this site’s own data · Fleet members only') : subtitle;
+        // 안쪽 머리의 설명은 화면 제목 아래 설명과 같은 말이라 손님 화면에서는 한 번만 보여 준다.
+        setSubtitle(guest ? '' : subtitle);
+        setBadges(state.loggedIn ? 'BETA' : guest ? tr('함대원 전용', 'MEMBERS ONLY') : 'BETA');
         document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = 'BETA'; });
         const input = document.getElementById('volt-ai-input');
         if (input) input.maxLength = 500;
@@ -404,10 +450,7 @@
         }
         if (!state.loggedIn) {
             if (input) input.placeholder = tr('로그인 후 이용하세요', 'Sign in to continue');
-            clearLog(tr('VOLT AI는 Discord 멤버 전용입니다. 로그인 후 이용해 주세요.', 'VOLT AI is for Discord members. Please sign in to continue.'));
-            const login = el('a', 'btn btn-primary volt-ai-login-link', tr('Discord 로그인 →', 'Sign in with Discord →'));
-            login.href = '/auth/discord/login';
-            messagesContainer()?.lastElementChild?.querySelector('.volt-ai-message-bubble')?.append(document.createElement('br'), login);
+            renderGuestIntro();
             return;
         }
         if (reset) clearLog(intro());

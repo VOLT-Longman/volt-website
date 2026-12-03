@@ -86,6 +86,8 @@
         const tools = window.VOLT_TOOLS;
         host.hidden = !tools?.canUse?.();
         if (host.hidden) return;
+        // 함선DB 는 "이어서 보기" 띠의 화면 파일을 함께 받지 않는다: 이어 갈 선택(함선 · 광물 · 제작 계획)이 있을 때만 받아 띠를 그린다.
+        if (!ui && host.closest('#ships') && (state.shipId || state.mineralId || state.crafts.length)) window.VOLT_HELPER?.loadTool?.('journey')?.catch(() => { /* 띠가 없어도 함선DB 는 그대로 쓴다 */ });
         let button = host.querySelector('.v-context-btn');
         if (!button) {
             button = document.createElement('button');

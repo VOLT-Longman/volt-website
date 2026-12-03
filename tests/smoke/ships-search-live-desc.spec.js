@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection } = require('./helpers');
 
-// C-1: 화면에 표시되는 함선 설명(Erkul 번역)이 검색 색인에도 포함되어야 한다.
+// C-1: 화면에 표시되는 함선 설명(한국어 패치)이 검색 색인에도 포함되어야 한다.
 // 검증 문구는 Asgard 번역 설명의 첫 구절 — 번역 갱신(A-9 테이블) 시 함께 갱신한다.
 const ASGARD_TRANSLATED_PHRASE = '현대전이 규모와 복잡성';
 

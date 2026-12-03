@@ -100,6 +100,17 @@ test('leaderInput: 수정 시 extras 보존', () => {
     assert.equal(item.created_at, '2026-01-01');
 });
 
+test('leaderInput: 수정 시 요청에 없는 avatar_style 보존, 명시하면 교체', () => {
+    const existing = { id: 'ceo', avatar_style: 'ceo', created_at: '2026-01-01' };
+    // 관리자 화면은 avatarStyle을 보내지 않는다 — 저장할 때마다 지워지면 대표 카드 강조가 사라진다.
+    assert.equal(leaderInput({ name: '롱만', role: 'CEO' }, existing).avatar_style, 'ceo');
+    assert.equal(leaderInput({ name: '롱만', avatarStyle: 'cfo' }, existing).avatar_style, 'cfo');
+    assert.equal(leaderInput({ name: '롱만', avatar_style: 'cfo' }, existing).avatar_style, 'cfo');
+    assert.equal(leaderInput({ name: '롱만', avatarStyle: '' }, existing).avatar_style, '');
+    assert.equal(leaderInput({ name: '신규' }).avatar_style, '');
+    assert.equal(leaderInput({ name: '신규', avatarStyle: 'ceo' }).avatar_style, 'ceo');
+});
+
 test('people and partner image fields: URL 저장 + fallback 필드 유지', () => {
     const leader = mapLeader({
         id: 'ceo',

@@ -58,7 +58,7 @@
         manualBaseSeconds: 60,    // 손으로 싣거나 내릴 때 한 번에 드는 준비 시간
         manualBoxSeconds: 30,     // 손으로 옮길 때 상자 하나에 드는 시간
         sameBodySeconds: 600,     // 같은 행성·위성에 딸린 두 곳 사이 (지표면끼리, 또는 지표면과 그 궤도 정거장 사이). 거리로 계산하지 않는 값
-        jumpSeconds: 300,         // 점프 포인트를 지나 다른 항성계로 넘어가는 시간
+        jumpSeconds: 300,         // 점프 포인트를 지나 다른 행성계로 넘어가는 시간
     });
     const TIME_LIMIT_SECONDS = 4 * 3600;
 
@@ -81,7 +81,7 @@
             en: 'Travel between two places at the same planet or moon (surface to surface, or surface to a station in its orbit) is our own default, not computed from the distance.',
         },
         'time.jump': {
-            ko: '다른 항성계로 가는 길은 게이트웨이 정거장까지의 퀀텀 비행 두 번에, 우리가 정한 점프 시간을 더했습니다.',
+            ko: '다른 행성계로 가는 길은 게이트웨이 정거장까지의 퀀텀 비행 두 번에, 우리가 정한 점프 시간을 더했습니다.',
             en: 'A trip to another system is two quantum flights to and from the gateway stations plus our own default guess for the jump.',
         },
         'cargo.packing': {
@@ -1128,7 +1128,7 @@
     // ── 여러 곳을 도는 경로 ──────────────────────────────────────────────────
     /**
      * options: stops(들르는 곳 수 2~8, 기본 3) · mode('flyOn' 계속 가기 | 'roundTrip' 출발지로 돌아오기) · start(터미널 id) ·
-     *          maxLegSeconds(한 구간 최대 시간) · stayInSystem(한 항성계 안에서만) · goal('perHour'|'profit') ·
+     *          maxLegSeconds(한 구간 최대 시간) · stayInSystem(한 행성계 안에서만) · goal('perHour'|'profit') ·
      *          limit(기본 10) · beam(한 단계에 남기는 후보 수, 기본 24, 최대 200) · maxWork(구간 계산 횟수 상한, 기본 40,000, 최대 400,000)
      *          + rankRoutes 의 필터(system, stationsOnly, legalOnly, avoidFull, maxGoods).
      * 같은 터미널을 두 번 들르지 않는다(같은 재고를 두 번 세지 않으려고). 돈은 구간마다 번 만큼 늘어난다.
@@ -1550,7 +1550,7 @@
         v: 1,
         ship: null,       // 내 함선: data/trade/cargo.json 의 ships[].id, 없으면 null
         budget: null,     // 쓸 수 있는 돈(aUEC), 정하지 않았으면 null (0 이 아니다)
-        system: null,     // 지금 있는 항성계 이름(예: 'Stanton'), 정하지 않았으면 null
+        system: null,     // 지금 있는 행성계 이름(예: 'Stanton'), 정하지 않았으면 null
         maxAgeDays: 3,    // 가격 보고를 며칠 전 것까지 쓸지 (소유자 결정 2026-11-19: 기본 3일)
         time: Object.freeze({}), // 플레이어가 바꾼 시간 값만 (TIME_DEFAULTS 의 키). 비어 있으면 전부 기본값
         boxes: null,      // 쓸 상자 크기 목록(예: [8,16,24,32]), null = 전부

@@ -199,7 +199,7 @@ test('표 보기와 CSV: 강한 CSP 에서도 data: 주소로 내려받고, 표 
     expect(csv.charCodeAt(0)).toBe(0xFEFF);
     const lines = csv.slice(1).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('장소,항성계,종류,할 수 있는 일,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
+    expect(lines[0]).toBe('장소,행성계,종류,할 수 있는 일,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
     expect(lines[1]).toContain('글레시엠 고리,닉스,소행성대,함선 채광 / 잔해 수거,');
     expect(lines[1]).toContain('"3,200–4,300"');
     await expect(page.locator('.mining-notice')).toContainText('CSV 파일을 만들었습니다');
@@ -361,7 +361,7 @@ test('정제소 찾기: 수율 요청이 실패해도 정제 단말 목록은 �
     await expect(table.locator('tbody tr')).toHaveCount(4);
 });
 
-test('광물 상세: 보고 시각이 있는 최근 가격과 시세 화면 연결, 정제소 찾기로 넘어가기', async ({ page }) => {
+test('광물 상세: 보고 시각이 있는 최근 가격, 정제소 찾기로 넘어가기', async ({ page }) => {
     const market = [
         { t: 12, c: 33, sell: 30100, at: now() - 2 * 3600 },
         { t: 13, c: 33, sell: 99999, at: now() - 9 * DAY },
@@ -372,7 +372,8 @@ test('광물 상세: 보고 시각이 있는 최근 가격과 시세 화면 연�
     await expect(line).toContainText('최근 보고 최고 판매가 (3일 이내)');
     await expect(line).toContainText('30,100');
     await expect(line).toContainText('2시간 전');
-    await expect(line.locator('a')).toHaveAttribute('href', '#market?c=33');
+    // 팔 곳으로 가는 길은 '채광 다음 단계' 묶음의 '팔 곳 찾기' 하나뿐이다.
+    await expect(line.locator('a')).toHaveCount(0);
     await expect(page.locator('.mining-list')).toContainText('보고 시각이 따로 없습니다');
     await expect(page.locator('.mining-panel')).toContainText('품질 분포 (게임 파일 값)');
     await page.locator('#mining-refine-go').click();

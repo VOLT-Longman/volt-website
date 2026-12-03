@@ -25,8 +25,10 @@ test('ADP-mk4 temperature variants remain distinct with complete patch names', (
     const modified = armor.groups.find(g => g.id === 'cds_armor_heavy_core_02');
     assert.deepEqual(standard.temp, [-70, 100]);
     assert.deepEqual(modified.temp, [-80, 105]);
-    assert.notEqual(standard.name.en, modified.name.en);
-    for (const g of [standard, modified]) assert.ok(g.variants.some(v => v[1] === g.name.en && v[2] === g.name.ko));
+    // 두 묶음 모두 색 이름을 뺀 제품 이름을 쓴다. 화면(js/gear.js nameTag)이 들어 있는 스킨 이름으로 구분한다.
+    for (const g of [standard, modified]) assert.deepEqual(g.name, { en: 'ADP-mk4 Core', ko: 'ADP-mk4 코어' });
+    assert.notEqual(standard.variants[0][1], modified.variants[0][1]);
+    for (const g of [standard, modified]) assert.ok(g.variants[0][1].startsWith(`${g.name.en} `) && g.variants[0][2].startsWith(`${g.name.ko} `));
     assert.match(armor.groups.find(g => g.id === 'cds_armor_heavy_helmet_02').name.en, /Helmet/);
 });
 
@@ -60,4 +62,16 @@ test('gear images have local files and attribution links; CC licences link to th
         if (/^CC/.test(image.license)) assert.match(image.licenseUrl, /^https:\/\/creativecommons\.org\//);
     }
     assert.match(data.images.cds_armor_heavy_helmet_02.page, /Helmet/);
+});
+
+test('group names carry no colour suffix, every group has a Korean name, and makers map to Korean patch names', () => {
+    assert.deepEqual(weapons.groups.find(g => g.id === 'sasu_pistol_toy_01').name, { en: 'WowBlast Desperado Toy Pistol', ko: '와우블라스트 데스페라도 장난감 권총' });
+    assert.deepEqual(armor.groups.find(g => g.id === 'rsi_explorer_armor_light_helmet_01').name, { en: 'Venture Helmet', ko: '벤처 헬멧' });
+    assert.deepEqual(armor.groups.find(g => g.id === 'outlaw_legacy_medium_armor_legs_01').name, { en: 'Inquisitor Legs', ko: '인퀴지터 레그' });
+    assert.deepEqual(weapons.groups.find(g => g.id === 'klwe_smg_energy_01').name.en, 'Lumin V SMG');
+    for (const group of [...weapons.groups, ...armor.groups]) assert.ok(group.name.ko, group.id);
+    for (const data of [weapons, armor]) {
+        for (const [en, ko] of Object.entries(data.makers)) { assert.ok(data.groups.some(g => g.mfr === en), en); assert.match(ko, /[가-힣]/); }
+    }
+    assert.equal(weapons.makers['Klaus & Werner'], '클라우스 & 베르너');
 });

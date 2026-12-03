@@ -34,7 +34,9 @@ for (const line of readFileSync(resolve(process.argv[iniArg + 1]), 'utf8').repla
     if (!table.has(key)) table.set(key, line.slice(index + 1).trim());
 }
 // 게임 문자열의 서식 표지와 "[English Name]" 병기를 걷어낸 표시용 이름.
-const clean = (value) => String(value || '').replace(/\\n/g, ' ').replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s+/g, ' ').trim();
+// 패치 안에서 표기가 갈리는 낱말은 패치가 더 많이 쓰는 쪽으로 맞춘다: 제너레이터(135곳)/제네레이터(5곳), 써마이트 컨선(26곳)/컨션(3곳).
+const clean = (value) => String(value || '').replace(/\\n/g, ' ').replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s+/g, ' ').trim()
+    .replace(/제네레이터/g, '제너레이터').replace(/써마이트 컨션/g, '써마이트 컨선');
 const lookup = (...keys) => {
     for (const key of keys) {
         const value = clean(table.get(key.toLowerCase()));

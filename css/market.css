@@ -109,7 +109,11 @@
 .market-app .market-error p { margin: 0; }
 
 .market-app .market-assume { font-size: 13px; color: var(--color-text-secondary); }
-.market-app .market-assume summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-text-primary); }
+.market-app .market-assume summary { min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; color: var(--color-text-primary); }
+/* 접는 구역 표시는 무역 화면 어디서나 같은 모양(＋ / −)이다. */
+.market-app .market-assume summary::-webkit-details-marker { display: none; }
+.market-app .market-assume summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--mk-line); border-radius: 6px; color: var(--text-2); font-weight: 400; }
+.market-app .market-assume[open] summary::before { content: "−"; }
 .market-app .market-assume ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.6; }
 
 .market-app .market-figure { margin: 0; display: grid; gap: 6px; }
@@ -247,4 +251,20 @@
     /* 화물선 고르기: 싣는 양 · 한 번 이익 · 함선 값을 버는 데는 글이 길어 한 줄 전체를 쓴다. */
     #market-app .market-budget .market-table tbody td:nth-child(n+6) { grid-column: 1 / -1; }
     #market-app .market-table tbody td:has([data-act="history"])::before { content: none; }
+    /* 상품 시세 카드: 이름과 1 SCU 차익을 첫 줄에 나란히, 차익률은 이름표와 한 줄로. 거래소 수는 상품을 누르면 나오는 목록에서 본다. */
+    #market-app .market-table[data-sort-source="market-prices"] tbody tr > th { grid-column: 1; grid-row: 1; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(4)::before { content: none; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(5) { grid-column: 1 / -1; display: flex; gap: var(--space-2); align-items: baseline; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(5)::before { margin-bottom: 0; }
+    #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(6) { display: none; }
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link { min-height: 0; padding-block: 5px; }
+    /* 화물선 고르기 카드: 값 · 화물칸 · 남는 돈을 한 줄에 셋, 싣는 양과 한 번 이익을 나란히 둔다. */
+    #market-app .market-table[data-sort-source="market-ships"] tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
+    #market-app .market-table[data-sort-source="market-ships"] tbody tr > th { grid-column: 1 / -1; }
+    #market-app .market-table[data-sort-source="market-ships"] tbody td:is(:nth-child(2), :nth-child(4), :nth-child(5)) { grid-column: span 2; grid-row: 2; }
+    #market-app .market-table[data-sort-source="market-ships"] tbody td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; display: flex; gap: var(--space-2); align-items: baseline; color: var(--text-2); font-size: 13px; }
+    #market-app .market-table[data-sort-source="market-ships"] tbody td:nth-child(3)::before { flex: none; margin-bottom: 0; }
+    #market-app .market-table[data-sort-source="market-ships"] tbody td:is(:nth-child(6), :nth-child(7)) { grid-column: span 3; }
+    #market-app .market-table[data-sort-source="market-ships"] tbody td:nth-child(8) { grid-column: 1 / -1; }
+    #market-app .market-table[data-sort-source="market-ships"] .market-price { white-space: normal; }
 }

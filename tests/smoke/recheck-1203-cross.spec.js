@@ -147,6 +147,16 @@ for (const [label, viewport] of [['PC', PC], ['휴대폰', PHONE]]) {
         // 브라우저가 #ships 화면 맨 위로 올리려는 움직임이 끝날 만큼 기다린 뒤에도 그대로다.
         await page.waitForTimeout(700);
         expect(Math.abs(await scrollY(page) - before)).toBeLessThanOrEqual(2);
+        // 2차: '앞으로'로 그 함선 창에 돌아와도 목록은 보던 자리 그대로다(맨 위로 올라가지 않는다).
+        await page.goForward();
+        await expect(page.locator('#global-modal.active .ship-reader-header')).toBeVisible();
+        await expect.poll(() => hash(page)).toContain('ship=');
+        await page.waitForTimeout(700);
+        expect(Math.abs(await scrollY(page) - before)).toBeLessThanOrEqual(2);
+        await page.goBack();
+        await expect(page.locator('#global-modal.active')).toHaveCount(0);
+        await page.waitForTimeout(700);
+        expect(Math.abs(await scrollY(page) - before)).toBeLessThanOrEqual(2);
     });
 
     test(`J05 시세 목록 (${label}): "더 보기"로 펼친 줄과 보던 자리가 상품을 보고 돌아와도 그대로다`, async ({ page }) => {
@@ -232,7 +242,9 @@ test('J13 · N53 손님: AI 단추에 "멤버 전용" 표시가 있고, 넘어�
     expect((await login.boundingBox()).height).toBeGreaterThanOrEqual(44);
     // 휴대폰: 안쪽 머리(VOLT AI · 설명 · 배지)는 화면 제목과 겹치므로 없고, 로그인 안내가 도구 묶음보다 위에 있다.
     await expect(page.locator('#ai .volt-ai-chat-header')).toBeHidden();
-    expect(await topOf(login)).toBeLessThan(await topOf(page.locator('#ai .volt-ai-sidebar')));
+    // 두 위치는 같은 순간에 잰다(따로 재면 그 사이 화면이 움직여 값이 어긋날 수 있다).
+    expect(await page.evaluate(() => document.querySelector('.volt-ai-login-link').getBoundingClientRect().top
+        < document.querySelector('#ai .volt-ai-sidebar').getBoundingClientRect().top)).toBe(true);
 });
 
 test('J13 멤버: AI 단추에 "멤버 전용" 표시가 없다', async ({ page }) => {
@@ -310,4 +322,128 @@ test('J17 · N56 영어 함선 카드: 한글 이름 줄이 없고, 두 단추�
     const compare = await topOf(card.locator('.ship-compare-toggle'));
     expect(Math.abs(planner - compare)).toBeLessThanOrEqual(1);
     await context.close();
+});
+
+// ── 2차 ─────────────────────────────────────────────────────────────────────
+test('2차 J08: 임무 화면으로 바로 들어오면 첫 화면 그림 · 공지 · 디스코드 인원 · 함선 자료를 받지 않고, 첫 화면에 가면 그때 받는다', async ({ page }) => {
+    const requests = [];
+    page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+    await prepare(page, { viewport: PC });
+    await gotoSection(page, '#missions');
+    await expect(page.locator('#missions-app .missions-source')).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(800);
+    const unwanted = /hercules-hero|^\/api\/(notices|discord-stats|ship-overrides|me\/)|^\/data\/canonical\//;
+    expect(requests.filter((path) => unwanted.test(path))).toEqual([]);
+    // 첫 화면은 숨겨져 있어 잠깐 비치지도 않는다.
+    await expect(page.locator('#home')).toBeHidden();
+    await page.locator('.nav-logo').click();
+    await expect(page.locator('#home')).toBeVisible();
+    await expect.poll(() => page.locator('.hero-cine-image').evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('#landing-notices-list > *').first()).toBeVisible();
+    await expect(page.locator('[data-landing-count="members"]')).toHaveText('1,230+');
+    expect(requests.filter((path) => path === '/api/notices')).toHaveLength(1);
+});
+
+test('2차 J08: 첫 화면으로 들어오면 첫 화면 그림을 딱 한 번 받는다', async ({ page }) => {
+    await prepare(page, { viewport: PC });
+    await gotoSection(page, '');
+    await expect.poll(() => page.locator('.hero-cine-image').evaluate((image) => image.complete && image.naturalWidth > 0)).toBe(true);
+    const hero = await page.evaluate(() => performance.getEntriesByType('resource').filter((entry) => /hercules-hero-\d+\.webp/.test(entry.name)).map((entry) => [entry.initiatorType, entry.name]));
+    expect(hero.map((entry) => entry[0])).toEqual(['img']);
+    expect(await page.evaluate(() => document.documentElement.hasAttribute('data-direct-entry'))).toBe(false);
+});
+
+test('2차 J10: 같은 것은 한 이름 — 행성계 · 예산 · 채광 · 메뉴 이름을 쓴다', async ({ page }) => {
+    await prepare(page, { viewport: PC, state: C2, trade: true });
+    await gotoSection(page, '#routes?setup=1');
+    const routes = page.locator('#routes-app');
+    await expect(routes.locator('label, .routes-field').filter({ hasText: '예산 (aUEC)' }).first()).toBeVisible({ timeout: 20000 });
+    await expect(routes).not.toContainText('항성계');
+    await expect(routes).not.toContainText('쓸 수 있는 돈');
+    await page.evaluate(() => { window.location.hash = '#market'; });
+    const market = page.locator('#market-app');
+    await expect(market.getByText('예산 (aUEC)').first()).toBeVisible({ timeout: 20000 });
+    await expect(market).not.toContainText('항성계');
+    // 첫 화면 단추와 무역플래너 안쪽 제목도 메뉴 이름을 쓴다.
+    await page.evaluate(() => { window.location.hash = '#trade-planner'; });
+    await expect(page.locator('#trade-planner .trade-planner-header h3')).toHaveText('사용 순서');
+    await expect(page.locator('label[for="journey-budget"], #journey-budget').first()).toBeAttached({ timeout: 20000 });
+    await expect(page.locator('#trade-planner')).not.toContainText('사용할 자금');
+    await expect(page.locator('#trade-planner .uex-system-filter .uex-loc-filter-label')).toHaveText('행성계');
+    await page.locator('.nav-logo').click();
+    await expect(page.locator('#home [data-i18n="audit.ledger"]')).toHaveText('무역플래너 열기');
+});
+
+for (const [label, viewport] of [['PC', PC], ['휴대폰', PHONE]]) {
+    test(`2차 N54 (${label}): 함선을 고른 상태면 함선DB 에도 "이어서 보기" 띠가 있어 채광 · 무역플래너와 오갈 수 있다`, async ({ page }) => {
+        await prepare(page, { viewport, state: C2 });
+        await gotoSection(page, '#ships');
+        const bar = page.locator('#journey-ship');
+        await expect(bar).toBeVisible({ timeout: 20000 });
+        await expect(bar.locator('button')).toHaveText(['함선DB', '함선 로드아웃', '무역플래너', '채광', '제작 계획', 'AI로 현재 계획 검토']);
+        await expect(bar.getByRole('button', { name: '함선DB', exact: true })).toHaveAttribute('aria-current', 'page');
+        expect(await bar.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+        for (const button of await bar.locator('button').all()) expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await bar.getByRole('button', { name: '채광', exact: true }).click();
+        await miningReady(page);
+        const back = page.locator('#journey-mining').getByRole('button', { name: '함선DB', exact: true });
+        await expect(back).toBeVisible();
+        await back.click();
+        await expect.poll(() => hash(page)).toBe('#ships?ship=c2-hercules');
+        await page.keyboard.press('Escape');
+        await expect(bar).toBeVisible();
+    });
+}
+
+test('2차 N54: 함선을 고르지 않았으면 함선DB 에 띠가 없고 띠의 화면 파일도 받지 않는다', async ({ page }) => {
+    const requests = [];
+    page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+    await prepare(page, { viewport: PC });
+    await gotoSection(page, '#ships');
+    await expect(page.locator('#ships .ship-name-btn').first()).toBeVisible({ timeout: 20000 });
+    await page.waitForFunction(() => !document.querySelector('#ships [data-tool-loading]'));
+    await expect(page.locator('#journey-ship')).toHaveCount(0);
+    expect(requests.some((path) => path.endsWith('/journey-ui.js'))).toBe(false);
+});
+
+test('2차 N52 휴대폰: 떠 있는 "검색·필터로" 단추는 오른쪽 "맨 위로" 단추 바로 위에 쌓인다', async ({ page }) => {
+    await prepare(page, { viewport: PHONE });
+    await gotoSection(page, '#mining');
+    await miningReady(page);
+    await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));
+    const filters = page.locator('#return-to-filters');
+    await expect(filters).toBeVisible();
+    await expect(page.locator('#scroll-to-top')).toHaveClass(/visible/);
+    // '맨 위로' 단추가 올라오는 움직임(0.3초)이 끝난 뒤의 자리로 잰다: 두 단추 사이는 8px 이다.
+    await expect.poll(async () => { const top = await page.locator('#scroll-to-top').boundingBox(); const box = await filters.boundingBox(); return Math.round(top.y - (box.y + box.height)); }).toBe(8);
+    const box = await filters.boundingBox();
+    const top = await page.locator('#scroll-to-top').boundingBox();
+    expect(Math.round(box.x + box.width)).toBe(Math.round(top.x + top.width));
+    // 왼쪽 정렬인 목록의 이름 · 단추 글을 덮지 않는다.
+    expect(box.x).toBeGreaterThan(PHONE.width / 2);
+});
+
+test('2차 J21 채광: 쓰는 곳을 찾지 못한 내부 목록은 광물 상세 표 아래에 접혀 있고, 머리의 장소 수와 표의 줄 수가 같다', async ({ page }) => {
+    await prepare(page, { viewport: PC });
+    await gotoSection(page, '#mining?m=Ore_Iron');
+    await miningReady(page);
+    const rows = page.locator('#mining-where-table tbody tr');
+    await expect(rows.first()).toBeVisible();
+    const count = await rows.count();
+    await expect(page.locator('.mining-detail-head')).toContainText(`${count}곳`);
+    await expect(page.locator('#mining-where-table')).not.toContainText('Lagrange G');
+    const fold = page.locator('.mining-where-unplaced');
+    await expect(fold).toHaveJSProperty('open', false);
+    await expect(fold.locator('summary')).toHaveText(/쓰는 곳을 찾지 못한 목록 \(\d+\)/);
+    await fold.locator('summary').click();
+    await expect(fold.locator('tbody tr').first()).toContainText('Lagrange');
+    await expect(fold).toContainText('갈 수 있는 장소가 아닐 수 있습니다');
+});
+
+test('2차 J13: "멤버 전용" 꼬리표는 단추 글과 붙여 읽히지 않는다', async ({ page }) => {
+    await prepare(page, { viewport: PC, api: { loggedIn: false }, ai: true });
+    await gotoSection(page, '#mining?m=Ore_Iron');
+    await miningReady(page);
+    await expect(page.locator('#journey-mining [data-journey-ai]')).toHaveAccessibleName('AI로 현재 계획 검토 멤버 전용');
 });

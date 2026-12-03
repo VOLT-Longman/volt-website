@@ -1,7 +1,7 @@
 import { adminDb } from '../../../_shared/admin-db.js';
 import { requireAdmin } from '../../../_shared/auth.js';
 import { error, json, methodNotAllowed, readJson } from '../../../_shared/http.js';
-import { mapEvent, eventInput, CONFLICT_MESSAGE, hasUpdateConflict } from '../../../_shared/cms.js';
+import { mapEvent, eventInput, eventsHaveStartTime, CONFLICT_MESSAGE, hasUpdateConflict } from '../../../_shared/cms.js';
 
 export async function onRequest({ request, env, params }) {
   const unauthorized = await requireAdmin(request, env);
@@ -19,9 +19,13 @@ async function updateItem(request, env, id) {
   if (hasUpdateConflict(body, existing)) return error(CONFLICT_MESSAGE, 409);
   let item; try { item = eventInput({ ...body, id }, existing); } catch (err) { return error(err.message || 'Invalid input', 422); }
   if (!item.title) return error('Missing required fields', 422);
-  const result = await db.prepare('UPDATE events SET translations_json = ?, title = ?, description = ?, type = ?, status = ?, date_label = ?, event_date = ?, published = ?, updated_at = ? WHERE id = ? AND updated_at IS ?').bind(item.translations_json, item.title, item.description, item.type, item.status, item.date_label, item.event_date, item.published, item.updated_at, id, existing.updated_at ?? null).run();
+  // start_time 컬럼(0019)이 아직 없으면 시각만 빼고 저장한다. 저장 자체는 실패하지 않는다.
+  const withStartTime = await eventsHaveStartTime(db);
+  if (!withStartTime) item.start_time = null;
+  const columns = ['translations_json', 'title', 'description', 'type', 'status', 'date_label', 'event_date', 'published', 'updated_at', ...(withStartTime ? ['start_time'] : [])];
+  const result = await db.prepare(`UPDATE events SET ${columns.map((column) => `${column} = ?`).join(', ')} WHERE id = ? AND updated_at IS ?`).bind(...columns.map((column) => item[column]), id, existing.updated_at ?? null).run();
   if (result.meta.changes === 0) return error(CONFLICT_MESSAGE, 409);
-  return json({ item: mapEvent(item) });
+  return json({ item: mapEvent(item), startTimeSupported: withStartTime });
 }
 
 async function deleteItem(request, env, id) {

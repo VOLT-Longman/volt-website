@@ -1,7 +1,7 @@
 /**
  * VOLT UEX 패널(DOM 렌더링) 계층 — main.js에서 분리.
  *
- * UEX 거래 후보 패널의 DOM 렌더/상품 피커/위치·항성계 필터/추천 무역품 UI를 담당한다.
+ * UEX 거래 후보 패널의 DOM 렌더/상품 피커/위치·행성계 필터/추천 무역품 UI를 담당한다.
  * 순수 데이터/계산은 js/uex.js(VOLT_UEX), 공용 포매터·로컬라이즈·피커 헬퍼는 main.js에서
  * init(deps)로 주입받는다. 로드: 무역플래너를 처음 열 때 uex.js 다음에 받는다(js/helper-common.js TABS['trade-planner']).
  */
@@ -14,7 +14,7 @@
     if (!window.VOLT_UEX) console.warn('VOLT_UEX 미로드 — UEX 패널이 로드 실패 UI로 폴백합니다');
 
     // main.js가 주입하는 공용 의존성(이름 동일 → 이동한 코드 무수정).
-    let escapeHtml, i18nT, formatCredits, formatPercent, formatLocalizedName,
+    let escapeHtml, i18nT, formatCredits, formatPercent,
         formatCommodityLabel, getCommodityKoreanName,
         setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
         UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES;
@@ -32,7 +32,7 @@
 
     function init(deps) {
         ({
-            escapeHtml, i18nT, formatCredits, formatPercent, formatLocalizedName,
+            escapeHtml, i18nT, formatCredits, formatPercent,
             formatCommodityLabel, getCommodityKoreanName,
             setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
             UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES,
@@ -65,7 +65,8 @@
                 ? t('planner.uex.updatedUnknown', '갱신 시각 미확인')
                 : t('planner.uex.updatedMissing', '최근 갱신 시각을 확인할 수 없습니다.');
         }
-        const time = new Date(timestamp * 1000).toLocaleString(uiLocale());
+        // 보고 시각은 다른 무역 화면처럼 "3시간 전"으로 적는다.
+        const time = window.VOLT_HELPER.age(timestamp);
         if (mode === 'time') return time;
         if (mode === 'short') return `${t('planner.uex.updatedPrefix', '갱신')} ${time}`;
         return t('planner.uex.updatedFull', '최근 갱신: {time}', { time });
@@ -146,7 +147,7 @@
         });
     }
 
-    // 항성계 칩을 현재 상품의 가격 데이터에 실제로 존재하는 항성계로만 렌더한다.
+    // 행성계 칩을 현재 상품의 가격 데이터에 실제로 존재하는 행성계로만 렌더한다.
     // 데이터에 없는 선택은 떨어내(stale 방지) 빈 상태 혼동을 막는다.
     function renderUexSystemChips(model) {
         const wrap = document.getElementById('uex-system-filter');
@@ -154,7 +155,7 @@
         if (!wrap || !chips) return;
         const systems = Array.isArray(model?.availableSystems) ? model.availableSystems : [];
         if (systems.length <= 1) {
-            // 항성계가 1개 이하면 필터가 무의미 → 숨기고 선택도 초기화.
+            // 행성계가 1개 이하면 필터가 무의미 → 숨기고 선택도 초기화.
             wrap.hidden = true;
             chips.innerHTML = '';
             if (currentUexSystemFilter.length) currentUexSystemFilter = [];
@@ -168,7 +169,7 @@
             `<button type="button" class="uex-loc-btn uex-system-chip${allActive ? ' uex-loc-active' : ''}" data-uex-system="" aria-pressed="${allActive}">${escapeHtml(allLabel)}</button>`,
             ...systems.map((name) => {
                 const active = currentUexSystemFilter.includes(name);
-                return `<button type="button" class="uex-loc-btn uex-system-chip${active ? ' uex-loc-active' : ''}" data-uex-system="${escapeHtml(name)}" aria-pressed="${active}">${escapeHtml(name)}</button>`;
+                return `<button type="button" class="uex-loc-btn uex-system-chip${active ? ' uex-loc-active' : ''}" data-uex-system="${escapeHtml(name)}" aria-pressed="${active}">${escapeHtml(window.VOLT_HELPER.systemLabel(name))}</button>`;
             })
         ].join('');
     }
@@ -187,13 +188,12 @@
         return t(`planner.badge.${type}`, ko);
     }
 
-    // 추천 무역품 "추천 기준" 문구 — 현재 위치/항성계 필터를 그대로 따른다.
+    // 추천 무역품 "추천 기준" 문구 — 현재 위치/행성계 필터를 그대로 따른다.
     function recommendBasisText() {
         const ko = { all: '추천 기준: 전체 거래 후보', auto: '추천 기준: 스테이션/도시 거래 후보', ground: '추천 기준: 지상기지 거래 후보' };
         const key = currentUexLocationFilter === 'auto' ? 'planner.rec.basisAuto' : currentUexLocationFilter === 'ground' ? 'planner.rec.basisGround' : 'planner.rec.basisAll';
         const base = t(key, ko[currentUexLocationFilter] || ko.all);
-        // 항성계 이름은 고유명사라 KO/EN 동일 — 별도 번역 없이 덧붙인다.
-        return currentUexSystemFilter.length ? `${base} · ${currentUexSystemFilter.join(', ')}` : base;
+        return currentUexSystemFilter.length ? `${base} · ${currentUexSystemFilter.map((name) => window.VOLT_HELPER.systemLabel(name)).join(', ')}` : base;
     }
 
     function renderUexLocBadge(row) {
@@ -277,7 +277,7 @@
         renderCommoditySummary(item);
         currentUexModel = null;
         currentUexSelection = { buyKey: '', sellKey: '' };
-        // 직전 상품의 항성계 칩은 stale이므로 조회 전까지 숨긴다.
+        // 직전 상품의 행성계 칩은 stale이므로 조회 전까지 숨긴다.
         const systemFilterWrap = document.getElementById('uex-system-filter');
         if (systemFilterWrap) { systemFilterWrap.hidden = true; }
         const uexResults = document.getElementById('uex-results');
@@ -312,14 +312,13 @@
         </div>`;
     }
 
-    // date_modified 기준 오래된 데이터면 stale 경고 배너를 만든다(사용 자체는 막지 않는다).
+    // 고른 후보의 보고가 가격 기준(다른 무역 화면과 함께 쓰는 값)보다 오래됐거나 보고 시각을 모를 때만 경고한다(사용 자체는 막지 않는다).
     function renderUexStaleBanner(model) {
-        const level = uex.getStaleLevel ? uex.getStaleLevel(model.lastUpdated) : 'unknown';
-        if (level === 'fresh') return '';
+        if (![model.bestBuy, model.bestSell].some((row) => row?.uexOld)) return '';
         const lastLabel = model.lastUpdated
             ? t('planner.uex.lastSuccessAt', '마지막 갱신: {time}', { time: formatUexLastUpdated(model, 'time') })
             : '';
-        return `<div class="uex-stale uex-stale-${level}" role="status">
+        return `<div class="uex-stale uex-stale-danger" role="status">
             <span>${escapeHtml(t('planner.uex.staleWarning', '표시된 가격은 최신이 아닐 수 있습니다. 출발 전 UEX Corp에서 재확인하세요.'))}</span>
             ${lastLabel ? `<small>${escapeHtml(lastLabel)}</small>` : ''}
         </div>`;
@@ -339,7 +338,7 @@
             const prices = await uex.fetchUexData(`commodities/${encodeURIComponent(commodityId)}/prices`, UEX_CACHE_TTL_MS.prices, options);
             if (!isCurrent()) return;
             const selectedCommodity = availableUexCommodities.find((item) => String(item.id) === String(commodityId));
-            // 칩 소스(항성계)는 전체 가격에서 뽑고, 사라진 선택은 떨어낸 뒤 필터를 적용한다.
+            // 칩 소스(행성계)는 전체 가격에서 뽑고, 사라진 선택은 떨어낸 뒤 필터를 적용한다.
             const systems = uex.listStarSystems ? uex.listStarSystems(prices) : [];
             currentUexSystemFilter = currentUexSystemFilter.filter((name) => systems.includes(name));
             const model = uex.buildUexCandidateModel(prices, selectedCommodity, currentUexSelection, currentUexLocationFilter, currentUexSystemFilter);
@@ -406,7 +405,7 @@
 
     function renderUexCandidateCards(model) {
         const stale = renderUexStaleBanner(model);
-        if (!model.buyOptions.length && !model.sellOptions.length) return `${stale}<div class="uex-empty">${escapeHtml(t('planner.uex.emptyCandidates', '현재 표시할 매수·매도 후보가 없습니다.'))}</div>`;
+        if (!model.buyOptions.length && !model.sellOptions.length) return `${stale}<div class="uex-empty">${escapeHtml(t('planner.uex.emptyCandidates', '현재 표시할 사는 곳·파는 곳 후보가 없습니다.'))}</div>`;
         const warning = model.bestBuy && model.bestSell && model.profitPerScu <= 0
             ? `<p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.lossWarning', '현재 선택 조합은 수익이 없거나 손실이 발생할 수 있습니다.'))}</p>`
             : '';
@@ -422,13 +421,13 @@
     }
 
     function renderUexSummaryGrid(model) {
-        const buyPrice = model.bestBuy ? `${formatCredits(model.bestBuy.price_buy)} / SCU` : t('planner.uex.noBuy', '매수 후보 없음');
-        const sellPrice = model.bestSell ? `${formatCredits(model.bestSell.price_sell)} / SCU` : t('planner.uex.noSell', '매도 후보 없음');
+        const buyPrice = model.bestBuy ? `${formatCredits(model.bestBuy.price_buy)} / SCU` : t('planner.uex.noBuy', '사는 곳 후보 없음');
+        const sellPrice = model.bestSell ? `${formatCredits(model.bestSell.price_sell)} / SCU` : t('planner.uex.noSell', '파는 곳 후보 없음');
         return `<div class="uex-summary-grid">
             ${renderUexSummaryCard(t('planner.uex.summaryCommodity', '선택 상품'), model.commodityLabel, formatUexLastUpdated(model))}
-            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '선택 매수 후보'), formatUexLocation(model.bestBuy), `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}`)}
-            ${renderUexSummaryCard(t('planner.uex.summarySell', '선택 매도 후보'), formatUexLocation(model.bestSell), `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}`)}
-            ${renderUexSummaryCard(t('planner.uex.summaryProfit', '예상 수익'), formatCredits(model.estimatedProfit), t('planner.uex.profitRate', '{amount} / SCU · 수익률 {rate}', { amount: formatCredits(model.profitPerScu), rate: formatPercent(model.profitRate) }))}
+            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '고른 사는 곳'), formatUexLocation(model.bestBuy), `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}`)}
+            ${renderUexSummaryCard(t('planner.uex.summarySell', '고른 파는 곳'), formatUexLocation(model.bestSell), `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}`)}
+            ${renderUexSummaryCard(t('planner.uex.summaryProfit', '예상 수익'), formatCredits(model.estimatedProfit), t('planner.uex.profitRate', '{amount} / SCU · 이익률 {rate}', { amount: formatCredits(model.profitPerScu), rate: formatPercent(model.profitRate) }))}
         </div>`;
     }
 
@@ -444,11 +443,11 @@
         const isBuy = side === 'buy';
         const rows = isBuy ? model.buyOptions : model.sellOptions;
         const selectedKey = isBuy ? currentUexSelection.buyKey : currentUexSelection.sellKey;
-        const title = isBuy ? t('planner.uex.buyColumn', '매수 후보') : t('planner.uex.sellColumn', '매도 후보');
+        const title = isBuy ? t('planner.uex.buyColumn', '사는 곳 후보') : t('planner.uex.sellColumn', '파는 곳 후보');
         const filtered = (model.locationFilter && model.locationFilter !== 'all') || (Array.isArray(model.systemFilter) && model.systemFilter.length > 0);
         const empty = filtered
             ? t('planner.uex.emptyFiltered', '선택한 필터 조건에 해당하는 후보가 없습니다.')
-            : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 매수 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 매도 후보가 없습니다.'));
+            : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 사는 곳 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 파는 곳 후보가 없습니다.'));
         const summary = isBuy
             ? t('planner.uex.buySummary', '선택 화물량 {scu}\u00a0SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
             : t('planner.uex.sellSummary', '선택 화물량 {scu}\u00a0SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
@@ -477,7 +476,7 @@
         const selected = isSelected ? ' is-selected' : '';
         const locationRef = getLocationPriceRef(row);
         // 고른 카드는 위쪽 '선택됨' 표시 하나로 알린다(단추는 aria-pressed).
-        const actionLabel = t(side === 'buy' ? 'planner.uex.selectBuy' : 'planner.uex.selectSell', side === 'buy' ? '매수 선택' : '매도 선택');
+        const actionLabel = t(side === 'buy' ? 'planner.uex.selectBuy' : 'planner.uex.selectSell', side === 'buy' ? '여기서 사기' : '여기서 팔기');
         const quantity = formatUexQuantity(row, side);
         return `<article class="uex-candidate-card${selected}" data-uex-side="${escapeHtml(side)}" data-uex-key="${escapeHtml(row.uexKey)}">
             <div class="uex-candidate-top">
@@ -553,7 +552,7 @@
                 <div>
                     <span>${escapeHtml(t('planner.uex.locationListEyebrow', '거점 거래 정보'))}</span>
                     <h3 id="uex-location-modal-title">${escapeHtml(locationLabel || t('planner.uex.unselected', '미선택'))}</h3>
-                    <p>${escapeHtml(t('planner.uex.locationListSubtitle', '이 거점에서 가능한 매수·매도 품목을 좌우로 비교합니다.'))}</p>
+                    <p>${escapeHtml(t('planner.uex.locationListSubtitle', '이 거점에서 살 수 있는 상품과 팔 수 있는 상품을 좌우로 비교합니다.'))}</p>
                 </div>
                 <button class="uex-location-modal-close" type="button" data-uex-location-close aria-label="${escapeHtml(t('planner.uex.locationListClose', '닫기'))}">×</button>
             </div>
@@ -570,8 +569,8 @@
         const buyRows = sortLocationRows(rows, 'price_buy', 'asc');
         const sellRows = sortLocationRows(rows, 'price_sell', 'desc');
         return `<div class="uex-location-trade-columns">
-            ${renderLocationTradeColumn('planner.uex.locationListBuy', '매수 가능 품목', buyRows, 'buy')}
-            ${renderLocationTradeColumn('planner.uex.locationListSell', '매도 가능 품목', sellRows, 'sell')}
+            ${renderLocationTradeColumn('planner.uex.locationListBuy', '여기서 살 수 있는 상품', buyRows, 'buy')}
+            ${renderLocationTradeColumn('planner.uex.locationListSell', '여기서 팔 수 있는 상품', sellRows, 'sell')}
         </div>`;
     }
 
@@ -724,11 +723,11 @@
                 ${model.bestBuy?.uexOld || model.bestSell?.uexOld ? `<span class="uex-candidate-old">${escapeHtml(oldReportLabel())}</span>` : ''}
             </div>
             <dl>
-                <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이율'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이익률'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.profitPerScu', 'SCU당 예상 수익'))}</dt><dd>${escapeHtml(formatCredits(model.profitPerScu))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu}\u00a0SCU 기준 예상 수익', { scu: formatCount(projectedScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.buy', '매수'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.sell', '매도'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.buy', '사는 곳'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.sell', '파는 곳'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.availableQty', '거래 가능 수량'))}</dt><dd>${escapeHtml(formatUexQuantity(model.bestBuy, 'buy') || '-')} / ${escapeHtml(formatUexQuantity(model.bestSell, 'sell') || '-')}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.updated', '최근 갱신'))}</dt><dd>${escapeHtml(formatUexLastUpdated(model, 'time'))}</dd></div>
             </dl>
@@ -736,23 +735,22 @@
         </article>`;
     }
 
+    // 장소 이름은 다른 무역 화면과 같은 꼴로 적는다: "곳 [English] / 거래소 · 행성·위성 · 행성계".
     function formatUexLocation(row) {
         if (!row) return t('planner.uex.unselected', '미선택');
+        const H = window.VOLT_HELPER;
+        const place = row.city_name || row.outpost_name || row.space_station_name || '';
+        const terminal = row.terminal_name && row.terminal_name !== place ? row.terminal_name : '';
         return [
-            formatLocalizedName(row.terminal_name, 'terminals'),
-            formatLocalizedName(row.city_name, 'locations'),
-            formatLocalizedName(row.outpost_name, 'locations'),
-            formatLocalizedName(row.space_station_name, 'locations'),
-            formatLocalizedName(row.moon_name, 'locations'),
-            formatLocalizedName(row.planet_name, 'locations')
+            [H.uexPlace(place), terminal].filter(Boolean).join(' / '),
+            H.uexPlace(row.moon_name || row.planet_name || ''),
+            row.star_system_name ? H.systemLabel(row.star_system_name) : ''
         ].filter(Boolean).join(' · ');
     }
 
     // 후보 카드의 보고 시각은 다른 무역 도구처럼 "3일 전"으로 적는다.
     function formatUexUpdated(row) {
-        if (!row?.date_modified) return '';
-        const age = window.VOLT_HELPER?.age;
-        return age ? `${t('planner.uex.updatedPrefix', '갱신')} ${age(row.date_modified)}` : formatUexLastUpdated(row, 'short');
+        return row?.date_modified ? formatUexLastUpdated(row, 'short') : '';
     }
 
     function oldReportLabel() {
@@ -826,7 +824,7 @@
         },
         formatLocation: formatUexLocation,
         refreshForPlannerInputs: refreshUexModelForPlannerInputs,
-        // 언어 토글 시 항성계 칩 라벨 재번역(모델이 있을 때만).
+        // 언어 토글 시 행성계 칩 라벨 재번역(모델이 있을 때만).
         onLanguageChange: () => { refreshUexModelForPlannerInputs(); if (currentUexModel) renderUexSystemChips(currentUexModel); refreshProfitSelection(); refreshStatusForLanguage(); refreshCommodityLabels(); },
     };
 })();

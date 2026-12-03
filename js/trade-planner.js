@@ -1,8 +1,8 @@
 /**
  * VOLT 무역플래너 — 다품목 수익표.
  *
- * UEX에서 선택한 상품·매수/매도 후보와 품목별 수량(SCU)을 수익표에 추가해
- * 총매수·총매도·총이윤을 한눈에 관리한다. localStorage에 저장(새로고침 유지).
+ * UEX에서 선택한 상품·사는 곳/파는 곳 후보와 품목별 수량(SCU)을 수익표에 추가해
+ * 드는 돈·받는 돈·이익을 한눈에 관리한다. localStorage에 저장(새로고침 유지).
  * 공용 유틸(포매터·토스트·i18n)은 main.js에서 init(deps)로 주입, UEX 선택 정보는
  * VOLT_UEX_PANEL(전역)에서 읽는다.
  */
@@ -177,8 +177,8 @@
 
     function getSelectionStatus(ready, capacity, _remaining, over) {
         if (!ready) return t('ledger.selectionWaiting', '후보 선택 대기');
-        if (capacity <= 0) return t('ledger.selectionCargoMissing', '카고 입력 필요');
-        if (over) return t('ledger.selectionCargoOver', '과적');
+        if (capacity <= 0) return t('ledger.selectionCargoMissing', '화물칸 크기 입력 필요');
+        if (over) return t('ledger.selectionCargoOver', '화물칸 초과');
         return t('ledger.selectionReady', '추가 가능');
     }
 
@@ -199,13 +199,13 @@
         const hint = document.getElementById('ledger-add-hint');
         if (!hint) return;
         if (capacity <= 0) {
-            hint.textContent = t('ledger.cargoHintNoShip', '함선을 선택하거나 운송 화물량을 입력하면 최대 카고 기준으로 추가 수량을 제한합니다.');
+            hint.textContent = t('ledger.cargoHintNoShip', '함선을 선택하거나 운송 화물량을 입력하면 화물칸 크기에 맞춰 추가 수량을 제한합니다.');
             return;
         }
         const key = over ? 'ledger.cargoHintOver' : 'ledger.cargoHint';
         const fallback = over
-            ? '과적 상태입니다. 현재 수익표 사용량은 {used} / {capacity}\u00a0SCU이며, 그래도 추가할 수 있습니다.'
-            : '남은 카고 {remaining} / {capacity}\u00a0SCU · 수익표 사용 {used}\u00a0SCU';
+            ? '화물칸보다 많이 담았습니다. 현재 수익표 사용량은 {used} / {capacity}\u00a0SCU이며, 그래도 추가할 수 있습니다.'
+            : '남은 화물칸 {remaining} / {capacity}\u00a0SCU · 수익표 사용 {used}\u00a0SCU';
         hint.textContent = t(key, fallback, {
             capacity: formatCount(capacity),
             used: formatCount(used),
@@ -236,23 +236,23 @@
         if (detailEl) {
             detailEl.textContent = ready && qty > 0
                 ? `${t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(qty) })} · ${t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) })}`
-                : t('ledger.selectionNoQty', '수량을 입력하면 총 이윤이 계산됩니다.');
+                : t('ledger.selectionNoQty', '수량을 입력하면 총 이익이 계산됩니다.');
             if (ready && Number.isFinite(model.tradeLimitScu) && qty > model.tradeLimitScu) {
                 detailEl.textContent += ` · ${t('ledger.stockWarning', '보고된 재고·수요 한도 {limit}\u00a0SCU 초과 · 이론 수익', { limit: formatCount(model.tradeLimitScu) })}`;
             }
         }
     }
 
-    // UEX 패널의 현재 선택(상품·매수·매도)과 수량 입력으로 수익표 항목을 추가한다.
+    // UEX 패널의 현재 선택(상품·사는 곳·파는 곳)과 수량 입력으로 수익표 항목을 추가한다.
     function addFromUex() {
         const panel = window.VOLT_UEX_PANEL;
         const model = panel && panel.getCurrentModel ? panel.getCurrentModel() : null;
         if (!model || !model.bestBuy || !model.bestSell) {
-            showToast(i18nT('ledger.errNoModel', '먼저 UEX에서 상품과 매수·매도 후보를 선택하세요.'));
+            showToast(i18nT('ledger.errNoModel', '먼저 UEX에서 상품과 사는 곳·파는 곳 후보를 선택하세요.'));
             return;
         }
         if (!hasValidPrices(model)) {
-            showToast(i18nT('ledger.errPrice', '유효한 매수·매도 가격이 없어 추가할 수 없습니다.'));
+            showToast(i18nT('ledger.errPrice', '유효한 사는 값·파는 값이 없어 추가할 수 없습니다.'));
             return;
         }
         const qtyInput = document.getElementById('ledger-qty');
@@ -284,7 +284,7 @@
         if (qtyInput) qtyInput.value = '';
         renderSelectionSummary();
         const message = overloaded
-            ? i18nT('ledger.addedOverload', '과적 상태로 수익표에 추가했습니다.')
+            ? i18nT('ledger.addedOverload', '화물칸보다 많은 채로 수익표에 추가했습니다.')
             : i18nT('ledger.added', '수익표에 추가했습니다.');
         showToast(message);
     }
@@ -320,7 +320,7 @@
         return i18nT('ledger.errQty', '수량(SCU)을 1 이상 입력하세요.');
     }
 
-    // 가격 방어: 매수·매도 가격이 유한한 0 이상 값이어야 추가 허용(NaN/Infinity/음수 차단).
+    // 가격 방어: 사는 값·파는 값이 유한한 0 이상 값이어야 추가 허용(NaN/Infinity/음수 차단).
     function hasValidPrices(model) {
         const buy = Number(model?.bestBuy?.price_buy);
         const sell = Number(model?.bestSell?.price_sell);
@@ -362,7 +362,7 @@
         const t = totals();
         const totalProfit = t.sell - t.buy;
         if (!items.length) {
-            list.innerHTML = `${renderTotalCards(t, totalProfit)}<div class="ledger-empty">${escapeHtml(i18nT('ledger.empty', '아직 추가한 상품이 없습니다. 위에서 매수·매도 후보를 선택한 뒤 수익표에 추가하세요.'))}</div>`;
+            list.innerHTML = `${renderTotalCards(t, totalProfit)}<div class="ledger-empty">${escapeHtml(i18nT('ledger.empty', '아직 추가한 상품이 없습니다. 위에서 사는 곳·파는 곳 후보를 선택한 뒤 수익표에 추가하세요.'))}</div>`;
             if (actions) actions.hidden = true;
             return;
         }
@@ -385,14 +385,14 @@
         return `<div class="ledger-total-cards">
             ${renderTotalCard('ledger.summaryBuy', '총 투자금', formatCredits(total.buy))}
             ${renderTotalCard('ledger.summarySell', '예상 매출', formatCredits(total.sell))}
-            ${renderTotalCard('ledger.summaryProfit', '예상 이윤', formatCredits(totalProfit), profitClass(totalProfit))}
+            ${renderTotalCard('ledger.summaryProfit', '예상 이익', formatCredits(totalProfit), profitClass(totalProfit))}
             ${renderTotalCard('ledger.summaryScu', '총 SCU', cargoValue, usage.isOver ? 'ledger-profit-neg' : '', cargoDetail, usage.isOver ? 'is-over-capacity' : '')}
         </div>`;
     }
 
     function renderCargoSummaryDetail(usage) {
         if (usage.isOver) {
-            return t('ledger.cargoSummaryOver', '최대 {capacity}\u00a0SCU · 과적 {over}\u00a0SCU', {
+            return t('ledger.cargoSummaryOver', '최대 {capacity}\u00a0SCU · 화물칸보다 {over}\u00a0SCU 많음', {
                 capacity: formatCount(usage.capacity),
                 over: formatCount(usage.overBy),
             });
@@ -412,7 +412,7 @@
     function renderCargoWarning(totalQty) {
         const usage = getCargoUsage();
         if (!usage.capacity || totalQty <= usage.capacity) return '';
-        const message = t('ledger.cargoOverBanner', '수익표 총량이 현재 카고 한도보다 {over}\u00a0SCU 많습니다. 과적 상태로 기록됩니다.', {
+        const message = t('ledger.cargoOverBanner', '수익표 총량이 화물칸보다 {over}\u00a0SCU 많습니다. 그대로 기록됩니다.', {
             over: formatCount(usage.overBy),
         });
         return `<div class="ledger-cargo-warning" role="alert">${escapeHtml(message)}</div>`;
@@ -427,7 +427,7 @@
                 <td class="ledger-commodity">${escapeHtml(it.commodity)}</td>
                 <td>${escapeHtml(it.buyLoc)}<small>${escapeHtml(formatCredits(it.buyPrice))} / SCU</small></td>
                 <td>${escapeHtml(it.sellLoc)}<small>${escapeHtml(formatCredits(it.sellPrice))} / SCU</small></td>
-                <td class="ledger-num">${escapeHtml(formatCount(it.qty))}\u00a0SCU</td>
+                <td class="ledger-num">${renderQtyField(it)}</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(buyTotal))}</td>
                 <td class="ledger-num">${escapeHtml(formatCredits(sellTotal))}</td>
                 <td class="ledger-num ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</td>
@@ -437,12 +437,12 @@
         return `<div class="ledger-table-wrap"><table class="ledger-table" data-sort-source="planner-ledger">
             <thead><tr>
                 <th>${escapeHtml(i18nT('ledger.col.commodity', '품목'))}</th>
-                <th>${escapeHtml(i18nT('ledger.col.buy', '구입처'))}</th>
-                <th>${escapeHtml(i18nT('ledger.col.sell', '판매처'))}</th>
+                <th>${escapeHtml(i18nT('ledger.col.buy', '사는 곳'))}</th>
+                <th>${escapeHtml(i18nT('ledger.col.sell', '파는 곳'))}</th>
                 <th class="ledger-num">${escapeHtml(i18nT('ledger.col.qty', '수량'))}</th>
-                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.buyTotal', '총매수'))}</th>
-                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.sellTotal', '총매도'))}</th>
-                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.profit', '이윤'))}</th>
+                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.buyTotal', '드는 돈'))}</th>
+                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.sellTotal', '받는 돈'))}</th>
+                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.profit', '이익'))}</th>
                 <th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -457,16 +457,35 @@
         </table></div>`;
     }
 
+    // 표 안에서 수량을 바로 고친다. 값은 change(입력을 마쳤을 때)에 반영한다.
+    function renderQtyField(it) {
+        return `<input class="ledger-qty-edit" type="number" min="1" max="${MAX_LEDGER_QTY}" step="1" inputmode="numeric" value="${escapeHtml(String(it.qty))}" data-ledger-qty="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.qtyLabel', '수량 (SCU)'))}">\u00a0SCU`;
+    }
+
+    function changeItemQty(id, rawValue) {
+        const item = items.find((it) => it.id === id);
+        if (!item) return;
+        const parsed = parseLedgerQty(rawValue);
+        if (parsed.ok) {
+            item.qty = parsed.qty;
+            save();
+        } else {
+            showToast(qtyErrorMessage(parsed.reason));
+        }
+        render();
+        renderSelectionSummary();
+    }
+
     function renderMobileCards(sorted) {
         const cards = sorted.map((it) => {
             const profit = (it.sellPrice - it.buyPrice) * it.qty;
             return `<article class="ledger-mobile-card">
                 <div><strong>${escapeHtml(it.commodity)}</strong><button class="ledger-remove" type="button" data-ledger-remove="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.col.remove', '삭제'))}">×</button></div>
                 <dl>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.buy', '구입처'))}</dt><dd>${escapeHtml(it.buyLoc)} · ${escapeHtml(formatCredits(it.buyPrice))}/SCU</dd></div>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.sell', '판매처'))}</dt><dd>${escapeHtml(it.sellLoc)} · ${escapeHtml(formatCredits(it.sellPrice))}/SCU</dd></div>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.qty', '수량'))}</dt><dd>${escapeHtml(formatCount(it.qty))}\u00a0SCU</dd></div>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.profit', '이윤'))}</dt><dd class="ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.buy', '사는 곳'))}</dt><dd>${escapeHtml(it.buyLoc)} · ${escapeHtml(formatCredits(it.buyPrice))}/SCU</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.sell', '파는 곳'))}</dt><dd>${escapeHtml(it.sellLoc)} · ${escapeHtml(formatCredits(it.sellPrice))}/SCU</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.qty', '수량'))}</dt><dd>${renderQtyField(it)}</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.profit', '이익'))}</dt><dd class="ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</dd></div>
                 </dl>
             </article>`;
         }).join('');
@@ -480,6 +499,10 @@
         document.getElementById('ledger-list')?.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ledger-remove]');
             if (btn) removeItem(btn.getAttribute('data-ledger-remove'));
+        });
+        document.getElementById('ledger-list')?.addEventListener('change', (event) => {
+            const field = event.target.closest('[data-ledger-qty]');
+            if (field) changeItemQty(field.getAttribute('data-ledger-qty'), field.value);
         });
         renderSelectionSummary();
         render();

@@ -73,6 +73,12 @@ function commitUsage(env, waitUntil, keys, usage, intent, estCost, failed) {
   waitUntil(Promise.all(writes).catch(() => {}));
 }
 
+// 일정 날짜 뒤에 시작 시각(한국 시간)을 붙인다. 표시 날짜 글에 이미 시각이 있으면 다시 붙이지 않는다.
+function eventWhen(event) {
+  if (!event.dateLabel) return event.status;
+  return event.startTime && !/\d{1,2}\s*:\s*\d{2}|\d{1,2}\s*시|\d{1,2}\s*(?:am|pm)\b/i.test(event.dateLabel) ? `${event.dateLabel} ${event.startTime} KST` : event.dateLabel;
+}
+
 const INTENTS = new Set(['recommend', 'compare', 'market', 'events', 'notices']);
 
 const HELP_EN = 'VOLT AI is a data-based beta. Try “recommend cargo ships with 96 SCU”, “asgard vs aurora-es”, “Gold prices”, “upcoming events”, or “recent notices”. Answers use VOLT and UEX records; this is not a general-purpose generative chat.';
@@ -103,7 +109,7 @@ function englishAnswer(route, data) {
     case 'market':
       if (data.status === 'not-found') return `No UEX commodity matches “${data.query}”. Try its exact name in the Trade Planner.`;
       return `${data.commodity} — lowest buy: ${data.buys.map((row) => `${row.location} ${Number(row.price).toLocaleString('en-US')}`).join(', ') || 'none'} · highest sell: ${data.sells.map((row) => `${row.location} ${Number(row.price).toLocaleString('en-US')}`).join(', ') || 'none'} (aUEC/SCU).`;
-    case 'events': return data.events.length ? 'Upcoming events: ' + data.events.map((event) => `${event.title} (${event.dateLabel || event.status})`).join(', ') : 'No upcoming public events.';
+    case 'events': return data.events.length ? 'Upcoming events: ' + data.events.map((event) => `${event.title} (${eventWhen(event)})`).join(', ') : 'No upcoming public events.';
     case 'notices': return data.notices.length ? 'Recent notices: ' + data.notices.map((notice) => `${notice.title} (${notice.date})`).join(', ') : 'No public notices.';
     default: return HELP_EN;
   }
@@ -263,7 +269,7 @@ function templateAnswer(route, tool, lang) {
         + `매도 최고: ${data.sells.map((row) => `${row.location} ${row.price.toLocaleString('en-US')}`).join(', ') || '없음'}.`;
     case 'events':
       if (!data.events.length) return '등록된 공개 일정이 없습니다.';
-      return '다가오는 일정: ' + data.events.map((event) => `${event.title}(${event.dateLabel || event.status})`).join(', ') + '.';
+      return '다가오는 일정: ' + data.events.map((event) => `${event.title}(${eventWhen(event)})`).join(', ') + '.';
     case 'notices':
       if (!data.notices.length) return '등록된 공지가 없습니다.';
       return '최근 공지: ' + data.notices.map((notice) => `${notice.title}(${notice.date})`).join(', ') + '.';

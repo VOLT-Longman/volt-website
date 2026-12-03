@@ -1,5 +1,5 @@
-// ShipDB Erkul 재작성 v2 — 공개 canonical 필드·선정·입력 계약 (0단계 0.4, PM 보강 반영)
-// PM 조건: 기존 재생성 스크립트가 Erkul 정규 데이터 외 필드를 다시 주입하면 CI가 실패해야 한다.
+// ShipDB 재작성 v2 — 공개 canonical 필드·선정·입력 계약 (0단계 0.4, PM 보강 반영)
+// PM 조건: 기존 재생성 스크립트가 승인된 자료 외 필드를 다시 주입하면 CI가 실패해야 한다.
 // 이 계약은 shipdb-canonical-contract.test.mjs가 강제한다. 계약을 약화하면 테스트가 함께 실패한다.
 
 // 1단계에서 생성될 공개 canonical 데이터셋 경로. 그 전까지는 존재하지 않는다(테스트가 armed 상태).
@@ -12,22 +12,24 @@ export const OFFICIAL_SPEC_OVERRIDE_SOURCE = 'rsi-official';
 export const CANONICAL_GENERATOR_PATH = 'scripts/shipdb-rewrite/build-game-ships.mjs';
 
 // 0단계 기준선. canonical 선정 기준(hasLive)과 제외/별칭 집합의 권위 소스.
-export const BASELINE_PATH = 'data/shipdb-rewrite-baseline.json';
-// 동결 기준선 이후 정확한 Erkul identity를 검토해 추가한 함선. 기준선 자체는 변경하지 않는다.
-export const CATALOG_REVIEW_PATH = 'data/external/erkul/catalog-review-20261018.json';
+// 공개 사이트가 내려주지 않는 tests/ 아래에 둔다(시험 전용 자료).
+export const BASELINE_PATH = 'tests/fixtures/shipdb-rewrite-baseline.json';
+// 동결 기준선 이후 검토해 추가한 함선 id(2026-10-18 검토분). 기준선 자체는 변경하지 않는다.
+// 현재 id 목록의 권위 소스는 data/canonical/ship-identities.json이다.
+export const REVIEWED_ADDITION_IDS = ['gladius-dunlevy', 'sabre-raven-ex', 's65-stingray', 'constellation-mk5-centaurus', 'skylark'];
 
 // 공개 canonical 레코드에 절대 나타나면 안 되는 필드 (PM 9개 결정 기준).
 export const FORBIDDEN_PUBLIC_FIELDS = [
   { field: 'priceUsd', decision: 'D4', reason: 'SC Wiki 외부 시세 — 공개 모델·동기화 파이프라인에서 제거. 신규 가격 공급자는 별도 마일스톤' },
   { field: 'focus', decision: 'D7', reason: 'VOLT 편집 분류 — 전환 1차본에서 제거, 대체 분류 없음' },
   { field: 'tags', decision: 'D7', reason: 'VOLT 편집 태그 분류 제거. "미구현" 게이트는 implemented/erkulStatus로 재매핑' },
-  { field: 'crew', decision: 'D3', reason: '수기 승무원 문자열 금지 — canonical은 Erkul live.crewSize(numeric)만 사용' },
+  { field: 'crew', decision: 'D3', reason: '수기 승무원 문자열 금지 — canonical은 crewSize(numeric)만 사용' },
   { field: 'plannerEligible', decision: '감사', reason: 'VOLT 자체 평가 — canonical 사실값 아님' },
   { field: 'erkulName', decision: 'D5', reason: 'operational 격리 필드 — 공개 canonical 표면에 노출 금지' },
   { field: 'erkulStatus', decision: 'D5', reason: 'operational 격리 필드 — 공개 canonical 표면에 노출 금지' },
 ];
 
-// 공개 canonical 선정 기준(PM 보강 2): erkulStatus === 'matched'가 아니라 **Erkul live 레코드 존재 여부**.
+// 공개 canonical 선정 기준(PM 보강 2): erkulStatus === 'matched'가 아니라 **기준선 hasLive(실제 자료 존재) 여부**.
 // 예: railen은 erkulStatus='unreleased'·implemented=false이지만 live 데이터가 존재하므로 canonical에 포함.
 export const CANONICAL_SELECTION = {
   basis: 'baseline.idList[hasLive === true]',
@@ -51,7 +53,7 @@ export const DELETED_LEGACY_PATHS = [
 ];
 
 // ── RSI 공식 카탈로그 계약 (PM 2026-07-18) ──────────────────────
-// Erkul live 없는 30척. 사실원=RSI 공식 Ship Matrix만. catalogStatus: concept | flight-ready.
+// 기준선에 실제 자료가 없던 30척. 사실원=RSI 공식 Ship Matrix만. catalogStatus: concept | flight-ready.
 export const RSI_OFFICIAL_DATASET_PATH = 'data/canonical/ships-rsi-official.json';
 export const RSI_OFFICIAL_LOCALIZATION_PATH = 'data/canonical/localization-rsi-official.json';
 export const RSI_OFFICIAL_CATALOG_STATUSES = ['concept', 'flight-ready'];
@@ -61,8 +63,7 @@ export const RSI_OFFICIAL_ALLOWED_FIELDS = ['manufacturer', 'role', 'size', 'cre
 export const RSI_OFFICIAL_FORBIDDEN_FIELDS = ['hp', 'speed', 'speeds', 'scm', 'dps', 'purchase', 'rentals', 'price', 'priceUsd', 'market', 'cargoScu', 'crewSize'];
 
 // canonical 생성기가 사실원으로 읽어서는 안 되는 입력(PM 보강 2).
-// canonical의 사실원은 Erkul live 레이어(ship-live-stats.js·ship-market.js)뿐이다.
-// 2026-11-18 owner decision: game files own performance.
+// 2026-11-18 owner decision: game files own performance. 폐기된 외부 동기화 폴더(아래 첫 줄)는 다시 읽으면 안 된다.
 export const CANONICAL_FORBIDDEN_INPUTS = [
   'data/external/erkul/',
   "read('data/ship-live-stats.js')",

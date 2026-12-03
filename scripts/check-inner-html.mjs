@@ -30,7 +30,7 @@ const BASELINE = {
   'js/leadership.js': 1,
   'js/site-content.js': 6,
   'js/uex-panel.js': 17,
-  'admin/admin.js': 8,
+  'admin/admin.js': 4,
   'js/ships.js': 4,
   'js/mypage.js': 5,
   'js/auth-ui.js': 4,

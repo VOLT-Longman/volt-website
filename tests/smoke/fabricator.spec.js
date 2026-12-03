@@ -52,7 +52,7 @@ test('설계도 찾기: 검색 · 분류 · 얻는 방법 · 재료 포함/제�
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
     await app(page).getByRole('button', {name:'얻는 법 모름', exact:true}).click();
     await expect(app(page).locator('.fab-count')).toHaveText('871개 중 60개 표시');
-    await app(page).locator('[data-act="tab"][data-id="list"]').click();
+    await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
 
     // 처음부터 가진 설계도 8개
     await app(page).locator('[data-act="own"][data-id="default"]').click();
@@ -176,7 +176,7 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     await expect(detail).toHaveCount(0);
 
     // 재료 표: 캐는 곳이 없는 재료는 없다고 적는다
-    await app(page).locator('[data-act="tab"][data-id="mats"]').click();
+    await app(page).locator('.fab-tabs [data-act="tab"][data-id="mats"]').click();
     const rows = app(page).locator('.fab-table tbody tr');
     await expect(rows).toHaveCount(37);
     const carinite = rows.filter({ hasText: '카리나이트' });
@@ -344,7 +344,7 @@ test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복�
     expect(await saved()).toBe(mine);
 
     // 받은 목록을 보다가 설계도 탭에서 ＋ 를 눌러도 내 목록에만 더해진다
-    await app(page).locator('[data-act="tab"][data-id="list"]').click();
+    await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
     await app(page).locator('#fab-q').fill('프레넬 에너지 LMG');
     await app(page).locator('.fab-list [data-act="add"]').first().click();
     expect(await saved()).toBe(`${mine},BP_CRAFT_volt_lmg_energy_01.1`);
@@ -471,7 +471,7 @@ test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ pa
     await expect(detail.locator('h3')).toHaveText('S-38 권총');
     await expect(detail.locator('#fab-quality')).toHaveValue('800');
     await page.evaluate(() => window.VOLT_I18N.setLang('en'));
-    await app(page).locator('[data-act="tab"][data-id="mats"]').click();
+    await app(page).locator('.fab-tabs [data-act="tab"][data-id="mats"]').click();
     await app(page).locator('[data-act="tab"][data-id="trades"]').click();
     await expect(app(page).locator('.fab-count')).toHaveText('showing 24 of 69');
     await app(page).locator('[data-act="trade-type"][data-id="WIkelo_Ships"]').click();

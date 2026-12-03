@@ -167,6 +167,105 @@ test('재점검 N21 · A04: 휴대폰 검색 창은 화면 높이를 다 쓰고,
     expect(lang.y + lang.height).toBeLessThan(70);
     expect(login.y).toBeLessThan(220);
     expect(login.height).toBeGreaterThanOrEqual(44);
+    // Tab 순서가 눈에 보이는 순서와 같다: KO · EN · 닫기 · 검색.
+    // (메뉴가 미끄러져 들어오는 중에도 맞도록 두 위치를 한 번에 잰다.)
+    expect(await menu.evaluate((node) => node.querySelector('.lang-switch-mobile').getBoundingClientRect().right <= node.querySelector('#mobileMenuClose').getBoundingClientRect().left)).toBe(true);
+    await page.keyboard.press('Shift+Tab');
+    await expect(menu.locator('.lang-switch-mobile [data-set-lang="en"]')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#mobileMenuClose')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#mobile-search-toggle')).toBeFocused();
     await menu.locator('.lang-switch-mobile [data-set-lang="en"]').click();
     await expect(menu.locator('.mobile-menu-header strong')).toHaveText('VOLT Menu');
+});
+
+// ---- 2차 재점검: 1차에서 '운영자 결정'으로 남겼던 것을 권장안대로 고친 것 ----
+const left = (page, selector) => page.locator(selector).first().evaluate((node) => Math.round(node.getBoundingClientRect().left));
+
+for (const [name, viewport] of [['PC', PC], ['휴대폰', PHONE]]) {
+    test(`재점검 2차 A12: #home-highlights 를 주소로 바로 열어도 그 자리에 오고, 아래 화살표는 첫 화면이 다 보이는 PC에서만 보인다 (${name})`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await mockApi(page);
+        await gotoSection(page, '#home-highlights');
+        // 최신 공지가 늦게 채워져 위쪽이 늘어난 뒤에도 자리를 다시 맞춘다.
+        await expect.poll(() => page.locator('#hero-news').evaluate((node) => node.hidden)).toBe(false);
+        await expect.poll(() => top(page, '#home-highlights')).toBeLessThanOrEqual(82);
+        await expect.poll(() => top(page, '#home-highlights')).toBeGreaterThanOrEqual(70);
+
+        await page.goto('about:blank');
+        await gotoSection(page, '');
+        const hint = page.locator('#home .hero-scroll-hint');
+        if (viewport === PHONE) {
+            await expect(hint).toBeHidden();
+            return;
+        }
+        await expect(hint).toBeVisible();
+        await expect.poll(() => page.locator('#hero-news').evaluate((node) => node.hidden)).toBe(false);
+        const box = await hint.boundingBox();
+        expect(box.y + box.height).toBeLessThanOrEqual(PC.height);
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await hint.click();
+        await expect(page).toHaveURL(/#home-highlights$/);
+        // 초점도 그 자리의 제목으로 간다: 다음 Tab 이 첫 화면 단추로 되돌아가지 않는다.
+        await expect(page.locator('#home-highlights h2').first()).toBeFocused();
+        await expect.poll(() => top(page, '#home-highlights')).toBeLessThanOrEqual(82);
+        await expect.poll(() => top(page, '#home-highlights')).toBeGreaterThanOrEqual(70);
+        // 낮은 화면에서는 첫 화면 글이 이미 아래로 이어지므로 화살표를 보이지 않는다.
+        await page.setViewportSize({ width: 1366, height: 768 });
+        await expect(hint).toBeHidden();
+    });
+}
+
+for (const lang of ['ko', 'en']) {
+    test(`재점검 2차 A15: 메뉴 이름과 화면 제목, 탭 제목이 같은 이름이다 (${lang})`, async ({ page }) => {
+        await page.setViewportSize(PC);
+        await mockApi(page, { fleet: true });
+        await gotoSection(page, `?lang=${lang}`);
+        const menu = await page.locator('.nav-links .nav-panel a[href^="#"], .nav-links > li > a[href="#starmap"], .nav-links a[href="#join"]')
+            .evaluateAll((nodes) => nodes.map((node) => ({ href: node.getAttribute('href'), name: node.textContent.trim() })));
+        expect(menu.length).toBeGreaterThanOrEqual(24);
+        for (const { href, name } of menu) {
+            await page.evaluate((next) => { window.location.hash = next; }, href);
+            const id = href === '#missions?tab=hauling' ? 'hauling' : href.slice(1);
+            await expect(page.locator(`#${id}`), href).toHaveClass(/active/);
+            await expect(page.locator(`#${id} .section-header h2`), href).toHaveText(name);
+            await expect(page, href).toHaveTitle(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\| `));
+        }
+        // 첫 화면 카드도 같은 이름을 쓴다.
+        await expect(page.locator('#home-highlights [data-i18n="landing.ships.title"]')).toHaveText(menu.find((item) => item.href === '#ships').name);
+    });
+}
+
+test('재점검 2차 N19: 휴대폰 무역허브 첫 화면에 허브 안내와 Discord 단추가 먼저 보이고 도구 바로가기는 그 아래다', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await mockApi(page, { fleet: true });
+    await gotoSection(page, '#hub');
+    await expect(page.locator('#hub [data-context-bar]')).toHaveCount(0);
+    expect(await top(page, '#hub .hub-content h3')).toBeLessThan(300);
+    const discord = await page.locator('#hub .hub-discord').boundingBox();
+    expect(discord.y + discord.height).toBeLessThanOrEqual(PHONE.height);
+    expect(discord.height).toBeGreaterThanOrEqual(44);
+    expect(await top(page, '#hub .hub-launch')).toBeGreaterThan(await top(page, '#hub .hub-notice'));
+    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(13);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('재점검 2차 N22: 읽는 화면의 제목은 본문과 같은 자리에서 시작한다 (1440 · 1920)', async ({ page }) => {
+    await mockApi(page);
+    const screens = [['notices', '.notice-tools'], ['schedule', '#schedule-list'], ['faq', '#faq-list'], ['timeline', '#timeline-list'], ['policy', '#policy-list'], ['mypage', '#mypage-content']];
+    for (const width of [1440, 1920]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [id, body] of screens) {
+            await gotoSection(page, `#${id}`);
+            await expect(page.locator(`#${id} ${body}`), id).toBeVisible();
+            expect(Math.abs(await left(page, `#${id} .section-header h2`) - await left(page, `#${id} ${body}`)), `${id} ${width}`).toBeLessThanOrEqual(1);
+        }
+    }
+    // 소개 · 가입: 사진 옆 제목도 아래 본문 칸의 왼쪽 끝에서 시작한다.
+    await page.setViewportSize(PC);
+    await gotoSection(page, '#about');
+    expect(Math.abs(await left(page, '#about .section-header h2') - await left(page, '#about .about-intro'))).toBeLessThanOrEqual(1);
+    await gotoSection(page, '#join');
+    expect(Math.abs(await left(page, '#join .section-header h2') - await left(page, '#join-steps'))).toBeLessThanOrEqual(1);
 });

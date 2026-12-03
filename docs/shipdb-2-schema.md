@@ -140,8 +140,7 @@ ship.market = {
 - `data/external/erkul/asgard.raw.json`, `asgard-field-sample.json`, `fetch-meta.json` — 커밋 대상.
 - `data/external/erkul/ships-normalized.json` (219척, ~500KB), `coverage-report.json` — A-2 산출물, 커밋 대상.
   재현은 `npm run shipdb:erkul:normalize`.
-- 필드별 실제 Erkul path와 검증 결과는 [erkul-field-map.md](erkul-field-map.md),
-  필드별 채움률은 [erkul-coverage-report.md](erkul-coverage-report.md) 참조.
+- (2026-12-03) 여기서 가리키던 필드 대응표·채움률 보고서와 외부 보관 자료는 삭제됐다. 이 문서는 과거 설계 기록이며, 현재 구조는 [ship-data-pipeline.md](ship-data-pipeline.md)를 본다.
 
 ## 다음 단계
 

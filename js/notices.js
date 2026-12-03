@@ -18,10 +18,68 @@
             observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery,
         } = deps || {});
         restoreNoticeState();
+        syncGroupFromHash();
     }
 
-    const PAGE_SIZE = 4;
-    const noticeState = { tag: 'all', query: '', pinnedOnly: false, visibleCount: PAGE_SIZE };
+    const PAGE_SIZE = 10;
+    const noticeState = { group: 'fleet', groupChosen: false, tag: 'all', query: '', pinnedOnly: false, visibleCount: PAGE_SIZE };
+
+    // 공지는 두 묶음으로 나눠 보여 준다: 함대 공지 / 사이트 업데이트.
+    // 태그가 '시스템'·'업데이트'(영어로 적었으면 System · Update)인 글이 사이트 업데이트이고, 나머지는 모두 함대 공지다.
+    const GROUPS = ['fleet', 'site'];
+    const SITE_UPDATE_TAGS = new Set(['시스템', '업데이트', 'system', 'update', 'updates', 'site update', 'site updates']);
+    const isSiteUpdate = (notice) => SITE_UPDATE_TAGS.has(String(notice?.tag || notice?.tagEn || '').trim().normalize('NFKC').toLocaleLowerCase());
+    const groupOf = (notice) => (isSiteUpdate(notice) ? 'site' : 'fleet');
+    const inGroup = (group) => (getAnnouncements() || []).filter((item) => groupOf(item) === group);
+    // 탭을 직접 고르지 않았는데 함대 공지가 하나도 없으면 사이트 업데이트를 보여 준다(첫 화면이 비지 않게).
+    const groupNow = () => (noticeState.group === 'fleet' && !noticeState.groupChosen && !inGroup('fleet').length && inGroup('site').length
+        ? 'site' : noticeState.group);
+    const groupItems = () => inGroup(groupNow());
+
+    // 탭은 주소에 적는다: #notices (함대 공지) · #notices?tab=site (사이트 업데이트). 다른 화면의 #화면?값 형식과 같다.
+    const groupHash = (group) => (group === 'site' ? '#notices?tab=site' : '#notices');
+    function syncGroupFromHash() {
+        const match = window.location.hash.match(/^#notices(?:\?(.*))?$/);
+        if (!match) return false;
+        const tab = new URLSearchParams(match[1] || '').get('tab');
+        const before = groupNow();
+        noticeState.groupChosen = GROUPS.includes(tab);
+        noticeState.group = tab === 'site' ? 'site' : 'fleet';
+        return groupNow() !== before;
+    }
+    function writeGroupHash() {
+        const hash = groupHash(noticeState.group);
+        if (window.location.hash === hash) return;
+        try {
+            history.replaceState(history.state, '', window.location.pathname + window.location.search + hash);
+        } catch (_error) { /* 주소를 못 고쳐도 탭은 바뀐다 */ }
+    }
+    function setGroup(group) {
+        if (!GROUPS.includes(group)) return;
+        const changed = group !== groupNow();
+        noticeState.group = group;
+        noticeState.groupChosen = true;
+        if (changed) {
+            noticeState.tag = 'all';
+            noticeState.visibleCount = PAGE_SIZE;
+        }
+        writeGroupHash();
+        renderNoticeFilters();
+        renderAnnouncements();
+    }
+    function renderNoticeGroups() {
+        const active = groupNow();
+        for (const group of GROUPS) {
+            const tab = document.getElementById(`notice-tab-${group}`);
+            if (!tab) continue;
+            tab.classList.toggle('is-active', group === active);
+            tab.setAttribute('aria-selected', String(group === active));
+            tab.tabIndex = group === active ? 0 : -1;
+            const count = tab.querySelector('.notice-group-count');
+            if (count) count.textContent = String(inGroup(group).length);
+        }
+        document.getElementById('notices-list')?.setAttribute('aria-labelledby', `notice-tab-${active}`);
+    }
 
     // 검색어·태그·고정 보기는 탭 안에서 기억한다: 새로고침하거나 다른 화면에 다녀와도 그대로다.
     const STATE_KEY = 'volt-notice-filter';
@@ -62,9 +120,7 @@
     }
 
     function getNoticeTags() {
-        const announcements = getAnnouncements();
-        if (!Array.isArray(announcements)) return [];
-        return [...new Set(announcements.map((announcement) => announcement.tag).filter(Boolean))];
+        return [...new Set(groupItems().map((announcement) => announcement.tag).filter(Boolean))];
     }
 
     function renderNoticeFilters() {
@@ -76,25 +132,34 @@
             pinned.hidden = !hasPinnedNotice();
             pinned.setAttribute('aria-pressed', String(pinnedOnlyNow()));
         }
-        const buttons = ['all', ...getNoticeTags()].map((tag) => {
-            const example = (getAnnouncements() || []).find((item) => item.tag === tag);
+        renderNoticeGroups();
+        // 태그 단추는 지금 탭에 있는 공지의 태그만 보여 준다. 태그가 한 가지뿐이면 고를 것이 없으므로 줄을 숨긴다.
+        const tags = getNoticeTags();
+        container.hidden = tags.length < 2;
+        const buttons = ['all', ...tags].map((tag) => {
+            const example = groupItems().find((item) => item.tag === tag);
             const label = tag === 'all' ? i18nT('notices.filterAll', '전체') : noticeField(example, 'tag');
-            const count = (getAnnouncements() || []).filter((item) => tag === 'all' || item.tag === tag).length;
+            const count = groupItems().filter((item) => tag === 'all' || item.tag === tag).length;
             const active = tag === tagNow() ? ' active' : '';
             return `<button class="notice-filter-btn${active}" type="button" data-tag="${escapeHtml(tag)}" aria-pressed="${tag === tagNow()}" aria-controls="notices-list"><span class="notice-filter-label">${escapeHtml(label)}</span><span class="notice-filter-count" aria-hidden="true">${count}</span></button>`;
         });
+        // 단추 줄을 통째로 다시 그리므로(누를 때 · 공지 목록이 늦게 도착할 때 · 언어를 바꿀 때) 초점이 줄 안에 있었으면
+        // 같은 태그의 새 단추로 돌려준다. 그 태그가 없어졌으면 '전체'로 간다(문서로 빠지지 않게).
+        const focusedTag = container.contains(document.activeElement) ? document.activeElement.closest('[data-tag]')?.getAttribute('data-tag') : null;
         container.innerHTML = buttons.join('');
+        if (focusedTag !== null && focusedTag !== undefined) {
+            const chips = [...container.querySelectorAll('[data-tag]')];
+            (chips.find((node) => node.getAttribute('data-tag') === focusedTag) || chips[0])?.focus({ preventScroll: true });
+        }
     }
 
     // 기억해 둔 태그·고정 보기는 지금 목록에 해당 공지가 있을 때만 쓴다(없으면 전체를 보여 준다).
-    const hasPinnedNotice = () => (getAnnouncements() || []).some((item) => item.pinned);
+    const hasPinnedNotice = () => groupItems().some((item) => item.pinned);
     const pinnedOnlyNow = () => noticeState.pinnedOnly && hasPinnedNotice();
     const tagNow = () => (getNoticeTags().includes(noticeState.tag) ? noticeState.tag : 'all');
 
     function getFilteredAnnouncements() {
-        const announcements = getAnnouncements();
-        if (!Array.isArray(announcements)) return [];
-        return [...announcements]
+        return groupItems()
             .filter((announcement) => tagNow() === 'all' || announcement.tag === tagNow())
             .filter((announcement) => !pinnedOnlyNow() || Boolean(announcement.pinned))
             .filter((announcement) => {
@@ -172,11 +237,20 @@
 
     let openedQueryNoticeId = null;
     function openNoticeFromQuery() {
+        // 공지 화면이 열릴 때마다(메뉴 · 주소 · 뒤로 가기) 불린다: 주소의 탭 값부터 맞춘다.
+        if (syncGroupFromHash()) {
+            noticeState.tag = 'all';
+            noticeState.visibleCount = PAGE_SIZE;
+            renderNoticeFilters();
+            renderAnnouncements();
+        }
         const noticeId = new URLSearchParams(window.location.search).get('notice');
         if (!noticeId) return;
         const notice = findAnnouncement(noticeId);
         if (notice && openedQueryNoticeId !== noticeId) {
             openedQueryNoticeId = noticeId;
+            // 공유받은 공지가 들어 있는 탭을 연다: 창을 닫으면 그 공지가 목록에 보인다.
+            if (window.location.hash.startsWith('#notices')) setGroup(groupOf(notice));
             openNoticeModal(notice);
         } else if (!notice && isConfirmed?.()) {
             // 서버에서 받은 공지 목록에 없는 번호다(지워졌거나 잘못된 링크). 주소를 정리하고 알린다.
@@ -190,6 +264,22 @@
         const loadMore = document.getElementById('notice-load-more');
         const list = document.getElementById('notices-list');
         if (!filters || !loadMore || !list) return;
+        const groups = document.getElementById('notice-groups');
+        if (groups) {
+            groups.addEventListener('click', (event) => {
+                const tab = event.target.closest('[data-group]');
+                if (tab) setGroup(tab.getAttribute('data-group'));
+            });
+            // 탭 줄: 화살표 · Home · End 로 옮긴다(탭 하나만 Tab 순서에 든다).
+            groups.addEventListener('keydown', (event) => {
+                const at = GROUPS.indexOf(event.target.closest?.('[data-group]')?.getAttribute('data-group'));
+                const next = { ArrowRight: (at + 1) % GROUPS.length, ArrowLeft: (at + GROUPS.length - 1) % GROUPS.length, Home: 0, End: GROUPS.length - 1 }[event.key];
+                if (at < 0 || next === undefined) return;
+                event.preventDefault();
+                setGroup(GROUPS[next]);
+                document.getElementById(`notice-tab-${GROUPS[next]}`)?.focus();
+            });
+        }
         const search = document.getElementById('notice-search');
         const pinned = document.getElementById('notice-pinned-toggle');
         const reset = document.getElementById('notice-reset');
@@ -227,13 +317,10 @@
         filters.addEventListener('click', (event) => {
             const button = event.target.closest('[data-tag]');
             if (!button) return;
-            const hadFocus = filters.contains(document.activeElement);
             noticeState.tag = button.getAttribute('data-tag');
             noticeState.visibleCount = PAGE_SIZE;
             renderNoticeFilters();
             renderAnnouncements();
-            // 단추 줄을 다시 그리므로 초점을 같은 태그의 새 단추로 돌려준다(문서로 빠지지 않게).
-            if (hadFocus) [...filters.querySelectorAll('[data-tag]')].find((node) => node.getAttribute('data-tag') === noticeState.tag)?.focus({ preventScroll: true });
         });
         loadMore.addEventListener('click', () => {
             noticeState.visibleCount += PAGE_SIZE;
@@ -337,7 +424,7 @@
     async function copyNoticeLink(id) {
         const url = new URL(window.location.href);
         url.searchParams.set('notice', id);
-        url.hash = 'notices';
+        url.hash = groupHash(groupOf(findAnnouncement(id))).slice(1);
         try {
             await navigator.clipboard.writeText(url.toString());
             showToast(i18nT('notices.copyOk', '공지 링크를 복사했습니다.'));
@@ -356,5 +443,6 @@
         openNoticeModal,
         onLanguageChange,
         copyNoticeLink,
+        isSiteUpdate,
     };
 })();

@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection } = require('./helpers');
 
-// 상세필터: 인게임 구매/렌탈 가능(Erkul market 레이어 보유) 함선만 표시.
+// 상세필터: 인게임 구매/렌탈 가능(시세 레이어 보유) 함선만 표시.
 test.describe('함선 상세필터: 인게임 구매/렌탈 가능', () => {
     // 목록은 24척씩 나눠 그리므로 결과 수는 화면의 "검색 결과 N척"으로 센다.
     const total = async (page) => Number((await page.locator('#ship-results-summary strong').textContent()).replace(/\D/g, ''));
@@ -24,7 +24,7 @@ test.describe('함선 상세필터: 인게임 구매/렌탈 가능', () => {
         // 활성 필터 카운트 배지 + 지울 수 있는 칩(사람이 읽는 이름).
         await expect(page.locator('#ship-filter-count')).toHaveText('1');
         await page.locator('#ship-filter-apply').click();
-        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['인게임 구매/렌탈 가능×']);
+        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['인게임 구매/대여 가능×']);
         // 시장 있는 함선(100i)은 유지, 시장 없는 함선(Javelin)은 제외.
         await page.locator('#ship-search').fill('Javelin');
         await expect(page.locator('#ships-grid .ship-card')).toHaveCount(0);

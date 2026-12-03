@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { mockApi, gotoSection } = require('./helpers');
+const { mockApi, gotoSection, seedLanguage } = require('./helpers');
 const { expandEquipment } = require('./loadout-helpers');
 
 // 2026-12-03 실사이트 재검수(로드아웃)에서 고친 것들의 회귀 가드.
@@ -7,14 +7,15 @@ const { expandEquipment } = require('./loadout-helpers');
 
 const PHONE = { width: 390, height: 844 };
 
-async function loadShip(page, cls, query) {
+async function loadShip(page, cls, query, prices = {}) {
     await mockApi(page);
-    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: {} } }));
+    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: prices } }));
     await gotoSection(page, '#loadout');
     await page.locator('#loadout-ship-search').fill(query);
     await page.locator(`[data-loadout-ship="${cls}"]`).click();
     await expect(page.locator('#loadout-ship-title')).toBeVisible();
 }
+const MANTIS = 'b837397c-47b6-45e7-b409-db290a068b47'; // Mantis GT-220 Gatling = 맨티스 GT-220 개틀링
 const firepower = (page, role) => page.locator('.loadout-firepower-table tr', { has: page.getByRole('rowheader', { name: role, exact: true }) }).locator('td').first();
 const number = async (locator) => Number((await locator.innerText()).replace(/[^\d.]/g, ''));
 
@@ -61,8 +62,53 @@ test('E04·N32: 헐 C의 방(Room) 안 부품은 제 종류 패널에 놓이고,
     expect(power.height).toBeLessThan(shield.height - 100);
 });
 
+// 교체 시트에서 위쪽 이름 줄과 아래쪽 개수 줄 사이에 온전히 보이는 후보 카드 수
+const fullCards = (page) => page.locator('.loadout-optrows tr').evaluateAll((list) => {
+    const title = document.querySelector('.loadout-swap .loadout-picker-title').getBoundingClientRect();
+    const count = document.querySelector('.loadout-swap .loadout-picker-count').getBoundingClientRect();
+    return list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= title.bottom - 1 && box.bottom <= count.top + 1; }).length;
+});
+
 test.describe('휴대폰 390px', () => {
     test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+    test('N04(영문): 교체 시트를 열자마자 후보가 석 장 이상 보이고 검색·정렬이 한 줄이다', async ({ page, context }) => {
+        await seedLanguage(context, 'en');
+        await loadShip(page, 'aegs_gladius', 'gladius');
+        await expandEquipment(page);
+        for (const group of ['weapon', 'shield']) {
+            await page.locator(`.loadout-group.is-${group} .loadout-slot:not(.is-parent) [data-loadout-open]`).first().click();
+            await expect(page.locator('.loadout-picker.loadout-swap')).toBeVisible();
+            expect(await fullCards(page)).toBeGreaterThanOrEqual(3);
+            const search = await page.locator('#loadout-picker-search').boundingBox();
+            const sort = await page.locator('#loadout-picker-sort').boundingBox();
+            // 같은 줄: 두 칸의 세로 가운데가 서로의 높이 안에 든다(칸 높이는 조금 달라도 된다).
+            expect(Math.abs((search.y + search.height / 2) - (sort.y + sort.height / 2))).toBeLessThan(Math.min(search.height, sort.height) / 2);
+            expect(search.width).toBeGreaterThan(120);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
+            await page.locator('.loadout-swap .loadout-close').click();
+            await expect(page.locator('.loadout-picker')).toHaveCount(0);
+        }
+    });
+
+    test('E08: 전력 추가 칸은 24px 이상, − / + 단추는 44px 이상이다', async ({ page }) => {
+        await loadShip(page, 'aegs_gladius', 'gladius');
+        const sizes = await page.locator('.loadout-power-pips > button:not(.is-minimum)').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
+        expect(sizes.length).toBeGreaterThan(5);
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+        const steps = await page.locator('.loadout-power-adjust button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
+        expect(Math.min(...steps)).toBeGreaterThanOrEqual(44);
+    });
+
+    test('E07(미사일): 미사일·폭탄 표도 옆으로 밀지 않는 카드로 나온다', async ({ page }) => {
+        await loadShip(page, 'aegs_gladius', 'gladius');
+        await page.locator('[data-loadout-tab="weapons"]').click();
+        const wrap = page.locator('.loadout-table-wrap', { has: page.locator('.loadout-missiletable') });
+        expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        const cell = page.locator('.loadout-missiletable tbody tr').first().locator('td[data-label="피해"]');
+        await expect(cell).toBeVisible();
+        expect(await cell.evaluate((el) => getComputedStyle(el, '::before').content)).toContain('피해');
+    });
 
     test('E02·N05·E06: 장비 패널은 접힌 채 탭 줄 바로 아래에 오고, 탭을 누르면 내용이 바로 아래에 나온다', async ({ page }) => {
         await loadShip(page, 'aegs_gladius', 'gladius');
@@ -123,17 +169,23 @@ test.describe('휴대폰 390px', () => {
         await expect(sheet).toBeVisible();
         const rows = page.locator('.loadout-optrows tr');
         expect(await rows.count()).toBeGreaterThan(8);
-        // 후보 한 장: 전에는 197px 이상이었다.
-        expect((await rows.first().boundingBox()).height).toBeLessThan(170);
+        // 후보 한 장: 전에는 197px 이상이었다. 이름·판매처 + 장착 단추, 그 아래 핵심 수치 두 개.
+        expect((await rows.first().boundingBox()).height).toBeLessThan(125);
+        await expect(rows.first().locator('.loadout-cmp-cell:visible')).toHaveCount(2);
+        // 열자마자(스크롤 전) 후보가 석 장 이상 온전히 보인다.
+        expect(await fullCards(page)).toBeGreaterThanOrEqual(3);
+        // 검색과 정렬은 한 줄에 놓인다.
+        const search = await page.locator('#loadout-picker-search').boundingBox();
+        const sort = await page.locator('#loadout-picker-sort').boundingBox();
+        expect(Math.abs(search.y - sort.y)).toBeLessThan(4);
+        // 옵션 안의 선택 줄도 손가락으로 누를 만한 높이(44px)다.
+        await page.locator('.loadout-picker-baseline > summary').click();
+        for (const label of await page.locator('.loadout-picker-baseline label').all()) expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        await page.locator('.loadout-picker-baseline > summary').click();
         // 시트가 스크롤 주인이다: 내리면 이름·닫기와 개수 줄만 남고 목록이 화면 대부분을 쓴다.
         expect(await sheet.evaluate((el) => el.scrollHeight > el.clientHeight + 200)).toBe(true);
         await sheet.evaluate((el) => { el.scrollTop = 400; });
-        const fully = await rows.evaluateAll((list) => {
-            const title = document.querySelector('.loadout-swap .loadout-picker-title').getBoundingClientRect();
-            const count = document.querySelector('.loadout-swap .loadout-picker-count').getBoundingClientRect();
-            return list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= title.bottom - 1 && box.bottom <= count.top + 1; }).length;
-        });
-        expect(fully).toBeGreaterThanOrEqual(3);
+        expect(await fullCards(page)).toBeGreaterThanOrEqual(5);
         await expect(page.locator('#loadout-picker-close, .loadout-swap .loadout-close').first()).toBeInViewport();
         await expect(page.locator('.loadout-swap .loadout-picker-count')).toBeInViewport();
         // 후보를 고르면 그대로 장착된다.
@@ -177,10 +229,12 @@ test('E09·E16·E17: 해당 없는 수치·대역 후보를 빼고, 무기 상�
     expect(heads.join('|')).toContain('레이저 출력');
     for (const label of ['분당 발사', '탄속', '탄창']) expect(heads.join('|')).not.toContain(label);
     await page.keyboard.press('Escape');
-    // 유틸리티 터렛: 다른 함선의 내장 마운트가 이름 없는 둘째 후보로 섞이지 않는다.
-    await page.locator('.loadout-slot[data-loadout-slot="hardpoint_mining_arm/hardpoint_mining_laser"] [data-loadout-open]').click();
-    await expect(page.locator('.loadout-optrows tr')).toHaveCount(1);
-    await page.keyboard.press('Escape');
+    // 유틸리티 터렛: 맞는 부품이 지금 달린 것 하나뿐이라 '변경' 단추 대신 고를 것이 없다고 적는다.
+    const turret = page.locator('.loadout-slot[data-loadout-slot="hardpoint_mining_arm/hardpoint_mining_laser"]');
+    await expect(turret.locator('[data-loadout-open]')).toHaveCount(0);
+    await expect(turret.locator('.loadout-fixed')).toHaveText('바꿀 수 있는 다른 부품 없음');
+    // 열림 상태 값은 언제나 true / false 다.
+    await expect(page.locator('[aria-expanded="undefined"]')).toHaveCount(0);
     // 레이더: 이름이 종류 낱말뿐인 기본 대역은 후보에 없다.
     await page.locator('.loadout-group.is-radar [data-loadout-open]').first().click();
     expect(await page.locator('.loadout-optrows tr').count()).toBeGreaterThan(5);
@@ -208,7 +262,31 @@ test('E09·E16·E17: 해당 없는 수치·대역 후보를 빼고, 무기 상�
     expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 });
 
-test('E11·E14·E15·N30·N31: 단추 이름과 알림이 실제 동작을 말한다', async ({ page }) => {
+for (const lang of ['ko', 'en']) {
+    test(`E16(${lang}): 무기·미사일 표는 본문 칸이 좁으면 카드로, 넓으면 표로 나오고 어느 너비에서도 옆으로 넘치지 않는다`, async ({ page, context }) => {
+        if (lang === 'en') await seedLanguage(context, 'en');
+        await page.setViewportSize({ width: 1920, height: 1000 });
+        await loadShip(page, 'crus_starlifter_a2', 'a2');
+        await page.locator('[data-loadout-tab="weapons"]').click();
+        const table = page.locator('.loadout-weapontable');
+        await expect(table).toBeVisible();
+        const overflow = () => page.locator('.loadout-view .loadout-table-wrap').evaluateAll((list) => Math.max(...list.map((el) => el.scrollWidth - el.clientWidth)));
+        // 넓은 칸(1,410px): 머리글이 있는 표 그대로
+        expect(await table.evaluate((el) => getComputedStyle(el).display)).toBe('table');
+        expect(await overflow()).toBeLessThanOrEqual(1);
+        for (const width of [1440, 1280, 1100, 1001, 800]) {
+            await page.setViewportSize({ width, height: 900 });
+            // 좁은 칸: 줄마다 이름표가 붙은 카드
+            await expect.poll(() => table.evaluate((el) => getComputedStyle(el).display)).toBe('block');
+            expect(await overflow(), `${width}px`).toBeLessThanOrEqual(1);
+            expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${width}px 화면`).toBeLessThanOrEqual(0);
+        }
+        const label = await table.locator('tbody tr').first().locator('td').nth(4).evaluate((el) => getComputedStyle(el, '::before').content);
+        expect(label).toContain('DPS');
+    });
+}
+
+test('E11·E14·E15·N30: 단추 이름과 알림이 실제 동작을 말한다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await loadShip(page, 'aegs_gladius', 'gladius');
     const toast = page.locator('#toast');
@@ -221,10 +299,18 @@ test('E11·E14·E15·N30·N31: 단추 이름과 알림이 실제 동작을 말�
     await page.keyboard.press('Escape');
     // 전력을 모두 비우면 수치에 반영되지 않는다는 안내가 패널 위쪽에 나온다.
     await expect(page.locator('.loadout-power-unfunded')).toHaveCount(0);
+    const stockDps = await number(firepower(page, '파일럿'));
+    expect(stockDps).toBeGreaterThan(0);
     await page.locator('[data-loadout-power-clear]').click();
-    await expect(page.locator('.loadout-power-unfunded')).toContainText('부품 기본 수치');
+    // 최소 전력을 받지 못한 장비는 꺼진 것으로 계산한다: 화력·실드가 0이 되고, 그렇게 계산했다고 알린다.
+    await expect(page.locator('.loadout-power-unfunded')).toContainText('꺼진 것으로');
+    await expect(firepower(page, '파일럿')).toHaveText(/^0(\D|$)/);
+    await expect(page.locator('.loadout-kpi', { hasText: '실드' }).locator('strong')).toHaveText(/^0(\D|$)/);
+    await expect(page.locator('.loadout-shipstate')).toContainText('전력 못 받음');
     await page.locator('[data-loadout-power-auto]').click();
     await expect(page.locator('.loadout-power-unfunded')).toHaveCount(0);
+    expect(await number(firepower(page, '파일럿'))).toBe(stockDps);
+    await expect(page.locator('.loadout-shipstate')).not.toContainText('전력 못 받음');
     // 마운트 변경 창: 마운트가 위에 모이고, 무기를 바로 달면 마운트가 빠진다고 알린다.
     await page.locator('.loadout-group.is-weapon .loadout-slot:not(.is-parent) [data-loadout-open]').first().click();
     await page.locator('.loadout-mountnote [data-loadout-open]').click();
@@ -236,11 +322,6 @@ test('E11·E14·E15·N30·N31: 단추 이름과 알림이 실제 동작을 말�
     await page.locator('.loadout-group.is-weapon .loadout-slot:not(.is-parent) [data-loadout-open]').first().click();
     await page.locator('.loadout-picker-count [data-loadout-pick=""]').click();
     await expect(toast).toHaveText('자리를 비웠습니다');
-    // 전체 기본값: 되돌리는 방법을 알림이 알려 주고, 실제로 되돌아간다.
-    await page.locator('[data-loadout-reset-all]').click();
-    await expect(toast).toContainText('직전 변경 취소');
-    await page.locator('[data-loadout-undo]').click();
-    await expect(page.locator('.loadout-slot.is-changed').first()).toBeVisible();
     // 부품 찾기에서 결과가 없을 때는 '자리' 얘기를 하지 않는다.
     await page.locator('[data-loadout-tab="finder"]').click();
     await page.locator('.loadout-view input[type="search"]').fill('zzzz');
@@ -253,6 +334,101 @@ test('E11·E14·E15·N30·N31: 단추 이름과 알림이 실제 동작을 말�
     await expect(page.locator('[data-loadout-tab="cart"] .loadout-badge')).toHaveCount(0);
     await page.locator('[data-loadout-cart-restore]').click();
     await expect(page.locator('[data-loadout-tab="cart"] .loadout-badge')).toHaveText('1');
+});
+
+test('마운트 변경 창: 함선별 마운트 사본은 한 줄로 묶이고 개수 줄이 목록과 맞으며, 800px에서도 장착 단추가 창 안에 있다', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await loadShip(page, 'aegs_gladius', 'gladius');
+    await page.locator('.loadout-group.is-weapon .loadout-slot:not(.is-parent) [data-loadout-open]').first().click();
+    const wrap = page.locator('.loadout-optwrap');
+    const fits = async () => {
+        expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        const sheet = await page.locator('.loadout-picker.loadout-swap').boundingBox();
+        const equip = await page.locator('.loadout-optrows .loadout-equip').first().boundingBox();
+        expect(equip.x + equip.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+    };
+    await fits();
+    await page.locator('.loadout-mountnote [data-loadout-open]').click();
+    await expect(page.locator('.loadout-mountnote').first()).toContainText('마운트는 목록 위쪽에 있습니다');
+    const rows = page.locator('.loadout-optrows tr');
+    // 무기 후보의 다섯째 수치부터는 숨긴 채(상세 수치를 켜야 보임)라 표가 창을 넘지 않는다.
+    await fits();
+    // 내부 이름만 다른 바리퍽 S3 사본 7종은 기본 마운트 아래로 묶인다(전에는 같은 이름이 열 줄).
+    const varipuck = rows.filter({ has: page.locator('.loadout-part-link', { hasText: /^바리퍽 S3 짐벌 마운트$/ }) });
+    expect(await varipuck.count()).toBeLessThanOrEqual(3);
+    await expect(varipuck.first().locator('[data-loadout-family]')).toContainText('7종');
+    // 개수 줄은 목록의 줄 수와 같다.
+    const count = Number((await page.locator('.loadout-picker-count').innerText()).match(/(\d+)종/)[1]);
+    expect(count).toBe(await rows.count());
+});
+
+test('E13: 채광 단추는 채광 헤드가 달린 함선에서만 보인다', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadShip(page, 'aegs_gladius', 'gladius');
+    const links = page.locator('#journey-loadout button');
+    await expect(links.filter({ hasText: '제작 계획' })).toHaveCount(1);
+    await expect(page.locator('#journey-loadout').getByRole('button', { name: '채광', exact: true })).toHaveCount(0);
+    await page.locator('[data-loadout-browse]').click();
+    await page.locator('#loadout-ship-search').fill('prospector');
+    await page.locator('[data-loadout-ship="misc_prospector"]').click();
+    await expect(page.locator('#journey-loadout').getByRole('button', { name: '채광', exact: true })).toHaveCount(1);
+});
+
+test('N31: 전체 기본값은 알림 안의 단추로 바로 되돌릴 수 있고, 3곳 이상 바꿨으면 먼저 묻는다', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadShip(page, 'aegs_gladius', 'gladius');
+    const toast = page.locator('#toast');
+    const changed = page.locator('.loadout-slot.is-changed');
+    const swap = async (group) => {
+        await page.locator(`.loadout-group.is-${group} .loadout-slot:not(.is-parent) [data-loadout-open]`).first().click();
+        await page.locator('.loadout-optrows tr:not(.is-current) [data-loadout-pick]').first().click();
+        await expect(page.locator('.loadout-picker')).toHaveCount(0);
+    };
+    const dialogs = [];
+    let accept = false;
+    page.on('dialog', (dialog) => { dialogs.push(dialog.message()); return accept ? dialog.accept() : dialog.dismiss(); });
+    // 한 곳만 바꿨을 때: 묻지 않고 되돌리며, 알림 안의 '되돌리기'로 바로 살린다.
+    await swap('shield');
+    await expect(changed).toHaveCount(1);
+    await page.locator('[data-loadout-reset-all]').click();
+    expect(dialogs).toHaveLength(0);
+    await expect(changed).toHaveCount(0);
+    await expect(toast).toContainText('기본 장착으로 되돌렸습니다.');
+    const undo = toast.getByRole('button', { name: '되돌리기' });
+    expect((await undo.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await undo.click();
+    await expect(changed).toHaveCount(1);
+    await expect(toast.locator('button')).toHaveCount(0);
+    // 세 곳을 바꿨을 때: 먼저 묻는다. 취소하면 그대로, 확인하면 되돌린다.
+    await swap('cooler');
+    await swap('power');
+    await expect(page.locator('.loadout-shipstate')).toContainText('3곳 변경됨');
+    await page.locator('[data-loadout-reset-all]').click();
+    expect(dialogs).toEqual(['바꾼 곳 3곳을 모두 기본 장착으로 되돌릴까요?']);
+    await expect(page.locator('.loadout-shipstate')).toContainText('3곳 변경됨');
+    accept = true;
+    await page.locator('[data-loadout-reset-all]').click();
+    await expect(page.locator('.loadout-shipstate')).toContainText('기본 장착 상태');
+    await expect(toast.getByRole('button', { name: '되돌리기' })).toBeVisible();
+});
+
+test('E14: 종류 이름은 패치의 다수 표기(제너레이터)를 쓰고, 판매처는 한글 패치 이름으로 적으며, 들를 곳이 하나면 순서 단추가 없다', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadShip(page, 'aegs_gladius', 'gladius', { [MANTIS]: [{ shop: 'CenterMass - Area 18', place: 'Area 18', system: 'Stanton', price: 23500 }] });
+    await page.locator('[data-loadout-tab="finder"]').click();
+    const chips = page.locator('.loadout-view > .loadout-filters').first();
+    await expect(chips).toContainText('퀀텀 차단 제너레이터');
+    await expect(chips).not.toContainText('제네레이터');
+    // 판매처: 장소·행성계는 무역 화면과 같은 한글 패치 이름
+    await page.locator('.loadout-view input[type="search"]').fill('Mantis');
+    await page.locator(`.loadout-finderlist [data-loadout-cart-add="${MANTIS}"]`).click();
+    await page.locator('[data-loadout-tab="cart"]').click();
+    const stops = page.locator('.loadout-shoplist li');
+    await expect(stops).toHaveCount(1);
+    await expect(stops.first()).toContainText('에어리어 18 [Area 18]');
+    await expect(stops.first()).toContainText('스탠턴');
+    // 들를 상점이 한 곳뿐이면 '앞으로 이동 / 뒤로 이동'을 그리지 않는다.
+    await expect(page.locator('[data-loadout-route-move]')).toHaveCount(0);
 });
 
 test('E12·E13: 손님의 AI 단추에는 멤버 전용 표시가 붙고, 제작 계획으로 가면 이어서 보기 줄에서 제작 계획이 켜진다', async ({ page }) => {

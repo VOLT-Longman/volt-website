@@ -281,6 +281,8 @@ test('무역 경로: 시간 설정을 바꾸면 걸리는 시간이 바뀌고 �
     await gotoSection(page, '#routes?d=1.4');
     const time = page.locator('#routes-detail .routes-part').nth(2).locator('.routes-big');
     const before = await time.textContent();
+    // 시간 설정은 '내 조건' 안에 있다.
+    await expandControls(page, 'context');
     await page.locator('#routes-time > summary').click();
     await expect(page.locator('#routes-time')).toContainText('우리가 정한 기본값');
     await page.locator('#routes-time-landingSeconds').fill('1800');
@@ -523,7 +525,7 @@ test('Trade routes: closing the detail returns to the same place; cards say esti
     await page.locator('#routes-budget').fill('0');
     await expandControls(page, 'context');
     await page.locator('#routes-budget').press('Enter');
-    await expect(app(page).locator('[data-routes-empty]')).toContainText('Your money to spend is 0');
+    await expect(app(page).locator('[data-routes-empty]')).toContainText('Your budget is 0');
     await expandControls(page, 'context');
     await page.locator('#routes-options > summary').click();
     await expandControls(page, 'context');

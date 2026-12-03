@@ -97,8 +97,21 @@ function localizedTextInput(value, maxLength) {
   return text ? text : null;
 }
 
+const EVENT_START_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// 0019 마이그레이션(start_time 컬럼)은 운영 D1에 손으로 적용하므로 코드가 먼저 배포될 수 있다.
+// 쓰기 전에 컬럼이 있는지 확인하고, 확인 자체가 실패하면 없는 것으로 보아 저장은 항상 성공하게 한다.
+export async function eventsHaveStartTime(db) {
+  try {
+    const result = await db.prepare('PRAGMA table_info(events)').all();
+    return (result.results || []).some((column) => column.name === 'start_time');
+  } catch (_error) {
+    return false;
+  }
+}
+
 export function mapEvent(row) {
-  return { ...mapLocalization('events', row), id: row.id, title: row.title, description: row.description || '', type: row.type || '작전', status: row.status || '예정', dateLabel: row.date_label || row.event_date || '', eventDate: row.event_date || '', published: Boolean(row.published), updatedAt: row.updated_at || '' };
+  return { ...mapLocalization('events', row), id: row.id, title: row.title, description: row.description || '', type: row.type || '작전', status: row.status || '예정', dateLabel: row.date_label || row.event_date || '', eventDate: row.event_date || '', startTime: row.event_date && row.start_time ? row.start_time : '', published: Boolean(row.published), updatedAt: row.updated_at || '' };
 }
 
 export function eventInput(body, existing = {}) {
@@ -107,6 +120,11 @@ export function eventInput(body, existing = {}) {
   const rawDate = body.eventDate || body.event_date || (/^\d{4}[.-]\d{2}[.-]\d{2}$/.test(dateLabel) ? dateLabel.replace(/\./g, '-') : '');
   const eventDate = limitText(rawDate, 10);
   if (eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || !Number.isFinite(Date.parse(eventDate)) || new Date(eventDate).toISOString().slice(0, 10) !== eventDate)) throw new Error('Invalid event date (YYYY-MM-DD required)');
+  // 시작 시각(한국 시간 'HH:MM')은 선택 항목이다. 요청에 아예 없으면(구버전 화면) 기존 값을 지키고,
+  // 빈 값이면 지운다. 날짜 없는 일정은 시각만 따로 보여 줄 수 없으므로 null로 저장한다.
+  const rawStartTime = body.startTime ?? body.start_time;
+  const startTime = rawStartTime === undefined ? (existing.start_time || '') : rawStartTime === null ? '' : String(rawStartTime).trim();
+  if (startTime && !EVENT_START_TIME_PATTERN.test(startTime)) throw new Error('Invalid start time (HH:MM required)');
   return {
     translations_json: localizationInput('events', body, existing),
     id: existing.id || sanitizeText(body.id) || createId('event'),
@@ -116,6 +134,7 @@ export function eventInput(body, existing = {}) {
     status: limitText(body.status, 20, '예정'),
     date_label: dateLabel || eventDate,
     event_date: eventDate || null,
+    start_time: eventDate && startTime ? startTime : null,
     published: body.published === undefined ? 1 : toBooleanInt(body.published),
     created_at: existing.created_at || timestamp,
     updated_at: timestamp
@@ -228,7 +247,8 @@ export function leaderInput(body, existing = {}) {
     avatar: limitText(body.avatar, 8),
     avatar_url: nullableHttpUrl(body.avatarUrl || body.avatar_url || body.photoUrl || body.photo_url || body.imageUrl || body.image_url),
     avatar_gradient: limitText(body.avatarGradient || body.avatar_gradient, 200),
-    avatar_style: limitText(body.avatarStyle || body.avatar_style, 20),
+    // 관리자 화면은 avatarStyle을 보내지 않는다. 요청에 없으면 기존 값을 지킨다(대표 카드 강조 유지).
+    avatar_style: limitText(body.avatarStyle ?? body.avatar_style ?? existing.avatar_style ?? '', 20),
     // 상세 항목(details/competencies)은 관리자 UI 미노출 — 기존 값을 보존한다.
     extras: existing.extras ?? null,
     sort_order: finiteNumberOr(body.sortOrder ?? body.sort_order, 0),

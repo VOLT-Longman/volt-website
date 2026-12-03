@@ -117,6 +117,9 @@
 .gear-shops li { margin-top: 6px; line-height: 1.5; }
 .gear-shops strong { display: block; font-variant-numeric: tabular-nums; }
 .gear-assumption { margin: 0; padding: 14px 16px; border: 1px solid #aa8652; border-left-width: 4px; border-radius: var(--radius-xs); background: #29241c; color: #f1d9b4; font-size: 14px; line-height: 1.7; }
+/* 장난감 총: 이름 아래에 '장난감 · 순위 제외' 표시 */
+.gear-toy-label { display: block; margin: 3px 0; }
+.gear-toy-label .gear-tag { border-color: #aa8652; background: #29241c; color: #f1d9b4; }
 .gear-columns:has(.gear-hint) { grid-template-columns: minmax(0, 1fr); }
 .gear-columns:has(.gear-hint) .gear-side { display: none; }
 @media (min-width: 1101px) {
@@ -181,7 +184,7 @@
     .gear-columns { grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); }
     .gear-side { position: sticky; top: 88px; max-height: calc(100vh - 104px); }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
     .gear-fit { grid-template-columns: minmax(0, 1fr); }
     .gear-fit-body { position: static; }
     .gear-body-map { max-width: 650px; width: 100%; margin-inline: auto; }
@@ -264,6 +267,7 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
 .gear-mod-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .gear-mod-chip { padding: 1px 7px; border: 1px solid var(--ge-line); border-radius: 6px; font-size: 12px; color: var(--color-text-secondary); }
 .gear-mod-chip strong { color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.gear-mod-touch { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
 .gear-mod-desc { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--ge-line); }
 .gear-mod-desc ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
 .gear-mod-stats .gear-tablewrap { background: transparent; }
@@ -350,6 +354,9 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
 /* 목록: 그림 48px + 이름 아래 한 줄(영문 · 스킨 수)로 줄 높이를 줄여 한 화면에 더 많이 견준다 */
 .gear-list .gear-item-name :is(.gear-english, .gear-muted) { display: inline; margin: 0; }
 .gear-list .gear-item-name small + small::before { content: " · "; }
+/* '장난감 · 순위 제외' 꼬리표는 혼자 한 줄을 쓰므로 앞뒤에 가운뎃점을 붙이지 않는다 */
+.gear-list .gear-item-name small.gear-toy-label::before,
+.gear-list .gear-item-name small.gear-toy-label + small::before { content: none; }
 .gear-list .gear-row-class { display: none; }
 @media (hover: hover) and (pointer: fine) {
     #main-content .gear-table .gear-rowbtn { min-height: 28px; }
@@ -383,7 +390,7 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
 .gear-fit-body { grid-column: 1; grid-row: 1 / span 2; }
 .gear-fit-pick { grid-column: 2; grid-row: 1; }
 .gear-fit-result { grid-column: 2; grid-row: 2; }
-@media (max-width: 1100px) {
+@media (max-width: 1279px) {
     .gear-fit > * { grid-column: 1; grid-row: auto; }
 }
 /* 결과 표 7열이 1440px 화면의 오른쪽 열에 다 들어오게 칸 사이를 조금 좁힌다 */
@@ -396,7 +403,7 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
     .gear-fit-table .gear-fit-extra { display: none; }
     /* 장바구니: 품목마다 묶어 이름 · 빼기 / 수량 · 합계 / 개당 가격 / 판매처 순서로 쌓는다 */
     .gear-cart-table, .gear-cart-table tbody { display: block; }
-    .gear-cart-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .gear-cart-table thead { display: none; }
     .gear-cart-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border-top: 1px solid var(--ge-line); }
     .gear-cart-table tbody tr:first-child { border-top: 0; }
     #main-content .gear-cart-table tbody :is(th, td) { display: block; min-width: 0; padding: 0; border: 0; text-align: start; white-space: normal; }
@@ -408,4 +415,12 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
     .gear-cart-table tbody .gear-cart-shop { grid-column: 1 / -1; grid-row: 4; color: var(--color-text-secondary); font-size: 13px; }
     #main-content .gear-cart-table tbody :is(.gear-cart-shop, .gear-cart-sum):empty { display: none; }
     .gear-cart-table tbody :is(.gear-cart-unit, .gear-cart-sum)[data-label]::before { content: attr(data-label) " "; color: var(--color-text-secondary); font-size: 12px; }
+    /* 수량 단추는 줄의 앞쪽(품목 이름 아래)에 선다 */
+    #main-content .gear-cart-table tbody td.gear-cart-qty { text-align: start; }
 }
+/* 태블릿 ~ 좁은 노트북(목록이 한 칸으로 서는 넓이): 이름 · 대표 수치 · 최저가만 남겨 목록이 옆으로 밀리지 않게 한다(나머지 수치는 상세에 있다) */
+@media (min-width: 701px) and (max-width: 1279px) {
+    .gear-list .gear-secondary-col { display: none; }
+}
+/* 피해 테스트 표와 상세의 발사 방식 표: 긴 머리글은 줄을 바꿔 좁은 칸에서도 표가 틀 밖으로 밀리지 않게 한다 */
+#main-content :is(.gear-fit-table, .gear-detail .gear-table) thead th { white-space: normal; }

@@ -69,12 +69,10 @@ test('함선DB에서 한 번 정한 내 함선 · 예산을 무역 경로 · 시
         await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules');
         await expect(page.locator('#logistics-cargo')).toHaveValue('696');
         await expect(page.locator('#journey-budget')).toHaveValue('1,500,000');
-        // 채광 · 성계지도 · 무역허브의 머리 단추도 같은 값이다.
-        for (const hash of ['#mining', '#hub']) {
-            await go(page, hash);
-            await expect(bar(page)).toContainText('C2 허큘리스');
-            await expect(bar(page)).toContainText('150만 aUEC');
-        }
+        // 채광의 머리 단추도 같은 값이다.
+        await go(page, '#mining');
+        await expect(bar(page)).toContainText('C2 허큘리스');
+        await expect(bar(page)).toContainText('150만 aUEC');
     };
     await everywhere();
     await page.reload();
@@ -129,7 +127,8 @@ test('읽을 수 없는 예산은 저장하지 않고 이유를 알린다', asyn
     await expect(input).toHaveValue('500,000');
     await input.fill('많이');
     await input.press('Enter');
-    await expect(input).toHaveAttribute('aria-invalid', '');
+    // 빈 값(aria-invalid="")은 보조 기술에 '오류 아님'으로 읽히므로 "true"로 적는다.
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
     await expect(sheet(page).locator('#v-context-budget-hint')).toHaveAttribute('role', 'alert');
     await expect(sheet(page).locator('#v-context-budget-hint')).toContainText('읽지 못했습니다');
     expect(await stored(page)).toEqual({ ship: null, budget: 500000 });
@@ -137,7 +136,7 @@ test('읽을 수 없는 예산은 저장하지 않고 이유를 알린다', asyn
     await input.fill('500000');
     await sheet(page).getByRole('button', { name: '+100만' }).click();
     await expect(input).toHaveValue('1,500,000');
-    await expect(input).not.toHaveAttribute('aria-invalid', '');
+    await expect(input).not.toHaveAttribute('aria-invalid');
     expect(await stored(page)).toEqual({ ship: null, budget: 1500000 });
     await sheet(page).getByRole('button', { name: '제한 없음' }).click();
     expect(await stored(page)).toEqual({ ship: null, budget: null });
@@ -233,13 +232,13 @@ test('성계지도는 내 함선으로 이동 시간을 어림하고, 머리 단
     expect(await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.get().ship)).toBe('caterpillar');
 });
 
-test('무역허브: 맨 위에 내 함선 · 예산, 그 아래 상단 메뉴와 같은 묶음의 도구 바로가기, 기존 안내는 그대로', async ({ page }) => {
+test('무역허브: 허브 안내와 Discord 단추가 먼저, 그 아래 상단 메뉴와 같은 묶음의 도구 바로가기 (허브에서 쓰지 않는 내 함선 · 예산 단추는 없다)', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await mockTools(page);
     await gotoSection(page, '#hub');
-    await expect(page.locator('#hub .section-header h2')).toContainText('무역허브');
-    await expect(bar(page)).toBeVisible();
+    await expect(page.locator('#hub .section-header h2')).toHaveText('무역허브');
+    await expect(page.locator('#hub [data-context-bar]')).toHaveCount(0);
     const groups = page.locator('#hub .hub-launch .hub-group');
     await expect(groups).toHaveCount(4);
     await expect(groups.locator('h4')).toHaveText(['함선', '무역', '활동', '지도 · AI']);
@@ -250,11 +249,17 @@ test('무역허브: 맨 위에 내 함선 · 예산, 그 아래 상단 메뉴와
     for (const card of cards) { expect(card.name.length, card.href).toBeGreaterThan(0); expect(card.desc.length, card.href).toBeGreaterThan(3); }
     const navLinks = await page.locator('.nav-panel a[href^="#"], .nav-link[href="#starmap"], .nav-link[href="#ai"]').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
     for (const card of cards) expect(navLinks, card.href).toContain(card.href);
-    // 도구 바로가기는 첫 화면(스크롤 없이)에 보이고, 기존 안내는 그 아래에 남아 있다.
-    expect((await page.locator('#hub .hub-launch').boundingBox()).y).toBeLessThan(400);
+    // 허브 안내와 Discord 단추가 첫 화면(스크롤 없이)에 보이고, 도구 바로가기는 그 아래다.
+    expect((await page.locator('#hub .hub-content h3').boundingBox()).y).toBeLessThan(400);
+    const discord = page.locator('#hub .hub-content .hub-discord');
+    await expect(discord).toHaveAttribute('href', 'https://discord.gg/voltstarcitizen');
+    expect((await discord.boundingBox()).y).toBeLessThan(600);
+    expect((await page.locator('#hub .hub-launch').boundingBox()).y).toBeGreaterThan((await page.locator('#hub .hub-content').boundingBox()).y);
     await expect(page.locator('#hub .hub-content')).toContainText('VOLT-무역허브란?');
     await expect(page.locator('#hub-features .hub-feature')).toHaveCount(3);
     await expect(page.locator('#hub .hub-notice')).toBeVisible();
+    // 허브 안내가 첫 화면에 있어 등장 효과가 곧바로 돈다: 다 나타난 뒤에 대비를 잰다(나타나는 중에는 글자가 흐리다).
+    await expect(page.locator('#hub-features .hub-feature').last()).toHaveCSS('opacity', '1');
     const audit = await new AxeBuilder({ page }).include('#hub').analyze();
     expect(audit.violations.filter((violation) => ['serious', 'critical'].includes(violation.impact))).toEqual([]);
     await tools.filter({ hasText: '무역 경로' }).click();
@@ -263,11 +268,11 @@ test('무역허브: 맨 위에 내 함선 · 예산, 그 아래 상단 메뉴와
     expect(errors).toEqual([]);
 });
 
-test('무역허브: 로그인하지 않은 방문자에게는 내 함선 · 예산 단추를 보이지 않고 도구 바로가기는 보인다', async ({ page }) => {
+test('무역허브: 로그인하지 않은 방문자에게도 허브 안내와 도구 바로가기가 보이고 좁은 화면에서 넘치지 않는다', async ({ page }) => {
     await mockApi(page, { loggedIn: false });
     await gotoSection(page, '#hub');
     await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(13);
-    await expect(page.locator('#hub [data-context-bar]')).toBeHidden();
+    await expect(page.locator('#hub .hub-content h3')).toBeVisible();
     for (const width of [390, 360]) {
         await page.setViewportSize({ width, height: 800 });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -280,11 +285,14 @@ test('English: the context control and hub read in English and numbers keep thei
     await mockTools(page);
     await page.addInitScript(() => { if (!localStorage.getItem('volt-helper-state-v1')) localStorage.setItem('volt-helper-state-v1', JSON.stringify({ v: 1, ship: 'c2-hercules', budget: 2500000 })); });
     await gotoSection(page, '#hub');
+    await expect(page.locator('#hub .section-header h2')).toHaveText('Trade Hub');
+    await expect(page.locator('#hub .hub-discord')).toHaveText('Open the VOLT Discord ↗');
+    await expect(page.locator('#hub .hub-launch .hub-group h4')).toHaveText(['Ships', 'Trade', 'Activities', 'Map · AI']);
+    await go(page, '#mining');
     await expect(bar(page)).toContainText('My ship');
     await expect(bar(page)).toContainText('C2 Hercules');
     await expect(bar(page)).toContainText('696 SCU');
     await expect(bar(page)).toContainText('2.5M aUEC');
-    await expect(page.locator('#hub .hub-launch .hub-group h4')).toHaveText(['Ships', 'Trade', 'Activities', 'Map · AI']);
     await bar(page).click();
     await expect(page.getByRole('dialog', { name: 'My ship and budget' })).toBeVisible();
     await expect(sheet(page).getByRole('button', { name: 'Clear both' })).toBeVisible();

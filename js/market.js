@@ -14,7 +14,7 @@
  *   tab   prices | stations | movers | ships      (link 키. 없으면 t 만 있을 때 stations, 그 밖에는 prices)
  *   c     UEX 상품 id (link 키)                    prices: 상품 하나 보기 · movers: 이 상품의 변동
  *   t     UEX 터미널 id (link 키)                  stations: 거래소 하나 보기 · movers: 이 거래소의 변동
- *   q     검색어            sys  항성계 칩(포함/제외)      sort  상품 목록 정렬 (margin | marginPercent | name)
+ *   q     검색어            sys  행성계 칩(포함/제외)      sort  상품 목록 정렬 (margin | marginPercent | name)
  *   fac   거래소 시설 조건 (쉼표 목록: refinery,freightElevator,autoLoad,loadingDock)
  *   box   거래소의 가장 큰 상자가 이 크기 이상
  *   ht,hc 가격 기록을 볼 터미널 id · 상품 id      scan  1 = 가격 변동 탭에서 차익 큰 상품 여러 개를 살펴본 결과
@@ -56,13 +56,13 @@
             tabMovers: '가격 변동',
             tabShips: '화물선 고르기',
             mine: '내 조건',
-            mineNote: '여기서 고른 함선·예산·항성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
+            mineNote: '여기서 고른 함선·예산·행성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
             myShip: '내 함선',
             noShip: '함선을 고르세요',
-            myMoney: '쓸 수 있는 돈 (aUEC)',
+            myMoney: '예산 (aUEC)',
             moneyHint: '비워 두면 돈 제한 없이 계산합니다',
             maxAge: '가격 보고를 언제 것까지 쓸지',
-            systems: '항성계',
+            systems: '행성계',
             systemsHint: '누를 때마다 상관없음 → 포함 → 제외로 바뀝니다',
             refresh: '가격 새로 받기',
             copy: '이 화면 주소 복사',
@@ -100,7 +100,7 @@
             buyPlaces: '살 수 있는 곳 (싼 순)',
             sellPlaces: '팔 수 있는 곳 (비싼 순)',
             station: '거래소',
-            system: '항성계',
+            system: '행성계',
             price: '가격 (1\u00a0SCU)',
             stock: '재고',
             soldOut: '품절로 보고됨',
@@ -156,7 +156,7 @@
             countValue: '{n}종',
             notLive: '지금 게임 서버에 없는 거래소로 보고됨',
             here: '여기에 있어요 → 여기서 출발하는 경로 보기',
-            hereNote: '무역 경로 화면에서 이 거래소에서 사서 출발하는 경로만 보여 줍니다. 내 조건(항성계 등)은 바꾸지 않습니다.',
+            hereNote: '무역 경로 화면에서 이 거래소에서 사서 출발하는 경로만 보여 줍니다. 내 조건(행성계 등)은 바꾸지 않습니다.',
             kind: '종류',
             kindStation: '우주 정거장',
             kindSurface: '지표면',
@@ -207,8 +207,8 @@
             modeBoth: '구매와 대여 모두',
             modeBuy: '구매만',
             modeRent: '대여만',
-            budgetEnter: '맨 위 "쓸 수 있는 돈" 칸에 가진 돈을 적으면 살 수 있거나 빌릴 수 있는 화물선을 찾아 줍니다.',
-            budgetGo: '쓸 수 있는 돈 적기',
+            budgetEnter: '맨 위 "예산" 칸에 가진 돈을 적으면 살 수 있거나 빌릴 수 있는 화물선을 찾아 줍니다.',
+            budgetGo: '예산 적기',
             historyOne: '보고가 1건뿐이라 그래프는 그리지 않았습니다.',
             budgetRunning: '화물선을 계산하는 중입니다… ({done}/{total})',
             budgetNone: '이 돈으로 살 수 있거나 빌릴 수 있는 화물선이 없습니다.',
@@ -233,7 +233,6 @@
             paybackValue: '같은 경로 {runs}번 · 가는 시간만 더해 약 {time} (돌아오는 시간 제외)',
             paybackRuns: '같은 경로 {runs}번',
             noRouteForShip: '이익 나는 경로 없음',
-            matchedByName: 'UEX 이름 "{name}"으로 맞춤',
             rentPeriodUnknown: '대여 기간: 자료에 없음',
             budgetLegal: '경로는 두 곳 모두에서 합법인 상품만으로 계산했습니다 (합법 여부를 모르는 상품도 뺐습니다). 시간당 이익이 큰 순서입니다.',
             budgetStats: '가격 보고가 없는 화물선 {noPrice}종, 돈이 모자란 구매·대여 {tooExpensive}건은 표에 없습니다.',
@@ -269,8 +268,7 @@
             destFull: '도착지 상점이 가득 찬 것으로 보고됨 — 안 받아 줄 수 있음',
             historyCut: '표에는 최근 {n}건만 보여 줍니다. 그래프와 요약은 {total}건 모두를 씁니다.',
             historyShowAll: '{total}건 모두 보기',
-            shareNote: '복사한 주소에는 내 함선·쓸 수 있는 돈·가격 보고 기준이 들어가지 않습니다. 받는 사람은 자기 설정으로 보게 됩니다.',
-            moneyInvalid: '0 이상의 숫자만 적을 수 있습니다. 값을 바꾸지 않았습니다.',
+            shareNote: '복사한 주소에는 내 함선·예산·가격 보고 기준이 들어가지 않습니다. 받는 사람은 자기 설정으로 보게 됩니다.',
             namesMissing: '상품 이름을 받아 오지 못해 번호로 보여 줍니다. 합법 여부도 알 수 없습니다.',
             noMoneyLimit: '돈 제한 없음',
             moneyValue: '{v}까지',
@@ -288,10 +286,10 @@
             mineNote: 'The ship, budget, system and price age chosen here are shared with the other trade screens and stored only in this browser.',
             myShip: 'My ship',
             noShip: 'Choose a ship',
-            myMoney: 'Money I can spend (aUEC)',
+            myMoney: 'Budget (aUEC)',
             moneyHint: 'Leave empty to calculate without a money limit',
             maxAge: 'Use price reports up to',
-            systems: 'Star systems',
+            systems: 'Star system',
             systemsHint: 'Each press cycles any → include → exclude',
             refresh: 'Fetch prices again',
             copy: 'Copy link to this view',
@@ -436,8 +434,8 @@
             modeBoth: 'Buy and rent',
             modeBuy: 'Buy only',
             modeRent: 'Rent only',
-            budgetEnter: 'Type your money into "Money I can spend" at the top to find the cargo ships you can buy or rent.',
-            budgetGo: 'Type in my money',
+            budgetEnter: 'Type your money into "Budget" at the top to find the cargo ships you can buy or rent.',
+            budgetGo: 'Enter my budget',
             historyOne: 'There is only one report, so no chart is drawn.',
             budgetRunning: 'Calculating cargo ships… ({done}/{total})',
             budgetNone: 'No cargo ship can be bought or rented with this money.',
@@ -462,7 +460,6 @@
             paybackValue: 'the same route {runs}× · about {time} of outbound trips (flying back not counted)',
             paybackRuns: 'the same route {runs}×',
             noRouteForShip: 'no profitable route',
-            matchedByName: 'matched by UEX name "{name}"',
             rentPeriodUnknown: 'Rental period: not in the data',
             budgetLegal: 'Routes use only goods that are legal at both ends (goods of unknown legality are left out). Sorted by profit per hour.',
             budgetStats: '{noPrice} cargo ships have no price report and {tooExpensive} buy / rent offers cost more than your money; they are not in the table.',
@@ -498,8 +495,7 @@
             destFull: 'Destination shop reported full — it may not take the load',
             historyCut: 'The table shows the {n} newest reports. The chart and the summary use all {total}.',
             historyShowAll: 'Show all {total}',
-            shareNote: 'The copied link does not carry your ship, money or price cut-off. Whoever opens it sees it with their own settings.',
-            moneyInvalid: 'Only a number of 0 or more can be entered. The value was not changed.',
+            shareNote: 'The copied link does not carry your ship, budget or price cut-off. Whoever opens it sees it with their own settings.',
             namesMissing: 'Commodity names could not be loaded, so numbers are shown. Legality is unknown too.',
             noMoneyLimit: 'no money limit',
             moneyValue: 'up to {v}',
@@ -527,7 +523,7 @@
     let listLimit = LIST_LIMIT;
     let notice = '';
     let runToken = 0;
-    let moneyNote = '';          // 돈 입력 칸 아래 안내 (잘못된 값)
+    let moneyDraft = null;       // 돈 칸에 읽을 수 없는 글을 적었으면 그 글 (칸에 그대로 두고 안내를 단다)
     let historyAll = false;      // 가격 기록 표를 모두 보여 줄지
     let historyPlaced = false;   // 가격 기록을 표의 그 줄 아래에 넣었는지 (한 번 그리는 동안)
     let sameNames = null;        // { lang, names } 이름이 같은 거래소
@@ -827,7 +823,7 @@
         const joined = terminal.bodyId ? bodies.find((body) => body.id === terminal.bodyId && body.kind !== 'star') : null;
         const byName = uex ? bodies.find((body) => body.name?.en && String(body.system || '').toLowerCase() === String(terminal.system || '').toLowerCase() && body.name.en.toLowerCase() === String(uex).toLowerCase()) : null;
         const body = byName || joined;
-        return body ? H.name(body.name) : uex;
+        return body ? H.name(body.name) : H.uexPlace(uex);
     }
 
     // 고르는 목록에 쓰는 거래소 이름: 이름이 같은 거래소는 UEX 터미널 이름을 붙여 구별한다 (무역 경로 · 여러 곳 돌기와 같은 방식).
@@ -920,7 +916,7 @@
         const systems = ['', ...((game && game.world.systems) || [])].map((system) =>
             `<option value="${esc(system)}"${system === (state.system || '') ? ' selected' : ''}>${esc(H.systemLabel(system))}</option>`).join('');
         const now = H.conditionRow(state, state.ship && shipName(state.ship), model && E.shipProfile(model, state).scu);
-        // 함선과 가진 돈은 늘 보이는 첫 줄이다. 가격 기준 · 항성계는 칩 줄을 눌러 펼친다.
+        // 함선과 가진 돈은 늘 보이는 첫 줄이다. 가격 기준 · 행성계는 칩 줄을 눌러 펼친다.
         return `<section class="market-panel market-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
             <div class="market-fields market-quick">
                 <label class="market-field"><span>${esc(t('myShip'))}</span><select data-change="ship" data-k="my-ship">${shipOptions(state.ship, true)}</select></label>
@@ -930,9 +926,8 @@
             <summary class="helper-condition" data-k="sum-settings">${now}</summary>
             <div class="market-settings-body">
             <div class="market-fields">
-                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age" data-cond-field="age">${H.priceAgeOptions(state.maxAgeDays).map((age) => `<option value="${age.value}"${age.value === state.maxAgeDays ? ' selected' : ''}>${esc(age.label)}</option>`).join('')}</select></label>
-            </div>
                 <label class="market-field"><span>${esc(t('systems'))}</span><select data-change="system" data-k="my-system" data-cond-field="system">${systems}</select></label>
+                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age" data-cond-field="age">${H.priceAgeOptions(state.maxAgeDays).map((age) => `<option value="${age.value}"${age.value === state.maxAgeDays ? ' selected' : ''}>${esc(age.label)}</option>`).join('')}</select></label>
             </div>
             <p class="market-note">${esc(t('mineNote'))}</p>
             </div>
@@ -943,7 +938,7 @@
     // 돈 입력 칸. 저장된 값은 천 단위 쉼표를 넣어 보여 주고, 잘못 적으면 칸 아래에 알린다.
     function moneyField(labelKey, key, placeholder) {
         const budget = shared().budget;
-        return `<div class="market-field"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(budget === null ? '' : H.num(budget))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${moneyNote ? ' aria-invalid="true"' : ''}>${moneyNote ? `<small class="market-fieldnote" role="alert">${esc(moneyNote)}</small>` : ''}${H.budgetButtons('market-' + key)}</div>`;
+        return `<div class="market-field"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(moneyDraft ?? (budget === null ? '' : H.num(budget)))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${moneyDraft === null ? '' : ' aria-invalid="true"'}>${moneyDraft === null ? '' : `<small class="market-fieldnote" role="alert">${esc(H.text('moneyBad'))}</small>`}${H.budgetButtons('market-' + key)}</div>`;
     }
 
     function drawTabs() {
@@ -1208,7 +1203,9 @@
         const kind = terminal.surface === null ? H.unknown('game') : t(terminal.surface ? 'kindSurface' : 'kindStation');
         const law = terminal.law ? H.name((world.jurisdictions[terminal.law] || {}).name) || terminal.law : H.unknown('game');
         // UEX 의 세력 이름이 게임 자료의 관할 이름과 같으면 그 이름(한국어 패치 표기)으로 적는다. 다르면 UEX 원문 그대로.
-        const sameFaction = terminal.faction ? Object.values(world.jurisdictions).find((entry) => String(entry.name?.en || '').toLowerCase() === terminal.faction.toLowerCase()) : null;
+        // UEX 는 UEE 를 풀어 쓴다(United Empire of Earth). 게임 자료의 관할 이름은 UEE 다.
+        const factionKey = terminal.faction && terminal.faction.toLowerCase() === 'united empire of earth' ? 'uee' : String(terminal.faction || '').toLowerCase();
+        const sameFaction = terminal.faction ? Object.values(world.jurisdictions).find((entry) => String(entry.name?.en || '').toLowerCase() === factionKey) : null;
         const faction = sameFaction ? H.name(sameFaction.name) : terminal.faction;
         const traits = `<dl class="market-traits">
             <div><dt>${esc(t('maxBox'))}</dt><dd>${esc(terminal.maxBox === null ? H.unknown('uex') : H.scu(terminal.maxBox))}</dd></div>
@@ -1333,9 +1330,10 @@
         const none = `<span class="market-muted">${esc(t('noRouteForShip'))}</span>`;
         const limits = { ship: 'limitShip', stock: 'limitStock', budget: 'limitBudget', boxes: 'limitBoxes', destination: 'limitDestination' };
         const rows = shown.map((row) => {
-            // 파는 곳: 가게 이름에 이미 들어 있는 장소 이름은 되풀이하지 않고, 항성계는 다른 화면과 같은 이름으로 적는다.
-            const shopPlace = row.shop.place && !String(row.shop.name || '').toLowerCase().includes(String(row.shop.place).toLowerCase()) ? row.shop.place : null;
-            const shop = [row.shop.name, shopPlace, row.shop.system && H.systemLabel(row.shop.system)].filter(Boolean).join(' · ') || H.unknown('uex');
+            // 파는 곳: 가게 이름("가게 - 구역 - 도시")에 들어 있는 장소 이름은 다른 화면과 같은 이름으로 적고 되풀이하지 않는다. 행성계도 같은 이름으로 적는다.
+            const shopPlace = row.shop.place && !String(row.shop.name || '').toLowerCase().includes(String(row.shop.place).toLowerCase()) ? H.uexPlace(row.shop.place) : null;
+            const shopName = String(row.shop.name || '').split(' - ').map((part) => H.uexPlace(part)).join(' - ');
+            const shop = [shopName, shopPlace, row.shop.system && H.systemLabel(row.shop.system)].filter(Boolean).join(' · ') || H.unknown('uex');
             const best = row.bestRoute;
             // 걸리는 시간은 "한 번"을 끝까지 다녀와야 하므로 올림한 횟수 × 한 번에 걸리는 시간으로 센다 (한 번보다 짧게 나오지 않는다).
             const seconds = best && row.runsToPayBack !== null && H.isKnown(best.seconds) ? row.runsToPayBack * best.seconds : null;
@@ -1348,7 +1346,7 @@
                 load = `${esc(t('loadOf', { q: H.scu(best.quantity), cap: H.scu(row.capacity) }))}<small>${esc([t('loadCost', { v: H.price(best.investment) }), ...why.map((name) => t(limits[name]))].join(' · '))}</small>`;
             }
             return [
-                `<a class="market-link is-strong" href="${link({ tab: 'ships', ship: row.ship })}" data-hold="${esc(row.ship)}" data-k="hold-${esc(row.ship)}-${row.kind}">${esc(shipName(row.ship))}</a>${row.matchedBy === 'name' ? `<small>${esc(t('matchedByName', { name: row.uexName || '' }))}</small>` : ''}`,
+                `<a class="market-link is-strong" href="${link({ tab: 'ships', ship: row.ship })}" data-hold="${esc(row.ship)}" data-k="hold-${esc(row.ship)}-${row.kind}">${esc(shipName(row.ship))}</a>`,
                 `<span class="market-kind">${esc(t(row.kind === 'buy' ? 'kindBuy' : 'kindRent'))}</span> <strong class="market-price">${esc(H.price(row.price))}</strong><small>${esc(H.age(row.priceAt))}${row.kind === 'rent' ? ` · ${esc(t('rentPeriodUnknown'))}` : ''}</small>`,
                 esc(shop), esc(H.scu(row.capacity)), esc(H.price(row.moneyLeft)),
                 load,
@@ -1534,7 +1532,7 @@
             const opener = root.querySelector(`[data-k="${key}"]`);
             if (opener) opener.focus({ preventScroll: true });
         } else if (act === 'here') {
-            // 그 거래소에서 출발하는 경로만 연다. 공용 조건(항성계)은 건드리지 않는다: 말없이 바꾸면 다른 무역 화면까지 좁아진다.
+            // 그 거래소에서 출발하는 경로만 연다. 공용 조건(행성계)은 건드리지 않는다: 말없이 바꾸면 다른 무역 화면까지 좁아진다.
             const terminal = terminalIndex.get(view.t);
             if (!terminal) return;
             H.go('routes', { from: terminal.id });
@@ -1565,11 +1563,11 @@
         } else if (kind === 'budget') {
             const amount = H.parseMoney(value, Math.floor);
             if (amount === undefined) {
-                moneyNote = t('moneyInvalid');
+                moneyDraft = value;
                 draw();
                 return;
             }
-            moneyNote = '';
+            moneyDraft = null;
             E.state.set({ budget: amount === null ? null : Math.min(amount, 1e12) });
             draw();
         } else if (kind === 'age') E.state.set({ maxAgeDays: Number(value) || H.DEFAULT_PRICE_AGE_DAYS });
@@ -1632,7 +1630,7 @@
             restoreTop = entryScrolls.has(shownEntry) ? entryScrolls.get(shownEntry) : null;
             readParams(params);
             notice = '';
-            moneyNote = '';
+            moneyDraft = null;
             // 주소로 가격 기록을 열었으면 그 기록이 보이는 곳으로 화면을 옮긴다 (화물칸 보기처럼 이미 정해 둔 곳이 있으면 그대로).
             if (!pending && view.ht !== null && view.hc !== null && before !== `${view.ht}:${view.hc}`) later('[data-market-history]', true, false);
             update(true);

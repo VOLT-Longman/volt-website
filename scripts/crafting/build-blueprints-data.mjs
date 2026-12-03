@@ -188,7 +188,9 @@ function build({ cacheDir, koIni }) {
     const en = loadIni(resolve(cacheDir, 'global.ini'));
     const ko = koIni && existsSync(koIni) ? loadIni(koIni) : null;
     const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/<[^>]+>/g, '').replace(/\\n/g, ' ').trim() || undefined : undefined; };
-    const names = (key) => { const english = lookup(en, key); if (!english) return undefined; const korean = lookup(ko, key); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
+    // 한글 패치 안에서 표기가 갈리는 낱말은 패치가 더 많이 쓰는 쪽으로 맞춘다(scripts/loadout/build-loadout-ko.mjs 와 같은 규칙): 써마이트 컨선(24줄)/컨션(3줄).
+    const koSpelling = (value) => (value ? value.replace(/써마이트 컨션/g, '써마이트 컨선') : value);
+    const names = (key) => { const english = lookup(en, key); if (!english) return undefined; const korean = koSpelling(lookup(ko, key)); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
     const component = (entity, type) => (entity?.Components || []).find((c) => c && c.__type === type);
 
     const mining = JSON.parse(readFileSync(resolve(ROOT, 'data/mining/helper.json'), 'utf8'));

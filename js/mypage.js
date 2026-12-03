@@ -89,11 +89,18 @@
         return rsvpCache && lastState?.loggedIn && rsvpCache.account === (lastState.account || '') ? rsvpCache : null;
     }
 
+    // 일정 화면과 같은 규칙(js/schedule.js)으로 날짜·시작 시각을 적는다. 시작 시각이 없으면 예전과 같은 글이다.
+    function rsvpDateText(item) {
+        const when = window.VOLT_SCHEDULE?.describeEventDate?.(item);
+        if (!when) return localized(item, 'dateLabel');
+        return when.note ? `${when.text} (${when.note})` : when.text;
+    }
+
     function renderRsvpItems(items) {
         const list = document.getElementById('mypage-rsvp-list');
         if (!list) return;
         list.innerHTML = items.length
-            ? items.map((item) => `<li><strong>${escapeHtml(localized(item, 'title'))}</strong><span>${escapeHtml(statusLabel(item.status))} · ${escapeHtml(localized(item, 'dateLabel') || t('mypage.rsvpNoDate'))}</span></li>`).join('')
+            ? items.map((item) => `<li><strong>${escapeHtml(localized(item, 'title'))}</strong><span>${escapeHtml(statusLabel(item.status))} · ${escapeHtml(rsvpDateText(item) || t('mypage.rsvpNoDate'))}</span></li>`).join('')
             : `<li class="mypage-empty"><strong>${escapeHtml(t('mypage.rsvpEmptyTitle'))}</strong><p>${escapeHtml(t('mypage.rsvpEmptyBody'))}</p></li>`;
     }
 

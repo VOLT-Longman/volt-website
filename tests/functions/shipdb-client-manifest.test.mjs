@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -41,14 +42,13 @@ test('ShipDB client manifest pins every canonical asset to its exact source hash
   }
 });
 
-test('retired Safe Apply cannot overwrite the game-file catalog; new build refreshes the manifest', async () => {
-  const applySource = await readFile(join(ROOT, 'scripts/erkul/apply-erkul-live-data.mjs'), 'utf8');
+test('the retired external sync is gone; the game-file build refreshes the manifest', async () => {
   const packageJson = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
-  assert.match(applySource, /process.exitCode = 1/);
-  assert.doesNotMatch(applySource, /writeFile|fetch\(/);
+  assert.equal(existsSync(join(ROOT, 'scripts/erkul')), false);
+  assert.equal(existsSync(join(ROOT, 'data/external/erkul')), false);
+  assert.equal(Object.keys(packageJson.scripts).some((name) => /erkul/i.test(name)), false);
   const buildSource = await readFile(join(ROOT, 'scripts/shipdb-rewrite/build-canonical.mjs'), 'utf8');
   assert.match(buildSource, /build-game-ships/);
   assert.match(buildSource, /build-canonical-manifest/);
-  assert.equal(packageJson.scripts['shipdb:erkul:post-apply'], undefined);
   assert.match(packageJson.scripts['shipdb:canonical:build'], /build-canonical/);
 });

@@ -10,7 +10,7 @@ import { TEST_ENV, createMockDb, createMockKV, jsonRequest, memberCookie } from 
 
 const MEMBER = { sub: 'discord-7', username: 'tester', display_name: '테스터', roles: ['멤버'] };
 
-// 2.7: AI는 canonical(사실·시장) + operational(erkulLocalName·syncedAt)을 읽는다(live 레이어 아님).
+// 2.7: AI는 canonical(사실·시장) + operational(syncedAt)을 읽는다(live 레이어 아님).
 const CANONICAL_LAYER = JSON.stringify({
     schema: 'ships-canonical', count: 2,
     ships: [
@@ -30,8 +30,8 @@ const CANONICAL_LAYER = JSON.stringify({
 const OPERATIONAL_LAYER = JSON.stringify({
     schema: 'operational-ships', count: 2,
     records: [
-        { id: 'asgard', syncedAt: '2026-07-08T12:00:00.000Z', erkulLocalName: 'misc_asgard', erkulStatus: 'matched' },
-        { id: 'aurora-es', syncedAt: '2026-07-08T12:00:00.000Z', erkulLocalName: 'rsi_aurora_es', erkulStatus: 'matched' }
+        { id: 'asgard', syncedAt: '2026-07-08T12:00:00.000Z' },
+        { id: 'aurora-es', syncedAt: '2026-07-08T12:00:00.000Z' }
     ]
 });
 

@@ -400,7 +400,7 @@
 > 아래는 진행 당시의 단계별 기록이다. **최종 상태는 이 문서 맨 위 "현재 상태" 절을 따른다** — 전 단계 완료.
 
 - **상태(당시)**: 감사·계획·0단계 게이트·**1단계 병렬 데이터셋 생성 완료**. 라이브 무변경(비활성 병렬 파일). 초기화·삭제·2단계 소비처 이관 미착수.
-- **문서**: [`shipdb-erkul-rewrite-audit.md`](shipdb-erkul-rewrite-audit.md)(감사+PM 9결정) / [`shipdb-erkul-rewrite-plan.md`](shipdb-erkul-rewrite-plan.md)(0~3단계) / [`shipdb-rewrite-consumer-map.md`](shipdb-rewrite-consumer-map.md)(288 소비처) / [`shipdb-rewrite-id-mapping.md`](shipdb-rewrite-id-mapping.md)(219/37).
+- **문서**: (감사·계획 문서는 2026-12-03 삭제) / [`shipdb-rewrite-consumer-map.md`](shipdb-rewrite-consumer-map.md)(288 소비처) / [`shipdb-rewrite-id-mapping.md`](shipdb-rewrite-id-mapping.md)(219/37).
 - **0단계 산출**: 기준선(`capture-baseline.mjs`+`data/shipdb-rewrite-baseline.json`), 파이프라인 차단 CI(`canonical-contract.mjs`+`shipdb-canonical-contract.test.mjs`, 7종), ID 매핑, 소비처 맵.
 - **1단계 산출(비활성)**: `scripts/shipdb-rewrite/build-{canonical,localization,operational}.mjs` → `data/canonical/`(ships-canonical 219·localization-ships 219·operational-ships 219·edition-aliases 7). canonical 사실원=Erkul live 레이어만(CI 강제). **localization KO 누락 8척 = 전환 차단 대상**(3.2 게이트).
 - **PM 결정 요약**: Erkul=유일 사실, ship.id 유지, 3계층. canonical 선정=Erkul live 존재(railen 포함, matched 아님). crew→live 통일, priceUsd→모델 제거, erkulName/erkulStatus→operational 격리(삭제 안 함), anomalies→admin 리포트, focus/role/tags VOLT분류→초기 전환본 제거, live 없는 37→공개 제외. 레거시 재생성 4스크립트 퇴역은 2.7.

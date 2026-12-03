@@ -132,7 +132,7 @@ export async function toolReviewJourney(env, request, context, lang = 'ko') {
     sources.push({ label: tr('UEX · 가격·재고 제보', 'UEX · price and stock reports'), detail: tr('선택한 장소의 선택한 기간 이내 보고만 계산', 'Only reports within the selected period at selected locations are calculated'), url: '#trade-planner' });
     actions.push({ action: 'trade', label: tr('무역 계획으로 돌아가기', 'Return to trade plan') });
   }
-  if (context.origin === 'mining') actions.push({ action: 'mining', label: tr('채광 안내로 돌아가기', 'Return to Mining') });
+  if (context.origin === 'mining') actions.push({ action: 'mining', label: tr('채광으로 돌아가기', 'Return to Mining') });
   const title = titles[context.origin];
   return { answer: tr(`${title}을 선택 정보와 서버 자료로 확인했습니다. 계산 가능한 값과 확인하지 못한 내용을 구분했습니다.`, `${title}: reviewed your selection against server-side sources. Calculated values and unavailable evidence are separated.`), data,
     review: { title, metrics, checks, ...(comparisonLabel ? { comparisonLabel } : {}) }, actions, sources,

@@ -35,6 +35,85 @@
         return [match[1], match[2].padStart(2, '0'), match[3].padStart(2, '0')].join('-') < today;
     }
 
+    // ── 시작 시각(선택) ────────────────────────────────────────────────
+    // 서버는 startTime 을 한국 시간 'HH:MM' 으로 준다(없으면 빈 값·필드 없음). 날짜(eventDate)가 있어야만 쓴다.
+    const START_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+    // 표시 날짜 글에 이미 시각이 적혀 있는지("19:00", "저녁 7시", "7 PM") — 있으면 다시 붙이지 않는다.
+    const TIME_IN_TEXT = /\d{1,2}\s*:\s*\d{2}|\d{1,2}\s*시|\d{1,2}\s*(?:am|pm)\b/i;
+
+    function activeLang() {
+        return window.VOLT_I18N?.getLang?.() === 'en' ? 'en' : 'ko';
+    }
+
+    function message(key, fallbackKo, fallbackEn) {
+        const value = window.VOLT_I18N?.t?.(key);
+        return value && value !== key ? value : (activeLang() === 'en' ? fallbackEn : fallbackKo);
+    }
+
+    function eventStartTime(event) {
+        const time = String(event?.startTime || '').trim();
+        return ISO_DATE.test(String(event?.eventDate || '')) && START_TIME.test(time) ? time : '';
+    }
+
+    function dateParts(instant, lang, timeZone) {
+        const options = { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+        if (timeZone) options.timeZone = timeZone;
+        const parts = {};
+        new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ko-KR', options).formatToParts(instant).forEach((part) => { parts[part.type] = part.value; });
+        return { day: `${parts.year}.${parts.month}.${parts.day}`, weekday: parts.weekday, time: `${parts.hour}:${parts.minute}` };
+    }
+
+    function zoneName(instant) {
+        try {
+            return new Intl.DateTimeFormat('en-US', { timeZoneName: 'short' }).formatToParts(instant).find((part) => part.type === 'timeZoneName')?.value || '';
+        } catch (_error) { return ''; }
+    }
+
+    /**
+     * 일정 날짜 글을 만든다. 일정 화면과 마이페이지가 같이 쓴다.
+     *  - 시작 시각이 없으면 지금까지와 똑같이 표시 날짜 글(dateLabel)만 돌려준다.
+     *  - 한국어: "2026.05.31 (일) 19:00 KST".
+     *  - 영어: 방문자 지역 시각 "2026.05.31 (Sun) 06:00 EDT" + 보조 글 "19:00 KST".
+     *  - 운영자가 표시 날짜를 따로 적었으면 그 글이 먼저다. 글에 시각이 없을 때만 "19:00 KST" 를 붙인다.
+     * @returns {{ text: string, note: string, title: string }}
+     */
+    function describeEventDate(event) {
+        const lang = activeLang();
+        const english = lang === 'en' && (event?.dateLabelEn || event?.dateLabel_en);
+        const label = String((english || event?.dateLabel) ?? '').trim();
+        const time = eventStartTime(event);
+        if (!time) return { text: label, note: '', title: '' };
+        let instant;
+        try {
+            instant = new Date(`${event.eventDate}T${time}:00+09:00`);
+            if (Number.isNaN(instant.getTime())) throw new Error('bad date');
+            const kst = dateParts(instant, lang, 'Asia/Seoul');
+            const kstFull = `${kst.day} (${kst.weekday}) ${kst.time} KST`;
+            const plain = !label || label.replace(/[./]/g, '-') === event.eventDate;
+            const custom = TIME_IN_TEXT.test(label) ? label : `${label} ${time} KST`;
+            const local = lang === 'en' ? dateParts(instant, lang) : kst;
+            const sameClock = local.day === kst.day && local.time === kst.time;
+            if (lang !== 'en' || sameClock) {
+                return { text: plain ? kstFull : custom, note: '', title: plain ? '' : kstFull };
+            }
+            const zone = zoneName(instant);
+            const localFull = `${local.day} (${local.weekday}) ${local.time}${zone ? ` ${zone}` : ''}`;
+            const title = message('schedule.kstTitle', '한국 시간 {time}', 'Korea time: {time}').replace('{time}', kstFull);
+            if (plain) return { text: localFull, note: local.day === kst.day ? `${kst.time} KST` : kstFull, title };
+            return { text: custom, note: message('schedule.localTime', '내 시간 {time}', 'Your time: {time}').replace('{time}', localFull), title };
+        } catch (_error) {
+            return { text: label, note: '', title: '' };
+        }
+    }
+
+    // 같은 날 일정은 시작 시각이 이른 것부터(시각 없는 일정이 먼저). 날짜가 다르면 서버가 준 순서를 지킨다.
+    function compareSameDay(a, b) {
+        const dayA = String(a?.eventDate || '');
+        if (!ISO_DATE.test(dayA) || dayA !== String(b?.eventDate || '')) return 0;
+        return eventStartTime(a).localeCompare(eventStartTime(b));
+    }
+
     function renderSchedule() {
         const container = document.getElementById('schedule-list');
         const calendar = getCalendar();
@@ -48,13 +127,15 @@
             <span class="content-empty-mark" aria-hidden="true">—</span>
             <h3>${escapeHtml(i18nT('schedule.emptyTitle', '등록된 일정이 없습니다.'))}</h3>
             <p>${escapeHtml(i18nT('schedule.emptyDesc', '새로운 작전과 이벤트가 등록되면 이곳에서 확인할 수 있습니다.'))}</p>
-        </div>` : [...calendar].sort((a, b) => Number(isPast(a)) - Number(isPast(b))).map((event) => {
+        </div>` : [...calendar].sort((a, b) => (Number(isPast(a)) - Number(isPast(b))) || compareSameDay(a, b)).map((event) => {
             const eventId = getEventId(event);
+            const when = describeEventDate(event);
             const detailId = `schedule-detail-${escapeHtml(eventId)}`;
             const expanded = expandedIds.has(eventId);
             return `<div class="schedule-item reveal" data-schedule-event-id="${escapeHtml(eventId)}">
                 <div class="schedule-date-col">
-                    <span class="schedule-date">${escapeHtml(tx(event, 'dateLabel'))}</span>
+                    <span class="schedule-date"${when.title ? ` title="${escapeHtml(when.title)}"` : ''}>${escapeHtml(when.text)}</span>${when.note ? `
+                    <span class="schedule-time-note">${escapeHtml(when.note)}</span>` : ''}
                     <span class="schedule-status" data-style-color="${STATUS_COLORS[event.status] || '#a0aec0'}">${escapeHtml(isPast(event) ? i18nT('audit.past', '지난 일정') : tx(event, 'status'))}</span>
                 </div>
                 <div class="schedule-body">
@@ -69,6 +150,7 @@
                 </div>
             </div>`;
         }).join('');
+        container.classList.toggle('has-times', calendar.some((event) => Boolean(eventStartTime(event))));
         if (calendar.length && calendar.every(isPast)) {
             const note = document.createElement('p');
             note.textContent = i18nT('audit.noUpcoming', '현재 예정된 일정이 없습니다.');
@@ -239,5 +321,6 @@
         setupScheduleAccordion,
         loadScheduleRsvps,
         clearRsvpCache,
+        describeEventDate,
     };
 })();

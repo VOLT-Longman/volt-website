@@ -43,7 +43,7 @@
             share: '이 화면 주소 복사', haulingLink: '운송 평판 등급표는 운송 계약 화면에 있습니다', haulingGo: '운송 계약 열기',
             search: '임무 검색', searchPh: '찾을 말', searchHint: '임무 이름, 의뢰처, 설명 글, 임무 종류, 세력, 화물, 장소 이름에서 찾습니다.', filters: '걸러 보기', filtersOn: '걸러 보기 ({n}개 적용)',
             chipHelp: '한 번 누르면 그것만 보기(＋), 한 번 더 누르면 빼고 보기(−), 또 누르면 풀립니다.', clear: '조건 모두 풀기',
-            foldCount: '{n}개', foldOn: '{n}개 · {on}개 고름', sheetShow: '결과 {n}개 보기', sheetNone: '조건에 맞는 임무 없음', conDynamic: '게임에서 정해지는 의뢰처',
+            foldCount: '{n}개', foldOn: '{n}개 · {on}개 고름', sheetShow: '결과 {n}개 보기', sheetNone: '조건에 맞는 임무 없음', conDynamic: '게임에서 정해지는 의뢰처', evByOrg: '{org} 이벤트', typeEventGuide: '이벤트·튜토리얼 임무',
             goneMission: '주소에 있던 임무를 지금 자료에서 찾지 못했습니다.', gonePair: '주소에 있던 세력 · 평판 종류를 지금 자료에서 찾지 못했습니다.',
             rawShow: '게임 파일 내부 값 보기', rawTags: '게임 파일 분류 꼬리표 보기',
             fType: '임무 종류', fSys: '임무가 나오는 행성계', fOrg: '평판을 주는 세력', fCon: '의뢰처', fScope: '평판 종류', fEv: '이벤트', fFlag: '특징',
@@ -118,7 +118,7 @@
             share: 'Copy link to this view', haulingLink: 'The hauling reputation ladder is on the Hauling Contracts screen', haulingGo: 'Open Hauling Contracts',
             search: 'Search missions', searchPh: 'Search text', searchHint: 'Searches mission name, contractor, briefing, mission type, faction, cargo and place names.', filters: 'Filters', filtersOn: 'Filters ({n} active)',
             chipHelp: 'Press once to show only that (＋), again to leave it out (−), a third time to clear.', clear: 'Clear all filters',
-            foldCount: '{n}', foldOn: '{n} · {on} chosen', sheetShow: 'Show {n} results', sheetNone: 'No missions match', conDynamic: 'Contractor set in game',
+            foldCount: '{n}', foldOn: '{n} · {on} chosen', sheetShow: 'Show {n} results', sheetNone: 'No missions match', conDynamic: 'Contractor set in game', evByOrg: '{org} event', typeEventGuide: 'event and tutorial missions',
             goneMission: 'The mission in the link is not in the current data.', gonePair: 'The faction and reputation type in the link are not in the current data.',
             rawShow: 'Show internal game-file values', rawTags: 'Show game-file class tags',
             fType: 'Mission type', fSys: 'System where it is offered', fOrg: 'Faction giving reputation', fCon: 'Contractor', fScope: 'Reputation type', fEv: 'Event', fFlag: 'Traits',
@@ -354,8 +354,12 @@
 
     const titleOf = (c) => textAt(c.t) || '';
     const titleHtml = (c) => (titleOf(c) ? rich(titleOf(c)) : esc(t('noTitle')));
-    const contractorOf = (c) => plain(textAt(c.con));
-    const typeName = (c) => (c.type ? nameOf(load.data.types[c.type], c.type) : '');
+    // 의뢰처 이름은 칩과 같은 표기로 쓴다 (한 의뢰처에 한글 표기가 둘이어도 카드 · 표 · 상세가 칩과 같은 이름).
+    // 게임이 나중에 채우는 의뢰처는 자리 표시([요청한 사람]) 그대로 둔다.
+    const contractorOf = (c) => { const shown = ix?.conShown.get(c.con); return plain(textAt(shown ?? c.con)); };
+    // 게임 파일에 소문자로만 적힌 종류 이름(local)은 다른 종류처럼 첫 글자를 크게 쓴다.
+    const typeLabel = (id) => nameOf(load.data.types[id], id).replace(/^[a-z]/, (letter) => letter.toUpperCase());
+    const typeName = (c) => (c.type ? typeLabel(c.type) : '');
     const orgName = (id) => nameOf(load.data.factions[id], id);
     const scopeName = (id) => ix.scopeLabels[id] || nameOf(load.data.scopes[id]?.name, id);
     function repName(faction, scope) {
@@ -506,6 +510,33 @@
                 texts: [c.t, c.con, c.d, ...(c.tAlt || []), ...(c.dAlt || [])].filter(Number.isInteger).map((index) => lowTexts[index]),
                 payA: fixed ? Number(c.pay.a) : null, payCur: fixed && c.pay.cur && c.pay.cur !== 'UEC' ? 1 : 0 };
         });
+        const listOf = (test) => entries.filter(test);
+        const conShown = new Map(); // 의뢰처 글 번호 → 칩 이름으로 쓰는 글 번호
+        for (const e of entries) if (e.con && e.con !== DYNAMIC_CON) conShown.set(e.c.con, conText.get(e.con));
+        // 이벤트 이름: 게임 파일에는 내부 이름(CleanAir_Scenario)뿐이라 그 이벤트 임무들의 게임 글에서 읽는다.
+        // 임무 제목이 모두 같은 머리말('연합 구호: …')로 시작하면 그 머리말, 임무가 하나뿐이면 그 제목, 모두 한 세력의 임무면 '○○ 이벤트'.
+        const evLabels = {};
+        for (const id of used.ev) {
+            const list = listOf((e) => e.c.ev?.includes(id));
+            const heads = [...new Set(list.map((e) => /^([^:{]+):/.exec(titleOf(e.c))?.[1].trim() || ''))];
+            const orgs = [...new Set(list.map((e) => e.c.by || ''))];
+            if (heads.length === 1 && heads[0]) evLabels[id] = heads[0];
+            else if (list.length === 1 && titleOf(list[0].c)) evLabels[id] = plain(titleOf(list[0].c));
+            else if (orgs.length === 1 && orgs[0]) evLabels[id] = t('evByOrg', { org: orgName(orgs[0]) });
+            else evLabels[id] = words(data.scenarios[id]?.name || id);
+        }
+        // 임무 종류 이름은 게임 표기 그대로라 이름만으로는 뜻을 알기 어려운 것이 있다(UNCLEAR_TYPES: 지역 · 우선순위 · 바타글리아 · 배달).
+        // 그 종류의 임무가 모두 한 의뢰처 것이면 의뢰처를, 모두 이벤트·튜토리얼 임무면 그 사실을 칩에 덧붙인다.
+        const typeHints = {};
+        for (const id of UNCLEAR_TYPES) {
+            const list = listOf((e) => e.c.type === id);
+            if (!list.length) continue;
+            const cons = [...new Set(list.map((e) => e.con))];
+            const name = typeLabel(id);
+            const con = cons.length === 1 && cons[0] ? (cons[0] === DYNAMIC_CON ? '' : plain(textAt(conText.get(cons[0])))) : '';
+            if (con && !name.includes(con)) typeHints[id] = con;
+            else if (list.every((e) => e.c.ev?.length || e.c.src === 'tutorial')) typeHints[id] = t('typeEventGuide');
+        }
         // 같은 이름의 평판 종류(예: '평판'이 둘)는 뒤에 구분 글자를 붙인다.
         const scopeLabels = {};
         const seen = new Map();
@@ -519,9 +550,10 @@
             scopeLabels[id] = seen.has(base) && localized !== base ? base + ' · ' + localized : base;
             seen.set(base, id);
         });
-        return { entries, byId, givers, pairs, used, scopeLabels, conText, conAlias };
+        return { entries, byId, givers, pairs, used, scopeLabels, conText, conAlias, conShown, evLabels, typeHints };
     }
     const DYNAMIC_CON = 'set-in-game';
+    const UNCLEAR_TYPES = ['Local', 'Priority', 'Battaglia', 'Courier'];
     const conLabel = (id) => (id === DYNAMIC_CON ? t('conDynamic') : plain(textAt(ix.conText.get(id))));
 
     const tellApart = (e) => [e.goods.slice(0, 2).join(', '), e.route].filter(Boolean).join(' · ');
@@ -562,7 +594,7 @@
         return placeIx.map.get(id) || new Set();
     }
     // 장소 조건의 이름: 임무 자료의 장소 이름, 없으면 성계지도에 적힌 이름(지도에서 "에어리어 18"을 골라 넘어왔는데 다른 이름으로 보이지 않게),
-    // 그것도 아직 없으면 그곳에 놓인 임무 현장의 이름, 마지막으로 기록 이름 그대로. 지도 이름은 그 항성계 자료를 받아야 알 수 있어서 한 번 받아 오고 다시 그린다.
+    // 그것도 아직 없으면 그곳에 놓인 임무 현장의 이름, 마지막으로 기록 이름 그대로. 지도 이름은 그 행성계 자료를 받아야 알 수 있어서 한 번 받아 오고 다시 그린다.
     const placeNameAsked = new Set();
     function placeLabel(id) {
         const named = placeName(id);
@@ -656,7 +688,7 @@
             <p class="missions-hint missions-filterhead"><strong class="missions-fcount" data-ms-fcount>${esc(countLabel())}</strong> ${esc(t('chipHelp'))}</p>
             ${chipGroup('flag', t('fFlag'), FLAGS.map((flag) => [flag, t(`flag_${flag}`)]))}
             ${chipGroup('sys', t('fSys'), [...ix.used.sys].sort().map((id) => [id, sysName(id)]))}
-            ${chipGroup('type', t('fType'), sortByName([...ix.used.type].map((id) => [id, nameOf(data.types[id], id)])))}
+            ${chipGroup('type', t('fType'), sortByName([...ix.used.type].map((id) => [id, ix.typeHints[id] ? `${typeLabel(id)} (${ix.typeHints[id]})` : typeLabel(id)])))}
             ${chipGroup('scope', t('fScope'), sortByName([...ix.used.scope].map((id) => [id, scopeName(id)])))}
             <div class="missions-fields">
                 <label><span>${esc(t('myRank'))}</span><select id="missions-rank" data-focus="rank"${scope ? '' : ' disabled'}>${option('', t('rankAny'), view.rank)}${ranks.map((_, index) => option(index, rankName(scope, index), view.rank)).join('')}</select>
@@ -670,7 +702,7 @@
             </div>
             ${chipGroup('org', t('fOrg'), sortByName([...ix.used.org].map((id) => [id, orgName(id)])))}
             ${chipGroup('con', t('fCon'), sortByName([...ix.used.con].map((id) => [id, conLabel(id)])))}
-            ${chipGroup('ev', t('fEv'), [...ix.used.ev].sort().map((id) => [id, words(data.scenarios[id]?.name || id)]))}
+            ${chipGroup('ev', t('fEv'), sortByName([...ix.used.ev].map((id) => [id, ix.evLabels[id]])))}
             <button type="button" class="btn btn-secondary missions-clear" data-ms-clear data-focus="clear"${active ? '' : ' disabled'}>${esc(t('clear'))}</button>
             ${H.sheetDone?.(doneLabel()) || ''}
         </details>`;
@@ -810,7 +842,7 @@
     const itemName = (id) => nameOf(load.data.items[id], id);
     const slotNames = (on) => (on.length ? on.map((slot) => t(SLOT_KEYS[slot] || 'slotDone')).join(' · ') : t('oddNoSlot'));
 
-    // 항성계 전체에서 나오는 임무는 "나오는 곳"이 항성 기록으로 적혀 있다. 지도에 항성 하나를 찍으면 항성에서 나오는 임무처럼 읽히므로 표시에서 뺀다.
+    // 행성계 전체에서 나오는 임무는 "나오는 곳"이 항성 기록으로 적혀 있다. 지도에 항성 하나를 찍으면 항성에서 나오는 임무처럼 읽히므로 표시에서 뺀다.
     const SYSTEM_WIDE = /^(Stanton|Pyro|Nyx)(Star|SolarSystem)?$/;
     function requirementsBlock(c) {
         const cd = load.data.cooldowns[c.cd];
@@ -1064,7 +1096,7 @@
 
     function eventBlock(c) {
         if (!c.ev?.length) return '';
-        return block(t('secEvent'), `${c.ev.map((id) => { const scenario = load.data.scenarios[id]; return `<p>${esc(t('evOnly', { name: words(scenario?.name || id) }))}${scenario?.enabledInFile ? ` ${esc(t('evOnInFile'))}` : ''}</p>`; }).join('')}${note(t('evNow'))}`);
+        return block(t('secEvent'), `${c.ev.map((id) => { const scenario = load.data.scenarios[id]; return `<p>${esc(t('evOnly', { name: ix.evLabels[id] || words(scenario?.name || id) }))}${scenario?.enabledInFile ? ` ${esc(t('evOnInFile'))}` : ''}</p>`; }).join('')}${note(t('evNow'))}`);
     }
 
     function oddBlock(c) {

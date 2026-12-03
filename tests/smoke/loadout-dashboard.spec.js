@@ -48,12 +48,13 @@ test('375px 장비 바로가기는 전력 패널을 지나 실제 장비에 도�
     await page.locator('.loadout-group.is-weapon [data-loadout-component-open]').first().click();
     await expect(page.locator('#pwa-install-prompt')).toBeHidden();
     const row = page.locator('.loadout-optrows tr').first();
-    await expect(row.locator('.loadout-cmp-cell:visible')).toHaveCount(4);
+    // 휴대폰 카드는 핵심 수치 두 개만 먼저 보이고, 나머지는 '상세 수치·변화량'을 켜면 나온다.
+    await expect(row.locator('.loadout-cmp-cell:visible')).toHaveCount(2);
     await page.locator('.loadout-picker-baseline summary').click();
     await page.getByLabel('상세 수치·변화량', { exact: true }).check();
     expect(await row.locator('.loadout-cmp-cell:visible').count()).toBeGreaterThan(4);
     await page.getByLabel('상세 수치·변화량', { exact: true }).uncheck();
-    await expect(row.locator('.loadout-cmp-cell:visible')).toHaveCount(4);
+    await expect(row.locator('.loadout-cmp-cell:visible')).toHaveCount(2);
     await page.keyboard.press('Escape');
     await expect(page.locator('#pwa-install-prompt')).toBeVisible();
 });
