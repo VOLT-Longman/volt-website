@@ -206,6 +206,7 @@
         const status = document.getElementById('uex-status');
         if (!select || !status) return;
         status.textContent = t('planner.uex.loadingCommodities', 'UEX 상품 목록을 불러오는 중입니다.');
+        document.getElementById('uex-commodities-retry')?.remove();
         try {
             const commodities = await uex.fetchUexData('commodities', UEX_CACHE_TTL_MS.commodities);
             const visible = commodities.filter((item) => item.is_visible && item.is_available_live);
@@ -226,6 +227,12 @@
             const recommendButton = document.getElementById('uex-recommend-refresh');
             if (recommendButton) recommendButton.disabled = true;
             status.textContent = uexErrorMessage(errorType);
+            // 상품 목록을 못 받으면 검색 칸이 꺼진 채로 남는다. 바로 옆에 다시 받는 단추를 둔다.
+            const retry = document.createElement('button');
+            retry.type = 'button'; retry.id = 'uex-commodities-retry'; retry.className = 'uex-error-retry';
+            retry.textContent = t('planner.uex.errorRetry', '다시 조회');
+            retry.addEventListener('click', () => { commodityLoad = loadUexCommodities(); });
+            status.after(retry);
         }
     }
 
@@ -327,6 +334,7 @@
         status.textContent = t('planner.uex.loadingCandidates', '거래 후보를 조회하는 중입니다...');
         results.innerHTML = `<div class="uex-loading">${escapeHtml(t('planner.uex.loadingCandidates', '거래 후보를 조회하는 중입니다...'))}</div>`;
         currentUexSelection = { buyKey: '', sellKey: '' };
+        shownAllSides.clear();
         try {
             const prices = await uex.fetchUexData(`commodities/${encodeURIComponent(commodityId)}/prices`, UEX_CACHE_TTL_MS.prices, options);
             if (!isCurrent()) return;
@@ -373,6 +381,14 @@
             openLocationTradeModal(listButton);
             return;
         }
+        const moreButton = event.target.closest('[data-uex-more]');
+        if (moreButton && currentUexModel) {
+            const side = moreButton.getAttribute('data-uex-more');
+            shownAllSides.add(side);
+            refreshUexModelForPlannerInputs();
+            document.querySelector(`#uex-results .uex-candidate-card[data-uex-side="${side}"]:nth-child(${PHONE_CANDIDATES + 1}) .uex-candidate-select`)?.focus();
+            return;
+        }
         const option = event.target.closest('[data-uex-side][data-uex-key]');
         if (!option || !currentUexModel) return;
         const side = option.getAttribute('data-uex-side');
@@ -384,6 +400,9 @@
         document.getElementById('uex-status').textContent = formatUexLastUpdated(currentUexModel);
         refreshProfitSelection();
     }
+
+    const PHONE_CANDIDATES = 3;
+    const shownAllSides = new Set();
 
     function renderUexCandidateCards(model) {
         const stale = renderUexStaleBanner(model);
@@ -433,8 +452,15 @@
         const summary = isBuy
             ? t('planner.uex.buySummary', '선택 화물량 {scu}\u00a0SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
             : t('planner.uex.sellSummary', '선택 화물량 {scu}\u00a0SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
+        // 휴대폰에서는 먼저 3곳만 보여 주고 나머지는 '더 보기'로 편다(고른 후보가 그 뒤에 있으면 처음부터 편다).
+        const top = rows.slice(0, 8);
+        const few = !shownAllSides.has(side) && window.matchMedia('(max-width: 768px)').matches && top.length > PHONE_CANDIDATES
+            && top.findIndex((row) => row.uexKey === selectedKey) < PHONE_CANDIDATES;
+        const more = few
+            ? `<button type="button" class="uex-error-retry uex-candidate-more" data-uex-more="${escapeHtml(side)}">${escapeHtml(isEnglish() ? `Show ${top.length - PHONE_CANDIDATES} more` : `${top.length - PHONE_CANDIDATES}곳 더 보기`)}</button>`
+            : '';
         const cards = rows.length
-            ? rows.slice(0, 8).map((row, index) => renderUexCandidateOption(row, side, selectedKey, index)).join('')
+            ? (few ? top.slice(0, PHONE_CANDIDATES) : top).map((row, index) => renderUexCandidateOption(row, side, selectedKey, index)).join('') + more
             : `<div class="uex-empty">${escapeHtml(empty)}</div>`;
         return `<section class="uex-candidate-column">
             <div class="uex-candidate-column-header">
@@ -450,15 +476,15 @@
         const isSelected = row.uexKey === selectedKey;
         const selected = isSelected ? ' is-selected' : '';
         const locationRef = getLocationPriceRef(row);
-        const actionLabel = isSelected
-            ? t('planner.uex.selected', '선택됨')
-            : t(side === 'buy' ? 'planner.uex.selectBuy' : 'planner.uex.selectSell', side === 'buy' ? '매수 선택' : '매도 선택');
+        // 고른 카드는 위쪽 '선택됨' 표시 하나로 알린다(단추는 aria-pressed).
+        const actionLabel = t(side === 'buy' ? 'planner.uex.selectBuy' : 'planner.uex.selectSell', side === 'buy' ? '매수 선택' : '매도 선택');
         const quantity = formatUexQuantity(row, side);
         return `<article class="uex-candidate-card${selected}" data-uex-side="${escapeHtml(side)}" data-uex-key="${escapeHtml(row.uexKey)}">
             <div class="uex-candidate-top">
                 <span class="uex-candidate-location">${index + 1}. ${escapeHtml(formatUexLocation(row))}</span>
                 <span class="uex-candidate-tags">
                     ${renderUexLocBadge(row)}
+                    ${row.uexOld ? `<span class="uex-candidate-old">${escapeHtml(oldReportLabel())}</span>` : ''}
                     ${isSelected ? `<span class="uex-candidate-selected">${escapeHtml(t('planner.uex.selected', '선택됨'))}</span>` : ''}
                 </span>
             </div>
@@ -695,6 +721,7 @@
             <div>
                 <strong>${escapeHtml(model.commodityLabel)}</strong>
                 <span class="uex-recommend-grade">${escapeHtml(gradeLabel(model.grade))}</span>
+                ${model.bestBuy?.uexOld || model.bestSell?.uexOld ? `<span class="uex-candidate-old">${escapeHtml(oldReportLabel())}</span>` : ''}
             </div>
             <dl>
                 <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이율'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
@@ -721,17 +748,25 @@
         ].filter(Boolean).join(' · ');
     }
 
+    // 후보 카드의 보고 시각은 다른 무역 도구처럼 "3일 전"으로 적는다.
     function formatUexUpdated(row) {
         if (!row?.date_modified) return '';
-        return formatUexLastUpdated(row, 'short');
+        const age = window.VOLT_HELPER?.age;
+        return age ? `${t('planner.uex.updatedPrefix', '갱신')} ${age(row.date_modified)}` : formatUexLastUpdated(row, 'short');
+    }
+
+    function oldReportLabel() {
+        return isEnglish() ? 'Older than your price limit' : '가격 기준보다 오래됨';
     }
 
     function formatUexQuantity(row, side) {
         const fields = side === 'buy'
             ? ['inventory', 'stock', 'quantity', 'scu_buy']
             : ['demand', 'max_demand', 'quantity', 'scu_sell'];
-        const value = fields.map((field) => row?.[field]).find((item) => Number(item) > 0);
-        if (!value) return '';
+        const reported = row?.[side === 'buy' ? 'scu_buy' : 'scu_sell'];
+        // 0으로 보고된 곳은 계산에서도 0으로 센다. 그러니 빈칸(보고 없음)이 아니라 0이라고 적는다.
+        const value = fields.map((field) => row?.[field]).find((item) => Number(item) > 0) ?? (reported !== null && reported !== undefined && reported !== '' && Number(reported) === 0 ? 0 : null);
+        if (value === null) return '';
         return side === 'buy'
             ? t('planner.uex.inventory', '재고 {count}', { count: formatCount(value) })
             : t('planner.uex.demand', '수요 {count}', { count: formatCount(value) });

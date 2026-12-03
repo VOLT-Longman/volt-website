@@ -407,12 +407,12 @@ for (const [name, hash, file, ready] of [
         let fail = true;
         await page.route(new RegExp(`/js/${file.replace('.', '\\.')}\\?`), (route) => (fail ? route.abort() : route.fallback()));
         await gotoSection(page, hash);
-        await expect(page.locator(`${hash} [role="alert"]`)).toContainText('화면을 불러오지 못했습니다', { timeout: 20000 });
+        await expect(page.locator(`${hash} [role="alert"]:not([hidden])`)).toContainText('화면을 불러오지 못했습니다', { timeout: 20000 });
         await expect(page.locator(ready).first()).toBeHidden();
         fail = false;
         await page.locator(`${hash} button`, { hasText: '다시 시도' }).click();
         await expect(page.locator(ready).first()).toBeVisible({ timeout: 20000 });
-        await expect(page.locator(`${hash} [role="alert"]`)).toHaveCount(0);
+        await expect(page.locator(`${hash} [role="alert"]:not([hidden])`)).toHaveCount(0);
     });
 }
 

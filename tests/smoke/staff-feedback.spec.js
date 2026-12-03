@@ -20,6 +20,7 @@ for (const width of [1440, 390]) test(`${width}px 운영진 피드백: 영문 �
     await page.setViewportSize({ width, height: 900 });
     await loadShip(page, 'aegs_avenger_titan', 'titan');
     await expect(page.locator('.loadout-ship-select .loadout-origin')).toHaveText('Aegis Avenger Titan');
+    await require('./loadout-helpers').expandEquipment(page); // 휴대폰에서는 장비 패널이 접힌 채 시작한다
     const rack = page.locator('[data-loadout-mount="hardpoint_weapon_missilerack_left_wing"]');
     await expect(rack.locator('.loadout-origin')).toHaveText('MSD-322 Missile Rack');
     await rack.getByRole('button', { name: '랙 교체', exact: true }).click();

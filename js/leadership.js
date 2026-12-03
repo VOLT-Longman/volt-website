@@ -93,7 +93,7 @@
             <div class="modal-body leader-modal-body" tabindex="0">
                 <div class="leader-modal-top">
                     ${renderLeaderAvatar(leader)}
-                    <div>
+                    <div class="leader-modal-intro">
                         <p class="leader-contact">Discord: ${escapeHtml(leader.discord)}</p>
                         <p class="leader-modal-desc">${escapeHtml(tx(leader, 'description'))}</p>
                     </div>

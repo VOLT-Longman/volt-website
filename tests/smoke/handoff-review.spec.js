@@ -13,18 +13,19 @@ for (const width of [1280, 390]) test(`${width}px 장바구니에서 장착으�
         await page.locator(`[data-loadout-tab="${tab}"]`).click({ timeout: 5000 });
         await expect(page.locator(`[data-loadout-tab="${tab}"]`)).toHaveAttribute('aria-selected', 'true');
     }
+    await require('./loadout-helpers').expandEquipment(page); // 휴대폰에서는 장비 패널이 접힌 채 시작한다
     await page.locator('.loadout-slot [data-loadout-open]').first().click({ timeout: 5000 });
     await expect(page.locator('.loadout-picker')).toBeVisible();
 });
 
-test('광물별 상세도 같은 암석의 구성 두 줄과 소수 함량을 보존한다', async ({ page }) => {
+test('광물별 상세도 같은 암석의 구성 두 부분과 소수 함량을 보존한다', async ({ page }) => {
     await mockApi(page, { fleet: true });
     await gotoSection(page, '#mining');
     await page.locator('[data-mining-mineral="Ore_Aluminum"]').first().click();
-    const expected = mining.locations.flatMap((l) => l.groups.flatMap((g) => g.rocks.flatMap((r) => r.minerals.filter((m) => m.id === 'Ore_Aluminum')))).length;
+    // 장소 · 암석마다 한 줄이고, 그 암석 안의 두 부분은 한 칸에 범위 두 개로 적는다.
+    const expected = mining.locations.flatMap((l) => l.groups.flatMap((g) => g.rocks.filter((r) => r.minerals.some((m) => m.id === 'Ore_Aluminum')))).length;
     await expect(page.locator('.mining-detail tbody tr')).toHaveCount(expected);
-    await expect(page.locator('.mining-detail')).toContainText('2.8–6.8%');
-    await expect(page.locator('.mining-detail')).toContainText('39.2–83.2%');
+    await expect(page.locator('.mining-detail')).toContainText('2.8–6.8% · 39.2–83.2%');
     await expect(page.locator('.mining-list')).toContainText('한 개의 판매 가격이 아닙니다');
     await page.locator('[data-mining-mode="ship"]').click();
     await expect(page.locator('[data-mining-mode="ship"]')).toBeFocused();

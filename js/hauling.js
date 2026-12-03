@@ -12,7 +12,8 @@
             loading: '운송 계약 자료를 불러오는 중입니다…', loadError: '운송 계약 자료를 불러오지 못했습니다.', retry: '다시 시도',
             ranksTitle: '운송 평판 등급', rank: '등급', needed: '필요 평판', contractsAt: '이 등급에서 받을 수 있는 계약',
             filters: '계약 걸러 보기', contractor: '의뢰처', allContractors: '의뢰처 전체', kind: '종류', allKinds: '종류 전체', myRank: '내 등급', anyRank: '등급 무관',
-            local: '지역 내', planetary: '행성권', solar: '성계 내', interstellar: '성계 간', recover: '화물 회수', other: '입문·기타',
+            // 종류 이름은 임무 목록과 같게, 게임(한글 패치)의 계약 종류 표기를 따른다: 운송 - 지역내 / 행성내 / 행성간 / 행성계간.
+            local: '지역내', planetary: '행성내', solar: '행성간', interstellar: '행성계간', recover: '화물 회수', other: '입문·기타',
             place: '지역', rankRange: '필요 등급', minutes: '예상 소요 시간', cargo: '화물', biggestBox: '가장 큰 상자', rep: '평판 보상', combat: '교전 가능',
             minutesValue: '{count}분', noCargo: '자료에 화물 내역 없음', boxValue: '{size}\u00a0SCU 상자', count: '{count}건', noResult: '맞는 계약이 없습니다.', more: '{count}건 더 보기',
             showMissing: '화물 내역 미확인 계약도 보기', hiddenCount: '화물 내역 미확인 {count}건 숨김', includedCount: '화물 내역 미확인 {count}건 포함', placesMore: '{name} 외 {count}곳', availability: '계약 발급 가능 지역입니다. 실제 출발·도착 경로와는 다릅니다.', rankHint: '등급을 옆으로 넘겨 선택하세요.',
@@ -22,7 +23,7 @@
             loading: 'Loading hauling contracts…', loadError: 'Hauling contract data could not be loaded.', retry: 'Retry',
             ranksTitle: 'Hauling reputation ranks', rank: 'Rank', needed: 'Reputation needed', contractsAt: 'Contracts available at this rank',
             filters: 'Filter contracts', contractor: 'Contractor', allContractors: 'All contractors', kind: 'Type', allKinds: 'All types', myRank: 'My rank', anyRank: 'Any rank',
-            local: 'Local', planetary: 'Planetary', solar: 'In-system', interstellar: 'Interstellar', recover: 'Cargo recovery', other: 'Intro & other',
+            local: 'Local', planetary: 'Planetary', solar: 'Stellar', interstellar: 'Interstellar', recover: 'Cargo recovery', other: 'Intro & other',
             place: 'Region', rankRange: 'Rank needed', minutes: 'Estimated duration', cargo: 'Cargo', biggestBox: 'Largest box', rep: 'Reputation', combat: 'May involve combat',
             minutesValue: '{count} min', noCargo: 'No cargo listed in the data', boxValue: '{size}\u00a0SCU box', count: '{count} contracts', noResult: 'No contracts match.', more: 'Show {count} more',
             showMissing: 'Include contracts with unverified cargo', hiddenCount: '{count} contracts with unverified cargo hidden', includedCount: 'Includes {count} contracts with unverified cargo', placesMore: '{name} and {count} more', availability: 'Contract availability areas, not actual pickup and delivery routes.', rankHint: 'Swipe across to choose a rank.',

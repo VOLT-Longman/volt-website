@@ -494,6 +494,11 @@
     function compareShips(left, right) {
         const [field, direction] = shipState.sort.split('-');
         const multiplier = direction === 'desc' ? -1 : 1;
+        // 승무원 수를 모르는 함선(RSI 공식 미제공)은 오름·내림 어느 쪽이든 맨 뒤에 둔다 — 0명으로 쳐서 맨 앞에 오지 않게.
+        if (field === 'crew') {
+            const unknown = Number(crewSortValue(left) == null) - Number(crewSortValue(right) == null);
+            if (unknown) return unknown;
+        }
         const comparison = compareShipField(left, right, field);
         return (comparison || compareShipNames(left, right)) * multiplier;
     }
@@ -513,7 +518,7 @@
             return number ? Number(number[1]) : (sizeOrder[size] || 99);
         };
         if (field === 'size') return sizeRank(left) - sizeRank(right);
-        if (field === 'crew') return crewSortValue(left) - crewSortValue(right);
+        if (field === 'crew') return (crewSortValue(left) ?? 0) - (crewSortValue(right) ?? 0);
         if (field === 'cargo') return shipCargoValue(left) - shipCargoValue(right);
         if (field === 'price') return 0; // 공개 모델에 USD 가격 없음(레거시 제거)
         return compareShipNames(left, right);
@@ -563,8 +568,7 @@
             const matchesReleaseState = !shipState.hideUnreleased || shipImplemented(ship);
             // 필터: 2축(규모·플랫폼 OR + 역할 태그 OR, 축 간 AND) + 세부 역할(단일 원문).
             const matchesFilters = matches2AxisFilter(ship);
-            const haystack = buildShipSearchText(ship, tags);
-            return matchesManufacturer && matchesReleaseState && matchesFilters && (!query || haystack.includes(query));
+            return matchesManufacturer && matchesReleaseState && matchesFilters && (!query || shipSearchRank(ship, query, tags) > 0);
         });
         // ON: Erkul live 219척과 RSI 공식 30척을 기본 목록에 함께 표시한다.
         // 중복 에디션 별칭 7척만 리다이렉트로 제외한다. 지연 로드 전에는 보류한다.
@@ -588,9 +592,9 @@
         // 검색어가 있으면 이름/별칭 일치 함선을 설명(번역 포함)만 일치한 함선보다 앞에 둔다 (C-1).
         // 예: "Carrack" 검색 시 설명에 Carrack이 언급된 C8 Pisces가 Carrack 본체를 밀어내지 않게.
         if (query) {
-            const nameHit = (ship) => [ship.name, getShipDisplayName(ship), ...getShipAliases(ship)]
-                .filter(Boolean).join(' ').toLowerCase().includes(query);
-            ships = [...ships.filter(nameHit), ...ships.filter((ship) => !nameHit(ship))];
+            // 친 글 그대로 이름에 있는 함선(3) → 낱말이 이름에 흩어져 있는 함선(2) → 설명만 맞은 함선(1) 순서.
+            const ranks = new Map(ships.map((ship) => [ship, shipSearchRank(ship, query)]));
+            ships = [3, 2, 1].flatMap((rank) => ships.filter((ship) => ranks.get(ship) === rank));
         }
         return ships;
     }
@@ -618,7 +622,10 @@
         const c = canonicalShip(ship);
         const raw = c?.manufacturer || ship?.manufacturer || '';
         const resolver = window.VOLT_SHIPDB_MANUFACTURERS?.resolve;
-        return resolver ? resolver(raw) : { key: String(raw).toLowerCase(), label: raw };
+        const meta = resolver ? resolver(raw) : { key: String(raw).toLowerCase(), label: raw };
+        // 한국어 화면은 한글 제조사 이름(한국어 패치 표기)으로 적는다. 표에 없는 제조사는 원문 그대로.
+        const korean = currentLang() === 'en' ? '' : getLocalizationValue(meta.label, 'manufacturers');
+        return korean ? { key: meta.key, label: korean } : meta;
     }
     function shipManufacturerKey(ship) {
         return shipManufacturerMeta(ship).key;
@@ -640,7 +647,7 @@
     function crewSortValue(ship) {
         const c = canonicalShip(ship);
         if (c?.source === 'rsi-official') {
-            return c.crewMax ?? c.crewMin ?? 0;
+            return c.crewMax ?? c.crewMin ?? null;
         }
         if (c?.crewSize != null) return c.crewSize;
         return parseLargestNumber(ship.crew);
@@ -669,18 +676,58 @@
         const en = c.role;
         return { en, ko: window.VOLT_SHIPDB_CANONICAL.roleKo(en) || en };
     }
-    function buildShipSearchText(ship, tags = getShipTags(ship)) {
-        // KO·EN 양쪽 필드를 모두 색인해 영어로도 검색되게 한다.
-        // 화면에 표시되는 Erkul 번역 설명(live 레이어)도 색인한다 — 표시 문구로 검색이 잡히도록.
-        // live는 지연 로드이므로 로드 전에는 legacy 설명만 색인된다(로드 완료 시 검색 캐시 무효화).
-        // role 이관: ON은 legacy role/role_en 대신 canonical role(EN+KO)을 색인.
+    // 이름으로 찾는 글: 화면에 그리는 이름(한글·영문) · 제조사 · 별칭 · 역할. 이름끼리는 '|' 로 끊는다.
+    // role 이관: legacy role/role_en 대신 canonical role(EN+KO)을 색인.
+    function shipSearchNames(ship) {
         const cr = shipCanonicalRole(ship);
         const c = canonicalShip(ship);
         return [
-            c?.name || ship.name, shipManufacturerLabel(ship), c?.manufacturer, ship?.manufacturer, ...(cr ? [cr.en, cr.ko] : []), c?.descriptions?.ko, c?.descriptions?.en, ship.description, shipCargoLabel(ship),
-            ...getShipLiveDescriptions(ship),
-            ...tags, ...getShipAliases(ship)
-        ].filter(Boolean).join(' ').toLowerCase();
+            c?.name, ship.name, getShipKoreanName(ship), shipManufacturerLabel(ship), c?.manufacturer, ship?.manufacturer,
+            ...getShipAliases(ship), ...(cr ? [cr.en, cr.ko] : [])
+        ].filter(Boolean).join(' | ').toLowerCase();
+    }
+    // 카드에 보이는 설명(지금 언어). 보이지 않는 다른 언어 설명은 찾지 않는다 — 이유를 알 수 없는 결과가 섞이지 않게.
+    // live 설명은 지연 로드이므로 로드 전에는 legacy 설명만 색인된다(로드 완료 시 검색 캐시 무효화).
+    function shipSearchDescription(ship) {
+        const lang = currentLang() === 'en' ? 'en' : 'ko';
+        const sources = [canonicalShip(ship)?.descriptions, (window.VOLT_SHIP_LIVE_STATS || {})[ship.id]?.descriptions].filter(Boolean);
+        const shown = sources.map((source) => source[lang]).filter(Boolean);
+        // 한국어 설명이 없는 함선은 카드에 영문 설명이 보인다.
+        return [...(shown.length ? shown : sources.map((source) => source.en)), tx(ship, 'description')].filter(Boolean).join(' ');
+    }
+    function buildShipSearchText(ship, tags = getShipTags(ship)) {
+        return [shipSearchNames(ship), shipSearchDescription(ship), shipCargoLabel(ship), ...tags].filter(Boolean).join(' ').toLowerCase();
+    }
+    // 한글을 낱자로 풀어 비교한다: 받침을 치는 도중('컽')에도 '커틀러스'가 걸린다. 겹모음·겹받침도 친 순서대로 푼다.
+    const HANGUL_INITIALS = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+    const HANGUL_MEDIALS = ['ㅏ', 'ㅐ', 'ㅑ', 'ㅒ', 'ㅓ', 'ㅔ', 'ㅕ', 'ㅖ', 'ㅗ', 'ㅗㅏ', 'ㅗㅐ', 'ㅗㅣ', 'ㅛ', 'ㅜ', 'ㅜㅓ', 'ㅜㅔ', 'ㅜㅣ', 'ㅠ', 'ㅡ', 'ㅡㅣ', 'ㅣ'];
+    const HANGUL_FINALS = ['', 'ㄱ', 'ㄲ', 'ㄱㅅ', 'ㄴ', 'ㄴㅈ', 'ㄴㅎ', 'ㄷ', 'ㄹ', 'ㄹㄱ', 'ㄹㅁ', 'ㄹㅂ', 'ㄹㅅ', 'ㄹㅌ', 'ㄹㅍ', 'ㄹㅎ', 'ㅁ', 'ㅂ', 'ㅂㅅ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    function hangulLetters(text) {
+        return String(text).replace(/[가-힣]/g, (syllable) => {
+            const code = syllable.charCodeAt(0) - 0xAC00;
+            return HANGUL_INITIALS[Math.floor(code / 588)] + HANGUL_MEDIALS[Math.floor((code % 588) / 28)] + HANGUL_FINALS[code % 28];
+        });
+    }
+    function hangulInitials(text) {
+        return String(text).replace(/[가-힣]/g, (syllable) => HANGUL_INITIALS[Math.floor((syllable.charCodeAt(0) - 0xAC00) / 588)]);
+    }
+    // 띄어쓰기·붙임표를 빼고 비교할 때 쓴다('f7cm' = 'F7C-M', '커틀러스블랙' = '커틀러스 블랙').
+    function squeezeSearchText(text) { return String(text).replace(/[\s\-_.,·'’()/]+/g, ''); }
+    // 3 = 친 글 그대로 이름·제조사·역할에 있음, 2 = 낱말이 모두 이름·제조사·역할에 있음, 1 = 보이는 설명까지 봐서 찾음, 0 = 없음.
+    // 띄어 쓴 낱말은 순서와 상관없이 모두 들어 있으면 된다('anvil carrack', 'black cutlass').
+    function shipSearchRank(ship, query, tags = getShipTags(ship)) {
+        const words = hangulLetters(String(query).trim().toLowerCase()).split(/\s+/).filter(Boolean);
+        if (!words.length) return 3;
+        const names = shipSearchNames(ship);
+        const nameLetters = hangulLetters(names);
+        if (nameLetters.includes(words.join(' '))) return 3;
+        if (words.every((word) => nameLetters.includes(word))) return 2;
+        const squeezed = squeezeSearchText(words.join(''));
+        if (squeezed && squeezeSearchText(nameLetters).includes(squeezed)) return 2;
+        // 첫소리만 친 검색('ㅋㅌㄹㅅ').
+        if (/^[ㄱ-ㅎ]{2,}$/.test(squeezed) && squeezeSearchText(hangulInitials(names)).includes(squeezed)) return 2;
+        const everything = hangulLetters(buildShipSearchText(ship, tags));
+        return words.every((word) => everything.includes(word)) ? 1 : 0;
     }
     function getShipSearchEntries() {
         let ships = publicShips;
@@ -706,13 +753,6 @@
             .filter(Boolean).join(' · ');
     }
 
-    // live 레이어의 번역/영문 설명 (없으면 빈 배열 — 미로드/미매칭 함선)
-    function getShipLiveDescriptions(ship) {
-        const live = (window.VOLT_SHIP_LIVE_STATS || {})[ship.id];
-        if (!live || !live.descriptions) return [];
-        return [live.descriptions.ko, live.descriptions.en].filter(Boolean);
-    }
-
     function getShipAliases(ship) {
         const aliases = getLocalizationValue(ship.name, 'ships');
         return Array.isArray(aliases) ? aliases : [];
@@ -726,7 +766,7 @@
         return getShipAliases(ship).find((alias) => /[가-힣]/.test(alias)) || '';
     }
 
-    // 표시명: EN이면 영문명(ship.name) 우선·한글 보조, KO면 한글명 우선·영문 보조.
+    // 표시명: EN이면 영문명(ship.name)만, KO면 한글명 우선·영문 보조.
     function getShipDisplayName(ship) {
         const canonical = canonicalShip(ship);
         if (canonical?.source === 'rsi-official') return canonical.name;
@@ -734,10 +774,10 @@
         return getShipKoreanName(ship) || ship.name;
     }
 
+    // 영어 화면에는 한글 이름을 덧붙이지 않는다(검색은 한글 별칭으로도 계속 찾는다).
     function getShipSecondaryName(ship) {
-        const ko = getShipKoreanName(ship);
-        if (currentLang() === 'en') return ko || '';
-        return ko ? ship.name : '';
+        if (currentLang() === 'en') return '';
+        return getShipKoreanName(ship) ? ship.name : '';
     }
 
     function formatShipPrice(priceUsd) {
@@ -778,7 +818,7 @@
             <span>${escapeHtml(shipCargoLabel(ship))} · ${escapeHtml(shipCanonicalRole(ship) ? (currentLang() === 'en' ? shipCanonicalRole(ship).en : shipCanonicalRole(ship).ko) : '')}</span>
             <div>
                 <button class="btn btn-secondary" type="button" data-open-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('tradeHub.shipDetail', '함선 상세'))}</button>
-                <button class="btn btn-primary" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('tradeHub.useInPlanner', '무역 플래너에서 사용'))}</button>
+                <button class="btn btn-primary" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('tradeHub.useInPlanner', '무역플래너에서 사용'))}</button>
             </div>
         </article>`;
     }
@@ -1414,9 +1454,9 @@
             if (ship && isPlannerEligibleShip(ship)) {
                 selectPlannerShip(ship.id, document.getElementById('logistics-ship')?.value !== ship.id);
                 savePlannerState();
-                showToast(i18nT('planner.shipAppliedToast', '{name}\uc744 \ubb34\uc5ed \ud50c\ub798\ub108\uc5d0 \uc801\uc6a9\ud588\uc2b5\ub2c8\ub2e4.').replace('{name}', getShipDisplayName(ship)));
+                showToast(i18nT('planner.shipAppliedToast', '{name}\uc744 \ubb34\uc5ed\ud50c\ub798\ub108\uc5d0 \uc801\uc6a9\ud588\uc2b5\ub2c8\ub2e4.').replace('{name}', getShipDisplayName(ship)));
             } else {
-                showToast(i18nT('planner.shipNotEligibleToast', '\uc774 \ud568\uc120\uc740 \ubb34\uc5ed \ud50c\ub798\ub108 \uc120\ud0dd \ub300\uc0c1\uc774 \uc544\ub2d9\ub2c8\ub2e4.'));
+                showToast(i18nT('planner.shipNotEligibleToast', '\uc774 \ud568\uc120\uc740 \ubb34\uc5ed\ud50c\ub798\ub108 \uc120\ud0dd \ub300\uc0c1\uc774 \uc544\ub2d9\ub2c8\ub2e4.'));
             }
         }));
     }
@@ -1676,6 +1716,24 @@
             const item = data.gallery.find((galleryItem) => galleryItem.id === button.getAttribute('data-gallery-id'));
             if (item) openGalleryLightbox(item);
         });
+        document.addEventListener('click', (event) => {
+            const button = event.target.closest?.('[data-gallery-step]');
+            if (button) stepGalleryLightbox(Number(button.getAttribute('data-gallery-step')));
+        });
+        // 휴대폰: 사진을 좌우로 밀면 이전·다음 사진으로 넘어간다.
+        let swipeStart = null;
+        document.addEventListener('touchstart', (event) => {
+            const touch = event.touches.length === 1 && event.target.closest?.('.gallery-modal-image-wrap') ? event.touches[0] : null;
+            swipeStart = touch ? { x: touch.clientX, y: touch.clientY } : null;
+        }, { passive: true });
+        document.addEventListener('touchend', (event) => {
+            const touch = event.changedTouches[0];
+            if (!swipeStart || !touch) return;
+            const dx = touch.clientX - swipeStart.x;
+            const dy = touch.clientY - swipeStart.y;
+            swipeStart = null;
+            if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) stepGalleryLightbox(dx < 0 ? 1 : -1);
+        }, { passive: true });
     }
 
     function ensureModalRoot() {
@@ -1735,6 +1793,8 @@
         const modal = document.getElementById('global-modal');
         // 공지 딥링크(?notice=)는 공지 창을 닫으면 주소에서 지운다 — 남으면 새로고침 때 다시 열린다.
         if (modal?.querySelector('[data-notice-reader-id]')) dropNoticeQuery();
+        // 함선 상세 창이 닫히면 주소의 ship= 도 지운다(js/ships.js).
+        window.VOLT_SHIPS?.onShipModalClosed?.();
         modal?.classList.remove('active');
         modal?.setAttribute('aria-hidden', 'true');
         if (modal) modal.innerHTML = '';
@@ -1759,8 +1819,16 @@
         } catch (error) { console.warn('Could not clear the notice link', error); }
     }
 
-    function openGalleryLightbox(item) {
-        openModal(`<div class="modal-header gallery-modal-header">
+    // 사진 상세 창. 사진을 누르거나 "원본 크게 보기"를 누르면 원본이 새 탭으로 열려 마음껏 확대할 수 있다.
+    // 사진이 여러 장이면 이전·다음 단추, ←/→ 키, 좌우로 밀기로 넘긴다.
+    function openGalleryLightbox(item, refresh = false) {
+        const items = Array.isArray(data.gallery) ? data.gallery : [];
+        const index = items.indexOf(item);
+        const image = `<img class="gallery-lightbox-image gallery-modal-image" src="${escapeHtml(item.src)}" alt="${escapeHtml(tx(item, 'title'))}" loading="lazy" decoding="async">`;
+        const original = /^(https?:\/\/|\/(?!\/))/i.test(String(item.src || ''))
+            ? `href="${escapeHtml(item.src)}" target="_blank" rel="noopener noreferrer"` : '';
+        const step = (delta, key, fallback, mark) => `<button class="gallery-modal-step" type="button" data-gallery-step="${delta}" aria-label="${escapeHtml(i18nT(key, fallback))}"><span aria-hidden="true">${mark}</span></button>`;
+        openModal(`<div class="modal-header gallery-modal-header" data-gallery-open-id="${escapeHtml(item.id)}">
                 <div class="gallery-modal-heading">
                     <div class="ship-mfr">${escapeHtml(item.date)}</div>
                     <h2 class="modal-title gallery-modal-title">${escapeHtml(tx(item, 'title'))}</h2>
@@ -1768,9 +1836,24 @@
                 <button class="modal-close" type="button" aria-label="${escapeHtml(i18nT('common.modalClose', '모달 닫기'))}">×</button>
             </div>
             <div class="gallery-modal-image-wrap">
-                <img class="gallery-lightbox-image gallery-modal-image" src="${escapeHtml(item.src)}" alt="${escapeHtml(tx(item, 'title'))}" loading="lazy" decoding="async">
+                ${original ? `<a class="gallery-modal-image-link" ${original} tabindex="-1" aria-label="${escapeHtml(i18nT('gallery.openOriginalAria', '원본 사진을 새 탭에서 열기'))}">${image}</a>` : image}
             </div>
-            <div class="gallery-lightbox-copy gallery-modal-description"><p>${escapeHtml(tx(item, 'description'))}</p></div>`, true);
+            ${original || items.length > 1 ? `<div class="gallery-modal-bar">
+                ${items.length > 1 && index >= 0 ? `<div class="gallery-modal-steps">${step(-1, 'gallery.prev', '이전 사진', '‹')}<span class="gallery-modal-count" aria-live="polite">${index + 1} / ${items.length}</span>${step(1, 'gallery.next', '다음 사진', '›')}</div>` : ''}
+                ${original ? `<a class="gallery-modal-original" ${original}>${escapeHtml(i18nT('gallery.openOriginal', '원본 크게 보기 ↗'))}</a>` : ''}
+            </div>` : ''}
+            <div class="gallery-lightbox-copy gallery-modal-description"><p>${escapeHtml(tx(item, 'description'))}</p></div>`, true, { refresh });
+    }
+
+    function stepGalleryLightbox(delta) {
+        const openId = activeModal?.querySelector('[data-gallery-open-id]')?.getAttribute('data-gallery-open-id');
+        const items = Array.isArray(data.gallery) ? data.gallery : [];
+        const index = items.findIndex((item) => item.id === openId);
+        if (index < 0 || items.length < 2) return false;
+        const fromStepButton = document.activeElement?.hasAttribute?.('data-gallery-step');
+        openGalleryLightbox(items[(index + delta + items.length) % items.length], true);
+        if (fromStepButton) activeModal.querySelector(`[data-gallery-step="${delta}"]`)?.focus({ preventScroll: true });
+        return true;
     }
 
     function setupModalControls() {
@@ -1903,6 +1986,11 @@
             }
             if (activeModal && event.key === 'Tab') {
                 trapFocus(activeModal, event);
+                return;
+            }
+            if (activeModal && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && !event.altKey && !event.ctrlKey && !event.metaKey
+                && stepGalleryLightbox(event.key === 'ArrowRight' ? 1 : -1)) {
+                event.preventDefault();
                 return;
             }
             if (event.key === 'Escape') {
@@ -2040,6 +2128,8 @@
         updateHelperAccess();
         window.VOLT_JOURNEY?.refreshContext?.();
         window.VOLT_GEAR?.setAccess?.(gearAccess());
+        window.VOLT_LOADOUT?.onAuthChange?.();
+        window.VOLT_JOURNEY?.onAuthChange?.();
         const allowed = canUseCommunityTools();
         const changed = communityAllowed !== allowed;
         communityAllowed = allowed;
@@ -2631,6 +2721,7 @@
         // 편집기 파일은 처음 열 때 받는다(js/helper-common.js TABS). 받은 직후 그리기 전에 한 번 주입한다.
         window.VOLT_HELPER?.onToolLoad?.('loadout', (loadout) => loadout.init?.({
             escapeHtml, i18nT, currentLang, showToast, formatCredits, canUse: canUseCommunityTools,
+            isLoggedIn: () => (authStatus === 'ready' ? authState.loggedIn : null),
             canPlan: (id) => { const ship = shipById.get(id); return Boolean(ship && isPlannerEligibleShip(ship)); },
             shipDisplayName: (voltId, fallback) => { const ship = voltId ? shipById.get(voltId) : null; return ship ? getShipDisplayName(ship) : fallback; },
         }));
@@ -2638,7 +2729,8 @@
         window.VOLT_NOTICES?.init?.({
             getAnnouncements: () => data.announcements,
             escapeHtml, i18nT, currentLang, formatMultilineText,
-            observeNewReveals, openModal, showToast,
+            observeNewReveals, openModal, showToast, closeModal, showSection, dropNoticeQuery,
+            isConfirmed: () => confirmedNotices,
         });
         // 일정/RSVP UI 계층 — 데이터·인증 상태·공용 유틸 주입.
         window.VOLT_SCHEDULE?.init?.({
@@ -2743,7 +2835,7 @@
         setupLeadershipControls();
         setupScheduleAccordion();
         setupLogisticsCalculator();
-        window.VOLT_JOURNEY?.init?.({ toast: showToast });
+        window.VOLT_JOURNEY?.init?.({ toast: showToast, isLoggedIn: () => (authStatus === 'ready' ? authState.loggedIn : null) });
         // 어느 화면에서든 내 함선을 바꾸면 무역플래너의 운송 함선도 따라온다.
         window.VOLT_JOURNEY?.context?.subscribe?.(() => syncPlannerWithContext(true));
         setupGalleryInteractions();

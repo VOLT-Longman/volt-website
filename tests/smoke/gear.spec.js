@@ -85,7 +85,7 @@ test('개인 장비: 변종 이름으로 찾아도 그 묶음이 나오고, 순�
     // Poll until the filtered list renders; an empty list must not pass.
     await expect.poll(async () => {
         const cells = await page.locator('.gear-list tbody td .gear-tag').allTextContents();
-        return cells.length > 0 && cells.every((cell) => cell.includes('스나이퍼'));
+        return cells.length > 0 && cells.every((cell) => cell.includes('저격소총'));
     }).toBe(true);
     await page.locator('#gear-sort').selectOption('dps');
     await expect(page.locator('#gear-sort')).toBeFocused();

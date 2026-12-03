@@ -23,7 +23,9 @@ test('selected stale route cannot inherit a fresh unrelated report; unknown and 
   assert.equal(model.lastUpdated, now - 86400);
   assert.equal(uex.getStaleLevel(model.lastUpdated), 'danger');
   rows[0].date_modified = null;
-  assert.equal(uex.buildUexCandidateModel(rows).lastUpdated, 0);
+  // A report with no date is older than any price-age limit: it is not picked first, but stays unknown when the player picks it.
+  assert.equal(uex.buildUexCandidateModel(rows).bestBuy.id_terminal, 3);
+  assert.equal(uex.buildUexCandidateModel(rows, null, { buyKey: '1|10', sellKey: '' }).lastUpdated, 0);
   assert.equal(uex.getStaleLevel(now + 100), 'unknown');
   assert.equal(uex.getStaleLevel('bad'), 'unknown');
 });

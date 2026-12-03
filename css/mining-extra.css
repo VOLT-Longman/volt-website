@@ -25,10 +25,10 @@
 .mining-app .mining-action { min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-hover); background: var(--mi-card-2); color: var(--color-text-primary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .mining-app .mining-notice { flex: 1 1 200px; min-width: 0; font-size: 13px; color: var(--color-text-secondary); }
 .mining-app .mining-chip:focus-visible, .mining-app .mining-action:focus-visible, .mining-app .mining-tab:focus-visible, .mining-app .mining-rowbtn:focus-visible, .mining-app .mining-place:focus-visible, .mining-app .mining-field input:focus-visible, .mining-app .mining-link:focus-visible, .mining-app .mining-tablewrap:focus-visible { outline: 2px solid #ffd1b9; outline-offset: 2px; }
-.mining-app .mining-sites-toggle { margin: 4px 0 14px; }
+.mining-app .mining-sites-row { margin: 4px 0 14px; }
 .mining-app .mining-special { margin-top: 6px; }
 .mining-app .mining-link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
-.mining-app .mining-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mining-app .mining-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .mining-app .mining-market { grid-column: 1 / -1; }
 .mining-app .mining-market dd { font-size: 15px; }
 .mining-app .mining-table caption { padding: 8px 12px; text-align: left; font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
@@ -62,6 +62,8 @@
 .mining-app .mining-sig-mark { stroke: #8b909c; stroke-width: 2; }
 .mining-app .mining-sig-mark.is-hit { stroke: #ffd1b9; stroke-width: 3; }
 .mining-app .mining-sig-target { stroke: var(--volt-orange); stroke-width: 4; }
+.mining-app .mining-sig-band { fill: rgba(232, 72, 47, 0.22); }
+.mining-app .mining-field input[aria-invalid="true"] { border-color: #ff8f7a; }
 .mining-app .mining-sig-axis { display: flex; justify-content: space-between; margin-left: 140px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
 .mining-app .mining-best { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--color-border-accent); border-radius: var(--radius-sm); background: rgba(232, 72, 47, 0.08); }
 .mining-app .mining-best h4 { margin: 0; font-size: 14px; }
@@ -103,6 +105,8 @@
 /* 가격 보고 기준 · 시세 실패 안내 */
 .mining-app .mining-pricebar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin-bottom: 10px; }
 .mining-app .mining-pricebar .mining-ref-error { flex: 1 1 260px; }
+/* 가격 보고 기준: 상자 폭을 고른 글자에 맞춘다 (영어 글이 잘리지 않게) */
+.mining-app .mining-age { flex: 0 1 auto; }
 .mining-app .mining-field select { width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-hover); background: var(--mi-card-2); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 .mining-app .mining-field select:focus-visible { outline: 2px solid #ffd1b9; outline-offset: 2px; }
 .mining-app .mining-mobile-price small { font-size: 12px; }
@@ -154,9 +158,9 @@
 @container (max-width: 880px) {
     .mining-table[data-mining-csv="minerals"] { table-layout: fixed; }
     .mining-table[data-mining-csv="minerals"] :is(th, td) { padding-inline: 5px; overflow-wrap: anywhere; }
-    .mining-table[data-mining-csv="minerals"] th:nth-child(1) { width: 22%; }
+    .mining-table[data-mining-csv="minerals"] th:nth-child(1) { width: 20%; }
     .mining-table[data-mining-csv="minerals"] thead th { overflow-wrap: normal; }
-    .mining-table[data-mining-csv="minerals"] th:nth-child(2) { width: 16%; }
+    .mining-table[data-mining-csv="minerals"] th:nth-child(2) { width: 18%; }
     .mining-table[data-mining-csv="minerals"] th:nth-child(3) { width: 16%; }
     .mining-table[data-mining-csv="minerals"] .mining-price-column { width: 22%; white-space: normal; }
     .mining-table[data-mining-csv="minerals"] .mining-tag { max-width: 100%; white-space: normal; }
@@ -179,4 +183,37 @@
     #mining-app .mining-table:has(.mining-mobile-price) tbody th > .mining-mobile-price > span:first-child { display: inline; margin-inline-end: 6px; color: var(--text-3); }
     #mining-app .mining-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     #mining-app .mining-chips > * { flex: none; }
+}
+
+/* 2026-12 재점검: 광물 상세 "캐는 곳" 표 · 장소 상세 암석 표 · 정제소 표 */
+/* 모든 줄이 같은 값(방식 · 암석 · 신호 값)은 표 위 한 줄에 적는다 */
+.mining-app .mining-common { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; font-size: 14px; }
+.mining-app .mining-common small { font-size: 12px; }
+.mining-app .mining-side { scroll-margin-top: 84px; }
+.mining-app .mining-toolbar { scroll-margin-top: 84px; }
+/* 상세 패널은 좁다: 장소 이름 칸은 줄을 바꿔 숫자 칸이 패널 안에 들어오게 한다 */
+#mining-app .mining-detail .mining-cards :is(th, td) { white-space: normal; }
+.mining-app .mining-detail .mining-cards tbody th { overflow-wrap: anywhere; }
+.mining-app .mining-range { white-space: nowrap; }
+@media (max-width: 640px) {
+    /* 좁은 화면: 한 줄을 카드로 쌓는다. 이름이 윗줄, 숫자 칸은 이름표(data-label)와 함께 아래에 나란히 놓여 옆으로 밀지 않아도 된다. */
+    #mining-app .mining-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #mining-app .mining-cards, #mining-app .mining-cards tbody { display: block; width: 100%; min-width: 0; }
+    #mining-app .mining-cards tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 8px 12px; border-top: 1px solid var(--mi-line); }
+    #mining-app .mining-cards tbody tr:first-child { border-top: 0; }
+    #mining-app .mining-cards tbody :is(th, td, .is-num) { min-width: 0; padding: 0; border: 0; text-align: start; white-space: normal; }
+    #mining-app .mining-cards tbody th { flex: 1 0 100%; }
+    #mining-app .mining-cards tbody td[data-label]::before { content: attr(data-label); margin-inline-end: 6px; font-size: 12px; font-weight: 400; color: var(--color-text-secondary); }
+    #mining-app .mining-cards tbody td:has(.mining-parts) { flex: 1 0 100%; }
+    /* 정제소 표(광물을 고른 뒤): 정제소 한 곳이 카드 하나. 이름 옆에 지도 링크(아이콘), 아래에 평균과 광물별 보너스가 이름표와 함께 나란히 놓인다. */
+    #mining-app .mining-ref-table.mining-cards tbody th { position: static; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; max-width: none; background: transparent; }
+    #mining-app .mining-ref-table.mining-cards tbody th .mining-ref-narrow { grid-column: 1 / -1; margin-top: 0; }
+    #mining-app .mining-ref-table.mining-cards .volt-map-link { min-width: 44px; padding: 0; justify-content: center; }
+    #mining-app .mining-ref-table.mining-cards .volt-map-link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #mining-app .mining-ref-table.mining-cards tbody td.mining-ref-wide { display: none; }
+    #mining-app .mining-ref-table.mining-cards tbody td.mining-ref-avg { flex: 1 0 100%; }
+    #mining-app .mining-ref-table.mining-cards .mining-bonus :is(strong, small) { display: inline; }
+    #mining-app .mining-ref-table.mining-cards .mining-bonus small { margin-inline-start: 4px; }
+    #mining-app .mining-ref-table.mining-cards tbody tr.is-picked th { box-shadow: none; }
+    #mining-app .mining-ref-table.mining-cards tbody tr.is-picked { box-shadow: inset 3px 0 0 var(--volt-orange); }
 }

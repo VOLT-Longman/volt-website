@@ -66,7 +66,7 @@ test('운송 계약: 의뢰처·종류 필터, 더 보기, 영어 전환', async
     await openHauling(page);
     await page.locator('#hauling-kind').selectOption('interstellar');
     await expect(page.locator('#hauling-kind')).toBeFocused();
-    for (const cell of await page.locator('.hauling-table tbody td:nth-child(2)').allTextContents()) expect(cell).toContain('성계 간');
+    for (const cell of await page.locator('.hauling-table tbody td:nth-child(2)').allTextContents()) expect(cell).toContain('행성계간');
     await page.locator('#hauling-kind').selectOption('');
     const before = await page.locator('.hauling-table tbody tr').count();
     await page.locator('[data-hauling-more]').click();

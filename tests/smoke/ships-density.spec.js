@@ -211,7 +211,7 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
         await expect(page.locator('.v-sheet-backdrop')).toHaveCount(0);
         await expect(toggle).toBeFocused();
         // 날것의 키(drake-interplanetary)가 아니라 화면 이름으로 보인다.
-        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['Drake×', '대형×', '100 SCU+×']);
+        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['드레이크 인터플래네터리×', '대형×', '100 SCU+×']);
         await expect(page.locator('#ship-active-filters')).not.toContainText('drake-interplanetary');
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 
@@ -278,7 +278,7 @@ test.describe('함선DB: 보기 방식 · 나눠 보기 · 필터 창 · 주소 
         await gotoSection(page, '#ships?mfr=aegis-dynamics&q=' + encodeURIComponent('뱅가드') + '&cargo=100&view=cards');
         await expect(page.locator('#ship-manufacturer')).toHaveValue('aegis-dynamics');
         await expect(page.locator('#ship-search')).toHaveValue('뱅가드');
-        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['Aegis×', '100 SCU+×']);
+        await expect(page.locator('#ship-active-filters .v-chip')).toHaveText(['이지스 다이나믹스×', '100 SCU+×']);
         await expect(grid(page)).toHaveAttribute('data-view', 'cards');
     });
 });

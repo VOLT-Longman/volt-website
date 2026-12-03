@@ -40,9 +40,12 @@
     let pageSize = compactList.matches ? 10 : 20;
     const FRESH_DAYS = 1;
     const MY_PRICE_KEEP_DAYS = 30;
-    const AGE_CHOICES = [0.25, 1, 3, 7, 15, 30];
-    const ROUTE_FIELDS = { perHour: 'sort_perHour', profit: 'sort_profit', margin: 'sort_margin', roi: 'sort_roi', route: 'colRoute', cargo: 'colCargo', time: 'colTime', legProfit: 'colProfit', legHour: 'colPerHour', back: 'colReturn' };
+    // 줄 세우는 기준. 돌아오는 길을 켜면 이익 · 시간 · 시간당 이익은 왕복 값이고, 표의 굵은 숫자도 같은 왕복 값이다.
+    const ROUTE_FIELDS = { perHour: 'sort_perHour', profit: 'sort_profit', margin: 'sort_margin', roi: 'sort_roi', time: 'colTime', route: 'colRoute', cargo: 'colCargo', back: 'colReturn' };
+    const ROUND_FIELDS = { perHour: 'sort_perHourRound', profit: 'sort_profitRound', time: 'colTimeRound' };
     const SORTS = Object.keys(ROUTE_FIELDS).flatMap(key => [key, key + '-rev']);
+    const SORT_MENU = ['perHour', 'profit', 'margin', 'roi', 'time', 'route']; // 목록에는 기준마다 한 줄만. 표 머리글로 고른 다른 기준은 고른 동안만 목록에 보인다.
+    const OLD_SORTS = { legHour: 'perHour', legProfit: 'profit' }; // 예전 주소의 "가는 길" 기준
     const routeDown = key => !['route', 'cargo', 'time'].includes(key);
     const TIME_KEYS = ['takeoffSeconds', 'landingSeconds', 'atmosphereSeconds', 'terminalSeconds', 'manualBaseSeconds', 'manualBoxSeconds', 'sameBodySeconds', 'jumpSeconds'];
     const PREF_DEFAULTS = { goods: 1, legalOnly: true, returnTrip: true, avoidFull: false, hidden: [], capacityScu: null };
@@ -60,7 +63,7 @@
             shipGroupCargo: '화물칸이 있는 함선',
             shipGroupUnknown: '화물칸 크기가 게임 자료에 없는 함선',
             shipGroupOther: '지금 고른 함선',
-            shipInfo: '함선 DB로 이동',
+            shipInfo: '함선DB로 이동',
             holdLine: '쓸 수 있는 화물칸 {use} / 게임 자료 {total} · 가장 큰 상자 {box}\u00a0SCU',
             holdTyped: '직접 넣은 화물칸 {use} 기준으로 계산합니다 (칸 모양과 상자 크기 제한은 반영하지 않음)',
             holdUnknown: '이 함선의 화물칸 크기는 게임 자료에 없습니다. 아래에 직접 넣으면 계산할 수 있습니다.',
@@ -74,7 +77,6 @@
             budgetBad: '읽을 수 없는 값입니다. 숫자나 500k, 2m처럼 적어 주세요.',
             capacityBad: '읽을 수 없는 값이라 게임 자료의 화물칸으로 계산합니다. 1 이상의 숫자로 적어 주세요.',
             system: '항성계',
-            systemAll: '전체',
             options: '옵션',
             goods: '한 곳에서 싣는 상품 가짓수',
             goodsN: '{n}가지',
@@ -82,9 +84,6 @@
             returnTrip: '돌아오는 길도 계산',
             avoidFull: '가득 찼다고 보고된 판매처 빼기',
             age: '가격 보고를 언제 것까지 쓸지',
-            ageHours: '{n}시간 이내',
-            ageDays: '{n}일 이내',
-            ageDefault: '(기본)',
             boxes: '다룰 상자 크기 (SCU)',
             boxesNote: '끈 크기의 상자는 싣지 않습니다.',
             filterTitle: '경로 좁히기',
@@ -99,6 +98,32 @@
             sort: '줄 세우기',
             sort_perHour: '시간당 이익',
             sort_profit: '한 번 이익',
+            sort_perHourRound: '왕복 시간당 이익',
+            sort_profitRound: '왕복 이익',
+            sortLow: '{name} · 작은 것부터',
+            sortHigh: '{name} · 큰 것부터',
+            sortAz: '{name} · 가나다순',
+            sortZa: '{name} · 가나다 거꾸로',
+            filterOn: '{list} ({n}개 적용)',
+            filterGood: '상품: {name}',
+            filterFrom: '사는 곳: {name}',
+            filterTo: '파는 곳: {name}',
+            filterSt: '정거장만',
+            filterFull: '가득 싣는 경로만',
+            filterFresh: '24시간 이내 보고만',
+            countNone: '보여 줄 경로가 없습니다.',
+            emptyFiltered: '경로 좁히기 조건({list})에 맞는 경로가 없습니다. 좁히기를 지우거나 가격 기준을 늘려 보세요.',
+            emptyMoney: '쓸 수 있는 돈이 {b}뿐이라 살 수 있는 화물이 없습니다. 예산을 늘리거나 칸을 비워 보세요.',
+            shipModuleScu: '카고 모듈을 달면 최대 {n}',
+            pickShip: '함선 고르기',
+            pickModule: '카고 모듈 고르기',
+            typeCapacity: '화물칸 직접 넣기',
+            legPart: '가는 길 {v}',
+            perScu: 'SCU당 이익 {v}',
+            roiShort: '투자 대비 {p}',
+            colProfitRound: '왕복 이익 (aUEC)',
+            colTimeRound: '왕복 시간',
+            colPerHourRound: '왕복 시간당 이익 (aUEC)',
             sort_margin: 'SCU당 이익',
             sort_roi: '투자 대비 이익',
             clearFilters: '좁히기 지우기',
@@ -108,7 +133,7 @@
             hide: '{name} 숨기기',
             hideTitle: '{name}: 모든 경로에서 숨기고 다시 계산',
             count: '경로 {total}개 가운데 {shown}개를 보여 줍니다.',
-            countRound: '돌아오는 길을 켜 두어 왕복 기준으로 줄을 세웠습니다.',
+            countRound: '돌아오는 길을 켜 두어 이익 · 시간 · 시간당 이익은 왕복(가는 길 + 돌아오는 길) 값입니다.',
             statOld: '기준보다 오래된 가격 보고 {n}건은 쓰지 않았습니다.',
             statAgeUnknown: '보고 시각을 모르는 가격 {n}건은 쓰지 않았습니다.',
             statSoldOut: '품절로 보고된 곳 {n}건은 뺐습니다.',
@@ -153,7 +178,6 @@
             timeUnknown: '계산할 수 없음',
             backEmpty: '빈 배로 돌아옴',
             backLoad: '{goods} · 이익 +{profit}',
-            roundPerHour: '왕복 시간당 {v}',
             bestMine: '내 함선이 잘 맞습니다',
             bestOther: '{ship} · 시간당 {v} (+{p}%)',
             bestNone: '비교할 수 없음',
@@ -271,6 +295,7 @@
             compareEmpty: '이 경로로 화물을 실을 수 있는 함선이 없습니다.',
             nextTitle: '도착한 뒤 이어 갈 경로',
             nextNote: '{place}에서 사서 다른 곳에 파는 경로입니다. 번 돈은 더하지 않고 지금 예산 그대로 계산했습니다.',
+            backBudget: '돌아오는 길은 가는 길에서 번 돈을 예산에 더해 계산했습니다. 그래서 돌아오는 길에 드는 돈이 내 예산({b})보다 클 수 있습니다.',
             nextEmpty: '도착지에서 사서 이익이 남는 경로를 찾지 못했습니다.',
             nextHome: '출발지로 돌아감',
             nextCloser: '출발지에 가까워짐',
@@ -278,10 +303,11 @@
             assumeTitle: '이 계산이 가정한 것',
             feeLine: '자동 적재 수수료 {v}(게임 파일 값, 단위 확인 안 됨)는 이익에서 빼지 않았습니다.',
             handoffTitle: '다른 화면에서 이어 보기',
+            marketLinks: '이 경로의 시세 · 거래소 바로가기',
             toMarketGood: '{name} 시세 보기',
             toMarketFrom: '사는 곳 거래소 정보',
             toMarketTo: '파는 곳 거래소 정보',
-            toTours: '순회 무역에서 이어 짜기',
+            toTours: '여러 곳 돌기로 이어 짜기',
             toHauling: '운송 계약 보기',
             timeTitle: '시간 설정',
             timeNote: '아래 값은 게임 파일에 없어서 우리가 정한 기본값입니다. 내 플레이에 맞게 바꾸면 모든 무역 화면의 시간이 함께 바뀝니다. 자동 적재 시간과 퀀텀 비행은 게임 파일 수치로 계산한 추정입니다.',
@@ -329,7 +355,6 @@
             budgetBad: 'That value could not be read. Use a number, or shorthand like 500k or 2m.',
             capacityBad: 'That value could not be read, so the hold size from the game files is used. Type a number of 1 or more.',
             system: 'Star system',
-            systemAll: 'All',
             options: 'Options',
             goods: 'Goods loaded per stop',
             goodsN: '{n}',
@@ -337,9 +362,6 @@
             returnTrip: 'Also work out the trip back',
             avoidFull: 'Leave out sell places reported full',
             age: 'Use price reports up to',
-            ageHours: '{n} hours old',
-            ageDays: '{n} days old',
-            ageDefault: '(default)',
             boxes: 'Box sizes I handle (SCU)',
             boxesNote: 'Sizes switched off are not loaded.',
             filterTitle: 'Narrow the routes',
@@ -354,6 +376,32 @@
             sort: 'Order by',
             sort_perHour: 'Profit per hour',
             sort_profit: 'Profit per trip',
+            sort_perHourRound: 'Round-trip profit per hour',
+            sort_profitRound: 'Round-trip profit',
+            sortLow: '{name} · lowest first',
+            sortHigh: '{name} · highest first',
+            sortAz: '{name} · A to Z',
+            sortZa: '{name} · Z to A',
+            filterOn: '{list} ({n} applied)',
+            filterGood: 'Good: {name}',
+            filterFrom: 'Buy at: {name}',
+            filterTo: 'Sell at: {name}',
+            filterSt: 'Stations only',
+            filterFull: 'Full hold only',
+            filterFresh: 'Reported within 24 hours',
+            countNone: 'No routes to show.',
+            emptyFiltered: 'No route matches the filters ({list}). Clear the filters or allow older price reports.',
+            emptyMoney: 'With {b} to spend, no cargo can be bought. Raise the budget or leave it empty.',
+            shipModuleScu: 'up to {n} with cargo modules',
+            pickShip: 'Choose a ship',
+            pickModule: 'Choose a cargo module',
+            typeCapacity: 'Type in the hold size',
+            legPart: 'Way out {v}',
+            perScu: 'Profit per SCU {v}',
+            roiShort: 'Return on spend {p}',
+            colProfitRound: 'Round-trip profit (aUEC)',
+            colTimeRound: 'Round-trip time',
+            colPerHourRound: 'Round-trip profit per hour (aUEC)',
             sort_margin: 'Profit per SCU',
             sort_roi: 'Return on money spent',
             clearFilters: 'Clear filters',
@@ -363,7 +411,7 @@
             hide: 'Hide {name}',
             hideTitle: 'Hide {name} on every route and recalculate',
             count: 'Showing {shown} of {total} routes.',
-            countRound: 'The trip back is on, so routes are ordered by the round trip.',
+            countRound: 'The trip back is on, so profit, time and profit per hour are round-trip values (way out + trip back).',
             statOld: '{n} price reports older than the cut-off were not used.',
             statAgeUnknown: '{n} prices with no report time were not used.',
             statSoldOut: '{n} places reported sold out were left out.',
@@ -408,7 +456,6 @@
             timeUnknown: 'Cannot be calculated',
             backEmpty: 'Flies back empty',
             backLoad: '{goods} · profit +{profit}',
-            roundPerHour: 'Round trip {v} per hour',
             bestMine: 'Your ship fits well',
             bestOther: '{ship} · {v} per hour (+{p}%)',
             bestNone: 'Cannot be compared',
@@ -527,12 +574,14 @@
             nextTitle: 'Where to go after arriving',
             nextNote: 'Routes that buy at {place} and sell elsewhere. Calculated with your current budget, without the profit just made.',
             nextEmpty: 'No profitable route starting at the destination was found.',
+            backBudget: 'The trip back is worked out with the profit of the way out added to your budget, so it can cost more than your budget ({b}).',
             nextHome: 'back to the start',
             nextCloser: 'closer to the start',
             nextAway: 'further from the start',
             assumeTitle: 'What this calculation assumes',
             feeLine: 'The auto-loading fee (game file value, unit not confirmed) of {v} is not subtracted from the profit.',
             handoffTitle: 'Continue on another screen',
+            marketLinks: 'Prices and trading locations for this route',
             toMarketGood: '{name} prices',
             toMarketFrom: 'Buy place details',
             toMarketTo: 'Sell place details',
@@ -567,6 +616,7 @@
     let shell = null;            // 화면 구역들 (buildShell)
     let model = null;
     let modelRev = 0;            // 모델을 새로 만들 때마다 올린다 (계산 캐시 열쇠)
+    let twins = new Set();       // 다른 거래소와 이름이 같은 터미널 id
     let appliedMine = new Set();
     let hiddenNames = new Map(); // 숨긴 상품의 이름 (모델에서는 빠져 있으므로 따로 둔다)
     let drawTimer = 0;
@@ -678,7 +728,9 @@
 
     function placeName(id) {
         const entry = terminal(id);
-        return entry ? H.name(entry.name) || entry.uexName || `#${id}` : `#${id}`;
+        if (!entry) return `#${id}`;
+        const base = H.name(entry.name) || entry.uexName || `#${id}`;
+        return twins.has(id) && entry.uexName && entry.uexName !== base ? `${base} (${entry.uexName})` : base;
     }
 
     // 행성·위성 이름은 게임 자료(한글 패치 이름)를 쓴다. UEX 이름은 게임 자료와 잇지 못했을 때만 쓴다.
@@ -896,19 +948,24 @@
 
     const timeBucket = (s) => Math.floor(s.now / 600000); // 가격 나이 기준이 움직이므로 10분마다 다시 계산한다
 
+    // 표의 굵은 숫자이자 줄 세우는 값: 돌아오는 길을 켰으면 왕복, 아니면 가는 길 하나.
+    function shownTotals(route) {
+        if (opt().returnTrip && route.roundTrip) return route.roundTrip;
+        return { profit: route.profit, seconds: route.time.known ? route.seconds : null, profitPerHour: route.profitPerHour };
+    }
+
     function sortRoutes(cache) {
         const [key, reverse] = view.sort.split('-');
-        const round = opt().returnTrip && (key === 'perHour' || key === 'profit');
         const sortKey = `${view.sort}|${opt().returnTrip}|${H.lang()}`;
         if (!cache.ok || cache.sort === sortKey) return;
-        const score = (route) => (round && route.roundTrip ? route.roundTrip : route);
+        const score = shownTotals;
         const getters = {
             perHour: row => score(row).profitPerHour, profit: row => score(row).profit, margin: row => row.marginPerScu, roi: row => row.roi,
             route: row => placeName(row.from) + ' → ' + placeName(row.to), cargo: row => row.goods.map(g => goodName(g.c)).join(', '),
-            time: row => row.time.known ? row.seconds : null, legProfit: row => row.profit, legHour: row => row.profitPerHour, back: row => row.ret?.profit,
+            time: row => score(row).seconds, back: row => row.ret?.profit,
         };
         const desc = routeDown(key) !== Boolean(reverse);
-        const columns = [null, 'route', 'cargo', opt().returnTrip ? 'legProfit' : 'profit', 'time', opt().returnTrip ? 'legHour' : 'perHour', opt().returnTrip ? 'back' : null];
+        const columns = [null, 'route', 'cargo', 'profit', 'time', 'perHour', opt().returnTrip ? 'back' : null];
         cache.routes.sort((a, b) => score(b).profit - score(a).profit || a.from - b.from || a.to - b.to);
         cache.routes = window.VOLT_TABLE_SORT.ordered(cache.routes, getters[key], desc);
         const column = columns.indexOf(key);
@@ -1060,6 +1117,13 @@
         if (dropped) writeStore(PRICE_KEY, myPrices);
         const common = { terminals: data.terminals, cargo: data.cargo, world: data.world, commodities: data.commodities || undefined };
         model = E.buildModel({ ...common, market: rows });
+        // 이름이 같은 거래소(같은 도시의 TDD와 다른 터미널 등)는 UEX 터미널 이름을 붙여 구별한다 (여러 곳 돌기와 같은 방식).
+        const seen = new Map();
+        for (const entry of model.terminals.values()) {
+            const key = `${entry.system}|${entry.name?.en || entry.uexName}`;
+            seen.set(key, [...(seen.get(key) || []), entry.id]);
+        }
+        twins = new Set([...seen.values()].filter((ids) => ids.length > 1).flat());
         if (hiddenRows.length) {
             const side = E.buildModel({ ...common, market: hiddenRows });
             prefs.hidden.forEach((id) => {
@@ -1212,7 +1276,8 @@
         view.c = toId(source.c);
         view.from = toId(source.from);
         view.to = toId(source.to);
-        view.sort = SORTS.includes(source.sort) ? source.sort : 'perHour';
+        const sort = String(source.sort || '').replace(/^[a-zA-Z]+/, (key) => OLD_SORTS[key] || key);
+        view.sort = SORTS.includes(sort) ? sort : 'perHour';
         view.st = source.st === '1';
         view.full = source.full === '1';
         view.fresh = source.fresh === '1';
@@ -1259,7 +1324,11 @@
         const group = (label, list) => (list.length ? `<optgroup label="${esc(label)}">${list.join('')}</optgroup>` : '');
         return option('', t('shipNone'), !state.ship)
             + (current ? group(t('shipGroupOther'), [option(current, shipName(current), true)]) : '')
-            + group(t('shipGroupCargo'), withHold.map((ship) => option(ship.id, `${ship.label} · ${H.scu(ship.scu)}`, ship.id === state.ship)))
+            + group(t('shipGroupCargo'), withHold.map((ship) => {
+                const modules = ship.scu > 0 ? [] : (model.ships.get(ship.id)?.configurations || []).map((entry) => entry.scu).filter((scu) => scu > 0);
+                const hold = modules.length ? t('shipModuleScu', { n: H.scu(Math.max(...modules)) }) : H.scu(ship.scu);
+                return option(ship.id, `${ship.label} · ${hold}`, ship.id === state.ship);
+            }))
             + group(t('shipGroupUnknown'), unknown.map((ship) => option(ship.id, `${ship.label} · ${H.unknown('game')}`, ship.id === state.ship)));
     }
 
@@ -1277,17 +1346,11 @@
         return `<p class="routes-hold">${lines.map(esc).join('<br>')}${info}</p>`;
     }
 
-    function ageLabel(days) {
-        const label = days < 1 ? t('ageHours', { n: H.num(days * 24, { digits: 1 }) }) : t('ageDays', { n: H.num(days, { digits: 1 }) });
-        return days === H.DEFAULT_PRICE_AGE_DAYS ? `${label} ${t('ageDefault')}` : label;
-    }
-
     function drawContext() {
         const state = shared();
         const o = opt();
         const lock = linkSetup ? ' disabled' : ''; // 받은 주소의 조건을 보는 동안에는 고칠 수 없다 (내 조건을 실수로 바꾸지 않도록)
         const systems = Array.isArray(data.world?.systems) ? data.world.systems : [];
-        const ages = AGE_CHOICES.includes(state.maxAgeDays) ? AGE_CHOICES : [...AGE_CHOICES, state.maxAgeDays].sort((a, b) => a - b);
         const enabled = state.boxes || E.STANDARD_BOXES;
         const budgetText = state.budget === null ? t('budgetNone') : H.price(state.budget);
         const modules = E.cargoOptions(model?.ships.get(state.ship), H.lang());
@@ -1315,7 +1378,7 @@
             <div class="routes-fields">
                 <div class="routes-field">
                     <label for="routes-system">${esc(t('system'))}</label>
-                    <select id="routes-system" data-act="system" data-cond-field="system"${lock}>${option('', t('systemAll'), !state.system)}${systems.map((system) => option(system, systemName(system), system === state.system)).join('')}</select>
+                    <select id="routes-system" data-act="system" data-cond-field="system"${lock}>${['', ...systems].map((system) => option(system, H.systemLabel(system), system === (state.system || ''))).join('')}</select>
                 </div>
             </div>
             <details class="routes-fold" id="routes-options" data-fold="optionsOpen"${ui.optionsOpen ? ' open' : ''}>
@@ -1327,7 +1390,7 @@
                     </div>
                     <div class="routes-field">
                         <label for="routes-age">${esc(t('age'))}</label>
-                        <select id="routes-age" data-act="age" data-cond-field="age"${lock}>${ages.map((days) => option(days, ageLabel(days), days === state.maxAgeDays)).join('')}</select>
+                        <select id="routes-age" data-act="age" data-cond-field="age"${lock}>${H.priceAgeOptions(state.maxAgeDays).map((age) => option(age.value, age.label, age.value === state.maxAgeDays)).join('')}</select>
                     </div>
                     <div class="routes-field">
                         <label for="routes-capacity">${esc(t('capacity'))}</label>
@@ -1373,12 +1436,42 @@
             </div>`;
     }
 
+    // 지금 걸려 있는 좁히기 조건을 글로. 접힌 구역의 제목과 "결과 없음" 안내에 쓴다.
+    function activeFilters() {
+        const list = [];
+        if (knownGood(view.c)) list.push(t('filterGood', { name: goodName(view.c) }));
+        if (knownPlace(view.from)) list.push(t('filterFrom', { name: placeName(view.from) }));
+        if (knownPlace(view.to)) list.push(t('filterTo', { name: placeName(view.to) }));
+        if (view.st) list.push(t('filterSt'));
+        if (view.full) list.push(t('filterFull'));
+        if (view.fresh) list.push(t('filterFresh'));
+        return list;
+    }
+
+    function sortName(field) {
+        return t((opt().returnTrip && ROUND_FIELDS[field]) || ROUTE_FIELDS[field]);
+    }
+
+    // 줄 세우기: 결과 바로 위에 하나만 둔다 (PC · 휴대폰 공통). 표 머리글을 눌러도 이 칸이 같은 값을 보여 준다.
+    function sortBar() {
+        const current = view.sort.split('-')[0];
+        const list = SORT_MENU.includes(view.sort) ? SORT_MENU : [...SORT_MENU.filter((sort) => sort !== current), view.sort];
+        const label = (sort) => {
+            const [field, reverse] = sort.split('-');
+            const down = routeDown(field) !== Boolean(reverse);
+            const words = field === 'route' || field === 'cargo' ? (down ? 'sortZa' : 'sortAz') : (down ? 'sortHigh' : 'sortLow');
+            return t(words, { name: sortName(field) });
+        };
+        return `<div class="routes-sortbar"><label for="routes-sort">${esc(t('sort'))}</label><select id="routes-sort" data-act="sort">${list.map((sort) => option(sort, label(sort), sort === view.sort)).join('')}</select></div>`;
+    }
+
     function drawFilters() {
         const goods = model ? [...model.commodities.values()].map((entry) => ({ id: entry.id, label: goodName(entry.id) })) : [];
         goods.sort((a, b) => a.label.localeCompare(b.label, H.lang()));
-        const places = model ? E.listTerminals(model).map((entry) => ({ id: entry.id, buys: entry.buyCount, sells: entry.sellCount, label: `${placeName(entry.id)}${entry.system ? ` (${systemName(entry.system)})` : ''}` })) : [];
+        const places = model ? E.listTerminals(model).map((entry) => ({ id: entry.id, buys: entry.buyCount, sells: entry.sellCount, label: `${placeName(entry.id)}${entry.system ? ` · ${systemName(entry.system)}` : ''}` })) : [];
         places.sort((a, b) => a.label.localeCompare(b.label, H.lang()));
-        const filtered = view.c || view.from || view.to || view.st || view.full || view.fresh || view.sort !== 'perHour';
+        const active = activeFilters();
+        const filtered = active.length > 0;
         const hidden = prefs.hidden.length ? `<div class="routes-hidden">
                 <span class="routes-hidden-title">${esc(t('hidden'))}</span>
                 ${prefs.hidden.map((id) => {
@@ -1388,7 +1481,7 @@
                 <span class="routes-hint">${esc(t('hiddenNote'))}</span>
             </div>` : '';
         return `<details class="routes-card routes-filters" data-fold="filtersOpen"${ui.filtersOpen ? ' open' : ''}>
-            <summary id="routes-filter-title">${esc(t('filterTitle'))}</summary>
+            <summary id="routes-filter-title">${esc(t('filterTitle'))}${filtered ? ` <span class="routes-filter-on">${esc(t('filterOn', { list: active.join(' · '), n: active.length }))}</span>` : ''}</summary>
             <div class="routes-fields">
                 <div class="routes-field">
                     <label for="routes-good">${esc(t('good'))}</label>
@@ -1401,13 +1494,6 @@
                 <div class="routes-field">
                     <label for="routes-to">${esc(t('to'))}</label>
                     <select id="routes-to" data-act="to">${option('', t('anywhere'), !knownPlace(view.to))}${places.filter((place) => place.sells > 0 || place.id === view.to).map((place) => option(place.id, place.label, place.id === view.to)).join('')}</select>
-                </div>
-                <div class="routes-field">
-                    <label for="routes-sort">${esc(t('sort'))}</label>
-                    <select id="routes-sort" data-act="sort">${SORTS.filter(sort => opt().returnTrip || !['legProfit', 'legHour', 'back'].includes(sort.split('-')[0])).map(sort => {
-                        const [field, reverse] = sort.split('-');
-                        return option(sort, t(ROUTE_FIELDS[field]) + (routeDown(field) !== Boolean(reverse) ? ' ↓' : ' ↑'), sort === view.sort);
-                    }).join('')}</select>
                 </div>
             </div>
             <div class="routes-checks">
@@ -1432,22 +1518,26 @@
 
     function returnCell(route) {
         if (!route.ret) return '';
-        const round = route.roundTrip && H.isKnown(route.roundTrip.profitPerHour) ? `<small>${esc(t('roundPerHour', { v: money(route.roundTrip.profitPerHour) }))}</small>` : '';
-        if (route.ret.empty || !route.ret.goods.length) return `<span class="routes-muted">${esc(t('backEmpty'))}</span>${round}`;
+        if (route.ret.empty || !route.ret.goods.length) return `<span class="routes-muted">${esc(t('backEmpty'))}</span>`;
         const goods = route.ret.goods.map((good) => `${goodName(good.c)} ${H.scu(good.quantity)}`).join(', ');
-        return `${esc(t('backLoad', { goods, profit: money(route.ret.profit) }))}${round}`;
+        return esc(t('backLoad', { goods, profit: money(route.ret.profit) }));
     }
 
     function drawProblem(problem) {
         const message = problem === 'no-ship' ? t('needShip') : problem === 'unknown-ship' ? t('unknownShip') : problem === 'cargo-unknown' ? t('holdUnknown') : t('holdNone');
-        return `<p class="routes-empty" data-routes-problem="${esc(problem)}">${esc(message)} <button type="button" class="routes-link" data-act="focus" data-target="routes-ship">${esc(t('changeShip'))}</button></p>`;
+        // 안내가 가리키는 칸으로 바로 보낸다: 화물칸을 모르면 직접 넣는 칸(접힌 옵션 안), 카고 모듈이 있으면 모듈 고르기.
+        const links = [];
+        if (!linkSetup && problem === 'cargo-unknown') links.push(settingLink(t('typeCapacity'), 'routes-capacity', 'optionsOpen'));
+        if (!linkSetup && problem === 'no-cargo' && E.cargoOptions(model?.ships.get(shared().ship), H.lang()).length) links.push(settingLink(t('pickModule'), 'routes-module'));
+        links.push(settingLink(t(problem === 'no-ship' ? 'pickShip' : 'changeShip'), 'routes-ship'));
+        return `<p class="routes-empty" data-routes-problem="${esc(problem)}">${esc(message)} ${links.join(' ')}</p>`;
     }
 
     function drawStats(rank, shown) {
         const stats = rank.stats || {};
         const o = opt();
-        const lines = [t('count', { total: H.num(rank.total), shown: H.num(shown) })];
-        if (o.returnTrip && ['perHour', 'profit'].includes(view.sort.split('-')[0])) lines.push(t('countRound'));
+        const lines = [shown ? t('count', { total: H.num(rank.total), shown: H.num(shown) }) : t('countNone')];
+        if (o.returnTrip && shown) lines.push(t('countRound'));
         if (stats.tooOld) lines.push(t('statOld', { n: H.num(stats.tooOld) }));
         if (stats.ageUnknown) lines.push(t('statAgeUnknown', { n: H.num(stats.ageUnknown) }));
         if (stats.soldOut) lines.push(t('statSoldOut', { n: H.num(stats.soldOut) }));
@@ -1458,14 +1548,22 @@
         const names = o.legalOnly && !namesKnown() && data.market.length
             ? `<p class="routes-warn" id="routes-legal-off">${esc(t('legalOff'))} <button type="button" class="routes-link" id="routes-names-retry" data-act="retry-names">${esc(t('namesRetry'))}</button></p>` : '';
         return `${names}<div class="routes-count" id="routes-count" tabindex="-1"><span role="status">${esc(lines.shift())}</span>
-            ${lines.length || legal ? `<details data-fold="countOpen"${ui.countOpen ? ' open' : ''}><summary>${H.lang() === 'ko' ? '계산에 쓴 조건' : 'How routes were ranked'}</summary>${esc(lines.join(' '))}${legal}</details>` : ''}</div>`;
+            ${lines.length || legal ? `<details data-fold="countOpen"${ui.countOpen ? ' open' : ''}><summary>${H.lang() === 'ko' ? '계산에 쓴 조건' : 'How routes were ranked'}</summary>${esc(lines.join(' '))}${legal}</details>` : ''}</div>${shown ? sortBar() : ''}`;
     }
 
     function rowHtml(route, index) {
         const key = `${route.from}-${route.to}`;
         const est = ` <span class="routes-est is-cell">${esc(t('estimate'))}</span>`;
-        const time = route.time.known ? esc(H.duration(route.seconds)) : `<span class="routes-muted">${esc(t('timeUnknown'))}</span>`;
-        const perHour = H.isKnown(route.profitPerHour) ? esc(money(route.profitPerHour)) : `<span class="routes-muted">${esc(t('timeUnknown'))}</span>`;
+        // 굵은 숫자는 줄 세우는 값과 같다: 돌아오는 길을 켰으면 왕복 값이고, 가는 길 하나의 값은 그 아래 작은 글씨로 적는다.
+        const shown = shownTotals(route);
+        const round = shown !== route.roundTrip ? null : route;
+        const leg = (text) => (round ? `<small class="routes-legpart">${esc(t('legPart', { v: text }))}</small>` : '');
+        const unknown = `<span class="routes-muted">${esc(t('timeUnknown'))}</span>`;
+        const time = H.isKnown(shown.seconds) ? esc(H.duration(shown.seconds)) : unknown;
+        const perHour = H.isKnown(shown.profitPerHour) ? esc(money(shown.profitPerHour)) : unknown;
+        const sorted = view.sort.split('-')[0];
+        const perScu = sorted === 'margin' && H.isKnown(route.marginPerScu) ? ` · <span class="routes-sortval">${esc(t('perScu', { v: money(route.marginPerScu) }))}</span>` : '';
+        const roi = sorted === 'roi' && H.isKnown(route.roi) ? `<small class="routes-sortval">${esc(t('roiShort', { p: H.percent(route.roi * 100) }))}</small>` : '';
         return `<tr class="${index < 3 ? 'is-top' : ''}" data-route="${key}">
             <td class="routes-rank" data-label="${esc(t('colRank'))}">${index + 1}</td>
             <th scope="row" data-label="${esc(t('colRoute'))}">
@@ -1477,10 +1575,10 @@
                 </button>
                 ${mapLink({ route: [route.from, route.to] }, { name: `${placeName(route.from)} → ${placeName(route.to)}`, cls: 'routes-maplink' })}
             </th>
-            <td data-label="${esc(t('colCargo'))}"><div class="routes-chips">${cargoChips(route, `routes-row-${key}`)}</div><small>${esc(t('fill', { q: H.num(route.quantity), cap: H.num(route.capacity) }))} · ${ageTag(route.oldestAt)}</small></td>
-            <td class="is-num" data-label="${esc(t('colProfit'))}"><strong>${esc(money(route.profit))}</strong></td>
-            <td class="is-num" data-label="${esc(t('colTime'))}">${time}${est}</td>
-            <td class="is-num" data-label="${esc(t('colPerHour'))}"><strong>${perHour}</strong>${est}</td>
+            <td data-label="${esc(t('colCargo'))}"><div class="routes-chips">${cargoChips(route, `routes-row-${key}`)}</div><small>${esc(t('fill', { q: H.num(route.quantity), cap: H.num(route.capacity) }))} · ${ageTag(route.oldestAt)}${perScu}</small></td>
+            <td class="is-num" data-label="${esc(t(round ? 'colProfitRound' : 'colProfit'))}"><strong>${esc(money(shown.profit))}</strong>${leg(money(route.profit))}${roi}</td>
+            <td class="is-num routes-timecell" data-label="${esc(t(round ? 'colTimeRound' : 'colTime'))}">${time}${est}${leg(route.time.known ? H.duration(route.seconds) : t('timeUnknown'))}</td>
+            <td class="is-num" data-label="${esc(t(round ? 'colPerHourRound' : 'colPerHour'))}"><strong>${perHour}</strong>${est}${leg(H.isKnown(route.profitPerHour) ? money(route.profitPerHour) : t('timeUnknown'))}</td>
             ${opt().returnTrip ? `<td class="routes-back" data-label="${esc(t('colReturn'))}">${returnCell(route)}</td>` : ''}
             <td class="routes-best" data-label="${esc(t('colBest'))}"><span class="routes-muted" data-hint="${route.from}.${route.to}">${esc(t('hintWait'))}</span></td>
         </tr>`;
@@ -1511,15 +1609,24 @@
         }
         const shown = rank.routes.slice(0, view.limit);
         if (!shown.length) {
-            const message = !data.market.length ? t('emptyNoPrices') : rank.settings.budget === 0 ? t('emptyBudget') : t('empty');
-            return only(`${drawStats(rank, 0)}<p class="routes-empty" data-routes-empty>${esc(message)}</p>`);
+            // 왜 비었는지에 맞는 말과, 그 이유를 바로 고칠 단추를 함께 보여 준다 (좁히기는 접혀 있어도 여기서 지울 수 있다).
+            const active = activeFilters();
+            const budget = rank.settings.budget;
+            const moneyOnly = budget > 0 && data.market.length > 0 && E.rankRoutes(model, { ...rank.settings, budget: null }, { ...listFilters(), returnTrip: false, limit: 1 }).total > 0;
+            const message = !data.market.length ? t('emptyNoPrices') : budget === 0 ? t('emptyBudget') : moneyOnly ? t('emptyMoney', { b: H.price(budget) })
+                : active.length ? t('emptyFiltered', { list: active.join(' · ') }) : t('empty');
+            const actions = [
+                (budget === 0 || moneyOnly) && !linkSetup ? settingLink(t('changeBudget'), 'routes-budget') : '',
+                active.length && data.market.length ? `<button type="button" class="routes-btn" id="routes-clear-empty" data-act="clear">${esc(t('clearFilters'))}</button>` : '',
+            ].join(' ');
+            return only(`${drawStats(rank, 0)}<p class="routes-empty" data-routes-empty>${esc(message)} ${actions}</p>`);
         }
         paint(shell.head, drawStats(rank, shown.length));
         if (!shell.wrap.isConnected) list.insertBefore(shell.wrap, shell.more);
         const est = ` <span class="routes-est">${esc(t('estimate'))}</span>`;
         paint(shell.thead, `<tr>
             <th scope="col">${esc(t('colRank'))}</th><th scope="col">${esc(t('colRoute'))}</th><th scope="col">${esc(t('colCargo'))}</th>
-            <th scope="col" class="is-num">${esc(t('colProfit'))}</th><th scope="col" class="is-num" data-asc-first>${esc(t('colTime'))}${est}</th><th scope="col" class="is-num">${esc(t('colPerHour'))}${est}</th>
+            <th scope="col" class="is-num">${esc(t(opt().returnTrip ? 'colProfitRound' : 'colProfit'))}</th><th scope="col" class="is-num" data-asc-first>${esc(t(opt().returnTrip ? 'colTimeRound' : 'colTime'))}${est}</th><th scope="col" class="is-num">${esc(t(opt().returnTrip ? 'colPerHourRound' : 'colPerHour'))}${est}</th>
             ${opt().returnTrip ? `<th scope="col">${esc(t('colReturn'))}</th>` : ''}<th scope="col">${esc(t('colBest'))}</th>
         </tr>`);
         const pages = Math.ceil(shown.length / pageSize);
@@ -1851,14 +1958,20 @@
         </section>`;
     }
 
-    function drawHandoff(route) {
+    // 상품 시세 · 사는 곳 · 파는 곳으로 가는 링크는 상세 머리 바로 아래에 둔다 (맨 끝까지 내려가지 않아도 되고, 보고 돌아오면 바로 그 자리다).
+    function drawMarketLinks(route) {
         const links = route.goods.map((good) => `<a class="routes-btn" href="${esc(H.buildHash('market', { tab: 'prices', c: good.c }))}">${esc(t('toMarketGood', { name: goodName(good.c) }))}</a>`);
+        links.push(`<a class="routes-btn" href="${esc(H.buildHash('market', { tab: 'stations', t: route.from }))}">${esc(t('toMarketFrom'))}</a>`);
+        links.push(`<a class="routes-btn" href="${esc(H.buildHash('market', { tab: 'stations', t: route.to }))}">${esc(t('toMarketTo'))}</a>`);
+        return `<nav class="routes-actions routes-marketlinks" aria-label="${esc(t('marketLinks'))}">${links.join('')}</nav>`;
+    }
+
+    function drawHandoff(route) {
+        const links = [];
         for (const good of route.goods) {
             const label = H.lang() === 'ko' ? '이 경로를 무역플래너로 보내기' : 'Send route to trade planner';
             links.push(`<button type="button" class="routes-btn" data-act="planner" data-quantity="${esc(good.quantity)}" data-c="${esc(good.c)}" data-from="${esc(route.from)}" data-to="${esc(route.to)}">${esc(label)} · ${esc(goodName(good.c))}</button>`);
         }
-        links.push(`<a class="routes-btn" href="${esc(H.buildHash('market', { tab: 'stations', t: route.from }))}">${esc(t('toMarketFrom'))}</a>`);
-        links.push(`<a class="routes-btn" href="${esc(H.buildHash('market', { tab: 'stations', t: route.to }))}">${esc(t('toMarketTo'))}</a>`);
         links.push(`<a class="routes-btn" href="${esc(H.buildHash('tours', { stops: `${route.from},${route.to}` }))}">${esc(t('toTours'))}</a>`);
         links.push(mapLink({ route: [route.from, route.to] }, { name: `${placeName(route.from)} → ${placeName(route.to)}` }));
         links.push(`<a class="routes-btn" href="#hauling">${esc(t('toHauling'))}</a>`);
@@ -1888,9 +2001,11 @@
         if (!result.next) result.next = nextRoutes(result.settings, pair);
         const assumptions = route.assumptions.map((code) => E.ASSUMPTIONS[code]).filter(Boolean).map((entry) => `<li>${esc(entry[H.lang()] || entry.ko)}</li>`).join('');
         const pick = route.goods.length ? `<li>${esc(t(opt().goods > 1 ? 'pickMany' : 'pickOne'))}</li>` : '';
+        const backBudget = route.ret && !route.ret.empty && result.settings.budget !== null ? `<li>${esc(t('backBudget', { b: H.price(result.settings.budget) }))}</li>` : '';
         const fee = H.isKnown(route.autoLoadFee) ? `<li>${esc(t('feeLine', { v: H.price(route.autoLoadFee) }))}</li>` : '';
         const mine = route.goods.length ? '' : drawMine('routes-dmine', pair);
         return head(`<div class="routes-detail-head">${title}${actions}</div>${notice}
+            ${drawMarketLinks(route)}
             ${route.legal === false ? `<p class="routes-warn">${esc(t('illegalNote'))}</p>` : ''}
             ${route.goods.length ? '' : `<p class="routes-warn" data-routes-nothing>${esc(mine ? t('mineLoss') : t('nothingToCarry'))}</p>${mine}`}
             ${drawSplit(route, state, time)}
@@ -1899,7 +2014,7 @@
             ${drawFuel(route)}
             ${drawCompare(result.compare, state)}
             ${drawNext(result.next, pair)}
-            <section class="routes-block" aria-labelledby="routes-assume-title"><h4 id="routes-assume-title">${esc(t('assumeTitle'))} <span class="routes-est">${esc(t('estimate'))}</span></h4><ul class="routes-assume">${pick}${assumptions}${fee}</ul></section>
+            <section class="routes-block" aria-labelledby="routes-assume-title"><h4 id="routes-assume-title">${esc(t('assumeTitle'))} <span class="routes-est">${esc(t('estimate'))}</span></h4><ul class="routes-assume">${pick}${backBudget}${assumptions}${fee}</ul></section>
             ${drawHandoff(route)}
             <div class="routes-actions routes-detail-foot"><button type="button" class="routes-btn" id="routes-close-bottom" data-act="close">${esc(t('close'))}</button></div>`);
     }
@@ -2133,8 +2248,8 @@
             view.limit = Math.min(500, view.limit + pageSize);
             requestDraw();
         } else if (act === 'clear') {
-            Object.assign(view, { c: null, from: null, to: null, sort: 'perHour', st: false, full: false, fresh: false, limit: pageSize });
-            focusAfterDraw = 'routes-good';
+            Object.assign(view, { c: null, from: null, to: null, st: false, full: false, fresh: false, limit: pageSize });
+            focusAfterDraw = ui.filtersOpen ? 'routes-good' : 'routes-count'; // 접힌 구역 안의 칸에는 초점을 둘 수 없다
             syncHash(false);
             requestDraw();
         } else if (act === 'show-illegal') {

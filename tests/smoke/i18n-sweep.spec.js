@@ -64,14 +64,14 @@ test.describe('i18n 스윕 (동적 UI 문구)', () => {
         await ctx.close();
     });
 
-    test('추천 무역 함선 버튼 EN(Ship details / Use in trade planner)', async ({ browser }) => {
+    test('추천 무역 함선 버튼 EN(Ship details / Use in Trade Planner)', async ({ browser }) => {
         const ctx = await newEnglishContext(browser);
         const page = await ctx.newPage();
         await mockApi(page);
         await gotoSection(page, '#trade-planner');
         const grid = page.locator('#recommended-trade-grid');
         await expect(grid).toContainText('Ship details');
-        await expect(grid).toContainText('Use in trade planner');
+        await expect(grid).toContainText('Use in Trade Planner');
         await ctx.close();
     });
 });

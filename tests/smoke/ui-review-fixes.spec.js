@@ -129,7 +129,7 @@ test.describe('화면 평가 보완', () => {
         await mockApi(page);
         await gotoSection(page, '#join');
         const top = page.locator('#join .join-buttons-top');
-        const apply = top.locator('a', { hasText: '지원서 제출' });
+        const apply = top.locator('a', { hasText: '가입 신청서 작성' });
         await expect(apply).toBeVisible();
         await expect(apply).toHaveAttribute('href', /^https:\/\/forms\.gle\//);
         await expect(top.locator('a', { hasText: 'Discord' })).toBeVisible();

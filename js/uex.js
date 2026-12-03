@@ -169,7 +169,8 @@
         const purchaseCost = bestBuy ? bestBuy.price_buy * usableScu : 0;
         const grossRevenue = bestSell ? bestSell.price_sell * usableScu : 0;
         const estimatedProfit = grossRevenue - purchaseCost;
-        const profitRate = purchaseCost > 0 ? (estimatedProfit / purchaseCost) * 100 : 0;
+        // 이율은 단가로 구한다: 수량이 0이어도 SCU당 이익이 있으면 0%로 보이지 않는다.
+        const profitRate = bestBuy && bestSell && bestBuy.price_buy > 0 ? (profitPerScu / bestBuy.price_buy) * 100 : 0;
         // Both selected locations must be current. An unrelated fresh report
         // must never make an old selected route appear fresh.
         const reports = [bestBuy, bestSell].map(row => Number(row?.date_modified));
@@ -203,11 +204,19 @@
         };
     }
 
+    // 가격 기준(일)은 도구들이 함께 쓰는 값이다(기본 3일). 기준보다 오래된 보고는 uexOld 로 표시한다.
+    function isOldReport(row) {
+        const days = Number(window.VOLT_TRADE_ENGINE?.state?.get?.().maxAgeDays) || 3;
+        const at = Number(row?.date_modified) * 1000;
+        return !(at > 0 && at <= Date.now() && Date.now() - at <= days * 86400000);
+    }
+
+    // 기준 안의 보고를 먼저, 그 안에서 값 순서로 세운다. 그래서 처음 골라 주는 후보는 계산할 수 있는 후보다.
     function prepareUexRows(prices, field, order) {
         return prices
             .filter((row) => Number(row[field]) > 0)
-            .map((row) => ({ ...row, uexKey: getUexRowKey(row, field) }))
-            .sort((left, right) => order === 'asc' ? left[field] - right[field] : right[field] - left[field]);
+            .map((row) => ({ ...row, uexKey: getUexRowKey(row, field), uexOld: isOldReport(row) }))
+            .sort((left, right) => (left.uexOld - right.uexOld) || (order === 'asc' ? left[field] - right[field] : right[field] - left[field]));
     }
 
     function getUexRowKey(row, field) {
@@ -243,15 +252,19 @@
         if (isSupply) score += 5000;
         if (isHighValue) score -= 3000;
         if (!model.bestBuy || !model.bestSell) score -= 30000;
+        // 화물칸은 있는데 보고된 재고·수요가 0이라 실을 수 없거나, 고른 보고가 기준보다 오래됐으면 권하지 않는다.
+        const doubtful = (model.cargoTarget > 0 && model.usableScu <= 0) || Boolean(model.bestBuy?.uexOld || model.bestSell?.uexOld);
+        if (doubtful) score -= 30000;
 
         return {
             ...model,
             score,
-            grade: getCommodityRecommendationGrade({ isHighValue, isSupply, profitPerScu: model.profitPerScu })
+            grade: getCommodityRecommendationGrade({ isHighValue, isSupply, profitPerScu: model.profitPerScu, doubtful })
         };
     }
 
-    function getCommodityRecommendationGrade({ isHighValue, isSupply, profitPerScu }) {
+    function getCommodityRecommendationGrade({ isHighValue, isSupply, profitPerScu, doubtful }) {
+        if (doubtful) return '주의';
         if (isSupply) return '보급 적합';
         if (isHighValue && profitPerScu > 0) return '주의';
         return '추천';

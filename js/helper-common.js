@@ -794,7 +794,8 @@
         const close = el('button', { type: 'button', class: 'btn', autofocus: true }, ko ? '닫기' : 'Close');
         const title = el('h2', { id: 'mission-preview-title' }, ko ? '임무 요약' : 'Mission summary');
         const body = el('div', { class: 'mission-preview-body', 'aria-live': 'polite' }, ko ? '임무를 불러오는 중…' : 'Loading missions…');
-        const full = el('a', { class: 'btn', href: link.href, target: '_blank', rel: 'noopener' }, ko ? '자세히 보기 (새 탭)' : 'View details (new tab)');
+        // 같은 탭에서 넘어간다(뒤로 가기로 돌아온다). 화면이 바뀌면 아래 guard 가 창을 닫는다. 새 탭은 Ctrl · 가운데 클릭에 맡긴다.
+        const full = el('a', { class: 'btn', href: link.href }, ko ? '자세히 보기' : 'View details');
         const dialog = el('dialog', { class: 'mission-preview', 'aria-labelledby': title.id }, el('header', {}, title, close), body, full);
         document.body.append(dialog);
         close.onclick = () => dialog.close();
@@ -817,8 +818,8 @@
             body.replaceChildren();
             for (const item of summary.items) {
                 const heading = params.has('place') ? el('a', {
-                    href: buildHash('missions', { m: item.id }), target: '_blank', rel: 'noopener',
-                    'aria-label': ko ? item.name + ' 자세히 보기 (새 탭)' : item.name + ' details (new tab)'
+                    href: buildHash('missions', { m: item.id }),
+                    'aria-label': ko ? item.name + ' 자세히 보기' : item.name + ' details'
                 }, item.name) : item.name;
                 body.append(el('article', {}, el('h3', {}, heading), el('p', {}, item.rank), el('p', {}, item.pay)));
             }
@@ -833,6 +834,18 @@
         if (!system) return lang() === 'ko' ? '전체 항성계' : 'All systems';
         const labels = { Stanton: '스탠턴', Pyro: '파이로', Nyx: '닉스' };
         return lang() === 'ko' ? labels[system] || system : system;
+    }
+
+    // 가격 보고를 언제 것까지 쓸지: 무역 화면(한 번 왕복 · 여러 곳 돌기 · 시세)이 모두 같은 목록과 같은 말을 쓴다.
+    const PRICE_AGE_CHOICES = [0.25, 1, 3, 7, 15, 30];
+    function priceAgeOptions(current) {
+        const ko = lang() === 'ko';
+        const days = PRICE_AGE_CHOICES.includes(current) || !(current > 0) ? PRICE_AGE_CHOICES : [...PRICE_AGE_CHOICES, current].sort((a, b) => a - b);
+        return days.map((value) => {
+            const amount = num(value < 1 ? value * 24 : value, { digits: 1 });
+            const label = value < 1 ? (ko ? `${amount}시간 이내` : `${amount} hours old`) : (ko ? `${amount}일 이내` : `${amount} days old`);
+            return { value, label: value === DEFAULT_PRICE_AGE_DAYS ? `${label} ${ko ? '(기본)' : '(default)'}` : label };
+        });
     }
 
     function conditionSummary(state, ship, capacity) {
@@ -1001,10 +1014,15 @@
             closeOverlaysTo(landed);
             // 창이 닫히며 초점을 연 단추로 돌려준다. 주소에 #화면 이 있으면 브라우저가 기록 이동을 마치며 초점을 문서로 되돌리므로,
             // 그 뒤에 한 번 더 돌려준다.
+            // 같은 까닭으로 브라우저는 그 화면(id 가 주소의 # 과 같은 요소)의 맨 위로 부드럽게 올리기 시작한다.
+            // 창만 닫힌 것이므로 보던 자리에 그대로 둔다.
             const focused = document.activeElement;
+            const top = window.scrollY;
             window.setTimeout(() => {
                 const lost = !document.activeElement || document.activeElement === document.body;
                 if (lost && focused && focused !== document.body && focused.isConnected) focused.focus({ preventScroll: true });
+                window.scrollTo({ top, behavior: 'instant' });
+                window.requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }));
             }, 0);
             // 겹침 창이 열려 있는 동안 화면이 고쳐 쓴 주소(필터 값 · ?notice= 정리 등)를 아래 칸에도 옮겨 적는다. 화면은 그대로다.
             if (was !== window.location.href) {
@@ -1218,11 +1236,12 @@
         else if (event.shiftKey && active === list[0]) { event.preventDefault(); list[list.length - 1].focus(); }
         else if (!event.shiftKey && active === list[list.length - 1]) { event.preventDefault(); list[0].focus(); }
     });
-    const sheetDone = () => `<button type="button" class="v-btn is-primary v-sheet-done" data-sheet-done>${lang() === 'ko' ? '결과 보기' : 'Show results'}</button>`;
+    // label: 화면이 결과 개수를 알면 '결과 N개 보기'처럼 넘긴다. 없으면 기본 글자.
+    const sheetDone = (label) => `<button type="button" class="v-btn is-primary v-sheet-done" data-sheet-done>${esc(label || (lang() === 'ko' ? '결과 보기' : 'Show results'))}</button>`;
 
     window.VOLT_HELPER = {
         conditionRow, parseMoney, budgetButtons, bindBudgetButtons,
-        conditionSummary, systemLabel,
+        conditionSummary, systemLabel, priceAgeOptions,
         SECTIONS, HASH_SECTIONS, DEFAULT_PRICE_AGE_DAYS, CACHE_VERSION,
         lang, text, translator, name, esc,
         isKnown, unknown, num, price, scu, unit, percent, age, ageSeconds, ageLevel, duration, sourceLine,

@@ -41,7 +41,7 @@
 .starmap-app .starmap-over { min-width: 0; display: grid; gap: 12px; align-content: start; }
 .starmap-app .starmap-tree { grid-area: tree; min-width: 0; }
 @media (min-width: 1000px) {
-    .starmap-app .starmap-grid { grid-template-columns: clamp(210px, 23vw, 320px) minmax(0, 1fr) clamp(225px, 24vw, 340px); grid-template-rows: auto auto auto; grid-template-areas: "search stage panel" "tree stage panel"; align-items: start; }
+    .starmap-app .starmap-grid { grid-template-columns: clamp(210px, 23vw, 320px) minmax(0, 1fr) clamp(225px, 24vw, 340px); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "search stage panel" "tree stage panel"; align-items: start; }
     .starmap-app .starmap-tree { max-height: 74vh; overflow: auto; }
     .starmap-app .starmap-panel { max-height: calc(72vh + 120px); overflow: auto; }
 }
@@ -80,7 +80,10 @@
 .starmap-app .starmap-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
 .starmap-app .starmap-chips-title { width: 100%; font-size: 13px; color: var(--color-text-secondary); }
 .starmap-app .starmap-chip { border-radius: 999px; font-size: 13px; }
-.starmap-app .starmap-filters > summary, .starmap-app .starmap-how > summary { display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
+/* display: flex 인 summary 는 브라우저의 펼침 세모가 사라진다. 누르면 펼쳐진다는 표시를 직접 그린다. */
+.starmap-app .starmap-filters > summary::before, .starmap-app .starmap-how > summary::before { content: '\25B8'; }
+.starmap-app .starmap-filters[open] > summary::before, .starmap-app .starmap-how[open] > summary::before { content: '\25BE'; }
+.starmap-app .starmap-filters > summary, .starmap-app .starmap-how > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
 .starmap-app .starmap-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
 .starmap-app .starmap-check input { width: 20px; height: 20px; accent-color: var(--volt-orange); }
 .starmap-app .starmap-kinds { margin: 6px 0 0; padding: 6px 10px; border: 1px solid var(--sm-line); border-radius: var(--radius-sm); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }

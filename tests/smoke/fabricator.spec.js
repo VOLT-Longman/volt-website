@@ -50,7 +50,7 @@ test('설계도 찾기: 검색 · 분류 · 얻는 방법 · 재료 포함/제�
     const tracker = await open(page);
     await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
-    await app(page).getByRole('button', {name:'제작 불가', exact:true}).click();
+    await app(page).getByRole('button', {name:'얻는 법 모름', exact:true}).click();
     await expect(app(page).locator('.fab-count')).toHaveText('871개 중 60개 표시');
     await app(page).locator('[data-act="tab"][data-id="list"]').click();
 
@@ -125,7 +125,7 @@ test('설계도 상세: 칸별 재료 · 단위 · 최소 품질 · 품질에 �
     // 게임 기본 품질 500 → 1, 품질 1000 → 0.8 (게임 파일 값 그대로)
     const recoil = slots.nth(0).locator('.fab-effects li').first();
     await expect(recoil.locator('.fab-stat')).toHaveText('반동 일관성');
-    await expect(recoil.locator('.fab-range')).toHaveText('0~1,000: 1.2 → 0.8');
+    await expect(recoil.locator('.fab-range')).toHaveText('품질 0~1,000: 1.2 → 0.8');
     await expect(recoil.locator('.fab-modval')).toHaveText('품질 500일 때 1');
     await detail.locator('#fab-quality').fill('1000');
     await expect(recoil.locator('.fab-modval')).toHaveText('품질 1,000일 때 0.8');
@@ -163,7 +163,7 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     await expect(detail.locator('.fab-choose')).toContainText('2칸만 채우면 됩니다');
     // 게임 파일 값 9 → 1.1 은 그대로 보여 주되, 다른 값들과 크게 다르다고 알려 준다
     const oddSlot = detail.locator('.fab-slot').first();
-    await expect(oddSlot.locator('.fab-range')).toHaveText('0~1,000: 9 → 1.1');
+    await expect(oddSlot.locator('.fab-range')).toHaveText('품질 0~1,000: 9 → 1.1');
     await expect(oddSlot.locator('.fab-effects .fab-unknown')).toContainText('게임 파일에 잘못 적힌 값일 수 있습니다');
     await expect(detail.locator('.fab-effects .fab-unknown')).toHaveCount(1);
 
@@ -201,14 +201,14 @@ test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임�
     await expect(missions.first()).toBeVisible({ timeout: 20000 });
     expect(tracker.requests.filter((url) => url.includes('/data/contracts/missions.json'))).toHaveLength(1);
     await expect(missions.first().locator('a')).toHaveAttribute('href', /^#missions\?m=[0-9a-f-]{36}$/);
-    await expect(missions.first()).toContainText('묶음을 받을 확률 값');
+    await expect(missions.first()).toContainText('나올 확률');
     await expect(detail.locator('.fab-missions')).toContainText('게임 자료에 없습니다');
 
     // 게임 내부 낱말(InProgress)을 그대로 보여 주지 않는다
     // i18n.js strips ?lang after applying it, so the current address is '/#fabricator?bp=…'. Navigate by hash
     // only (same document) — the mission data loaded by the click above stays in memory, as intended here.
     await page.goto('/#fabricator?pool=BP_REWARD_CollectorMaterial_002');
-    await expect(app(page).locator('.fab-detail h3')).toHaveText('메타물질 실험 #152');
+    await expect(app(page).locator('.fab-detail h3')).toHaveText('위켈로 교환 보상 · 메타물질 실험 #152');
     await expect(app(page).locator('.fab-missionlist li').first()).toContainText('결과 구분: 진행 중');
     await expect(app(page).locator('.fab-missionlist')).not.toContainText('InProgress');
     await page.goBack();
@@ -221,14 +221,17 @@ test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임�
     const preview = page.locator('dialog[open]');
     await expect(preview.locator('h3')).toHaveText(name);
     await expect(preview).toContainText('필요 등급');
-    const opened = page.waitForEvent('popup');
-    await preview.getByRole('link', { name: /자세히 보기/ }).click();
-    const tab = await opened;
-    expect(new URL(tab.url()).hash).toBe(href);
-    await tab.close();
     await page.keyboard.press('Escape');
     await expect(page.locator('section#fabricator')).toHaveClass(/active/);
     await expect(mission).toBeFocused();
+    // '자세히 보기'는 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 설계도에 돌아온다.
+    await mission.click();
+    await preview.getByRole('link', { name: '자세히 보기', exact: true }).click();
+    await expect(page.locator('section#missions')).toHaveClass(/active/);
+    expect(new URL(page.url()).hash).toBe(href);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await page.goBack();
+    await expect(page.locator('section#fabricator')).toHaveClass(/active/);
     expect(await tracker.problems()).toEqual([]);
 });
 
@@ -241,7 +244,7 @@ test('묶음 보기: 들어 있는 설계도와 쓰이는 곳, 설계도로 돌�
     await app(page).locator('.fab-list [data-act="pool"]').click();
     await expect(page).toHaveURL(/#fabricator\?pool=BP_REWARDS_Xenothreat2_15_01&q=Xenothreat2_15_01&tab=pools$/);
     const detail = app(page).locator('.fab-detail');
-    await expect(detail.locator('h3')).toHaveText('카이론 암 퍼거토리 위장');
+    await expect(detail.locator('h3')).toHaveText('이벤트 점수 보상 · 카이론 암 퍼거토리 위장');
     await expect(detail).toContainText('18,000점 이상');
     await expect(detail).toContainText('이벤트가 열려 있는지는 서버가 정하므로');
     await expect(detail).toContainText('하나만 나오는지 전부 주는지');
@@ -251,14 +254,20 @@ test('묶음 보기: 들어 있는 설계도와 쓰이는 곳, 설계도로 돌�
     await expect(app(page).locator('.fab-detail h3')).toHaveText(name);
     await expect(page).toHaveURL(/#fabricator\?bp=/);
     await page.goBack();
-    await expect(app(page).locator('.fab-detail h3')).toHaveText('카이론 암 퍼거토리 위장');
+    await expect(app(page).locator('.fab-detail h3')).toHaveText('이벤트 점수 보상 · 카이론 암 퍼거토리 위장');
 });
 
 test('위켈로 교환: 가져갈 것 · 받는 것 · 조건, 수량 0 은 적지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?tab=trades');
     await expect(app(page).locator('.fab-title')).toHaveText('위켈로 교환 69건');
+    // 긴 카드라 넓은 화면은 24건씩 그린다. '더 보기'를 끝까지 누르면 69건이 모두 나온다.
+    await expect(app(page).locator('.fab-trade')).toHaveCount(24);
+    await expect(app(page).locator('.fab-count')).toHaveText('69개 중 24개 표시');
+    await app(page).locator('[data-act="more-trades"]').click();
+    await app(page).locator('[data-act="more-trades"]').click();
     await expect(app(page).locator('.fab-trade')).toHaveCount(69);
+    await expect(app(page).locator('[data-act="more-trades"]')).toHaveCount(0);
     await app(page).locator('#fab-q').fill('폴라리스를 원하오');
     const card = app(page).locator('.fab-trade');
     await expect(card).toHaveCount(1);
@@ -266,6 +275,9 @@ test('위켈로 교환: 가져갈 것 · 받는 것 · 조건, 수량 0 은 적�
     await expect(card).toContainText('확인되지 않은 추가 화물 설정');
     await expect(card).toContainText('범죄 등급 0 ~ 2');
     await app(page).locator('#fab-q').fill('');
+    await expect(app(page).locator('.fab-trade')).toHaveCount(24);
+    await app(page).locator('[data-act="more-trades"]').click();
+    await app(page).locator('[data-act="more-trades"]').click();
     await expect(app(page).locator('.fab-trade')).toHaveCount(69);
     const zeros = await app(page).locator('.fab-trade li').evaluateAll((items) => items.filter((item) => /× 0$/.test(item.textContent.trim())).length);
     expect(zeros).toBe(0);
@@ -309,10 +321,10 @@ test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복�
     await app(page).locator('[data-act="cart-copy"]').click();
     await expect(app(page).locator('.fab-live')).toHaveText('모을 재료 목록을 복사했습니다.');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain('VOLT 제작 준비물');
+    expect(copied).toContain('VOLT 모을 재료 목록');
     expect(copied).toContain('- S-38 권총 × 3');
     expect(copied).toContain('- 알루미늄 0.06 SCU (최소 품질 0)');
-    expect(copied.split(/\r?\n/)[0]).toBe('VOLT 제작 준비물');
+    expect(copied.split(/\r?\n/)[0]).toBe('VOLT 모을 재료 목록');
 
     // 새로 열어도 남아 있고, 주소의 목록이 있으면 그 목록을 보여 준다
     await page.goto('/?lang=ko#fabricator');
@@ -461,7 +473,7 @@ test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ pa
     await page.evaluate(() => window.VOLT_I18N.setLang('en'));
     await app(page).locator('[data-act="tab"][data-id="mats"]').click();
     await app(page).locator('[data-act="tab"][data-id="trades"]').click();
-    await expect(app(page).locator('.fab-count')).toHaveText('69 found');
+    await expect(app(page).locator('.fab-count')).toHaveText('showing 24 of 69');
     await app(page).locator('[data-act="trade-type"][data-id="WIkelo_Ships"]').click();
     await expect(app(page).locator('.fab-trade .fab-meta').first()).toHaveText('Ship trade');
     expect(await tracker.problems()).toEqual([]);

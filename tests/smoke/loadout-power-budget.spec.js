@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
+const { expandEquipment } = require('./loadout-helpers');
 
 for (const width of [1440, 390]) test(`${width}px 파워플랜트 공급량이 배정 칸을 제한하고 교체·제거·복원에 반영된다`, async ({ page }) => {
     const errors = trackConsoleErrors(page);
@@ -9,6 +10,7 @@ for (const width of [1440, 390]) test(`${width}px 파워플랜트 공급량이 �
     await gotoSection(page, '#loadout');
     await page.locator('#loadout-ship-search').fill('titan');
     await page.locator('[data-loadout-ship="aegs_avenger_titan"]').click();
+    await expandEquipment(page);
     const power = page.locator('.loadout-power-plan');
     const meter = power.locator('meter');
     const values = () => power.locator('[data-loadout-power-value]').evaluateAll((inputs) => inputs.map((input) => Number(input.value)));

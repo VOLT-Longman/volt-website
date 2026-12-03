@@ -484,9 +484,9 @@ test('지도 → 임무: 그 장소의 임무만 걸러서 열고, 장소 조건
         await link.click();
         const preview = page.locator('dialog[open]');
         await expect(preview).toContainText('이곳의 임무 ' + missionsAt(id).toLocaleString('ko-KR') + '개');
-        const details = preview.getByRole('link', { name: '자세히 보기 (새 탭)', exact: true });
+        const details = preview.getByRole('link', { name: '자세히 보기', exact: true });
         const href = await details.getAttribute('href');
-        await expect(details).toHaveAttribute('target', '_blank');
+        await expect(details).not.toHaveAttribute('target', '_blank');
         await page.keyboard.press('Escape');
         await expect(link).toBeFocused();
         await gotoSection(page, new URL(href).hash);

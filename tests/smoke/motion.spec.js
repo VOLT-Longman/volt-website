@@ -132,6 +132,7 @@ test('모바일 메뉴와 상세창은 터치 환경에서 가로 넘침 없이 
     await page.locator('#mobileMenu a[href="#loadout"]').click();
     await page.locator('#loadout-ship-search').fill('asgard');
     await page.locator('[data-loadout-ship="anvl_asgard"]').click();
+    await require('./loadout-helpers').expandEquipment(page); // 휴대폰에서는 장비 패널이 접힌 채 시작한다
     await page.locator('.loadout-slot [data-loadout-detail]').first().click();
     await expect(page.locator('.loadout-detail')).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -47,6 +47,8 @@ function mergeMissionCargo(out) {
         if (!cargo.length) continue;
         contract.cargo = cargo;
         contract.cargoFrom = 'missions';
+        // 가져온 주문의 화물 이름도 같이 옮긴다 (빠뜨리면 화면에 Waste · Slam_Unprocessed 같은 내부 이름이 그대로 나온다).
+        for (const row of cargo) if (!out.resources[row.resource] && missions.resources?.[row.resource]) out.resources[row.resource] = missions.resources[row.resource];
         const boxes = cargo.map((row) => row.box).filter((box) => box > 0);
         if (boxes.length) contract.maxBox = Math.max(...boxes);
         added += 1;

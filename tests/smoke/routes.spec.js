@@ -80,9 +80,13 @@ test('경로 표와 선택창이 같은 방향을 가리키고 휴대폰 카드�
     await expect(route).toHaveAttribute('aria-sort', 'ascending');
     await expect(page.locator('#routes-sort')).toHaveValue('route');
     await page.setViewportSize({ width: 390, height: 844 });
-    await app(page).locator('.volt-sort-mobile.for-routes select').first().selectOption('1/1');
-    await expect(route).toHaveAttribute('aria-sort', 'descending');
-    await expect(page.locator('#routes-sort')).toHaveValue('route-rev');
+    // 휴대폰: 정렬 칸은 결과 바로 위의 "줄 세우기" 하나뿐이고(공용 휴대폰 정렬 칸은 만들지 않는다), 표 머리글과 같은 값을 가리킨다.
+    await expect(app(page).locator('.volt-sort-mobile.for-routes')).toHaveCount(0);
+    await expect(page.locator('#routes-sort')).toBeVisible();
+    await page.locator('#routes-sort').selectOption('profit');
+    await expect(route).not.toHaveAttribute('aria-sort');
+    await expect(table.locator('thead th').nth(3)).toHaveAttribute('aria-sort', 'descending');
+    await expect(page).toHaveURL(/sort=profit/);
     await expect(rows(page).first().locator('[data-act="open"]')).toBeVisible();
 });
 

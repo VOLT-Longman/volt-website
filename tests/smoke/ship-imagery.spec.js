@@ -13,7 +13,10 @@ for (let offset = 0; offset < pilot.length; offset += 12) {
         await gotoSection(page, '#ships');
         await expect.poll(() => page.evaluate(() => Boolean(window.VOLT_SHIP_LIVE_STATS))).toBe(true);
         for (const ship of batch) {
+            // 검색은 150ms 묶어 그린다. 앞 검색 결과에 남아 있던 같은 함선 카드(Fury → Fury LX)를 잡지 않게 목록이 새로 그려질 때까지 기다린다.
+            const stale = await page.locator('#ships-grid > *').first().elementHandle();
             await page.locator('#ship-search').fill(ship.productName.trim());
+            await expect.poll(() => stale.evaluate((node) => node.isConnected)).toBe(false);
             const card = page.locator(`[data-ship-id="${ship.id}"]`);
             const image = card.locator('[data-ship-image]');
             await expect(image).toHaveAttribute('src', ship.thumbnail.path);
@@ -27,7 +30,9 @@ for (let offset = 0; offset < pilot.length; offset += 12) {
             await expect.poll(() => detail.locator('img').evaluate((img) => img.complete && img.naturalWidth === 1280)).toBe(true);
             const photoBox = await detail.boundingBox();
             const statsBox = await page.locator('.ship-reader-overview').boundingBox();
-            expect(statsBox.y, ship.id).toBeGreaterThanOrEqual(photoBox.y + photoBox.height);
+            // 넓은 화면에서는 제원이 왼쪽, 사진이 오른쪽에 나란히 놓인다(창을 열자마자 핵심 숫자가 보이게). 서로 겹치지 않아야 한다.
+            expect(statsBox.x + statsBox.width, ship.id).toBeLessThanOrEqual(photoBox.x);
+            expect(statsBox.y, ship.id).toBeLessThan(photoBox.y + photoBox.height);
             await page.keyboard.press('Escape');
             await expect(page.locator('#global-modal')).not.toHaveClass(/active/);
         }

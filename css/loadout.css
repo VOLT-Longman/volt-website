@@ -235,7 +235,7 @@ body:has(.loadout-picker[aria-modal="true"]) .pwa-install-prompt { display: none
 .loadout-slot.is-child .loadout-slot-row { position: relative; }
 .loadout-slot.is-child .loadout-slot-row::before { content: ''; position: absolute;  top: 0; bottom: 50%; width: 10px; border-left: 1px solid var(--color-border-hover); border-bottom: 1px solid var(--color-border-hover); }
 .loadout-size { min-width: 0; width: 40px; height: 28px; border-radius: 6px; background: var(--lo-bg); }
-.loadout-slot.is-mount .loadout-item-name { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); }
+.loadout-slot.is-mount .loadout-item-name { font-size: 13px; color: var(--color-text-secondary); }
 .loadout-slot.is-mount .loadout-size { height: 22px; font-size: 11px; color: var(--color-text-secondary); }
 .loadout-slot.is-mount .loadout-slot-row { padding-top: 5px; padding-bottom: 5px; }
 .loadout-slot.is-mount .loadout-origin { display: block; }
@@ -1021,10 +1021,13 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-build-column { display: contents; }
 .loadout-dashboard { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(290px, .6fr); gap: 18px; align-items: start; }
 .loadout-main-column, .loadout-systems-column, .loadout-control-column { display: grid; gap: 18px; min-width: 0; align-content: start; }
+/* 두 칸으로 놓일 때 짧은 패널이 옆 패널 높이만큼 빈 상자로 늘어나지 않게 */
+.loadout-systems-column { align-items: start; }
 .loadout-dashboard.is-secondary { grid-template-columns: minmax(0, 2.5fr) minmax(290px, .6fr); }
 .loadout-dashboard.is-cart { grid-template-columns: minmax(0, 1fr); }
 .loadout-dashboard.is-cart .loadout-kpis { position: static; }
-.loadout-main-column .loadout-topbar { top: 76px; margin: 0; border: 0; background: var(--lo-bg); }
+/* 사이트 메뉴 바로 아래에 붙인다 — 틈이 있으면 그 사이로 뒤 내용이 잘린 채 지나간다 */
+.loadout-main-column .loadout-topbar { top: var(--nav-h); margin: 0; border: 0; background: var(--lo-bg); }
 .loadout-main-column .loadout-selector-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .loadout-main-column .loadout-jump { padding: 6px 8px; font-size: 12px; }
 .loadout-main-column .loadout-ship-select { min-height: 48px; }
@@ -1130,16 +1133,17 @@ details.loadout-panel-section.loadout-fold { display: block; }
     .loadout-dashboard, .loadout-dashboard.is-secondary, .loadout-dashboard.is-cart { display: flex; flex-direction: column; gap: 14px; }
     .loadout-build-column, .loadout-main-column, .loadout-control-column { display: contents; }
     .loadout-dashboard .loadout-overview { grid-template-columns: minmax(0, 1fr); }
-    .loadout-dashboard .loadout-topbar { width: 100%; order: 0; top: 66px; }
+    .loadout-dashboard .loadout-topbar { width: 100%; order: 0; top: var(--nav-h); }
     .loadout-main-column .loadout-selector-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .loadout-main-column .loadout-jump { display: block; }
     .loadout-main-column .loadout-ship-select { grid-column: 1 / -1; }
     .loadout-dashboard .loadout-overview { width: 100%; order: 1; }
     .loadout-dashboard .loadout-tabs { width: 100%; order: 2; }
-    .loadout-dashboard .loadout-work-actions { width: 100%; order: 3; }
-    .loadout-dashboard .loadout-power-plan { width: 100%; order: 4; }
-    .loadout-dashboard .loadout-slots { width: 100%; order: 5; }
-    .loadout-dashboard .loadout-systems-column { width: 100%; order: 6; }
+    /* 탭 내용(장비 목록·표)이 탭 줄 바로 아래에 온다. 구성 작업·전력 분배는 그 뒤(아래 고정 줄의 '전력 분배'로 바로 간다). */
+    .loadout-dashboard .loadout-slots { width: 100%; order: 3; }
+    .loadout-dashboard .loadout-systems-column { width: 100%; order: 4; }
+    .loadout-dashboard .loadout-work-actions { width: 100%; order: 5; }
+    .loadout-dashboard .loadout-power-plan { width: 100%; order: 6; }
     .loadout-control-column > .loadout-panel-section:not(.loadout-work-actions):not(.loadout-power-plan) { width: 100%; order: 7; }
     .loadout-dashboard .loadout-slot.has-mount { grid-template-columns: 1fr; gap: 12px; }
     .loadout-dashboard .loadout-mount-card::after { display: none; }
@@ -1735,3 +1739,61 @@ details.loadout-panel-section.loadout-fold { display: block; }
 @media (min-width: 2200px) {
     #loadout .loadout-slotlist > .loadout-assembly > .loadout-assembly-tree > .loadout-assembly-descendants > .loadout-assembly-children > li.has-mount { --lo-branch: 50%; }
 }
+
+/* ---- 재검수(2026-12-03): 휴대폰 부품 교체 시트 ------------------------------------------------
+   전에는 이름·수치·검색·정렬·칩·안내가 모두 위에 고정돼 후보 목록이 284px(한 장 반)뿐이었다.
+   시트 전체를 한 번에 스크롤한다: 부품 이름·닫기는 위에, 개수·비우기는 아래에 붙고 나머지는 목록과 함께 올라간다. */
+@media (max-width: 720px) {
+    #loadout .loadout-app .loadout-picker.loadout-swap { padding-block: 0; overflow-y: auto; overscroll-behavior: contain; }
+    #loadout .loadout-swap > * { flex-shrink: 0; }
+    #loadout .loadout-swap .loadout-picker-title { position: sticky; top: 0; z-index: 2; padding-top: var(--space-4); background: var(--surface-overlay); }
+    #loadout .loadout-swap .loadout-picker-count { position: sticky; bottom: 0; z-index: 2; padding-block: var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom, 0px)); background: var(--surface-overlay); }
+    #loadout .loadout-app .loadout-swap .loadout-optwrap { flex: none; min-height: 0; overflow: visible; }
+    /* 부품 찾기의 종류·크기 칩도 교체 시트처럼 한 줄로 두고 옆으로 민다(120px 높이에서 셋째 줄이 반 잘리던 것) */
+    #loadout .loadout-view > .loadout-filters {
+        flex-wrap: nowrap;
+        max-height: none;
+        padding-block: 2px 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent 100%);
+    }
+    #loadout .loadout-view > .loadout-filters > * { flex: none; }
+    /* 검색과 정렬을 한 줄에: 검색 칸이 180px 아래로 눌리면 정렬이 다음 줄로 내려간다 */
+    #loadout .loadout-swap .loadout-picker-head input[type="search"] { flex: 1 1 180px; }
+    /* 후보 카드: 이름 + 장착 단추 한 줄, 수치는 이름표와 값을 한 줄에 붙여 두 칸씩, 판매처 한 줄 */
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable tbody tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px var(--space-3); }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable tbody th { grid-column: 1 / 3; grid-row: 1; }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable .loadout-optact { grid-column: 3; grid-row: 1; align-self: start; min-width: 72px; }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable .loadout-cmp-cell { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; padding: 0; }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable .loadout-cmp-cell:nth-child(even) { grid-column: 1; }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable .loadout-cmp-cell:nth-child(odd) { grid-column: 2 / -1; }
+    #loadout .loadout-app .loadout-swap:not(.show-all-metrics) .loadout-opttable .loadout-optprice { grid-column: 1 / -1; }
+}
+
+/* ---- 재검수(2026-12-03): 무기 상세 표 -------------------------------------------------------
+   PC: 긴 글 칸(탄약·오래 쏠 때)이 한 줄로 버텨 표가 본문보다 넓어지던 것 → 그 두 칸만 줄을 바꾼다.
+   휴대폰: 14열 표를 옆으로 밀지 않게 무기마다 카드로 바꾸고, DPS·지속 DPS·합계를 이름 바로 아래에 둔다. */
+#loadout .loadout-weapontable :is(thead th, tbody td):nth-last-child(-n+2) { white-space: normal; min-width: 88px; }
+#loadout .loadout-weapontable td:first-child { min-width: 160px; }
+#loadout .loadout-weapontable thead th { white-space: normal; }
+@media (max-width: 720px) {
+    #loadout .loadout-weapontable, #loadout .loadout-weapontable :is(tbody, tfoot) { display: block; width: 100%; min-width: 0; }
+    #loadout .loadout-weapontable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #loadout .loadout-weapontable tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line-1); }
+    #loadout .loadout-weapontable tbody td { display: block; min-width: 0; padding: 0; border: 0; white-space: normal; text-align: start; }
+    #loadout .loadout-weapontable tbody td[data-label]::before { content: attr(data-label); display: block; color: var(--text-3); font-size: 12px; font-weight: 400; }
+    #loadout .loadout-weapontable tbody td:first-child { grid-column: 1 / -1; order: -2; }
+    #loadout .loadout-weapontable tbody td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { order: -1; font-weight: 700; }
+    #loadout .loadout-weapontable tbody td:nth-last-child(-n+2) { grid-column: 1 / -1; }
+    #loadout .loadout-weapontable tfoot tr { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding-top: var(--space-3); }
+    #loadout .loadout-weapontable tfoot th { display: block; padding: 0; border: 0; }
+}
+/* 손님에게 보이는 'AI로 구성 검토' 단추의 '멤버 전용' 꼬리표 */
+#loadout .volt-tool-links .loadout-ai-members { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-xs); background: var(--surface-4); color: var(--text-2); font-size: 11px; font-weight: 600; white-space: nowrap; }
+/* 판매처 줄의 선택 단추: '+' 기호 대신 글자('선택' / '✓ 선택됨')를 쓰므로 너비를 글자에 맞춘다 */
+#loadout .loadout-detail .loadout-shop-pick { flex: none; width: auto; min-width: 44px; padding: 0 var(--space-3); font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* 전력을 못 받은 장비가 있을 때: 수치가 전력 배분을 반영하지 않는다는 안내를 눈에 띄게 */
+#loadout .loadout-dashboard .loadout-power-unfunded { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-left: 3px solid var(--warning); border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text-1); font-size: 13px; }

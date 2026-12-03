@@ -172,8 +172,9 @@
                 const item = lookup(itemId);
                 const changed = override !== undefined && override !== (slot.item || '');
                 const next = { turret: state.turret, tags: item?.tags?.length ? [...state.tags, ...item.tags] : state.tags, depth: state.depth + 1 };
-                // 유인 터렛과 문 기총(도어 거너)은 승무원이 쏘는 무장이다.
-                if (item && (item.sub === 'MannedTurret' || item.type === 'TurretBase' || /(^|_)door(_|$)|gunner/i.test(slot.port || ''))) next.turret = true;
+                // 유인 터렛, 원격 터렛, 문 기총(도어 거너)은 승무원이 쏘는 무장이다.
+                // 원격 터렛은 게임 자료의 부품 이름(Remote Turret)으로 구분한다 — 짐벌 마운트·기수 터렛도 종류는 같은 Turret이다.
+                if (item && (item.sub === 'MannedTurret' || item.type === 'TurretBase' || (item.type === 'Turret' && /remote turret/i.test(item.name || '')) || /(^|_)door(_|$)|gunner/i.test(slot.port || ''))) next.turret = true;
                 visit({ slot, path, item, itemId: itemId || '', changed, turret: next.turret, tags: state.tags, depth: state.depth });
                 // 부품을 바꾸면 그 아래에 달려 있던 기본 부품(예: 랙의 미사일)은 더 이상 유효하지 않다.
                 // 새 부품이 가진 장착 자리(ports)를 빈 슬롯으로 펼쳐, 이어서 채울 수 있게 한다.

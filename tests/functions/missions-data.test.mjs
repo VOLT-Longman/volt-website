@@ -6,6 +6,14 @@ import { missionOverview, cleanText, fillTokens, matchTagSearch, runsNeeded, str
 const data = (path) => JSON.parse(readFileSync(new URL(`../../data/${path}`, import.meta.url)));
 import { buildPlacePreviews } from '../../scripts/contracts/build-place-previews.mjs';
 
+import { buildPoolGivers } from '../../scripts/crafting/build-pool-givers.mjs';
+
+test('Blueprint pool givers match the current mission catalog', () => {
+    const givers = data('crafting/pool-givers.json');
+    assert.equal(JSON.stringify(givers), JSON.stringify(buildPoolGivers(data('contracts/missions.json'))));
+    assert.deepEqual(givers.pools.BP_MISSIONREWARD_Battaglia_RPT2.by, ['Battaglia']);
+});
+
 test('Map mission previews match the current mission and place records', () => {
     const expected = buildPlacePreviews(data('contracts/mission-list.json'), data('starmap/links.json'));
     assert.equal(JSON.stringify(data('contracts/place-previews.json')), JSON.stringify(expected));

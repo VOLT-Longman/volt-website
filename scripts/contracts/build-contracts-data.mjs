@@ -109,6 +109,8 @@ function main() {
         if (!english) return fallback ? { en: fallback, raw: 1 } : undefined;
         let korean = raw(ko, key);
         korean = usable(korean) ? cleanText(title ? stripPatchSuffix(korean) : korean) : undefined;
+        // 한글 패치의 오타 한 곳(mg_battaglia_RepScope_Rank5 '프레스트지 3')은 같은 줄의 '프레스티지 1 · 2'와 맞춘다.
+        if (korean) korean = korean.replace('프레스트지', '프레스티지');
         return korean && korean !== english ? { en: english, ko: korean } : { en: english };
     }
     const short = (ref) => (ref?.name ? String(ref.name).split('.').slice(1).join('.') : undefined);

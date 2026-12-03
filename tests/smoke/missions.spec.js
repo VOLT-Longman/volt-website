@@ -29,7 +29,7 @@ test('임무 목록: 전체 수를 보여 주고, 검색하는 동안 입력 칸
     await expect(page.locator('.missions-count')).toHaveText(countText(total));
     await expect(page.locator('.missions-tile')).toHaveCount(30); // 한 번에 30개만 그린다
     await expect(page.locator('.missions-source')).toContainText('빈칸은 값 미확인');
-    await expect(page.locator('.missions-source a[href="#hauling"]')).toBeVisible();
+    await expect(page.locator('.missions-source a[href="#missions?tab=hauling"]')).toBeVisible();
 
     const input = page.locator('#missions-q');
     await input.click();

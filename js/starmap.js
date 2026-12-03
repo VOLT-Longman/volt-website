@@ -110,6 +110,7 @@
             areaShared: '{name}{wa} 같은 광물이 나오는 곳', areaSharedNote: '이 구역의 광물 목록은 {name} 것을 함께 씁니다. 이름은 다른 항성계의 장소 이름입니다.',
             areaAlso: '같은 광물이 나오는 작은 채광 지점(광구)이 다른 곳에 {n}곳 더 있습니다. 지도에는 따로 표시하지 않았습니다.',
             areasTitle: '채광 구역 {n}곳', areasElse: '{name} 항성계에 {n}곳', sameName: '같은 이름 {n}곳',
+            needNone: '이 항성계에는 고른 할 일에 맞는 곳이 없습니다.', pickedArea: '채광 구역 {name}{eul} 골랐습니다.',
         },
         en: {
             loading: 'Loading star map data…', retry: 'Try again',
@@ -181,6 +182,7 @@
             areaShared: 'Same minerals as {name}', areaSharedNote: 'This field uses the mineral list of {name}. That name belongs to a place in another system.',
             areaAlso: 'The same minerals are also found at {n} small mining claims elsewhere. They are not marked on the map.',
             areasTitle: '{n} mining fields', areasElse: '{n} in the {name} system', sameName: '{n} with this name',
+            needNone: 'Nothing in this system matches the chosen activity.', pickedArea: 'Mining field {name} selected.',
             places1: '1 place', results1: '1 place found', mapLinkCount1: '1 place', markTitle1: '1 place marked', areaAt1: 'Found at 1 place', siteAt1: 'Found at 1 place', siteSpots1: '1 separately placed point',
         },
     };
@@ -294,17 +296,30 @@
         return `${game} (${plain})`;
     }
     const kindName = (kind) => t(`kind_${KIND_ORDER.includes(kind) ? kind : 'other'}`);
-    const flagsOf = (object) => FLAGS.filter((flag) => object[flag] === 1);
+    const isBody = (object) => ['star', 'planet', 'moon'].includes(object.kind);
+    const offMap = (object) => object.h === 1;
+    // 할 수 있는 일. 채광 구역 안에 놓인 곳(라그랑주 포인트 · 소행성 무리: areas)도 채광할 수 있는 곳이다.
+    // 게임 지도에 안 나오는 작은 광구까지 넣으면 목록이 수백 줄이 되므로, 그런 곳은 "게임 지도에 안 나오는 곳도 보기"를 켰을 때만 센다.
+    const hasFlag = (object, flag) => object[flag] === 1 || (flag === 'mine' && object.areas?.length > 0 && !isBody(object) && (!offMap(object) || st.hidden));
+    const flagsOf = (object) => FLAGS.filter((flag) => hasFlag(object, flag));
 
     // 위치 없는 정거장도 기본 목록에 둔다. 지도상의 점은 pos가 있는 장소만 그린다.
-    const offMap = (object) => object.h === 1;
     function visible(object) {
-        if (['star', 'planet', 'moon'].includes(object.kind)) return true;
+        if (isBody(object)) return true;
         if (st.off.includes(object.kind)) return false;
-        if (st.need.length) return st.need.some((flag) => object[flag] === 1);
+        // 이름도 놓인 자리도 없는 기록은 "게임 지도에 안 나오는 곳도 보기"를 켰을 때만 목록에 둔다 (검색으로는 찾을 수 있다).
+        if (!object.name && object.nopos === 1 && !st.hidden) return false;
+        if (st.need.length) return st.need.some((flag) => hasFlag(object, flag));
         if (object.kind === 'jump') return true;
         return !offMap(object) || st.hidden;
     }
+    // "할 일로 거르기"를 켠 목록: 천체는 자기나 딸린 곳 가운데 맞는 곳이 있을 때만 남긴다.
+    function listed(object, system) {
+        if (!st.need.length || !isBody(object)) return true;
+        return st.need.some((flag) => hasFlag(object, flag)) || (system.kids.get(object.id) || []).some((kid) => visible(kid) && listed(kid, system));
+    }
+    // 채광 구역(점이 아닌 곳)은 소행성 묶음에 함께 놓는다: 소행성 종류를 껐거나 채광이 아닌 일로 거르는 중이면 뺀다.
+    const regionsListed = () => !st.off.includes('asteroid') && (!st.need.length || st.need.includes('mine'));
     // 채광 구역 이름. 다른 항성계의 장소 이름이 붙은 광물 목록을 함께 쓰는 곳(shared)은 그 이름을 이곳 이름처럼 쓰지 않는다.
     const regionName = (region) => (region.shared ? t('areaShared', { name: H.name(region.name) }) : H.name(region.name));
 
@@ -403,6 +418,7 @@
                 onRegionPick: (id) => {
                     st.area = [id];
                     syncHash();
+                    drawTree();
                     drawOver();
                     syncViewer();
                 },
@@ -446,11 +462,23 @@
     // 고른 곳이 있으면 그곳으로, 없고 경로·표시가 있으면 그것들이 다 보이게, 아무것도 없으면 전체 보기.
     function aim(instant) {
         const target = focusTarget();
+        // 거리를 잰 두 곳 가운데 하나를 고른 상태면 그곳만 확대하지 않고, 두 곳과 잰 선이 한 화면에 들어오게 한다.
+        const pair = measurePair();
+        if (pair && (!target || pair.includes(target))) { viewer.frame(pair, { instant }); return; }
         if (target) { viewer.focus(target, { instant }); return; }
         const state = viewerState();
         const ids = [...new Set([...state.stops.map((stop) => stop.id), ...state.marks, ...state.paths.flatMap((path) => path.ids)])];
         if (ids.length > 1) viewer.frame(ids, { instant });
         else viewer.focus(ids[0] === cur().data.star ? null : ids[0], { instant });
+    }
+    // 거리를 잰 두 곳이 모두 이 항성계의 지도에 찍혀 있으면 그 두 곳 (아니면 null).
+    function measurePair() {
+        if (st.measure.length !== 2) return null;
+        const ids = st.measure.map((token) => {
+            const found = find(token);
+            return found && found.sys === st.sys ? (found.o.pos ? found.id : (found.o.guess?.at || null)) : null;
+        });
+        return ids[0] && ids[1] && ids[0] !== ids[1] ? ids : null;
     }
     function linkBetween(from, to) {
         for (const link of db.index.links || []) {
@@ -628,13 +656,25 @@
             <span class="starmap-row-name">${esc(nameOf(object))}</span><span class="starmap-row-tags">${extra || ''}${tags(object, true)}</span></button>`;
     }
 
+    // 채광 구역 한 줄 (점이 아닌 곳: 고르면 구역 고리와 그 구역이 있는 곳을 보여 준다).
+    function regionRow(region, sys, extra) {
+        const current = sys === st.sys && st.area.length === 1 && st.area[0] === region.id ? ' aria-current="true"' : '';
+        return `<button type="button" class="starmap-row" data-act="area" data-id="${esc(region.id)}" data-sys="${esc(sys)}"${current}>
+            <span class="starmap-row-name">${esc(regionName(region))}</span><span class="starmap-row-tags">${extra || ''}<span class="starmap-tag">${esc(t('areaTitle'))}</span><span class="starmap-tag is-mine">${esc(t('need_mine'))}</span></span></button>`;
+    }
+
     function searchHits() {
         const query = st.q.trim().toLowerCase();
         if (!query) return null;
         const hits = [];
+        const first = (...texts) => Math.min(...texts.map((text) => String(text || '').toLowerCase().indexOf(query)).map((value) => (value < 0 ? 999 : value)));
         for (const sys of [st.sys, ...SYSTEMS.filter((id) => id !== st.sys)]) {
             const system = db.systems.get(sys);
             if (!system) continue;
+            for (const region of system.data.regions || []) {
+                const at = first(region.name?.en, region.name?.ko, regionName(region), region.id);
+                if (at !== 999) hits.push({ region, sys, score: at + (sys === st.sys ? 0 : 2) + (region.shared ? 1 : 0) });
+            }
             for (const object of system.data.objects) {
                 const en = (object.name?.en || '').toLowerCase();
                 const ko = (object.name?.ko || '').toLowerCase();
@@ -647,7 +687,7 @@
     }
     function drawResults() {
         const focused = document.activeElement;
-        const selectedRow = ui.parts.results.contains(focused) && focused.matches('[data-act="pick"]') ? focused : null;
+        const selectedRow = ui.parts.results.contains(focused) && focused.matches('[data-act="pick"], [data-act="area"]') ? focused : null;
         const hits = searchHits();
         if (!hits) { paint(ui.parts.results, ''); return; }
         const shown = hits.slice(0, LIST_LIMIT);
@@ -655,19 +695,21 @@
         paint(ui.parts.results, `<p class="starmap-results-head">${esc(head)}${ui.searchAll ? '' : ` · ${esc(t('searching'))}`}</p>
             <ul class="starmap-list">${shown.map((hit) => {
                 const system = db.systems.get(hit.sys);
+                if (hit.region) return `<li>${regionRow(hit.region, hit.sys, hit.sys !== st.sys ? `<span class="starmap-tag is-where">${esc(systemName(hit.sys))}</span>` : '')}</li>`;
+                // 속한 곳이 항성이면 항성계 이름과 같은 말이라 다시 적지 않는다 ("닉스 · 닉스").
                 const parent = system.byId.get(system.anchor.get(hit.object.id) || hit.object.parent);
-                const where = [hit.sys !== st.sys ? systemName(hit.sys) : '', parent && parent.id !== hit.object.id ? mapLabel(parent).text : ''].filter(Boolean).join(' · ');
+                const where = [hit.sys !== st.sys ? systemName(hit.sys) : '', parent && parent.id !== hit.object.id && parent.kind !== 'star' ? mapLabel(parent).text : ''].filter(Boolean).join(' · ');
                 return `<li>${row(hit.object, hit.sys, where ? `<span class="starmap-tag is-where">${esc(where)}</span>` : '')}</li>`;
             }).join('')}</ul>`);
         // 다른 성계의 검색 결과가 도착해도 키보드로 읽던 행에 그대로 머문다.
         if (selectedRow && !selectedRow.isConnected) {
-            const match = ui.parts.results.querySelector(`[data-sys="${CSS.escape(selectedRow.dataset.sys)}"][data-id="${CSS.escape(selectedRow.dataset.id)}"]`);
+            const match = ui.parts.results.querySelector(`[data-act="${selectedRow.dataset.act}"][data-sys="${CSS.escape(selectedRow.dataset.sys)}"][data-id="${CSS.escape(selectedRow.dataset.id)}"]`);
             (match || ui.parts.search).focus({ preventScroll: true });
         }
     }
 
     function branch(object, system, depth) {
-        const kids = (system.kids.get(object.id) || []).filter(visible);
+        const kids = (system.kids.get(object.id) || []).filter((kid) => visible(kid) && listed(kid, system));
         const key = `b:${object.id}`;
         const open = st.open.has(key);
         const label = nameOf(object);
@@ -686,23 +728,25 @@
         const objects = system.data.objects;
         const star = system.byId.get(system.data.star);
         const top = objects.filter((object) => !system.anchor.has(object.id) && object.id !== star.id);
-        const planets = top.filter((object) => object.kind === 'planet' || object.kind === 'moon')
+        const planets = top.filter((object) => (object.kind === 'planet' || object.kind === 'moon') && listed(object, system))
             .sort((a, b) => (a.pos ? Math.hypot(...a.pos) : Infinity) - (b.pos ? Math.hypot(...b.pos) : Infinity));
         const groupOf = (object) => (TOP_GROUPS.includes(object.kind) ? object.kind : 'other');
         const groups = TOP_GROUPS.map((group) => {
             const members = top.filter((object) => !['planet', 'moon'].includes(object.kind) && groupOf(object) === group && visible(object))
                 .sort((a, b) => nameOf(a).localeCompare(nameOf(b), H.lang()));
-            if (!members.length) return '';
+            const regions = group === 'asteroid' && regionsListed() ? (system.data.regions || []) : [];
+            if (!members.length && !regions.length) return '';
             const key = `g:${group}`;
             const open = st.open.has(key);
             const label = t(`group_${group}`);
             return `<li class="starmap-branch"><button type="button" class="starmap-toggle" data-act="toggle" data-id="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t(open ? 'close' : 'open', { name: label }))}"><span aria-hidden="true">${open ? '−' : '+'}</span></button>
-                <button type="button" class="starmap-row is-group" data-act="toggle" data-id="${esc(key)}"><span class="starmap-row-name">${esc(label)}</span><span class="starmap-row-tags"><span class="starmap-tag is-count">${esc(tn('places', members.length))}</span></span></button>
-                ${open ? `<ul class="starmap-list is-nested">${members.map((object) => `<li>${row(object, st.sys)}</li>`).join('')}</ul>` : ''}</li>`;
+                <button type="button" class="starmap-row is-group" data-act="toggle" data-id="${esc(key)}"><span class="starmap-row-name">${esc(label)}</span><span class="starmap-row-tags"><span class="starmap-tag is-count">${esc(tn('places', regions.length + members.length))}</span></span></button>
+                ${open ? `<ul class="starmap-list is-nested">${regions.map((region) => `<li>${regionRow(region, st.sys)}</li>`).join('')}${members.map((object) => `<li>${row(object, st.sys)}</li>`).join('')}</ul>` : ''}</li>`;
         }).join('');
         const needs = FLAGS.map((flag) => `<button type="button" class="starmap-chip is-${flag}" data-act="need" data-id="${flag}" aria-pressed="${st.need.includes(flag)}">${esc(t(`need_${flag}`))}</button>`).join('');
         const kinds = KIND_ORDER.filter((kind) => !['star', 'planet', 'moon', 'other'].includes(kind) && system.data.objects.some((object) => object.kind === kind))
             .map((kind) => `<label class="starmap-check"><input type="checkbox" data-kind="${kind}"${st.off.includes(kind) ? '' : ' checked'}> <span>${esc(kindName(kind))}</span></label>`).join('');
+        const rows = `${listed(star, system) ? `<li class="starmap-branch"><span class="starmap-toggle is-empty" aria-hidden="true"></span>${row(star, st.sys)}</li>` : ''}${planets.map((object) => branch(object, system, 0)).join('')}${groups}`;
         paint(ui.parts.tree, `
             <h3 class="starmap-h">${esc(t('list'))} · ${esc(systemName(st.sys))}</h3>
             <p class="starmap-note">${esc(t('listHint'))}</p>
@@ -710,8 +754,7 @@
             <details class="starmap-filters"${ui.filtersOpen ? ' open' : ''}><summary>${esc(t('moreFilters'))}</summary>
                 <label class="starmap-check"><input type="checkbox" data-filter="hidden"${st.hidden ? ' checked' : ''}> <span>${esc(t('showHidden'))}</span></label>
                 <fieldset class="starmap-kinds"><legend>${esc(t('kinds'))}</legend>${kinds}</fieldset></details>
-            <ul class="starmap-list is-root"><li class="starmap-branch"><span class="starmap-toggle is-empty" aria-hidden="true"></span>${row(star, st.sys)}</li>
-                ${planets.map((object) => branch(object, system, 0)).join('')}${groups}</ul>`);
+            ${rows.trim() ? `<ul class="starmap-list is-root">${rows}</ul>` : `<p class="starmap-note starmap-none" role="status">${esc(t('needNone'))}</p>`}`);
     }
 
     function drawHud() {
@@ -1036,11 +1079,19 @@
     function pick(id, options = {}) {
         const found = find(id);
         if (!found) return;
+        let measured = false;
         if (st.measuring && !(st.measure.length === 1 && st.measure[0] === found.id)) {
             st.measure = st.measure.length >= 2 ? [found.id] : [...st.measure, found.id];
-            if (st.measure.length === 2) { st.measuring = false; ensureCargo(); drawHud(); }
+            if (st.measure.length === 2) { st.measuring = false; measured = true; ensureCargo(); drawHud(); }
         }
-        if (found.sys !== st.sys) { switchSystem(found.sys, found.id); return; }
+        // 검색 결과에서 골랐으면 검색을 비운다: 결과가 남아 장소 목록을 아래로 밀지 않게. 초점은 목록의 그 줄로 옮긴다.
+        const within = options.within === 'results' ? 'tree' : options.within;
+        const selector = `[data-act="pick"][data-id="${CSS.escape(found.id)}"]`;
+        if (options.within === 'results') clearSearch();
+        if (found.sys !== st.sys) {
+            switchSystem(found.sys, found.id).then(() => { if (options.fromList && st.focus === found.id) refocus(selector, within); });
+            return;
+        }
         st.focus = found.id;
         ui.sheetOpen = false;
         reveal(found.id);
@@ -1050,14 +1101,49 @@
         drawOver();
         if (st.q) drawResults();
         syncViewer();
-        if (!options.fromMap || !found.o.pos) viewer?.focus(focusTarget());
+        // 방금 두 번째 곳을 골라 거리를 쟀으면 두 곳과 잰 선이 다 보이게 맞춘다.
+        const pair = measured ? measurePair() : null;
+        if (pair) viewer?.frame(pair);
+        else if (!options.fromMap || !found.o.pos) viewer?.focus(focusTarget());
         ui.parts.status.textContent = t('picked', { name: nameOf(found.o) });
-        if (options.fromList) refocus(`[data-act="pick"][data-id="${CSS.escape(found.id)}"]`, options.within);
+        if (options.fromList) refocus(selector, within);
         alignStage(Boolean(options.fromList) && Boolean(found.o.pos || found.o.guess));
     }
     function refocus(selector, within) {
         const node = (within && ui.parts[within] ? ui.parts[within] : ui.mount).querySelector(selector);
         node?.focus({ preventScroll: true });
+    }
+    function clearSearch() {
+        if (!st.q && !ui.parts.search.value) return;
+        const typing = document.activeElement === ui.parts.search || ui.parts.results.contains(document.activeElement);
+        st.q = '';
+        ui.parts.search.value = '';
+        window.clearTimeout(ui.searchTimer);
+        drawResults();
+        // 초점이 있던 결과 줄이 사라졌으면 검색 칸에 둔다 (부른 쪽이 목록의 그 줄로 다시 옮길 수 있다).
+        if (typing && !ui.mount.contains(document.activeElement)) ui.parts.search.focus({ preventScroll: true });
+    }
+    // 채광 구역(소행성대 · 고리)을 목록이나 검색에서 고른다: 채광 화면의 "지도에서 보기"(area=<id>)와 같은 화면이 된다.
+    function pickArea(id, sys, within) {
+        if (within === 'results') clearSearch();
+        const selector = `[data-act="area"][data-id="${CSS.escape(id)}"]`;
+        const done = () => {
+            const region = cur()?.regions.get(id);
+            if (region) ui.parts.status.textContent = t('pickedArea', { name: regionName(region) });
+            refocus(selector, 'tree');
+            if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 699px)').matches && ui.view === 'ready') ui.parts.stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+        };
+        st.area = [id];
+        st.open.add('g:asteroid');
+        if (SYSTEMS.includes(sys) && sys !== st.sys) { switchSystem(sys, null).then(done); return; }
+        st.focus = null;
+        syncHash();
+        drawTree();
+        drawInfo();
+        drawOver();
+        syncViewer();
+        if (viewer && ui.loadedSys === st.sys) aim(false);
+        done();
     }
     function redrawFiltered() {
         syncHash();
@@ -1080,7 +1166,8 @@
         const within = ['tree', 'results', 'info', 'over'].find((key) => ui.parts[key]?.contains(target));
         if (act === 'retry') { openRoute(H.readHash(SECTION)); return; }
         if (ui.phase !== 'ready') return;
-        if (act === 'sys') { if (id !== st.sys) switchSystem(id, null); return; }
+        if (act === 'sys') { if (id !== st.sys) { clearSearch(); switchSystem(id, null); } return; }
+        if (act === 'area') { pickArea(id, target.dataset.sys, within); return; }
         if (act === 'pick') { pick(id, { sys: target.dataset.sys, fromList: true, within }); return; }
         if (act === 'toggle') {
             if (st.open.has(id)) st.open.delete(id); else st.open.add(id);
@@ -1127,7 +1214,7 @@
         if (act === 'measure-clear') { st.measure = []; st.measuring = true; syncHash(); drawHud(); drawOver(); syncViewer(); return; }
         if (act === 'route-clear') { st.route = []; syncHash(); drawOver(); syncViewer(); return; }
         if (act === 'mark-clear') { st.mark = []; syncHash(); drawOver(); syncViewer(); return; }
-        if (act === 'area-clear') { st.area = []; syncHash(); drawOver(); syncViewer(); return; }
+        if (act === 'area-clear') { st.area = []; syncHash(); drawTree(); drawOver(); syncViewer(); return; }
         if (act === 'site-clear') { st.site = null; syncHash(); drawOver(); syncViewer(); return; }
         if (act === 'retry3d') { ui.view = 'idle'; startViewer(); return; }
         if (act === 'share' || act === 'share-place') {

@@ -227,13 +227,42 @@
             ? item.menuName.includes(compact) || item.haystack.includes(normalized)
             : item.featuredIndex >= 0));
         if (!normalized) shortcuts.sort((a, b) => a.featuredIndex - b.featuredIndex);
-        const matches = index.filter(item => !item.menuName && (!normalized || item.haystack.includes(normalized)));
+        // 빈 검색칸에는 자주 쓰는 화면만 보인다(색인 앞쪽 공지를 추천처럼 늘어놓지 않는다).
+        // 검색어가 있으면 제목이 맞는 것부터 놓는다: 같은 이름 → 이름이 그 말로 시작 → 이름에 들어 있음
+        // → 보이는 설명의 앞머리(함선이면 제조사 · 역할) → 설명 뒤쪽 → 화면에 보이지 않는 색인 글.
+        const rank = (item) => {
+            const title = String(item.title).toLowerCase();
+            if (title === normalized) return 0;
+            if (title.startsWith(normalized)) return 1;
+            if (title.includes(normalized)) return 2;
+            const at = String(item.summary).toLowerCase().indexOf(normalized);
+            if (at < 0) return 5;
+            return at < 60 ? 3 : 4;
+        };
+        const matches = !normalized ? [] : index.filter(item => !item.menuName && item.haystack.includes(normalized))
+            .map(item => ({ item, rank: rank(item) })).sort((a, b) => a.rank - b.rank).map(entry => entry.item);
         const all = [...shortcuts, ...matches];
         const results = all.slice(0, limit);
         document.getElementById('search-count').textContent = !normalized ? '' : t('audit.count').replace('{total}', all.length).replace('{shown}', results.length);
         document.getElementById('search-more').hidden = !normalized || results.length === all.length;
         if (results.length === 0) {
-            container.innerHTML = `<div class="search-empty">${escapeHtml(t('search.empty', '검색 결과가 없습니다.'))}</div>`;
+            // 이 검색은 메뉴 · 공지 · 함선 · FAQ 를 찾는다. 장소와 임무는 그 화면의 검색으로 이어 준다(임무는 검색어도 넘긴다).
+            const shown = query.trim().slice(0, 40);
+            const elsewhere = normalized ? [
+                [window.VOLT_HELPER?.buildHash?.('missions', { q: query.trim().slice(0, 80) }) || '#missions', t('search.inMissions', '임무 찾기에서 ‘{q}’ 검색').replace('{q}', shown)],
+                ['#starmap', t('search.inStarmap', '성계지도에서 장소 찾기')],
+            ] : [];
+            container.innerHTML = `<div class="search-empty">${escapeHtml(t('search.empty', '검색 결과가 없습니다.'))}</div>${elsewhere.length ? `<p class="search-elsewhere">${escapeHtml(t('search.elsewhere', '장소와 임무는 이 검색에 들어 있지 않습니다. 아래 화면에서 찾아보세요.'))}</p>` : ''}${elsewhere.map(([hash, label]) => `
+            <button class="search-result" type="button" data-search-go="${escapeHtml(hash)}">
+                <span class="search-result-type">${escapeHtml(t('search.shortcut', '바로가기'))}</span>
+                <span class="search-result-title">${escapeHtml(label)}</span>
+            </button>`).join('')}`;
+            container.querySelectorAll('[data-search-go]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    closeSearch(document.getElementById('search-overlay'), document.getElementById('global-search-input'));
+                    window.location.hash = button.getAttribute('data-search-go');
+                });
+            });
             return;
         }
         container.innerHTML = results.map((item) => `

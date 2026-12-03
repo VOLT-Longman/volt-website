@@ -223,3 +223,28 @@
 /* 구역의 한 칸이 안의 칩 줄(줄바꿈 없음) 너비만큼 늘어나지 않게 한다 */
 #routes-app .routes-mine { grid-template-columns: minmax(0, 1fr); }
 #routes-app .routes-mine > details.routes-context { min-width: 0; }
+
+/* ==========================================================================
+   2026-12-03 다시 점검: 줄 세우는 값이 굵은 숫자로 보이고, 줄 세우기 칸은 결과 바로 위에 하나만.
+   ========================================================================== */
+#routes-app .routes-table thead th { vertical-align: middle; }
+#routes-app .routes-sortbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-2); }
+#routes-app .routes-sortbar label { font-weight: 600; }
+#routes-app .routes-sortbar select { flex: 0 1 300px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--rt-line); background: var(--rt-card-2); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+#routes-app .routes-filter-on { margin-left: var(--space-2); font-size: 13px; font-weight: 400; color: var(--text-2); }
+#routes-app .routes-table td > small.routes-legpart, #routes-app .routes-table td > small.routes-sortval { display: block; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+#routes-app .routes-table .routes-sortval { color: var(--text-1); font-weight: 600; }
+@media (max-width: 700px) {
+    /* 휴대폰 카드: 순위와 걸리는 시간, 돌아오는 길도 보여 준다 (카드 순서의 이유가 보이도록). */
+    .routes-app #routes-table .routes-rank, .routes-app #routes-table .routes-back, .routes-app #routes-table td.routes-timecell { display: block; }
+    #routes-app #routes-table .routes-rank { order: -3; grid-column: 1 / -1; font-size: 12px; font-weight: 600; }
+    #routes-app #routes-table .routes-rank::before { display: inline; margin-right: var(--space-1); font-size: 12px; }
+    #routes-app #routes-table td.routes-timecell { grid-column: 1 / -1; text-align: start; }
+    #routes-app #routes-table td:nth-child(6) { text-align: start; }
+    #routes-app #routes-table td.routes-timecell::before { display: inline; margin-right: var(--space-2); }
+    #routes-app #routes-table td.routes-timecell > small.routes-legpart { display: inline; margin-left: var(--space-2); }
+    #routes-app #routes-table .routes-back::before { display: inline; margin-right: var(--space-2); }
+    #routes-app #routes-table td > small.routes-legpart { white-space: normal; }
+    #routes-app .routes-sortbar select { flex: 1 1 200px; }
+    #routes-app .routes-filter-on { display: block; margin-left: 0; }
+}

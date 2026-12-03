@@ -53,9 +53,11 @@
     }
     function hit() {
         const el = document.elementFromPoint(drag.x, drag.y);
-        const target = el?.closest('[data-panel-key]');
         const col = lane(el);
         if (!col) return null;
+        // 패널 사이 틈에 놓으면 가장 가까운 패널을 기준으로 삼는다(틈이라고 묶음 맨 끝으로 보내지 않는다).
+        const gap = (item) => { const box = item.getBoundingClientRect(); return Math.hypot(Math.max(box.left - drag.x, 0, drag.x - box.right), Math.max(box.top - drag.y, 0, drag.y - box.bottom)); };
+        const target = el.closest('[data-panel-key]') || [...col.querySelectorAll('[data-panel-key]')].filter((item) => item.getClientRects().length).sort((a, b) => gap(a) - gap(b))[0];
         const box = target?.getBoundingClientRect();
         return { target, col, after: box ? drag.y >= box.top + box.height / 2 : false };
     }
@@ -135,6 +137,11 @@
             const list = visible(Number(lane(item).dataset.panelColumn));
             menu.querySelector('[data-panel-move="up"]').disabled = list[0] === item.dataset.panelKey;
             menu.querySelector('[data-panel-move="down"]').disabled = list.at(-1) === item.dataset.panelKey;
+            // 두 묶음은 화면 너비에 따라 위아래로 쌓이거나 나란히 놓인다. 단추 이름은 실제로 옮겨 가는 쪽을 말한다.
+            const own = lane(item).getBoundingClientRect();
+            const other = root().querySelector('[data-panel-column="' + (1 - Number(lane(item).dataset.panelColumn)) + '"]')?.getBoundingClientRect();
+            const across = menu.querySelector('[data-panel-move="other"]');
+            across.textContent = across.dataset[other && other.top >= own.bottom ? 'labelDown' : other && other.bottom <= own.top ? 'labelUp' : 'labelSide'];
         }
         const action = e.target.closest('[data-panel-move]');
         if (action) move(item.dataset.panelKey, action.dataset.panelMove);

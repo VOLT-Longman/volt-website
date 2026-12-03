@@ -62,6 +62,7 @@ for (const width of [1440, 390]) test(`${width}px 제작 → 채광 → 운송 �
     await page.locator('#loadout-ship-search').fill('prospector');
     await page.locator('[data-loadout-ship="misc_prospector"]').click();
     await expect(page.locator('#loadout-ship-title')).toContainText('프로스펙터');
+    await require('./loadout-helpers').expandEquipment(page); // 휴대폰에서는 장비 패널이 접힌 채 시작한다
     await page.locator('.loadout-slot:not(.is-parent)', { hasText: '아버 MH1 채광 레이저' }).first().locator('[data-loadout-detail]').click();
     await page.locator('[data-loadout-detail-tab="craft"]').click();
     await page.locator('[data-loadout-craft-plan]').click();

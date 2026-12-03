@@ -56,13 +56,13 @@
             mineHint: '다른 무역 화면과 함께 쓰는 값입니다. 이 브라우저에만 저장됩니다.',
             ship: '내 함선',
             shipNone: '함선을 고르세요',
-            shipCargo: '{name} ({scu}\u00a0SCU)',
-            shipCargoUnknown: '{name} (화물칸: 게임 자료에 없음)',
+            shipCargo: '{name} · {scu}\u00a0SCU',
+            shipCargoUnknown: '{name} · 게임 자료에 없음',
             shipHold: '화물칸 {scu} · 가장 큰 상자 {box}\u00a0SCU',
             budget: '쓸 수 있는 돈 (aUEC)',
             budgetHint: '비워 두면 돈으로 수량을 줄이지 않습니다.',
-            age: '가격 보고를 며칠 전 것까지 쓸까요',
-            ageHint: '기본은 3일입니다. 더 오래된 보고는 계산에 넣지 않습니다.',
+            age: '가격 보고를 언제 것까지 쓸지',
+            ageHint: '더 오래된 보고는 계산에 넣지 않습니다.',
             timeTitle: '시간 가정 고치기',
             timeHint: '아래 값은 게임 파일에 없어서 우리가 정한 기본값입니다. 직접 재 본 값으로 바꾸면 추정이 그만큼 맞아집니다. 단위는 초입니다.',
             timeReset: '기본값으로 되돌리기',
@@ -97,28 +97,29 @@
             diff: '구간마다 다른 상품 싣기',
             goods: '한 곳에서 싣는 상품 가짓수',
             goodsN: '{n}가지',
-            runTour: '여러 곳 돌기',
+            runTour: '경로 찾기',
             legalOnly: '불법 화물은 빼기',
             legalOnlyHint: '합법인지 알 수 없는 상품도 함께 뺍니다.',
             legalOff: '상품 자료를 받지 못해 합법 여부를 가릴 수 없습니다. 모든 상품을 넣어 계산합니다.',
             searchLegs: '구간마다 실을 것을 계산하는 중입니다…',
             searchAll: '모든 조합을 견주는 중입니다… {done} / {total}',
             searching: '찾는 중입니다… {done} / {total} 단계',
-            finishing: '찾은 순회를 정리하는 중입니다…',
+            finishing: '찾은 경로를 정리하는 중입니다…',
             cancel: '그만 찾기',
             cancelled: '찾기를 멈췄습니다.',
-            tourIdle: '조건을 정하고 "여러 곳 돌기"를 누르세요. 가격 보고와 내 함선 화물칸으로 이익이 나는 구간을 이어 붙입니다.',
+            tourIdle: '조건을 정하고 "경로 찾기"를 누르세요. 가격 보고와 내 함선 화물칸으로 이익이 나는 구간을 이어 붙입니다.',
             needShip: '먼저 "내 조건"에서 함선을 고르세요.',
             'problem.no-ship': '먼저 "내 조건"에서 함선을 고르세요.',
             'problem.unknown-ship': '이 함선은 화물 자료에 없습니다. 다른 함선을 고르세요.',
             'problem.cargo-unknown': '이 함선의 화물칸 크기는 게임 자료에 없어서 계산할 수 없습니다.',
             'problem.no-cargo': '이 함선은 기본 장착에 화물칸이 없습니다.',
-            'problem.unknown-terminal': '고른 터미널을 가격 자료에서 찾을 수 없습니다.',
+            'problem.unknown-terminal': '고른 거래소를 가격 자료에서 찾을 수 없습니다.',
             noPrices: '쓸 수 있는 가격 보고가 없습니다. 가격 기준일을 늘리거나 잠시 뒤 다시 시도해 주세요.',
-            noTours: '이 조건으로 이익이 나는 순회를 찾지 못했습니다. 들르는 곳 수를 줄이거나 조건을 풀어 보세요.',
-            results: '찾은 순회 {n}개',
-            shortened: '{want}곳을 도는 순회는 없어서 {got}곳짜리를 보여 줍니다.',
-            partial: '조합이 너무 많아 전부 견주지는 못했습니다. 마지막에 들른 곳마다 좋은 후보를 남기며 찾았으므로 더 좋은 순회가 빠졌을 수 있습니다. 출발지를 정하거나 들르는 곳 수를 줄이면 전부 견줍니다.',
+            noTours: '이 조건으로 이익이 나는 경로를 찾지 못했습니다. 들르는 곳 수를 줄이거나 조건을 풀어 보세요.',
+            results: '찾은 경로 {n}개',
+            shortened: '{want}곳을 도는 경로는 없어서 {got}곳짜리를 보여 줍니다.',
+            reinvest: '앞 구간에서 번 돈은 다음 구간에서 다시 씁니다. 그래서 "한 번에 가장 많이 드는 돈"이 내 예산({b})보다 클 수 있습니다.',
+            partial: '조합이 너무 많아 전부 견주지는 못했습니다. 마지막에 들른 곳마다 좋은 후보를 남기며 찾았으므로 더 좋은 경로가 빠졌을 수 있습니다. 출발지를 정하거나 들르는 곳 수를 줄이면 전부 견줍니다.',
             searchFailed: '계산하다가 문제가 생겼습니다. 조건을 바꾸거나 잠시 뒤 다시 해 주세요.',
             noMoney: '쓸 수 있는 돈이 0이라 아무것도 살 수 없습니다. "내 조건"에서 돈을 늘리거나 칸을 비워 두세요.',
             hasIllegal: '불법 화물 포함',
@@ -137,7 +138,7 @@
             unknownTime: '시간을 추정할 수 없음',
             openPlan: '계획 보기',
             back: '목록으로',
-            planTitle: '순회 계획',
+            planTitle: '들르는 순서',
             planLead: '들르는 순서대로 무엇을 사고 어디서 파는지입니다.',
             copy: '이 화면 주소 복사',
             legNo: '{n}구간',
@@ -179,7 +180,7 @@
             mixEmpty: '빈 화물칸에 싣기',
             mixBoard: '이미 실은 화물 팔기',
             at: '지금 있는 곳',
-            atPick: '터미널을 고르세요',
+            atPick: '거래소를 고르세요',
             atOptional: '정하지 않음 (시간을 계산하지 않음)',
             fixed: '꼭 실을 상품',
             fixedHint: '이 상품들은 정한 양만큼 먼저 싣습니다. 손해가 나도 싣습니다.',
@@ -250,19 +251,19 @@
             loading: 'Loading data…',
             retry: 'Try again',
             tabTour: 'Visit multiple stops',
-            tabMix: 'Load several goods',
+            tabMix: 'Mixed cargo',
             tabsLabel: 'Choose a tool',
             mine: 'My conditions',
             mineHint: 'Shared with the other trade screens. Stored in this browser only.',
             ship: 'My ship',
             shipNone: 'Choose a ship',
-            shipCargo: '{name} ({scu}\u00a0SCU)',
-            shipCargoUnknown: '{name} (hold: not in the game files)',
+            shipCargo: '{name} · {scu}\u00a0SCU',
+            shipCargoUnknown: '{name} · not in the game files',
             shipHold: 'Hold {scu} · largest box {box}\u00a0SCU',
             budget: 'Money I can spend (aUEC)',
             budgetHint: 'Leave empty to not limit quantities by money.',
-            age: 'Use price reports up to how many days old',
-            ageHint: 'The default is 3 days. Older reports are left out of the calculation.',
+            age: 'Use price reports up to',
+            ageHint: 'Older reports are left out of the calculation.',
             timeTitle: 'Change the time assumptions',
             timeHint: 'These values are not in the game files; they are our own default guesses. Replace them with times you measured and the estimates get that much closer. All in seconds.',
             timeReset: 'Back to defaults',
@@ -297,7 +298,7 @@
             diff: 'Never carry the same good twice',
             goods: 'Goods loaded at each stop',
             goodsN: '{n}',
-            runTour: 'Find tours',
+            runTour: 'Find routes',
             legalOnly: 'Leave out illegal cargo',
             legalOnlyHint: 'Goods whose legality is unknown are left out too.',
             legalOff: 'The goods list could not be loaded, so legality cannot be checked. All goods are used.',
@@ -307,7 +308,7 @@
             finishing: 'Putting the tours together…',
             cancel: 'Stop searching',
             cancelled: 'Search stopped.',
-            tourIdle: 'Set your conditions and press "Find tours". Profitable legs are chained using the price reports and your ship\'s hold.',
+            tourIdle: 'Set your conditions and press "Find routes". Profitable legs are chained using the price reports and your ship\'s hold.',
             needShip: 'Choose a ship under "My conditions" first.',
             'problem.no-ship': 'Choose a ship under "My conditions" first.',
             'problem.unknown-ship': 'This ship is not in the cargo data. Choose another ship.',
@@ -317,6 +318,7 @@
             noPrices: 'There are no usable price reports. Allow older reports or try again shortly.',
             noTours: 'No profitable tour was found for these conditions. Try fewer places or looser conditions.',
             results: '{n} tours found',
+            reinvest: 'Money earned on earlier legs is spent again on later legs, so "Most money needed at once" can be higher than your budget ({b}).',
             shortened: 'No tour visits {want} places, so tours with {got} places are shown.',
             partial: 'There were too many combinations to compare them all. Good candidates were kept for every last stop, so a better tour may be missing. Set a start or visit fewer places to compare everything.',
             searchFailed: 'Something went wrong during the calculation. Change the conditions or try again shortly.',
@@ -1508,6 +1510,19 @@
     const timeValue = (seconds) => (seconds === null || seconds === undefined ? esc(t('unknownTime')) : `${esc(H.duration(seconds))} ${estMark()}`);
     const hourValue = (value) => (H.isKnown(value) ? `${esc(money(Math.round(value)))} ${estMark()}` : esc(t('unknownTime')));
 
+    // 항성계 목록의 순서: 한 번 왕복 · 시세 화면과 같게 스탠턴 · 파이로 · 닉스 먼저, 나머지는 이름순.
+    function systemOrder(systems) {
+        const known = ['Stanton', 'Pyro', 'Nyx'];
+        const list = [...new Set(systems.filter(Boolean))].sort();
+        return [...known.filter((system) => list.includes(system)), ...list.filter((system) => !known.includes(system))];
+    }
+
+    // 예산을 정했으면, 번 돈을 다음 구간에 다시 쓴다는 것을 적는다 ("한 번에 가장 많이 드는 돈"이 예산보다 클 수 있는 이유).
+    function reinvestNote() {
+        const budget = E.state.get().budget;
+        return budget === null || budget === undefined ? [] : [{ key: 'reinvest', vars: { b: H.price(budget) } }];
+    }
+
     function assumptionList(codes, notes) {
         const lang = H.lang();
         const lines = [...new Set(codes || [])].map((code) => E.ASSUMPTIONS[code] && E.ASSUMPTIONS[code][lang]).filter(Boolean);
@@ -1555,8 +1570,8 @@
             <summary class="helper-condition">${H.conditionRow(state)}</summary>
             <p class="tours-hint">${esc(t('mineHint'))}</p>
             <div class="tours-grid">
-                ${field(H.lang() === 'ko' ? '항성계' : 'Star system', select('system', state.system, ['', ...new Set(data.terminals.map((row) => row.system).filter(Boolean))].map((value) => ({ value, label: H.systemLabel(value) })), ' data-cond-field="system"'))}
-                ${field(t('age'), numberInput('age', state.maxAgeDays, ' min="0.5" max="365" step="0.5" data-cond-field="age"'), t('ageHint'))}
+                ${field(H.lang() === 'ko' ? '항성계' : 'Star system', select('system', state.system, ['', ...systemOrder(data.terminals.map((row) => row.system))].map((value) => ({ value, label: H.systemLabel(value) })), ' data-cond-field="system"'))}
+                ${field(t('age'), select('age', state.maxAgeDays, H.priceAgeOptions(state.maxAgeDays), ' data-cond-field="age"'), t('ageHint'))}
             </div>
             <details class="tours-times" data-times${timeOpen ? ' open' : ''}>
                 <summary>${esc(t('timeTitle'))}</summary>
@@ -1642,7 +1657,7 @@
         return `<h3 class="tours-results-title" data-results tabindex="-1">${esc(t('results', { n: result.chains.length }))}</h3>
             ${notes.map((note) => `<p class="tours-note">${esc(note)}</p>`).join('')}
             <ol class="tours-cards">${cards}</ol>
-            ${assumptionList(result.chains.flatMap((chain) => chain.assumptions))}`;
+            ${assumptionList(result.chains.flatMap((chain) => chain.assumptions), reinvestNote())}`;
     }
 
     function limitedText(good) {
@@ -1737,7 +1752,7 @@
                 ${stat(t('oldest'), esc(H.age(chain.oldestAt)))}
             </dl>
             <ol class="tours-legs">${legs}</ol>
-            ${assumptionList(chain.assumptions)}`;
+            ${assumptionList(chain.assumptions, reinvestNote())}`;
     }
 
     // ── 그리기: 섞어 싣기 ───────────────────────────────────────────────────

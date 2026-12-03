@@ -67,11 +67,11 @@ test.describe('CSS 회귀 (P2-4)', () => {
         const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
         const page = await ctx.newPage();
         await mockApi(page);
-        // 휴대폰 기본 보기(한 줄 목록)에는 격납고 단추가 없다(상세에서 누른다). 카드 보기에서 잰다.
+        // 카드 보기의 별 단추를 잰다(한 줄 목록의 별은 recheck-1203-ships.spec.js 가 44px 로 잰다).
         await gotoSection(page, '#ships?view=cards');
-        const box = await page.locator('#ships-grid .hangar-toggle-btn').first().boundingBox();
-        expect(box.width).toBeGreaterThanOrEqual(36);
-        expect(box.height).toBeGreaterThanOrEqual(36);
+        // 제원 자료(지연 로드)가 오면 카드를 다시 그린다 — 그리는 도중에 사라진 카드는 다시 잰다.
+        const star = page.locator('#ships-grid .hangar-toggle-btn').first();
+        await expect.poll(async () => { const box = await star.boundingBox(); return box ? Math.min(box.width, box.height) : 0; }).toBeGreaterThanOrEqual(36);
         await ctx.close();
     });
 

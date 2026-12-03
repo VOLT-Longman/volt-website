@@ -44,7 +44,7 @@
 .fabricator-app .fab-matfilter[open], .fabricator-app .fab-notes[open] { padding-bottom: 12px; }
 .fabricator-app .fab-matfilter summary, .fabricator-app .fab-notes summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
 .fabricator-app .fab-notes { display: block; font-size: 13px; color: var(--color-text-secondary); }
-.fabricator-app .fab-notes h4 { font-size: 13px; color: var(--color-text-primary); }
+.fabricator-app .fab-notes h3 { font-size: 13px; color: var(--color-text-primary); }
 .fabricator-app .fab-notes p { margin-top: 6px; }
 .fabricator-app .fab-count { font-size: 13px; color: var(--color-text-secondary); }
 .fabricator-app .fab-list { display: grid; gap: 6px; }
@@ -118,12 +118,15 @@
 .fabricator-app .fab-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* 교환 */
-.fabricator-app .fab-trades { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.fabricator-app .fab-trades { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+.fabricator-app .fab-trade:focus { outline: none; }
+.fabricator-app .fab-trade:focus-visible { outline: 2px solid var(--volt-orange); outline-offset: 2px; }
+.fabricator-app .fab-subtabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .fabricator-app .fab-trade { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--fb-line); border-radius: var(--radius-md); background: var(--fb-card); min-width: 0; }
 .fabricator-app .fab-trade h4 { font-size: 16px; overflow-wrap: anywhere; }
 .fabricator-app .fab-trade h5 { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 2px; }
 .fabricator-app .fab-trade ul { display: grid; gap: 2px; font-size: 14px; }
-.fabricator-app .fab-tradegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.fabricator-app .fab-tradegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .fabricator-app .fab-access { padding-top: 8px; border-top: 1px solid var(--fb-line); }
 .fabricator-app .fab-access ul { font-size: 13px; color: var(--color-text-secondary); }
 
@@ -154,7 +157,7 @@
     .fabricator-app .fab-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fabricator-app .fab-tab { padding: 0 8px; }
     .fabricator-app .fab-detail { padding: 12px; }
-    .fabricator-app .fab-slots, .fabricator-app .fab-trades, .fabricator-app .fab-poolitems { grid-template-columns: minmax(0, 1fr); }
+    .fabricator-app .fab-slots, .fabricator-app .fab-trades, .fabricator-app .fab-poolitems, .fabricator-app .fab-tradegrid { grid-template-columns: minmax(0, 1fr); }
     .fabricator-app .fab-table th, .fabricator-app .fab-table td { padding: 4px 8px; }
     .fabricator-app .fab-rowside { max-width: 40%; }
 }

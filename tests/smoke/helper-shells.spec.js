@@ -371,14 +371,13 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
     await awarding.click();
     const preview = page.locator('dialog[open]');
     await expect(preview.locator('h3')).toHaveText(await awarding.textContent());
-    const tabOpened = page.waitForEvent('popup');
-    await preview.getByRole('link', { name: '자세히 보기 (새 탭)' }).click();
-    const tab = await tabOpened;
-    await mockApi(tab, { fleet: true });
-    await tab.reload();
-    await expect(tab.locator(`#missions-app .missions-detail[data-ms-detail="${missionId}"]`)).toBeVisible();
-    await tab.close();
+    // 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 설계도에 돌아온다.
+    await preview.getByRole('link', { name: '자세히 보기', exact: true }).click();
+    await expect(page.locator(`#missions-app .missions-detail[data-ms-detail="${missionId}"]`)).toBeVisible();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await page.goBack();
     await expect(page.locator('section#fabricator')).toHaveClass(/active/);
+    await expect(page.locator('#fab-detail-title')).toHaveText(bpName);
     expect(await tracker.collect()).toEqual([]);
 });
 

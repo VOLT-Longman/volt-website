@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection } = require('./helpers');
+const { expandEquipment } = require('./loadout-helpers');
 
 const titan = { uuid: '0079c5d5-1678-4f8c-85ba-18ca8f642af6', name: 'Aegis Avenger Titan', shops: [
     { shop: 'New Deal', place: 'Lorville', system: 'Stanton', price: 1350000, updatedAt: 1700000000 },
@@ -36,6 +37,7 @@ for (const width of [1440, 390, 320]) test(`${width}px 관련 성능을 묶고 �
     await expect(page.locator('.loadout-hull .loadout-signatures')).toContainText('EM 시그니쳐');
     await expect(page.locator('.loadout-power-plan')).not.toContainText('EM 시그니쳐');
     await page.locator('[data-loadout-jump="equipment"]').click();
+    await expandEquipment(page);
     await page.locator('.loadout-group.is-shield [data-loadout-power]').first().click();
     await expect(page.locator('.loadout-system-facts .loadout-change').first()).toBeVisible();
     await expect(page.locator('.loadout-signatures .loadout-change').first()).toContainText('−');

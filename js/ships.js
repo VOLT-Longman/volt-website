@@ -81,6 +81,13 @@
         const labelsEn = { small: 'Small', medium: 'Medium', large: 'Large', capital: 'Capital', vehicle: 'Ground vehicle' };
         return currentLang() === 'en' ? (labelsEn[size] || size || ship.size) : (labels[size] || ship.size);
     }
+    // 크기는 어디서나 같은 말(지상·소형·중형·대형·캐피탈)로 적는다. 게임 등급(S3)이 있으면 뒤에 붙인다: '중형 (S3)'.
+    function shipSizeDisplay(ship) {
+        const tag = shipSizeTag(ship);
+        const label = tag ? taxoTagLabel('size', tag) : (isRsiOfficialShip(ship) ? rsiSizeDisplay(ship) : tx(ship, 'size'));
+        const grade = String(canonicalShip(ship)?.size || '');
+        return /^S\d+$/.test(grade) ? `${label} (${grade})` : label;
+    }
     // crew 이관(D3): ON이면 Erkul live.crewSize(단일 숫자)를 공개 기준값으로. OFF는 레거시 수기값.
     function crewDisplay(ship) {
         const c = canonicalShip(ship);
@@ -107,7 +114,7 @@
     function cargoDisplay(ship) {
         const c = canonicalShip(ship);
         if (c?.source === 'rsi-official') return Number.isFinite(c.cargoScu) ? `${c.cargoScu.toLocaleString('en-US')}\u00a0SCU` : officialMissingValue();
-        return c && c.cargoScu != null ? `${c.cargoScu.toLocaleString('en-US')}\u00a0SCU` : '—';
+        return c && c.cargoScu != null ? `${c.cargoScu.toLocaleString('en-US')}\u00a0SCU` : (currentLang() === 'en' ? 'Not in game data' : '게임 자료에 없음');
     }
     function cargoValueNum(ship) {
         const c = canonicalShip(ship);
@@ -298,7 +305,7 @@
         const label = document.createElement('label');
         label.className = 'ship-filter-axis-label';
         label.htmlFor = 'ship-role-search';
-        label.textContent = i18nT('ships.detailRoleLabel', '세부 역할');
+        label.textContent = currentLang() === 'en' ? 'Find a role' : '역할 찾기';
         row.append(label, buildRoleCombobox(roles));
         return row;
     }
@@ -333,6 +340,13 @@
             li.textContent = en ? roleLabel(en) : i18nT('ships.allRoles', '전체');
             listbox.appendChild(li);
         });
+        const none = document.createElement('li');
+        none.className = 'ship-role-none'; none.hidden = true;
+        none.setAttribute('role', 'option');
+        none.setAttribute('aria-disabled', 'true');
+        none.setAttribute('aria-selected', 'false');
+        none.textContent = currentLang() === 'en' ? 'No matching role.' : '맞는 역할이 없습니다.';
+        listbox.appendChild(none);
         root.append(input, clearBtn, listbox);
         return root;
     }
@@ -395,7 +409,9 @@
         if (!details) return;
         details.hidden = !group;
         if (!group) return;
-        const label = i18nT('ships.detailRoleLabel', '세부 역할');
+        // 줄 이름에 고른 활동을 붙인다('전투 세부 역할') — 아래 '역할 찾기' 칸과 헷갈리지 않게.
+        const detailLabel = i18nT('ships.detailRoleLabel', '세부 역할');
+        const label = currentLang() === 'en' ? `${detailLabel}: ${taxoTagLabel('activity', group.key)}` : `${taxoTagLabel('activity', group.key)} ${detailLabel}`;
         details.setAttribute('aria-label', label);
         if (details.dataset.activityKey !== group.key) {
             details.dataset.activityKey = group.key;
@@ -453,13 +469,17 @@
         const q = String(query || '').trim().toLowerCase();
         const activity = taxo()?.browseGroups?.find((group) => group.key === shipState.activity);
         let firstVisible = null;
+        let matched = 0;
         root.querySelectorAll('.ship-role-option').forEach((opt) => {
             const en = opt.getAttribute('data-role-option');
             const allowed = !en || !activity || activity.roles.includes(en);
             const show = allowed && (!q || en === '' || `${opt.textContent} ${en}`.toLowerCase().includes(q));
             opt.hidden = !show;
+            if (show && en) matched += 1;
             if (show && !firstVisible) firstVisible = opt;
         });
+        // 맞는 역할이 없으면 '전체' 한 줄만 남기지 않고 이유를 적는다.
+        root.querySelector('.ship-role-none').hidden = matched > 0;
         setRoleActive(firstVisible);
     }
     function setRoleActive(opt) {
@@ -493,9 +513,16 @@
         const activity = event.target.closest('[data-activity]');
         const activityDetail = event.target.closest('[data-activity-detail]');
         if (activity || event.target.closest('[data-axis-clear="activity"]')) {
-            shipState.activity = activity?.dataset.activity || '';
+            // 켜진 활동을 다시 누르면 꺼진다(크기·역할 칩과 같게).
+            const picked = activity?.dataset.activity || '';
+            const next = picked === shipState.activity ? '' : picked;
+            // 활동을 고르면 '역할' 줄이 그 활동의 세부 역할로 바뀌므로 먼저 고른 역할은 풀린다 — 말없이 풀지 않는다.
+            const dropped = Boolean(next) && (shipState.roleTags.length > 0 || Boolean(shipState.detailRole));
+            shipState.activity = next;
             shipState.roleTags = []; shipState.detailRole = '';
-            closeRoleListbox(); renderShips(); return true;
+            closeRoleListbox(); renderShips();
+            if (dropped) showToast(currentLang() === 'en' ? 'Your earlier role selection was cleared.' : '먼저 고른 역할 선택은 해제되었습니다.');
+            return true;
         }
         if (activityDetail) { shipState.detailRole = activityDetail.dataset.activityDetail; renderShips(); return true; }
         const sizeBtn = event.target.closest('[data-size-tag]');
@@ -615,6 +642,9 @@
     }
     function shipListKey() { return JSON.stringify(shipFilterParams()); }
     let writtenShipHash = '';
+    // 상세 창에 열려 있는 함선(주소의 ship=). 창을 열면 적고 닫으면 지운다 — 그 주소를 받은 사람은 같은 함선 창이 바로 열린다.
+    let openShipId = '';
+    let linkedShipId = '';
     function writeShipHash() {
         const helper = window.VOLT_HELPER;
         if (!helper || helper.parseHash().section !== 'ships') return;
@@ -622,6 +652,7 @@
         const count = Math.min(shipPaging.count, shipTotal || shipPaging.count);
         writtenShipHash = helper.writeHash('ships', {
             ...shipFilterParams(),
+            ship: openShipId,
             view: view === defaultShipView() ? '' : view,
             n: count > SHIP_PAGE_SIZE ? count : '',
         });
@@ -642,6 +673,7 @@
         shipState.purpose = '';
         shipState.selectedTags = [];
         if (params.view === 'cards' || params.view === 'list') setShipView(params.view, false);
+        linkedShipId = params.ship || '';
         const count = Math.floor(Number(params.n) || 0);
         shipPaging = { key: shipListKey(), count: count > SHIP_PAGE_SIZE ? Math.min(count, 1000) : SHIP_PAGE_SIZE };
     }
@@ -693,7 +725,11 @@
         renderShipResultsSummary(ships.length);
         renderShipPurposeSummary(ships.length);
         if (ships.length === 0) {
-            const empty = el('div', { class: 'ships-empty' }, el('p', null, i18nT('ships.empty', '검색 결과가 없습니다.')));
+            // '내 격납고만'이 켜져 있으면 왜 비었는지와 담는 방법을 적는다.
+            const hangarHint = currentLang() === 'en'
+                ? 'No ship in your hangar matches. Press ☆ on a ship to add it to your hangar.'
+                : '내 격납고에 담은 함선 가운데 맞는 함선이 없습니다. 함선의 ☆ 를 누르면 격납고에 담깁니다.';
+            const empty = el('div', { class: 'ships-empty' }, el('p', null, shipState.hangarOnly ? hangarHint : i18nT('ships.empty', '검색 결과가 없습니다.')));
             if (activeShipFilters().length || shipState.query.trim()) {
                 empty.append(el('button', { class: 'btn btn-secondary', type: 'button', 'data-ship-reset': '' }, currentLang() === 'en' ? 'Clear search and filters' : '검색·필터 지우기'));
             }
@@ -729,6 +765,22 @@
         document.getElementById('ship-advanced-toggle')?.classList.toggle('has-active', count > 0);
         renderShipCompareBar();
         writeShipHash();
+        openLinkedShip();
+    }
+    // 주소에 적힌 함선(ship=)의 상세 창을 연다. 함선 자료를 다 받은 뒤, 함선DB 화면에서만.
+    function openLinkedShip() {
+        if (!linkedShipId || canonicalLoading() || canonicalLoadFailed()) return;
+        const ship = getShipById(linkedShipId);
+        linkedShipId = '';
+        if (ship && ship.id !== openShipId && window.VOLT_HELPER?.parseHash().section === 'ships') openShipModal(ship);
+    }
+    // 상세 창이 닫혔다(main.js closeModal 이 알려 준다): 주소에서 함선을 지운다.
+    // 뒤로 가기로 닫힐 때는 겹침 창 처리가 끝난 뒤의 주소에도 한 번 더 적는다.
+    function onShipModalClosed() {
+        if (!openShipId) return;
+        openShipId = '';
+        writeShipHash();
+        window.setTimeout(writeShipHash, 0);
     }
     // "248척 중 24척 표시" + 더 보기. 개수는 role=status 라서 이어 붙일 때 화면 낭독기가 읽는다.
     function shipPagerNode(shown, total) {
@@ -930,7 +982,7 @@
     }
     function renderShipPlannerButton(ship) {
         if (!isPlannerEligibleShip(ship)) return '';
-        return `<button class="ship-planner-toggle" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '\ubb34\uc5ed \ud50c\ub798\ub108\uc5d0\uc11c \uc0ac\uc6a9'))}</button>`;
+        return `<button class="ship-planner-toggle" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '\ubb34\uc5ed\ud50c\ub798\ub108\uc5d0\uc11c \uc0ac\uc6a9'))}</button>`;
     }
     function renderHangarToggleButton(ship, label = false) {
         const owned = isInHangar(ship.id);
@@ -1293,9 +1345,11 @@
                 const row = body.insertRow();
                 cell(row, 'th', en ? english : ko).scope = 'row';
                 const values = records.map(record => record?.[key]);
+                // 자료가 있는 함선끼리만 견준다 — 자료 없는 함선이 끼어도 '가장 높음' 표시가 남는다.
+                const known = values.filter(Number.isFinite);
                 for (const value of values) {
                     const td = cell(row, 'td', value == null ? '—' : format.format(value));
-                    if (values.every(Number.isFinite) && value === Math.max(...values) && values.some(other => other < value)) {
+                    if (Number.isFinite(value) && value === Math.max(...known) && known.some(other => other < value)) {
                         td.classList.add('compare-winner');
                         const note = cell(td, 'small', en ? 'Highest' : '가장 높음');
                         note.className = 'stock-best';
@@ -1366,14 +1420,13 @@
             { label: i18nT('ships.mfr', '\uc81c\uc870\uc0ac'), key: 'manufacturer', format: (ship) => displayedManufacturer(ship) },
             { label: i18nT('ships.role', '\uc5ed\ud560'), key: 'role', format: (ship) => roleDisplay(ship) },
             // focus \uc81c\uac70(D7): ON\uc740 VOLT \ud3b8\uc9d1 \ubd84\ub958 \ud589\uc744 \ube44\uad50\ud45c\uc5d0\uc11c \ube80\ub2e4.
-            { label: i18nT('ships.size', '\ud06c\uae30'), key: 'size', format: (ship) => isRsiOfficialShip(ship) ? rsiSizeDisplay(ship) : tx(ship, 'size') },
-            { label: i18nT('ships.crew', '\uc2b9\ubb34\uc6d0'), key: 'crew', format: (ship) => crewDisplay(ship), rawValue: (ship) => crewMax(ship), numeric: true, higherIsBetter: true },
+            { label: i18nT('ships.size', '\ud06c\uae30'), key: 'size', format: (ship) => shipSizeDisplay(ship) },
+            { label: i18nT('ships.crew', '\uc2b9\ubb34\uc6d0'), key: 'crew', format: (ship) => crewDisplay(ship) },
             { label: i18nT('ships.cargo', '\ud654\ubb3c'), key: 'cargo', format: (ship) => cargoDisplay(ship), rawValue: (ship) => cargoValueNum(ship), numeric: true, higherIsBetter: true },
             // priceUsd: \ud50c\ub798\uadf8 ON\uc774\uba74 \uacf5\uac1c \ubaa8\ub378\uc5d0\uc11c \uc81c\uac70(D4). OFF\ub294 \ub808\uac70\uc2dc \uc720\uc9c0.
         ];
         return `<div class="modal-header">
                 <div>
-                    <span class="eyebrow">Ship Compare</span>
                     <h2>${escapeHtml(i18nT('ships.compareTitle', '\ud568\uc120 \ube44\uad50'))}</h2>
                 </div>
                 <button class="modal-close" type="button" aria-label="${escapeHtml(i18nT('ships.modalClose', '\ubaa8\ub2ec \ub2eb\uae30'))}">\u00d7</button>
@@ -1397,6 +1450,7 @@
                 <div class="ship-compare-tags">
                     ${ships.map((ship) => `<section>
                         <h3>${escapeHtml(getShipDisplayName(ship))}</h3>
+                        <button class="btn btn-secondary ship-compare-use" type="button" data-open-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'View details' : '상세 보기'}</button>
                         ${renderShipPlannerAction(ship, 'btn btn-secondary ship-compare-use')}
                     </section>`).join('')}
                 </div>
@@ -1406,7 +1460,9 @@
         const cargoLeader = getShipByMetric(ships, (ship) => cargoValueNum(ship), 'max');
         const crewLeader = getShipByMetric(ships, (ship) => crewMin(ship), 'min');
         const largeOpsLeader = getShipByMetric(ships, (ship) => (crewMax(ship) == null ? null : cargoValueNum(ship) + crewMax(ship) * 10), 'max');
-        const smallOpsLeader = getShipByMetric(ships, (ship) => (crewMin(ship) == null ? null : crewMin(ship) * 100 - cargoValueNum(ship)), 'min');
+        // 소규모/입문: 최소 승무원이 가장 적은 함선. 같으면 화물이 많은 쪽.
+        const fewestCrew = crewLeader ? crewMin(crewLeader) : null;
+        const smallOpsLeader = getShipByMetric(ships.filter((ship) => fewestCrew != null && crewMin(ship) === fewestCrew), (ship) => cargoValueNum(ship), 'max');
         return `<section class="ship-compare-summary">
             <h3>${escapeHtml(i18nT('ships.compareSummary', '비교 요약'))}</h3>
             <div>
@@ -1415,7 +1471,6 @@
                 ${renderComparisonSummaryItem(i18nT('ships.largeOps', '대형 작전'), largeOpsLeader)}
                 ${renderComparisonSummaryItem(i18nT('ships.smallOps', '소규모/입문 운용'), smallOpsLeader)}
             </div>
-            <ul>${ships.map(renderComparisonTagNote).join('')}</ul>
         </section>`;
     }
     // 값을 모르는 함선(null)은 순위에서 뺀다. 모두 모르면 null → 요약에 '—'.
@@ -1427,11 +1482,7 @@
         })[0]?.ship || null;
     }
     function renderComparisonSummaryItem(label, ship) {
-        return `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(ship ? ship.name : '—')}</strong></article>`;
-    }
-    function renderComparisonTagNote(ship) {
-        // tags 제거(D7): ON은 VOLT 편집 태그 기반 노트를 표시하지 않는다(함선명만).
-        return `<li><strong>${escapeHtml(ship.name)}</strong></li>`;
+        return `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(ship ? getShipDisplayName(ship) : '—')}</strong></article>`;
     }
     function renderComparisonRow(field, ships) {
         const values = ships.map((ship) => {
@@ -1452,8 +1503,8 @@
             : -1;
         const displays = ships.map((ship, index) => {
             const display = field.format(ship);
-            const winner = field.numeric && index === bestIndex && values[index] !== null;
-            return `<td class="${winner ? 'compare-winner' : ''}">${escapeHtml(display)}</td>`;
+            const winner = field.numeric && index === bestIndex && values[index] !== null && comparable.some((value) => value < values[index]);
+            return `<td class="${winner ? 'compare-winner' : ''}">${escapeHtml(display)}${winner ? `<small class="stock-best">${currentLang() === 'en' ? 'Highest' : '가장 높음'}</small>` : ''}</td>`;
         }).join('');
         return `<tr class="${new Set(ships.map((ship) => field.format(ship))).size > 1 ? 'is-different' : ''}">
             <th scope="row">${escapeHtml(field.label)}</th>
@@ -1467,9 +1518,9 @@
     function getShipLiveMarket(ship) { return (window.VOLT_SHIP_MARKET || {})[ship.id] || null; }
     function fmtInt(value) { return typeof value === 'number' && Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : null; }
     function fmtAuec(value) { const n = fmtInt(value); return n === null ? null : `${n}\u00a0aUEC`; }
-    function fmtSpeed(value) { return typeof value === 'number' ? `${value} m/s` : null; }
+    function fmtSpeed(value) { return typeof value === 'number' ? `${value.toLocaleString('en-US')} m/s` : null; }
     function fmtDegSec(value) { return typeof value === 'number' ? `${value} °/s` : null; }
-    function fmtScu(value) { return typeof value === 'number' ? `${value}\u00a0SCU` : null; }
+    function fmtScu(value) { return typeof value === 'number' ? `${value.toLocaleString('en-US')}\u00a0SCU` : null; }
     // 배율 원본(1=감소 없음) → "n%" 감소 표기. A-2 damageReduction 정책.
     function fmtReduction(value) { return typeof value === 'number' ? `${Math.round((1 - value) * 100)}%` : null; }
     function fmtMinutesHms(minutes) {
@@ -1501,12 +1552,12 @@
     function shipDisplayDescription(ship) {
         return shipModalDescription(ship, getShipLiveStats(ship));
     }
-    function renderShipLiveSummary(live, market) {
+    function renderShipLiveSummary(ship, live, market) {
         if (!live) return '';
         const purchase = market ? market.purchase : [];
         const lowest = purchase.length ? Math.min(...purchase.map((row) => row.price).filter((p) => typeof p === 'number')) : null;
         const items = [
-            liveStatItem(i18nT('ships.live.size', '크기'), live.size),
+            liveStatItem(i18nT('ships.live.size', '크기'), shipSizeDisplay(ship)),
             liveStatItem(i18nT('ships.live.crew', '승무원'), live.crewSize),
             liveStatItem(i18nT('ships.live.cargo', '화물'), fmtScu(live.cargoScu)),
             liveStatItem(i18nT('ships.live.hp', 'HP'), fmtInt(live.hp)),
@@ -1519,15 +1570,35 @@
         return `<section class="ship-live-summary">
                 <div class="ship-live-heading">
                     <h3>${escapeHtml(i18nT('ships.live.title', 'Live 상세 정보'))}</h3>
-                    <span class="ship-live-meta">${currentLang() === 'en' ? 'Prices: UEX' : '가격: UEX'}</span>
+                    <span class="ship-live-meta">${currentLang() === 'en' ? 'Prices: UEX' : '가격 출처: UEX'}</span>
                 </div>
                 <div class="ship-modal-grid ship-live-grid">${items}</div>
                 <p class="ship-live-meta">${escapeHtml(i18nT('ships.live.cargoScope', '화물량은 일반 화물칸 기준이며 채굴용 광석 저장량과는 다릅니다.'))}</p>
             </section>`;
     }
+    // 가게 이름 끝에 붙은 장소('Vantage Rentals - Lorville')가 옆의 장소 칸과 겹치면 한 번만 적는다.
+    function marketShopName(row) {
+        const shop = String(row.shop || '?');
+        const cut = shop.lastIndexOf(' - ');
+        const place = String(row.location || '');
+        return cut > 0 && place && place.toLowerCase().startsWith(shop.slice(cut + 3).toLowerCase()) ? shop.slice(0, cut) : shop;
+    }
+    // 줄이 많으면(대여소 30곳 등) '몇 곳 · 얼마부터' 한 줄로 접어 두고 누르면 펼친다.
+    const MARKET_ROWS_OPEN = 6;
+    function renderMarketBlock(title, rows, isRental) {
+        if (!rows.length) return '';
+        const sorted = [...rows].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+        const list = `<ul class="ship-market-list">${sorted.map((row) => renderMarketRow(row, isRental)).join('')}</ul>`;
+        if (sorted.length <= MARKET_ROWS_OPEN) return `<h4>${escapeHtml(title)}</h4>${list}`;
+        const en = currentLang() === 'en';
+        const lowest = typeof sorted[0].price === 'number' ? fmtAuec(sorted[0].price) : null;
+        const count = en ? `${sorted.length} places` : `${sorted.length}곳`;
+        const from = lowest ? (en ? `from ${lowest}` : `${lowest}부터`) : '';
+        return `<details class="ship-market-fold"><summary><span>${escapeHtml(title)}</span> ${escapeHtml([count, from].filter(Boolean).join(' · '))}</summary>${list}</details>`;
+    }
     function renderMarketRow(row, isRental) {
         const parts = [
-            `<strong class="ship-market-shop">${escapeHtml(row.shop || '?')}</strong>`,
+            `<strong class="ship-market-shop">${escapeHtml(marketShopName(row))}</strong>`,
             row.location ? `<span>${escapeHtml(row.location)}</span>` : '',
             `<span class="ship-market-price">${escapeHtml(typeof row.price === 'number' ? fmtAuec(row.price) : i18nT('ships.live.priceUnknown', '가격 미표기'))}</span>`,
             typeof row.available === 'number' ? `<span class="ship-market-stock">${escapeHtml(`${i18nT('ships.live.stockAvailable', '재고')} ${row.available}`)}</span>` : '',
@@ -1537,19 +1608,13 @@
     }
     function renderShipMarketPanel(live, market) {
         if (!live && !market) return '';
-        const purchase = market ? [...market.purchase].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)) : [];
+        const purchase = market ? market.purchase : [];
         const rentals = market ? market.rentals : [];
         let body;
         if (!purchase.length && !rentals.length) {
             body = `<p class="ship-market-empty">${escapeHtml(i18nT('ships.live.noMarket', '확인된 인게임 구매처 없음'))}</p>`;
         } else {
-            const purchaseBlock = purchase.length
-                ? `<h4>${escapeHtml(i18nT('ships.live.purchase', '구매'))}</h4><ul class="ship-market-list">${purchase.map((row) => renderMarketRow(row, false)).join('')}</ul>`
-                : '';
-            const rentalBlock = rentals.length
-                ? `<h4>${escapeHtml(i18nT('ships.live.rental', '렌탈'))}</h4><ul class="ship-market-list">${rentals.map((row) => renderMarketRow(row, true)).join('')}</ul>`
-                : '';
-            body = purchaseBlock + rentalBlock;
+            body = renderMarketBlock(i18nT('ships.live.purchase', '구매'), purchase, false) + renderMarketBlock(i18nT('ships.live.rental', '렌탈'), rentals, true);
         }
         return `<section class="ship-market-panel">
                 <h3>${escapeHtml(i18nT('ships.live.marketTitle', '인게임 구매처'))}</h3>
@@ -1572,15 +1637,15 @@
             : null;
         const groups = [
             liveDetailGroup(i18nT('ships.live.speeds', '속도'), [
-                ['SCM', fmtSpeed(live.speeds?.scm)],
+                [i18nT('ships.live.scm', '전투 속도(SCM)'), fmtSpeed(live.speeds?.scm)],
                 [i18nT('ships.live.scmBoostFwd', 'SCM 부스트(전진)'), fmtSpeed(live.speeds?.scmBoostForward)],
                 [i18nT('ships.live.scmBoostBack', 'SCM 부스트(후진)'), fmtSpeed(live.speeds?.scmBoostBackward)],
-                ['NAV', fmtSpeed(live.speeds?.navMax)]
+                [i18nT('ships.live.nav', '항행 최고 속도(NAV)'), fmtSpeed(live.speeds?.navMax)]
             ]),
             liveDetailGroup(i18nT('ships.live.rotation', '회전'), [
-                ['Pitch', fmtDegSec(live.rotation?.pitch)],
-                ['Yaw', fmtDegSec(live.rotation?.yaw)],
-                ['Roll', fmtDegSec(live.rotation?.roll)]
+                [currentLang() === 'en' ? 'Pitch' : '상하 회전(Pitch)', fmtDegSec(live.rotation?.pitch)],
+                [currentLang() === 'en' ? 'Yaw' : '좌우 회전(Yaw)', fmtDegSec(live.rotation?.yaw)],
+                [currentLang() === 'en' ? 'Roll' : '기울기(Roll)', fmtDegSec(live.rotation?.roll)]
             ]),
             liveDetailGroup(i18nT('ships.live.fuel', '연료'), [
                 [i18nT('ships.live.fuelHydrogen', '수소 연료'), fmtScu(live.fuel?.hydrogenScu)],
@@ -1616,11 +1681,16 @@
         const stat = (label, value) => `<div class="ship-modal-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
         const items = [stat(i18nT('ships.role', '역할'), roleDisplay(ship))];
         if (!live) {
-            items.push(stat(i18nT('ships.size', '크기'), isRsiOfficialShip(ship) ? rsiSizeDisplay(ship) : tx(ship, 'size')));
+            items.push(stat(i18nT('ships.size', '크기'), shipSizeDisplay(ship)));
             items.push(stat(i18nT('ships.crew', '승무원'), crewDisplay(ship)));
             items.push(stat(i18nT('ships.cargo', '화물'), cargoDisplay(ship)));
         }
         return `<div class="ship-modal-grid">${items.join('')}</div>`;
+    }
+    // 로드아웃 자료는 게임에 출시된 함선에만 있다(data/loadout). RSI 공식 사양만 있는 함선과 출시 미확인 함선에는 단추를 그리지 않는다.
+    function shipHasLoadout(ship) {
+        const c = canonicalShip(ship);
+        return Boolean(c) && c.source !== 'rsi-official' && c.catalogStatus !== 'unconfirmed';
     }
     let liveRefreshShipId = null;
     function openShipModal(ship, isLiveRefresh = false) {
@@ -1631,6 +1701,8 @@
             : i18nT('ships.shipMatrix', 'RSI 함선 매트릭스');
         const liveStats = getShipLiveStats(ship);
         const liveMarket = getShipLiveMarket(ship);
+        const en = currentLang() === 'en';
+        const canPlan = isPlannerEligibleShip(ship);
         // live 레이어 지연 로드 레이스: 아직 로드 전이면 로드 후 같은 함선 모달이 열려 있을 때만 다시 렌더한다.
         if (!isRsiOfficialShip(ship) && !liveStats && !liveMarket && typeof ensureShipLiveData === 'function') {
             liveRefreshShipId = ship.id;
@@ -1639,7 +1711,7 @@
                 if (!getShipLiveStats(ship) && !getShipLiveMarket(ship)) return; // 로드 실패 또는 레이어에 없는 함선(미출시)
                 const modalRoot = document.getElementById('global-modal');
                 // 그사이 다른 모달(비교·공지 등)이 열렸으면 덮어쓰지 않는다 — 같은 함선 상세일 때만 갱신.
-                const sameShipModal = modalRoot?.querySelector(`.ship-reader-actions [data-volt-open="loadout"][data-volt-ship-id="${CSS.escape(ship.id)}"]`);
+                const sameShipModal = modalRoot?.querySelector(`.ship-reader-actions [data-hangar-ship-id="${CSS.escape(ship.id)}"]`);
                 if (modalRoot?.classList.contains('active') && sameShipModal) openShipModal(ship, true);
             });
         }
@@ -1655,23 +1727,28 @@
                 ${renderShipPhoto(ship, true)}
                 <div class="ship-reader-overview">
                     ${renderShipBaseGrid(ship, liveStats)}
-                    ${renderShipLiveSummary(liveStats, liveMarket)}
+                    ${renderShipLiveSummary(ship, liveStats, liveMarket)}
                 </div>
                 <aside class="ship-reader-market">${renderShipMarketPanel(liveStats, liveMarket)}</aside>
                 <p class="ship-reader-description">${escapeHtml(shipModalDescription(ship, liveStats))}</p>
                 ${renderShipLiveDetails(liveStats)}
+                <div class="ship-reader-more">
+                    ${canPlan ? `<button class="btn btn-secondary ship-modal-link" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '무역플래너에서 사용'))}</button>` : ''}
+                    <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="ai" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Ask VOLT AI' : 'VOLT AI에 물어보기'}</button>
+                    <a class="ship-modal-link ship-reader-official" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(officialLabel)} ↗</a>
+                </div>
             </div>
                 <div class="ship-modal-actions ship-reader-actions">
-                    <a class="btn btn-primary ship-modal-link" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(officialLabel)}</a>
-                    ${renderShipPlannerAction(ship, 'btn btn-secondary ship-modal-link')}
-                    <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Open loadout' : '로드아웃에서 구성'}</button>
-                    <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="ai" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Ask VOLT AI' : 'VOLT AI에 물어보기'}</button>
+                    ${canPlan ? `<button class="btn btn-primary ship-modal-link" type="button" data-volt-open="routes" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Find trade routes with this ship' : '이 함선으로 무역 경로 찾기'}</button>` : ''}
+                    ${shipHasLoadout(ship) ? `<button class="btn ${canPlan ? 'btn-secondary' : 'btn-primary'} ship-modal-link" type="button" data-volt-open="loadout" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Open loadout' : '로드아웃에서 구성'}</button>` : ''}
                     ${renderHangarToggleButton(ship, true)}
                 </div>`, true, { refresh: isLiveRefresh });
+        // 창이 쌓은 뒤로 가기 칸에만 함선을 적는다(아래 칸의 목록 주소는 그대로) — 뒤로 가면 창만 닫히고 목록 주소로 돌아간다.
+        if (!isLiveRefresh) { openShipId = ship.id; writeShipHash(); }
     }
     function renderShipPlannerAction(ship, className) {
         if (!isPlannerEligibleShip(ship)) return '';
-        return `<button class="${escapeHtml(className)}" type="button" data-volt-open="routes" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Find trade routes with this ship' : '이 함선으로 무역 경로 찾기'}</button><button class="${escapeHtml(className)}" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '무역 플래너에서 사용'))}</button>`;
+        return `<button class="${escapeHtml(className)}" type="button" data-volt-open="routes" data-volt-ship-id="${escapeHtml(ship.id)}">${currentLang() === 'en' ? 'Find trade routes with this ship' : '이 함선으로 무역 경로 찾기'}</button><button class="${escapeHtml(className)}" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '무역플래너에서 사용'))}</button>`;
     }
     function getShipOfficialUrl(ship) {
         return canonicalShip(ship)?.sourceUrl || ship.rsiUrl || RSI_SHIP_MATRIX_URL;
@@ -1686,6 +1763,7 @@
         resetShipState,
         syncShipControls,
         openShipModal,
+        onShipModalClosed,
         openShipFromEvent,
         openComparisonIds,
         renderShipPurposeSummary,

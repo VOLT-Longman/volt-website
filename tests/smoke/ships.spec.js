@@ -120,7 +120,7 @@ test.describe('함선 DB', () => {
 
         // 정적 헤더/필터 라벨 영어
         await expect(page.locator('#ships .section-header h2')).toContainText('Ship');
-        await expect(page.locator('#ship-search')).toHaveAttribute('placeholder', /Search by ship/);
+        await expect(page.locator('#ship-search')).toHaveAttribute('placeholder', /Search name, maker/);
         // 2축 태그 필터·세부 역할 검색이 영어: 축 라벨·세부 검색 placeholder·옵션 EN 원문(커밋 C)
         await expect(page.locator('#ship-tag-filters')).toContainText('Size & Platform');
         await expect(page.locator('#ship-tag-filters')).toContainText('Combat');

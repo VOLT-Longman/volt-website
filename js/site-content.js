@@ -67,12 +67,15 @@
         return `<div class="policy-section reveal" id="${sectionId}">
             <div class="policy-section-heading">
                 <h3 class="policy-section-title">${escapeHtml(tx(section, 'title'))}</h3>
-                <button class="policy-anchor-copy" type="button" data-policy-index="${index + 1}" aria-label="${escapeHtml(tx(section, 'title'))} ${escapeHtml(i18nT('audit.copy', '링크 복사'))}"><span class="icon-link" aria-hidden="true"></span></button>
+                <button class="policy-anchor-copy" type="button" data-policy-index="${index + 1}" title="${escapeHtml(i18nT('audit.copy', '링크 복사'))}" aria-label="${escapeHtml(tx(section, 'title'))} ${escapeHtml(i18nT('audit.copy', '링크 복사'))}"><span class="icon-link" aria-hidden="true"></span></button>
             </div>
             ${notice}
             <div class="policy-items">${section.items.map((item) => `<div class="policy-item"><span class="policy-num">${escapeHtml(tx(item, 'num'))}</span><span class="policy-text">${escapeHtml(tx(item, 'text'))}</span></div>`).join('')}</div>
         </div>`;
     }
+
+    // FAQ 답변 아래에 붙이는 "그 화면 열기" 링크. 사이트 안 화면만 허용한다.
+    const FAQ_ROUTES = ['join', 'policy', 'hub'];
 
     function renderFaq() {
         const container = document.getElementById('faq-list');
@@ -86,6 +89,7 @@
                 </button>
                 <div class="faq-answer" id="faq-ans-${index}" role="region" aria-labelledby="faq-q-${index}" hidden>
                     <p>${escapeHtml(tx(item, 'a'))}</p>
+                    ${FAQ_ROUTES.includes(item.route) ? `<a class="faq-launch" href="#${escapeHtml(item.route)}">${escapeHtml(tx(item, 'action'))} →</a>` : ''}
                 </div>
             </div>`).join('')}</div>`;
     }
@@ -96,6 +100,7 @@
         if (!container || !Array.isArray(tradeGuide)) return;
         container.innerHTML = tradeGuide.map((guide) => `
             <div class="guide-card reveal">
+                ${Number.isInteger(guide.step) ? `<span class="guide-step">${escapeHtml(i18nT('guide.step', '{n}단계').replace('{n}', guide.step))}</span>` : ''}
                 <h3>${escapeHtml(tx(guide, 'title'))}</h3>
                 <p>${escapeHtml(tx(guide, 'content'))}</p>
                 <ol class="guide-instructions">${txArr(guide, 'steps').map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>

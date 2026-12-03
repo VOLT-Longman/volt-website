@@ -6,7 +6,10 @@ const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
 // Asgard 대표값(HP·최저가) 1곳만 회귀 기준으로 유지하고 나머지는 표시 형식/정렬/존재 중심으로 검증한다.
 // Asgard 대표값이 동기화로 바뀌면 이 파일의 기준값도 함께 갱신한다.
 async function openShipModalByName(page, query) {
+    // 검색은 150ms 묶어 그린다. 앞 검색 결과의 첫 카드를 누르지 않게 목록이 새로 그려질 때까지 기다린다.
+    const stale = await page.locator('#ships-grid > *').first().elementHandle();
     await page.locator('#ship-search').fill(query);
+    await expect.poll(() => stale.evaluate((node) => node.isConnected)).toBe(false);
     // 카드 보기의 카드든 목록 보기(휴대폰 기본)의 줄이든 누르면 상세가 열린다.
     const card = page.locator('#ships-grid [data-ship-id]').first();
     await expect(card).toBeVisible();
@@ -25,7 +28,7 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await expect(existing).toBeVisible();
         await existing.click();
         await expect(page.locator('#global-modal .ship-live-summary')).toContainText('103,004');
-        await expect(page.locator('#global-modal .ship-live-heading .ship-live-meta')).toHaveText('가격: UEX');
+        await expect(page.locator('#global-modal .ship-live-heading .ship-live-meta')).toHaveText('가격 출처: UEX');
         await page.keyboard.press('Escape');
         const modal = await openShipModalByName(page, '센타우루스');
         await expect(modal.locator('.ship-live-summary')).toContainText('170,500');
@@ -43,9 +46,9 @@ test.describe('함선DB Live 레이어 (A-6)', () => {
         await expect(summary).toContainText('S4');
         await expect(summary).toContainText('77,000');
         await expect(summary).toContainText('203 m/s');
-        await expect(summary).toContainText('1075 m/s');
+        await expect(summary).toContainText('1,075 m/s');
         await expect(summary).toContainText('17,860,500 aUEC');
-        await expect(summary.locator('.ship-live-heading .ship-live-meta')).toHaveText('가격: UEX');
+        await expect(summary.locator('.ship-live-heading .ship-live-meta')).toHaveText('가격 출처: UEX');
     });
 
     test('Asgard 모달: 구매처 Astro Armada/Area18/가격/재고 표시', async ({ page }) => {

@@ -68,7 +68,7 @@ test('함선DB에서 한 번 정한 내 함선 · 예산을 무역 경로 · 시
         await go(page, '#trade-planner');
         await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules');
         await expect(page.locator('#logistics-cargo')).toHaveValue('696');
-        await expect(page.locator('#journey-budget')).toHaveValue('1500000');
+        await expect(page.locator('#journey-budget')).toHaveValue('1,500,000');
         // 채광 · 성계지도 · 무역허브의 머리 단추도 같은 값이다.
         for (const hash of ['#mining', '#hub']) {
             await go(page, hash);
@@ -95,7 +95,7 @@ test('다른 도구에서 바꾼 함선 · 예산도 모든 곳이 따라온다 
     await expect(page.locator('#routes-budget')).toHaveValue('150,000,000');
     await go(page, '#trade-planner');
     await expect(page.locator('#logistics-ship')).toHaveValue('caterpillar');
-    await expect(page.locator('#journey-budget')).toHaveValue('150000000');
+    await expect(page.locator('#journey-budget')).toHaveValue('150,000,000');
     // 무역플래너에서 예산을 한국식 표기로 고치고 운송 함선을 바꾼다.
     await page.locator('#journey-budget').fill('200만원');
     await page.locator('#logistics-ship-search').fill('hull c');

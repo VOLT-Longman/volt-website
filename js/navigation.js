@@ -70,11 +70,14 @@
             }
         }
         // 같은 섹션 안에서 뒤로·앞으로 간 것이면 맨 위로 올리지 않는다: 브라우저와 화면이 보던 자리로 돌려놓는다.
-        if (!(stays && lastNavigationType === 'traverse')) {
+        // 화면 안의 특정 자리(#comms-usage, #policy-section-3)로 가는 길이면 맨 위로 올리지 않는다:
+        // 부드러운 스크롤 두 개가 겹치면 맨 위에서 멈춰 버린다.
+        if (!anchorId && !(stays && lastNavigationType === 'traverse')) {
             window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         }
         window.VOLT_CINEMATIC?.onSectionChange?.(id);
         updateActiveNav(id);
+        if (!stays) moveFocusToSection(id);
         deps.updateDocumentTitle?.(id);
         window.VOLT_HELPER?.updateTitle?.(id);
         if (anchorId) scrollToAnchor(anchorId);
@@ -82,6 +85,38 @@
         // 도구 화면 머리의 "내 함선 · 예산" 단추는 보이는 화면의 것만 그린다 (js/journey.js).
         window.VOLT_JOURNEY?.refreshContext?.();
         if (id === 'notices') deps.openNoticeFromQuery?.();
+    }
+
+    // 화면이 바뀌면 초점을 새 화면의 제목으로 옮긴다: 키보드·화면 읽기 사용자가 이전 화면 자리나 바닥글에 남지 않는다.
+    // 처음 열 때는 옮기지 않고 Tab 의 시작점만 문서 맨 위로 돌린다(주소에 #화면 이 있으면 브라우저가 그 화면 뒤,
+    // 곧 바닥글에서 Tab 을 시작한다). 첫 화면은 히어로 제목이 h1 이므로 숨은 사이트 제목(h1)은 그때만 뺀다.
+    let firstShow = true;
+    function moveFocusToSection(id) {
+        const siteTitle = document.getElementById('site-title');
+        if (siteTitle) siteTitle.hidden = id === 'home';
+        if (firstShow) {
+            firstShow = false;
+            if (id !== 'home' && siteTitle) {
+                // 브라우저가 주소의 #화면 을 처리한 뒤(load 뒤)에 돌려야 남는다. 그 사이 다른 곳에 초점이 갔으면 건드리지 않는다.
+                const resetTabStart = () => window.setTimeout(() => {
+                    if (siteTitle.hidden || (document.activeElement && document.activeElement !== document.body)) return;
+                    siteTitle.focus({ preventScroll: true });
+                    siteTitle.blur();
+                }, 0);
+                if (document.readyState === 'complete') resetTabStart();
+                else window.addEventListener('load', resetTabStart, { once: true });
+            }
+            return;
+        }
+        const heading = [...(document.getElementById(id)?.querySelectorAll('h1, h2') || [])].find((node) => node.offsetHeight);
+        if (heading) heading.tabIndex = -1;
+        const target = heading || document.getElementById('main-content');
+        target?.focus({ preventScroll: true });
+        // 주소(#화면)로 옮겨 온 경우 브라우저가 이동을 마치며 초점을 문서로 되돌린다: 그 뒤에 한 번 더 준다.
+        window.setTimeout(() => {
+            const lost = !document.activeElement || document.activeElement === document.body;
+            if (lost && target?.offsetHeight) target.focus({ preventScroll: true });
+        }, 0);
     }
 
     function activateSection(id) {
@@ -112,6 +147,7 @@
             return { section: route.section, anchorId: null };
         }
         if (hash === 'comms-usage') return { section: 'comms', anchorId: hash };
+        if (hash === 'home-highlights') return { section: 'home', anchorId: hash };
         const policyMatch = hash.match(/^policy-section-(\d+)$/);
         if (policyMatch) return { section: 'policy', anchorId: hash };
         const paramCut = hash.indexOf('?');
@@ -122,10 +158,26 @@
         };
     }
 
+    // 주소가 한 번 바뀌어도 라우터는 두 번 불린다(popstate + hashchange): 예약한 이동은 마지막 것 하나만 남긴다.
+    // 자리는 배치 기준(offsetTop)으로 잰다: 등장 효과(.reveal 의 transform)로 내려가 있는 동안 재면
+    // 그만큼 더 내려가 제목이 고정 메뉴 밑에 가린다.
+    let anchorFrame = 0;
     function scrollToAnchor(anchorId) {
-        window.requestAnimationFrame(() => {
-            document.getElementById(anchorId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+        window.cancelAnimationFrame(anchorFrame);
+        anchorFrame = window.requestAnimationFrame(() => {
+            const target = document.getElementById(anchorId);
+            if (!target) return;
+            let top = -(Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0);
+            for (let node = target; node; node = node.offsetParent) top += node.offsetTop;
+            window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
         });
+        // 주소로 바로 연 경우 브라우저가 로딩을 마치며 그 자리로 한 번 더 옮긴다(등장 효과로 내려간 자리 기준이라
+        // 제목이 메뉴 밑에 가린다): 로딩이 끝난 뒤 한 번 더 맞춘다.
+        if (document.readyState !== 'complete') {
+            window.addEventListener('load', () => window.setTimeout(() => {
+                if (window.location.hash.slice(1) === anchorId) scrollToAnchor(anchorId);
+            }, 0), { once: true });
+        }
     }
 
     function getInitialRoute() {

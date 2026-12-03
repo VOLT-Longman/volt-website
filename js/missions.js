@@ -43,6 +43,9 @@
             share: '이 화면 주소 복사', haulingLink: '운송 평판 등급표는 운송 계약 화면에 있습니다', haulingGo: '운송 계약 열기',
             search: '임무 검색', searchPh: '찾을 말', searchHint: '임무 이름, 의뢰처, 설명 글, 임무 종류, 세력, 화물, 장소 이름에서 찾습니다.', filters: '걸러 보기', filtersOn: '걸러 보기 ({n}개 적용)',
             chipHelp: '한 번 누르면 그것만 보기(＋), 한 번 더 누르면 빼고 보기(−), 또 누르면 풀립니다.', clear: '조건 모두 풀기',
+            foldCount: '{n}개', foldOn: '{n}개 · {on}개 고름', sheetShow: '결과 {n}개 보기', sheetNone: '조건에 맞는 임무 없음', conDynamic: '게임에서 정해지는 의뢰처',
+            goneMission: '주소에 있던 임무를 지금 자료에서 찾지 못했습니다.', gonePair: '주소에 있던 세력 · 평판 종류를 지금 자료에서 찾지 못했습니다.',
+            rawShow: '게임 파일 내부 값 보기', rawTags: '게임 파일 분류 꼬리표 보기',
             fType: '임무 종류', fSys: '임무가 나오는 행성계', fOrg: '평판을 주는 세력', fCon: '의뢰처', fScope: '평판 종류', fEv: '이벤트', fFlag: '특징',
             flag_illegal: '불법', flag_share: '공유 가능', flag_once: '한 번만', flag_bp: '설계도 보상', flag_cargo: '화물 있음', flag_combat: '교전 있음', flag_items: '물품 보상', flag_event: '이벤트 때만',
             repeatable: '반복 가능', legal: '합법',
@@ -98,7 +101,7 @@
             oddIllegal: '합법 여부가 게임 자료에 없습니다.', oddBySrc: '세력은 평판 보상에서 읽은 값입니다.', oddRaw: '설명이 채워지지 않은 자리 표시뿐입니다.',
             vSwap: '{a} 대신 {b}', vSame: '같은 임무가 장소만 바뀌어 여러 개 있습니다. 목록에는 하나로 묶어 보여 줍니다.',
             rankPick: '계산할 임무', rankPickHint: '임무 이름으로 찾아 고르세요. 평판을 주는 임무만 나옵니다.', rankChange: '다른 임무 고르기', pickCount: '찾은 임무 {total}개 중 {n}개', pickMore: '{n}개 더 보기', rankNoMission: '아직 임무를 고르지 않았습니다. 위에서 찾아 고르거나, 임무 목록에서 임무를 연 뒤 ‘이 임무로 등급 계산’을 누르세요.',
-            rankNoRep: '이 임무는 끝냈을 때 주는 평판 양이 게임 자료에 없어 계산할 수 없습니다.', rankWhich: '어느 평판을 볼까요', rankNow: '지금 내 평판', rankNowHint: '비워 두면 시작 값 {v}로 계산합니다.',
+            rankNoRep: '이 임무는 끝냈을 때 주는 평판 양이 게임 자료에 없어 계산할 수 없습니다.', rankWhich: '어느 평판을 볼까요', rankNow: '지금 내 평판', rankNowHint: '비워 두면 시작 값({v})으로 계산합니다.',
             rankPer: '한 번 끝낼 때 +{v}', rankLoss: '{slot} {v}', rankNowAt: '지금 등급: {name}', colRankName: '등급', colNeed: '필요 평판', colLeft: '남은 평판', colRuns: '이 임무 횟수',
             reached: '도달함', runs: '{n}회', gated: '관문 표시', gatedNote: '‘관문 표시’는 게임 파일에 있는 표시이며 뜻은 자료에 설명이 없습니다.', ceiling: '이 평판의 상한: {v}', repOver: '적은 평판이 게임 파일에 적힌 상한({v})보다 큽니다. 값을 다시 확인해 주세요.',
             rankWindow: '이 임무는 {range} 등급에서만 받을 수 있습니다. 그 범위를 벗어난 등급의 횟수는 참고용입니다.', rankOther: '이 임무의 등급 조건은 다른 평판({name})에 걸려 있습니다.', refOnly: '참고',
@@ -115,6 +118,9 @@
             share: 'Copy link to this view', haulingLink: 'The hauling reputation ladder is on the Hauling Contracts screen', haulingGo: 'Open Hauling Contracts',
             search: 'Search missions', searchPh: 'Search text', searchHint: 'Searches mission name, contractor, briefing, mission type, faction, cargo and place names.', filters: 'Filters', filtersOn: 'Filters ({n} active)',
             chipHelp: 'Press once to show only that (＋), again to leave it out (−), a third time to clear.', clear: 'Clear all filters',
+            foldCount: '{n}', foldOn: '{n} · {on} chosen', sheetShow: 'Show {n} results', sheetNone: 'No missions match', conDynamic: 'Contractor set in game',
+            goneMission: 'The mission in the link is not in the current data.', gonePair: 'The faction and reputation type in the link are not in the current data.',
+            rawShow: 'Show internal game-file values', rawTags: 'Show game-file class tags',
             fType: 'Mission type', fSys: 'System where it is offered', fOrg: 'Faction giving reputation', fCon: 'Contractor', fScope: 'Reputation type', fEv: 'Event', fFlag: 'Traits',
             flag_illegal: 'Illegal', flag_share: 'Sharable', flag_once: 'Once only', flag_bp: 'Blueprint reward', flag_cargo: 'Has cargo', flag_combat: 'Has combat', flag_items: 'Item reward', flag_event: 'Event only',
             repeatable: 'Repeatable', legal: 'Legal',
@@ -196,7 +202,7 @@
 
     function resetView() {
         // m = 상세 화면의 임무, calcM = 등급 계산기의 임무. 둘을 따로 두어야 '임무 목록' 탭이 늘 목록을 연다.
-        Object.assign(view, { tab: 'list', m: '', calcM: '', q: '', place: '', view: 'tiles', sort: '', scuMin: '', scuMax: '', box: '', rank: '', limit: PAGE, filtersOpen: false,
+        Object.assign(view, { tab: 'list', m: '', calcM: '', q: '', place: '', view: 'tiles', sort: '', scuMin: '', scuMax: '', box: '', rank: '', limit: PAGE, filtersOpen: false, folds: new Set(),
             calcRep: '', calcPair: '', pick: '', pickLimit: PICK_PAGE, pathPair: '', pathRep: '', pathTo: '', pathSys: '' });
         view.chips = Object.fromEntries(CHIP_KEYS.map((key) => [key, H.chips()]));
     }
@@ -230,6 +236,12 @@
         view.pathTo = /^\d+$/.test(p.pto || '') ? p.pto : '';
         view.pathSys = typeof p.psys === 'string' ? p.psys : '';
         view.filtersOpen = activeFilters() > 0 && !phone();
+        openUsedFolds();
+    }
+    // 칩이 많은 묶음(세력 · 의뢰처 · 이벤트)은 접어 두고, 고른 칩이 있는 묶음만 펼친다.
+    const FOLD_KEYS = ['org', 'con', 'ev'];
+    function openUsedFolds() {
+        for (const key of FOLD_KEYS) if (view.chips[key].included().length + view.chips[key].excluded().length) view.folds.add(key);
     }
 
     // 주소에 적힌 조건 가운데 지금 자료에 없는 것(예전 주소, 잘못 친 값)을 뺀다. 뺀 개수를 돌려준다.
@@ -242,18 +254,29 @@
             const known = key === 'flag' ? new Set(FLAGS) : ix.used[key];
             [...chips.included(), ...chips.excluded()].forEach((id) => {
                 if (known.has(id)) return;
+                // 이름이 같아 하나로 합친 의뢰처는 예전 주소의 글자를 지금 칩으로 옮긴다.
+                const merged = key === 'con' ? ix.conAlias.get(id) : '';
+                if (merged && chips.get(merged) === 'any') chips.set(merged, chips.get(id));
                 chips.set(id, 'any');
-                dropped += 1;
+                if (!merged) dropped += 1;
             });
         });
+        // 주소의 임무 · 평판 종류가 지금 자료에 없으면(패치로 id가 바뀐 예전 주소) 조용히 목록을 보여 주지 않고 알린다.
+        // 목록용 가벼운 자료만 받은 동안에는 판단하지 않는다 (전체 자료를 받은 뒤 다시 확인한다).
+        const gone = [];
+        if (!load.data.overview) {
+            if (view.m && !ix.byId.has(view.m)) { view.m = ''; gone.push(t('goneMission')); }
+            if (view.calcM && !ix.byId.has(view.calcM)) { view.calcM = ''; if (!gone.length) gone.push(t('goneMission')); }
+            if (view.pathPair && !ix.pairs.has(view.pathPair)) { Object.assign(view, { pathPair: '', pathTo: '', pathRep: '' }); gone.push(t('gonePair')); }
+        }
         const scope = rankScope();
         if (view.rank !== '' && (!scope || Number(view.rank) >= (load.data.scopes[scope]?.ranks?.length || 0))) {
             view.rank = '';
             dropped += 1;
         }
-        if (dropped) {
-            view.filtersOpen = activeFilters() > 0 && !phone();
-            statusText = t('dropped', { n: H.num(dropped) });
+        if (dropped) view.filtersOpen = activeFilters() > 0 && !phone();
+        if (dropped || gone.length) {
+            statusText = [...gone, dropped ? t('dropped', { n: H.num(dropped) }) : ''].filter(Boolean).join(' ');
             if (H.parseHash().section === SECTION) syncHash();   // 자료를 받는 사이 다른 화면으로 갔으면 주소를 건드리지 않는다
         }
         return dropped;
@@ -285,7 +308,7 @@
     // 자료의 글은 [영어] 또는 [영어, 한국어]. 한국어 화면에서는 한글 패치 문구를 먼저 쓴다.
     // 한글 패치 글 끝에는 패치를 만든 분들이 덧붙인 안내(평판 · 쿨다운 · 미션 상세 정보)가 붙어 있는 것이 많다.
     // 게임 글이 아니고 게임 파일 값과 다를 때도 있어서, 임무 글에서 떼어 내 따로 표시한다. [게임 글, 덧붙은 글]
-    const PATCH_HEADS = new Set(['평판', '쿨다운', '미션 상세 정보']);
+    const PATCH_HEADS = new Set(['청사진', '평판', '쿨다운', '미션 상세 정보']);
     const patchCache = new Map();
     function splitPatch(ko) {
         const lines = ko.split('\n');
@@ -315,15 +338,18 @@
     const TOKENS = [[/^(location|hint_location|initiatorlocation|defendlocation)/, 'location'], [/^destination/, 'destination'], [/^(targetname|ambushtarget)/, 'target'], [/^creature/, 'creature'],
         [/^(ship|shipstory)/, 'ship'], [/^item/, 'item'], [/^system/, 'system'], [/(amount|total|fuel|rate)/, 'amount'], [/(code|number)$/, 'code'], [/^initiatorname/, 'person'],
         [/(payment|reward)/, 'pay'], [/^contractor/, 'contractor']];
-    function tokenLabel(key) {
+    function tokenLabel(key, english) {
         const low = String(key).toLowerCase();
         const hit = TOKENS.find(([pattern]) => pattern.test(low));
-        return hit ? t(`tok_${hit[1]}`) : t('token');
+        const name = hit ? `tok_${hit[1]}` : 'token';
+        return english ? TEXT.en[name] : t(name);
     }
     const TOKEN_PATTERN = /\{([^{}|]+)(?:\|[^{}]*)?\}/g;
+    // 한글 패치에 없는 임무는 한국어 화면에서도 글이 영어다. 영어 글 안의 자리 표시는 영어 낱말로 둔다 (영어 문장에 한글 낱말이 끼지 않게).
+    const englishText = (value) => !/[가-힣]/.test(value) && /[A-Za-z]/.test(String(value).replace(TOKEN_PATTERN, ''));
     // 게임이 나중에 채우는 자리({Location|Address} 등)는 작은 표지로 바꿔 보여 준다.
-    const rich = (value) => esc(value).replace(TOKEN_PATTERN, (_, key) => `<span class="missions-token" title="${esc(t('tokenHint'))}">${esc(tokenLabel(key))}</span>`);
-    const plain = (value) => String(value ?? '').replace(TOKEN_PATTERN, (_, key) => `[${tokenLabel(key)}]`);
+    const rich = (value) => { const english = englishText(String(value ?? '')); return esc(value).replace(TOKEN_PATTERN, (_, key) => `<span class="missions-token" title="${esc(t('tokenHint'))}">${esc(tokenLabel(key, english))}</span>`); };
+    const plain = (value) => { const english = englishText(String(value ?? '')); return String(value ?? '').replace(TOKEN_PATTERN, (_, key) => `[${tokenLabel(key, english)}]`); };
     const paragraphs = (value) => rich(String(value).trim()).split(/\n{2,}/).map((part) => `<p>${part.replace(/\n/g, '<br>')}</p>`).join('');
 
     const titleOf = (c) => textAt(c.t) || '';
@@ -403,6 +429,24 @@
         }
         const conKey = (index) => String(data.texts[index]?.[0] || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `t${index}`;
         const conText = new Map();  // 의뢰처 글자 → 글 번호 (이름표용)
+        // 칩 하나 = 의뢰처 하나. 게임 글이 둘로 나뉘어 있어도 한글 이름이 같으면(Rayari Inc. / Rayari Incorporated) 한 칩으로 합치고,
+        // 게임이 나중에 채우는 자리뿐인 의뢰처({InitiatorName} 등)는 '게임에서 정해지는 의뢰처' 한 칩으로 모은다. conAlias: 원래 글자 → 칩 글자.
+        const conAlias = new Map();
+        const conByName = new Map();
+        const factionNames = new Set(Object.values(data.factions).map((value) => value.ko).filter(Boolean));
+        function conOf(index) {
+            const raw = conKey(index);
+            if (!conAlias.has(raw)) {
+                const local = koParts(index)[0];
+                if (/^\s*\{[^{}]+\}\s*$/.test(data.texts[index][0] || '')) conAlias.set(raw, DYNAMIC_CON);
+                else if (!local) conAlias.set(raw, raw);
+                else { if (!conByName.has(local)) conByName.set(local, raw); conAlias.set(raw, conByName.get(local)); }
+            }
+            const key = conAlias.get(raw);
+            // 같은 의뢰처에 한글 표기가 둘이면(폭스웰 집행사 / 폭스웰 보안집행사) 세력 이름과 같은 쪽을 칩 이름으로 쓴다.
+            if (!conText.has(key) || (!factionNames.has(koParts(conText.get(key))[0]) && factionNames.has(koParts(index)[0]))) conText.set(key, index);
+            return key;
+        }
         const byId = new Map();
         const givers = new Map();   // 완료 표시 → 그 표시를 주는 임무들
         const pairs = new Map();    // "세력.평판종류" → { f, s, count }
@@ -445,11 +489,8 @@
             if (c.type) used.type.add(c.type);
             for (const id of c.sys || []) used.sys.add(id);
             if (c.by) used.org.add(c.by);
-            const con = Number.isInteger(c.con) && data.texts[c.con] ? conKey(c.con) : '';
-            if (con) {
-                used.con.add(con);
-                if (!conText.has(con)) conText.set(con, c.con);
-            }
+            const con = Number.isInteger(c.con) && data.texts[c.con] ? conOf(c.con) : '';
+            if (con) used.con.add(con);
             for (const id of scopes) used.scope.add(id);
             for (const id of c.ev || []) used.ev.add(id);
             const goods = goodsOf(c);
@@ -460,6 +501,7 @@
             // 기본 순서: 세력이 있는 보통 임무 → 세력 없는 임무 → 이벤트 때만 나오는 임무 → 임무 틀에 문제가 있는 임무.
             const rest = (c.odd || []).some((code) => /^template/.test(code)) ? 3 : c.ev?.length ? 2 : c.by ? 0 : 1;
             return { c, i, flags, gain, main, scopes, scuLo, scuHi, box: c.haul?.maxBox ?? null, meta, con, goods, route, rest,
+                names: Number.isInteger(c.t) ? lowTexts[c.t].split('\n').map((value) => value.trim()).filter(Boolean) : [],
                 // 찾기: 이름, 의뢰처가 맨 앞 두 개 (계산기의 임무 찾기는 이 둘만 본다), 그 뒤로 설명 글과 다른 문구.
                 texts: [c.t, c.con, c.d, ...(c.tAlt || []), ...(c.dAlt || [])].filter(Number.isInteger).map((index) => lowTexts[index]),
                 payA: fixed ? Number(c.pay.a) : null, payCur: fixed && c.pay.cur && c.pay.cur !== 'UEC' ? 1 : 0 };
@@ -471,12 +513,16 @@
             let base = scope.name?.raw ? `${t('noName')} (${words(id.replace(/^.*?ReputationScope_?/, ''))})` : H.name(scope.name);
             if (H.lang() === 'ko' && base === 'Battaglia') base = '바타글리아';
             const qualifier = words(id.split('_').pop());
-            const localized = H.lang() === 'ko' && qualifier === 'Battaglia' ? '바타글리아' : qualifier;
+            // 구분 글자가 세력 이름이면(Bounty Hunters Guild) 그 세력의 이름표를 쓴다.
+            const faction = Object.values(data.factions).find((value) => String(value.en || '').toLowerCase() === qualifier.toLowerCase());
+            const localized = H.lang() === 'ko' && qualifier === 'Battaglia' ? '바타글리아' : faction ? H.name(faction) : qualifier;
             scopeLabels[id] = seen.has(base) && localized !== base ? base + ' · ' + localized : base;
             seen.set(base, id);
         });
-        return { entries, byId, givers, pairs, used, scopeLabels, conText };
+        return { entries, byId, givers, pairs, used, scopeLabels, conText, conAlias };
     }
+    const DYNAMIC_CON = 'set-in-game';
+    const conLabel = (id) => (id === DYNAMIC_CON ? t('conDynamic') : plain(textAt(ix.conText.get(id))));
 
     const tellApart = (e) => [e.goods.slice(0, 2).join(', '), e.route].filter(Boolean).join(' · ');
 
@@ -557,7 +603,12 @@
             return terms.every((term) => e.meta.includes(term) || e.texts.some((value) => value.includes(term)));
         });
         const key = view.sort.replace(/^-/, '');
-        if (!key) return list.sort((a, b) => a.rest - b.rest || a.i - b.i);
+        if (!key) {
+            // 찾는 말이 있으면 이름이 똑같은 임무, 그 말로 시작하는 임무, 이름에 그 말이 든 임무 순서로 앞에 둔다 (설명 글에만 든 임무는 그 뒤).
+            const query = terms.join(' ');
+            const score = !terms.length ? () => 0 : (e) => Math.min(3, ...e.names.map((name) => (name === query ? 0 : name.startsWith(query) ? 1 : terms.every((term) => name.includes(term)) ? 2 : 3)));
+            return list.map((e) => [score(e), e]).sort((a, b) => a[0] - b[0] || a[1].rest - b[1].rest || a[1].i - b[1].i).map((scored) => scored[1]);
+        }
         const direction = view.sort.startsWith('-') ? -1 : 1;
         // 보수는 화폐가 다르면 견줄 수 없으므로 aUEC 를 먼저, 다른 화폐를 그 뒤에 따로 줄 세운다.
         const group = key === 'pay' ? (e) => e.payCur : () => 0;
@@ -580,12 +631,19 @@
     function chipGroup(key, label, options) {
         if (!options.length) return '';
         const chips = view.chips[key];
-        return `<fieldset class="missions-chipset"><legend>${esc(label)}</legend><div class="missions-chips">${options.map(([id, name]) => {
+        const buttons = options.map(([id, name]) => {
             const state = chips.get(id);
             const mark = { include: '＋', exclude: '−' }[state] || '';
             return `<button type="button" class="missions-chip is-${state}" data-ms-chip="${key}" data-id="${esc(id)}" data-focus="chip:${key}:${esc(id)}" data-state="${state}" aria-pressed="${{ include: 'true', exclude: 'mixed' }[state] || 'false'}" aria-label="${esc(`${name}: ${chips.label(state)}`)}">${mark ? `<span class="missions-chip-mark" aria-hidden="true">${mark}</span>` : ''}${esc(name)}</button>`;
-        }).join('')}</div></fieldset>`;
+        }).join('');
+        if (!FOLD_KEYS.includes(key)) return `<fieldset class="missions-chipset"><legend>${esc(label)}</legend><div class="missions-chips">${buttons}</div></fieldset>`;
+        const on = chips.included().length + chips.excluded().length;
+        return `<details class="missions-chipfold" data-ms-fold="${key}"${view.folds.has(key) ? ' open' : ''}><summary data-focus="fold:${key}">${esc(label)} <small>${esc(t(on ? 'foldOn' : 'foldCount', { n: H.num(options.length), on: H.num(on) }))}</small></summary>
+            <div class="missions-chips" role="group" aria-label="${esc(label)}">${buttons}</div></details>`;
     }
+    // 걸러 보기 안에서 결과 개수를 바로 보여 준다: 넓은 화면은 '조건 모두 풀기' 옆, 휴대폰 시트는 아래 단추.
+    const doneLabel = () => (lastRows.length ? t('sheetShow', { n: H.num(lastRows.length) }) : t('sheetNone'));
+    const countLabel = () => t('count', { n: H.num(lastRows.length), total: H.num(ix.entries.length) });
 
     function filterPanel() {
         const { data } = load;
@@ -595,7 +653,7 @@
         const active = activeFilters();
         return `<details class="missions-filters v-sheet-details"${view.filtersOpen ? ' open' : ''} data-ms-filters>
             <summary data-focus="filters">${esc(active ? t('filtersOn', { n: active }) : t('filters'))}</summary>
-            <p class="missions-hint">${esc(t('chipHelp'))}</p>
+            <p class="missions-hint missions-filterhead"><strong class="missions-fcount" data-ms-fcount>${esc(countLabel())}</strong> ${esc(t('chipHelp'))}</p>
             ${chipGroup('flag', t('fFlag'), FLAGS.map((flag) => [flag, t(`flag_${flag}`)]))}
             ${chipGroup('sys', t('fSys'), [...ix.used.sys].sort().map((id) => [id, sysName(id)]))}
             ${chipGroup('type', t('fType'), sortByName([...ix.used.type].map((id) => [id, nameOf(data.types[id], id)])))}
@@ -611,10 +669,10 @@
                     <small>${esc(t('boxNote'))}</small></label>
             </div>
             ${chipGroup('org', t('fOrg'), sortByName([...ix.used.org].map((id) => [id, orgName(id)])))}
-            ${chipGroup('con', t('fCon'), sortByName([...ix.used.con].map((id) => [id, plain(textAt(ix.conText.get(id)))])))}
+            ${chipGroup('con', t('fCon'), sortByName([...ix.used.con].map((id) => [id, conLabel(id)])))}
             ${chipGroup('ev', t('fEv'), [...ix.used.ev].sort().map((id) => [id, words(data.scenarios[id]?.name || id)]))}
             <button type="button" class="btn btn-secondary missions-clear" data-ms-clear data-focus="clear"${active ? '' : ' disabled'}>${esc(t('clear'))}</button>
-            ${H.sheetDone?.() || ''}
+            ${H.sheetDone?.(doneLabel()) || ''}
         </details>`;
     }
 
@@ -625,7 +683,7 @@
             <label class="missions-search"><span>${esc(t('search'))}</span>
                 <input type="search" id="missions-q" data-focus="q" value="${esc(view.q)}" placeholder="${esc(t('searchPh'))}" aria-describedby="missions-q-hint" autocomplete="off" spellcheck="false" maxlength="80"></label>
             <label class="missions-sort"><span>${esc(t('sortLabel'))}</span><select id="missions-sort" data-focus="sort">${option('', t('sortDefault'), key)}${SORTS.map((id) => option(id, sortLabel(id), key)).join('')}</select></label>
-            <button type="button" class="missions-toggle" data-ms-dir data-focus="dir"${key ? '' : ' disabled'} aria-label="${esc(`${t('sortDir')}: ${t(down ? 'desc' : 'asc')}`)}"><span aria-hidden="true">${down ? '↓' : '↑'}</span> ${esc(t(down ? 'desc' : 'asc'))}</button>
+            <button type="button" class="missions-toggle" data-ms-dir data-focus="dir"${key ? '' : ' disabled'} aria-label="${esc(`${t('sortDir')}: ${t(down ? 'desc' : 'asc')}`)}"><span aria-hidden="true">${down ? '↓' : '↑'}</span> <span class="missions-dirtext">${esc(t(down ? 'desc' : 'asc'))}</span></button>
             <div class="missions-viewswitch" role="group" aria-label="${esc(t('viewLabel'))}">${['tiles', 'table'].map((id) => `<button type="button" class="missions-toggle${view.view === id ? ' is-on' : ''}" data-ms-view="${id}" data-focus="view:${id}" aria-pressed="${view.view === id}">${esc(t(id === 'tiles' ? 'viewTiles' : 'viewTable'))}</button>`).join('')}</div>
         </div><p class="missions-hint" id="missions-q-hint">${esc(t('searchHint'))}</p>`;
     }
@@ -670,7 +728,9 @@
         const c = e.c;
         const apart = tellApart(e);
         const tag = (flag, kind) => (e.flags.has(flag) ? ` <span class="missions-tag is-${kind}">${esc(t(`flag_${flag}`))}</span>` : '');
-        return `<tr><th scope="row"><button type="button" class="missions-open" data-ms-open="${esc(c.id)}" data-focus="open:${esc(c.id)}">${titleHtml(c)}</button>${tag('illegal', 'illegal')}${tag('bp', 'bp')}${tag('event', 'event')}${apart ? `<small class="missions-apart">${esc(apart)}</small>` : ''}</th>
+        // 휴대폰 표는 의뢰처 · 종류 칸을 숨기고 그 값을 임무 이름 아래에 적는다 (css/missions.css).
+        const sub = [contractorOf(c), typeName(c)].filter(Boolean).join(' · ');
+        return `<tr><th scope="row"><button type="button" class="missions-open" data-ms-open="${esc(c.id)}" data-focus="open:${esc(c.id)}">${titleHtml(c)}</button>${tag('illegal', 'illegal')}${tag('bp', 'bp')}${tag('event', 'event')}${sub ? `<small class="missions-rowsub">${esc(sub)}</small>` : ''}${apart ? `<small class="missions-apart">${esc(apart)}</small>` : ''}</th>
             <td>${esc(contractorOf(c))}</td><td>${esc(typeName(c))}</td><td>${esc((c.sys || []).map(sysName).join(', '))}</td><td>${esc(rankCell(c))}</td>
             <td class="is-num">${esc(repCell(e))}</td><td class="is-num${c.pay === 'calc' ? ' is-unknown' : ''}">${c.pay === 'calc' ? '—' : esc(payText(c.pay))}</td><td class="is-num">${esc(cargoCell(e) || '—')}</td>
             <td class="is-num${c.haul && !e.box ? ' is-unknown' : ''}">${esc(e.box ? H.scu(e.box) : c.haul ? H.unknown('game') : '—')}</td></tr>`;
@@ -708,7 +768,7 @@
         if (!rows.length) return `${count}<p class="helper-soon missions-empty">${esc(t('noResult'))}</p>`;
         const shown = rows.slice(0, view.limit);
         const rest = rows.length - shown.length;
-        return `${count}${view.view === 'table' ? tableHtml(shown) : `<ul class="missions-tiles">${shown.map(tile).join('')}</ul>`}
+        return `${count}${view.view === 'table' ? tableHtml(shown) : `<h3 class="visually-hidden">${esc(t('tabList'))}</h3><ul class="missions-tiles">${shown.map(tile).join('')}</ul>`}
             ${rest > 0 ? `<button type="button" class="btn btn-secondary missions-more" data-ms-more data-focus="more">${esc(moreLabel(rest))}</button>` : ''}`;
     }
 
@@ -731,13 +791,16 @@
     }
 
     function listHtml() {
-        return `${toolbar()}${filterPanel()}<div class="missions-results" data-ms-out>${resultsHtml()}</div>`;
+        const results = resultsHtml();   // 걸러 보기가 결과 개수를 쓰므로 먼저 만든다
+        return `${toolbar()}${filterPanel()}<div class="missions-results" data-ms-out>${results}</div>`;
     }
 
     // ── 임무 상세 ───────────────────────────────────────────────────────────
     const block = (title, inner, extraClass) => (inner ? `<section class="missions-block${extraClass ? ` ${extraClass}` : ''}"><h4>${esc(title)}</h4>${inner}</section>` : '');
     const row = (label, valueHtml) => (valueHtml ? `<div><dt>${esc(label)}</dt><dd>${valueHtml}</dd></div>` : '');
     const note = (value) => `<p class="missions-note">${esc(value)}</p>`;
+    // 뜻이나 단위가 게임 자료에 없는 내부 값(난이도 묶음 · 제한 시간 값)은 접어 둔다.
+    const rawFold = (rows) => `<details class="missions-fold" data-ms-raw><summary>${esc(t('rawShow'))}</summary><dl class="missions-kv">${rows}</dl></details>`;
     // 이름이 같은 임무가 많아서, 고르는 목록에서는 화물과 장소을 옆에 붙인다.
     const missionLink = (index, apart) => {
         const e = ix.entries[index];
@@ -752,13 +815,16 @@
     function requirementsBlock(c) {
         const cd = load.data.cooldowns[c.cd];
         const places = [...new Set([...(c.loc || []), ...(c.at || [])])];
-        const named = places.map(placeName).filter(Boolean);
+        // 행성계 이름은 앞에 이미 적으므로, 행성계 전체를 뜻하는 기록(닉스 행성계 · 스탠턴)은 장소 이름으로 다시 적지 않는다.
+        const systems = (c.sys || []).map(sysName);
+        const named = places.filter((id) => !SYSTEM_WIDE.test(id)).map(placeName).filter((name) => name && !systems.includes(name));
         const regions = (c.loc || []).filter((id) => !placeName(id));
         const members = [...new Set(regions.flatMap((id) => load.data.localities[id]?.members || []).map(placeName).filter(Boolean))];
         const where = [(c.sys || []).map(sysName).join(', ') || t('anySys'), [...new Set(named)].join(', ')].filter(Boolean).join(' — ');
         let cooldown = '';
         if (cd) {
-            const span = (value, spread) => (spread ? t('plusMinus', { v: minutes(value), d: minutes(spread) }) : minutes(value));
+            // 오차가 값만큼 크면 '1분 (±1분)'은 0~2분이라는 어색한 말이 된다. 그때는 위쪽 끝만 '최대 2분'으로 적는다.
+            const span = (value, spread) => (!spread ? minutes(value) : spread >= value ? t('payMax', { v: minutes(Number(value) + Number(spread)) }) : t('plusMinus', { v: minutes(value), d: minutes(spread) }));
             cooldown = `<dl class="missions-kv">${row(t('cdAfter'), esc(cd.on === 1 ? span(cd.p, cd.pv) : cd.on === 0 ? t('cdOff', { v: minutes(cd.p) }) : H.unknown('game')))}
                 ${row(t('cdAbandon'), esc(H.isKnown(cd.a) ? span(cd.a, cd.av) : H.unknown('game')))}${row(t('reAbandon'), esc(t(cd.ra ? 'can' : 'cannot')))}${row(t('reFail'), esc(t(cd.rf ? 'can' : 'cannot')))}</dl>${note(t('cdNote'))}`;
         }
@@ -771,8 +837,8 @@
             ${c.players !== undefined ? row(t('players'), esc(c.players === -1 ? t('playersAny') : t('playersValue', { n: H.num(c.players) }))) : ''}
             ${c.pre?.crime ? row(t('crime'), esc(t('crimeValue', { a: c.pre.crime[0], b: c.pre.crime[1] }))) : ''}
             ${c.buyIn !== undefined ? row(t('buyIn'), esc(H.price(c.buyIn, { unknown: 'game' }))) : ''}
-            ${c.rental ? row(t('rental'), esc(t('rentalValue', { name: itemName(c.rental[0]), time: minutes(c.rental[1]) }))) : ''}
-            ${c.limit !== undefined ? row(t('deadline'), `${esc(H.num(c.limit))}<small>${esc(t('deadlineNote'))}</small>`) : ''}</dl>`)
+            ${c.rental ? row(t('rental'), esc(t('rentalValue', { name: itemName(c.rental[0]), time: minutes(c.rental[1]) }))) : ''}</dl>
+            ${c.limit !== undefined ? rawFold(row(t('deadline'), `${esc(H.num(c.limit))}<small>${esc(t('deadlineNote'))}</small>`)) : ''}`)
             + block(t('secCooldown'), cooldown);
     }
 
@@ -817,10 +883,11 @@
         if (c.pay === 'calc') {
             inner += note(t('payReason'));
             const inputs = [];
+            let profile = '';
             if (c.time !== undefined) inputs.push(row(t('timeEst'), `${esc(minutes(c.time))}<small>${esc(t('timeNote'))}</small>`));
             if (c.diff) {
                 const weights = data.difficultyProfiles[c.diff[0]];
-                inputs.push(row(t('profile'), `${esc(words(c.diff[0]))}${weights ? `<small>${esc(t('weights'))} ${esc(weights.join(' · '))}</small>` : ''}`));
+                profile = rawFold(row(t('profile'), `${esc(words(c.diff[0]))}${weights ? `<small>${esc(t('weights'))} ${esc(weights.join(' · '))}</small>` : ''}`));
                 Object.keys(data.difficultyLevels || {}).slice(0, 4).forEach((axis, index) => {
                     const level = c.diff[index + 1];
                     const label = data.difficultyLevels[axis]?.[level - 1];
@@ -828,7 +895,7 @@
                     inputs.push(row(t(AXES[index]), `${esc(t('level', { n: level }))}${own ? `<small>${esc(own)}</small>` : label ? `<small lang="en">${esc(label.replace(/_\d$/, '').replace(/_/g, ' '))}</small>` : ''}`));
                 });
             }
-            if (inputs.length) inner += `<h5>${esc(t('payInputs'))}</h5><dl class="missions-kv">${inputs.join('')}</dl>${c.diff ? note(t('levelNote')) : ''}`;
+            if (inputs.length) inner += `<h5>${esc(t('payInputs'))}</h5><dl class="missions-kv">${inputs.join('')}</dl>${c.diff ? note(t('levelNote')) : ''}${profile}`;
         }
         const bonus = (data.rankPayBonus || []).find((entry) => entry.f === c.by && entry.s === c.scope);
         if (bonus) inner += `<h5>${esc(t('rankBonus'))}</h5><ul class="missions-inline">${bonus.ranks.map(([index, fraction]) => `<li>${esc(rankName(c.scope, index))} +${esc(H.percent(fraction * 100))}</li>`).join('')}</ul>`;
@@ -883,7 +950,7 @@
         const isHauling = /^Hauling/.test(c.type || '');
         return block(t('secHaul'), `<p class="missions-big">${esc(summary.join(' · '))}</p>
             ${haul.orders.map((order, index) => `<h5>${esc(t('order', { n: index + 1 }))}</h5><ul class="missions-list">${order.rows.map(haulRow).join('')}</ul>`).join('')}
-            ${note(t('haulNote'))}${isHauling ? `<p class="missions-note">${esc(t('haulingLink'))} — <a href="#hauling">${esc(t('haulingGo'))}</a></p>` : ''}`);
+            ${note(t('haulNote'))}${isHauling ? `<p class="missions-note">${esc(t('haulingLink'))} — <a href="#missions?tab=hauling">${esc(t('haulingGo'))}</a></p>` : ''}`);
     }
 
     // "지도에서 보기": 성계지도에 실제로 보일 수 있는 곳일 때만 링크가 나온다 (js/starmap.js VOLT_STARMAP.links).
@@ -942,24 +1009,32 @@
         const { data } = load;
         const combat = data.combats[c.combat];
         if (!combat) return '';
-        const tags = (index) => `<span class="missions-tagline" lang="en">${esc(String(data.tagSets[index] || '').split('|').join(' · '))}</span>`;
-        const slot = (entry, unit) => (Array.isArray(entry) ? `<li>${esc(t(unit, { n: H.num(entry[0]) }))} ${tags(entry[1])}</li>`
-            : `<li>${esc(t('cAlt'))}<ul class="missions-list">${entry.alt.map((alt) => `<li>${esc(t(unit, { n: H.num(alt[0]) }))} ${tags(alt[1])} <small>${esc(t('cWeight', { v: alt[2] }))}</small></li>`).join('')}</ul></li>`);
-        const groupsOf = (list, render) => list.map((prop) => `<li><strong>${esc(roleOf(prop.p, ...prop.g.map((g) => (typeof g === 'number' ? data.spawnGroups[g]?.n : g.n))))}</strong>
-            <ul class="missions-list">${prop.g.map(render).join('')}</ul></li>`).join('');
-        const shipGroup = (index) => { const group = data.spawnGroups[index] || { s: [] }; return `<li>${esc(t('cGroup'))}<ul class="missions-list">${group.s.map((entry) => slot(entry, 'cEach')).join('')}</ul></li>`; };
-        const npcGroup = (group) => `<li><em lang="en">${esc(group.n || t('cGroup'))}</em>${group.opts > 1 ? ` <small>${esc(t('npcOpts', { n: group.opts }))}</small>` : ''}
-            <ul class="missions-list">${group.o.map((o) => `<li>${esc(t('npcSpawn', { a: o[1], b: o[2], c: o[3], d: o[4] }))} ${tags(o[0])}</li>`).join('')}</ul></li>`;
-        const creatureGroup = (group) => `<li><em lang="en">${esc(group.n || t('cGroup'))}</em><ul class="missions-list">${group.s.map((entry) => slot(entry, 'cEachNpc')).join('')}</ul></li>`;
+        // 처음에는 읽을 수 있는 것만 보여 준다: 어느 쪽인지, 몇 척(명)인지.
+        // 게임 파일의 분류 꼬리표 원문(PoweredOff · Cutlass_Black …)과 무리의 내부 이름은 접힌 '분류 꼬리표 보기' 안에 그대로 둔다.
+        // (꼬리표의 Medium · Large 는 난이도인지 크기인지 자료만으로 가를 수 없어 우리말로 옮겨 적지 않는다.)
+        const lists = (raw) => {
+            const tags = (index) => (raw ? ` <span class="missions-tagline" lang="en">${esc(String(data.tagSets[index] || '').split('|').join(' · '))}</span>` : '');
+            const slot = (entry, unit) => (Array.isArray(entry) ? `<li>${esc(t(unit, { n: H.num(entry[0]) }))}${tags(entry[1])}</li>`
+                : `<li>${esc(t('cAlt'))}<ul class="missions-list">${entry.alt.map((alt) => `<li>${esc(t(unit, { n: H.num(alt[0]) }))}${tags(alt[1])} <small>${esc(t('cWeight', { v: alt[2] }))}</small></li>`).join('')}</ul></li>`);
+            const groupsOf = (list, render) => list.map((prop) => `<li><strong>${esc(roleOf(prop.p, ...prop.g.map((g) => (typeof g === 'number' ? data.spawnGroups[g]?.n : g.n))))}</strong>
+                <ul class="missions-list">${prop.g.map(render).join('')}</ul></li>`).join('');
+            const groupName = (group) => (raw && group.n ? `<em lang="en">${esc(group.n)}</em>` : esc(t('cGroup')));
+            const shipGroup = (index) => { const group = data.spawnGroups[index] || { s: [] }; return `<li>${esc(t('cGroup'))}<ul class="missions-list">${group.s.map((entry) => slot(entry, 'cEach')).join('')}</ul></li>`; };
+            const npcGroup = (group) => `<li>${groupName(group)}${group.opts > 1 ? ` <small>${esc(t('npcOpts', { n: group.opts }))}</small>` : ''}
+                <ul class="missions-list">${group.o.map((o) => `<li>${esc(t('npcSpawn', { a: o[1], b: o[2], c: o[3], d: o[4] }))}${tags(o[0])}</li>`).join('')}</ul></li>`;
+            const creatureGroup = (group) => `<li>${groupName(group)}<ul class="missions-list">${group.s.map((entry) => slot(entry, 'cEachNpc')).join('')}</ul></li>`;
+            return `${combat.ships ? `<h5>${esc(t('cShips'))}</h5><ul class="missions-list">${groupsOf(combat.ships, shipGroup)}</ul>` : ''}
+                ${combat.npcs ? `<h5>${esc(t('cNpcs'))}</h5><ul class="missions-list">${groupsOf(combat.npcs, npcGroup)}</ul>` : ''}
+                ${combat.creatures ? `<h5>${esc(t('cCreatures'))}</h5><ul class="missions-list">${groupsOf(combat.creatures, creatureGroup)}</ul>` : ''}`;
+        };
         const nums = Object.entries(combat.nums || {}).map(([key, value]) => {
             const hit = NUMS.map(([pattern, id]) => [pattern.exec(key), id]).find(([match]) => match);
             const label = hit ? t(`num_${hit[1]}`, { n: hit[0][1] }) : words(key);
-            return row(label, `${esc(Array.isArray(value) ? t('plusMinus', { v: value[0], d: value[1] }) : String(value))}<small lang="en">${esc(words(key))}</small>`);
+            return row(label, esc(Array.isArray(value) ? t('plusMinus', { v: value[0], d: value[1] }) : String(value)));
         }).join('');
-        return block(t('secCombat'), `${combat.ships ? `<h5>${esc(t('cShips'))}</h5><ul class="missions-list">${groupsOf(combat.ships, shipGroup)}</ul>` : ''}
-            ${combat.npcs ? `<h5>${esc(t('cNpcs'))}</h5><ul class="missions-list">${groupsOf(combat.npcs, npcGroup)}</ul>` : ''}
-            ${combat.creatures ? `<h5>${esc(t('cCreatures'))}</h5><ul class="missions-list">${groupsOf(combat.creatures, creatureGroup)}</ul>` : ''}
-            ${nums ? `<h5>${esc(t('cNums'))}</h5><dl class="missions-kv">${nums}</dl>${note(t('chanceNote'))}` : ''}${note(t('tagsNote'))}`);
+        return block(t('secCombat'), `${lists(false)}
+            ${nums ? `<h5>${esc(t('cNums'))}</h5><dl class="missions-kv">${nums}</dl>${note(t('chanceNote'))}` : ''}
+            <details class="missions-fold" data-ms-rawtags><summary>${esc(t('rawTags'))}</summary>${lists(true)}${note(t('tagsNote'))}</details>`);
     }
 
     function blueprintBlock(c) {
@@ -1000,11 +1075,15 @@
                 : kind === 'tags' ? (payload[0] || []).join(', ') : kind === 'bp' ? words(payload[0]) : String(payload[0]);
             lines.push(`<li>${esc(slotNames(on))}: ${esc(t(`oddRes_${kind}`))} ${esc(value)}</li>`);
         });
+        // 여기까지는 임무를 고를 때 알아야 하는 것(게임에 안 나올 수 있음, 세지 않은 보상)이라 펼쳐 둔다.
+        const open = lines.length > 0;
+        // 아래는 자료를 읽은 방법에 대한 메모라, 이것뿐이면 접어 둔다.
         if (c.illegal === undefined) lines.push(`<li>${esc(t('oddIllegal'))}</li>`);
         if (c.bySrc) lines.push(`<li>${esc(t('oddBySrc'))}</li>`);
         if (c.dRaw) lines.push(`<li>${esc(t('oddRaw'))}</li>`);
         if (c.sysBy === 'mixed') lines.push(`<li>${esc(t('sysBy_mixed'))}</li>`);
-        return block(t('secOdd'), lines.length ? `<ul class="missions-list">${lines.join('')}</ul>${note(t('oddNote'))}` : '', 'is-odd');
+        if (!lines.length) return '';
+        return `<details class="missions-block missions-fold is-odd"${open ? ' open' : ''} data-ms-odd><summary>${esc(t('secOdd'))} <small>${esc(t('foldCount', { n: H.num(lines.length) }))}</small></summary><ul class="missions-list">${lines.join('')}</ul>${note(t('oddNote'))}</details>`;
     }
 
     function variantsBlock(c) {
@@ -1028,11 +1107,9 @@
                 <ul class="missions-tags">${tagList(e)}</ul>
                 ${alt.length ? `<p class="missions-note">${esc(t('alsoShown'))}: ${alt.map(rich).join(' / ')} <small>${esc(t('variantNote'))}</small></p>` : ''}</header>
             <p class="missions-summary-line">${esc(t('colRank'))} · ${esc(rankCell(c))} <span>${esc(t('colPay'))} · ${esc(payText(c.pay))}</span></p>
-            <div class="missions-overview">
-                ${block(t('secBrief'), brief ? `<div class="missions-brief">${paragraphs(brief)}</div>${briefAlt.length ? `<details class="missions-fold"><summary>${esc(t('briefAlt', { n: briefAlt.length }))}</summary>${briefAlt.map((value) => `<div class="missions-brief">${paragraphs(value)}</div>`).join('<hr>')}<p class="missions-note">${esc(t('variantNote'))}</p></details>` : ''}${patchHtml}` : `<p>${esc(t('noBrief'))}</p>${patchHtml}`, 'missions-story')}
-                <div class="missions-overview-facts">${requirementsBlock(c)}${payoutBlock(c)}${sitesBlock(c)}</div>
-            </div>
             <div class="missions-blocks">
+                ${block(t('secBrief'), brief ? `<div class="missions-brief">${paragraphs(brief)}</div>${briefAlt.length ? `<details class="missions-fold"><summary>${esc(t('briefAlt', { n: briefAlt.length }))}</summary>${briefAlt.map((value) => `<div class="missions-brief">${paragraphs(value)}</div>`).join('<hr>')}<p class="missions-note">${esc(t('variantNote'))}</p></details>` : ''}${patchHtml}` : `<p>${esc(t('noBrief'))}</p>${patchHtml}`, 'missions-story')}
+                ${requirementsBlock(c)}${payoutBlock(c)}${sitesBlock(c)}
                 ${prerequisitesBlock(c)}${reputationBlock(c, e)}${haulBlock(c)}${combatBlock(c)}${eventBlock(c)}${blueprintBlock(c)}${itemsBlock(c)}${oddBlock(c)}${variantsBlock(c)}
             </div></article>`;
     }
@@ -1181,12 +1258,14 @@
     }
 
     function bodyHtml() {
-        const source = `<footer class="missions-source"><p>${esc(t('dataNote'))}</p>
-            <p>${esc(t('haulingLink'))} — <a href="#hauling">${esc(t('haulingGo'))}</a></p></footer>`;
+        // 보수 '—' 안내는 목록에서만 쓴다. 조작부 위가 아니라 바닥의 자료 안내와 함께 둔다 (휴대폰 첫 화면에 카드가 들어오게).
+        const dash = view.tab === 'list' && !ix.byId.has(view.m) ? `<p>${H.lang() === 'ko' ? '게임 자료에서 보상 금액을 확인할 수 없는 임무는 —로 표시합니다.' : 'A dash in the pay column means the amount is unavailable.'}</p>` : '';
+        const source = `<footer class="missions-source">${dash}<p>${esc(t('dataNote'))}</p>
+            <p>${esc(t('haulingLink'))} — <a href="#missions?tab=hauling">${esc(t('haulingGo'))}</a></p></footer>`;
         if (view.tab === 'rank') return `${rankHtml()}${source}`;
         if (view.tab === 'path') return `${pathHtml()}${source}`;
         const e = ix.entries[ix.byId.get(view.m)];
-        return `${e ? detailHtml(e) : `<p class="missions-note">${H.lang() === 'ko' ? '게임 자료에서 보상 금액을 확인할 수 없는 임무는 —로 표시합니다.' : 'A dash in the pay column means the amount is unavailable.'}</p>${listHtml()}`}${source}`;
+        return `${e ? detailHtml(e) : listHtml()}${source}`;
     }
 
     function draw(focusKey) {
@@ -1228,6 +1307,7 @@
         loadingDetails = readMissions(true).catch(error => { load.error = error; }).finally(() => {
             loadingDetails = null;
             setStatus('');
+            if (!load.error) sanitize();   // 주소의 임무 · 평판 종류는 전체 자료를 받아야 확인할 수 있다
             draw(focusKey);
         });
     }
@@ -1237,7 +1317,13 @@
         if (!out) return draw();
         if (view.tab === 'rank') paint(out, calcOutHtml(ix.entries[ix.byId.get(view.calcM)]));
         else if (view.tab === 'path') paint(out, pathOutHtml());
-        else paint(out, resultsHtml());
+        else {
+            paint(out, resultsHtml());
+            const done = bodyEl.querySelector('[data-ms-filters] [data-sheet-done]');
+            if (done) done.textContent = doneLabel();
+            const count = bodyEl.querySelector('[data-ms-fcount]');
+            if (count) count.textContent = countLabel();
+        }
         return undefined;
     }
 
@@ -1429,6 +1515,7 @@
 
     function onToggle(event) {
         if (event.target.matches?.('[data-ms-filters]')) view.filtersOpen = event.target.open;
+        else if (event.target.matches?.('[data-ms-fold]')) view.folds[event.target.open ? 'add' : 'delete'](event.target.dataset.msFold);
     }
 
     window.VOLT_MISSIONS = {

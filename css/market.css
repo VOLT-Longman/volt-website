@@ -221,3 +221,30 @@
 }
 #market-app .market-mine { grid-template-columns: minmax(0, 1fr); }
 #market-app .market-mine > details.market-settings { min-width: 0; }
+
+/* ==========================================================================
+   2026-12-03 다시 점검: 표 머리글 줄 맞춤, 화물선 표가 틀 안에 들어오게, 휴대폰 표는 두 칸짜리 낮은 카드로.
+   ========================================================================== */
+#market-app .market-table thead th { vertical-align: middle; }
+/* 화물선 고르기: 머리글과 작은 글씨(경로 이름 · 드는 돈)는 줄을 바꿔 표가 틀보다 넓어지지 않게 한다. 굵은 값은 한 줄로 둔다. */
+#market-app .market-budget .market-table thead th { white-space: normal; }
+#market-app .market-budget .market-table :is(th, td).is-num { white-space: normal; }
+#market-app .market-budget .market-table :is(th, td) small { white-space: normal; overflow-wrap: anywhere; }
+#market-app .market-budget .market-table .market-price { white-space: nowrap; }
+#market-app .market-empty .market-btn { margin-left: var(--space-2); }
+@media (max-width: 1100px) {
+    /* 이름표(::before)가 숫자 칸의 오른쪽 정렬을 따라가 들쭉날쭉해지지 않게: 카드 모양에서는 모두 왼쪽부터. */
+    #market-app .market-budget .market-table :is(th, td).is-num { text-align: start; }
+}
+@media (max-width: 720px) {
+    #market-app .market-table :is(th, td).is-num { text-align: start; white-space: normal; }
+    /* 한 줄 = 카드 하나. 이름(첫 칸)은 한 줄 전체, 나머지 칸은 이름표를 위에 얹어 두 칸씩 나란히 놓는다. */
+    #market-app .market-table tbody tr:not(.market-historyrow) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); }
+    #market-app .market-table tbody tr:not(.market-historyrow) > :is(th, td) { display: block; padding: 0; min-width: 0; }
+    #market-app .market-table tbody tr:not(.market-historyrow) > th { grid-column: 1 / -1; }
+    #market-app .market-table tbody tr:not(.market-historyrow) > th::before { content: none; }
+    #market-app .market-table tbody tr:not(.market-historyrow) > td::before { display: block; margin-bottom: 2px; color: var(--text-3); font-size: 12px; }
+    /* 화물선 고르기: 싣는 양 · 한 번 이익 · 함선 값을 버는 데는 글이 길어 한 줄 전체를 쓴다. */
+    #market-app .market-budget .market-table tbody td:nth-child(n+6) { grid-column: 1 / -1; }
+    #market-app .market-table tbody td:has([data-act="history"])::before { content: none; }
+}

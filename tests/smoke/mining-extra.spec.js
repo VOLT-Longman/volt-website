@@ -74,9 +74,9 @@ test('장소 목록: 할 수 있는 일 아이콘, 쓰는 곳, 함께 쓰는 목
     await expect(page.locator('.mining-detail')).toContainText('종류를 확인할 수 없는 암석');
     await expect(page.locator('.mining-detail')).not.toContainText('Mining_AsteroidGoldOnly');
     // 함께 쓰는 목록: 옐라 소행성대는 파이로의 터미너스에서도 쓴다.
-    await page.locator('.mining-place[data-mining-location="Stanton2c_Belt"]').click();
+    await page.locator('.mining-place[data-mining-location="Stanton2c_Belt"]').first().click();
     const detail = page.locator('.mining-detail');
-    await expect(detail).toContainText('터미너스 [Terminus] (Pyro)');
+    await expect(detail).toContainText('터미너스 [Terminus] (파이로)');
     await expect(detail).toContainText('이 목록은 위 장소들이 함께 씁니다');
     // 희귀 암석 표.
     await expect(page.locator('.mining-special')).toContainText('행사·시설 전용');
@@ -151,14 +151,14 @@ test('종류·성계 칩은 포함 → 제외 → 상관없음으로 돌고 주�
     const total = await page.locator('.mining-place').count();
     const pyro = page.locator('[data-mining-chip="sys"][data-mining-chip-id="Pyro"]');
     await pyro.click();
-    await expect(pyro).toHaveAttribute('aria-label', 'Pyro: 포함');
+    await expect(pyro).toHaveAttribute('aria-label', '파이로: 포함');
     await expect(pyro).toBeFocused();
     await expect(page.locator('.mining-place[data-mining-location="Stanton1"]')).toHaveCount(0);
     await expect(page.locator('.mining-place[data-mining-location="Pyro1"]')).toHaveCount(1);
     // 옐라 소행성대 목록은 파이로에서도 쓰므로 남는다.
     await expect(page.locator('.mining-place[data-mining-location="Stanton2c_Belt"]')).toHaveCount(1);
     await pyro.click();
-    await expect(pyro).toHaveAttribute('aria-label', 'Pyro: 제외');
+    await expect(pyro).toHaveAttribute('aria-label', '파이로: 제외');
     await expect(page.locator('.mining-place[data-mining-location="Pyro1"]')).toHaveCount(0);
     await expect(page.locator('.mining-place[data-mining-location="Stanton1"]')).toHaveCount(1);
     await page.locator('[data-mining-chip="type"][data-mining-chip-id="moon"]').click();
@@ -173,7 +173,7 @@ test('종류·성계 칩은 포함 → 제외 → 상관없음으로 돌고 주�
     await page.locator('[data-mining-chip="type"][data-mining-chip-id="moon"]').click();
     await page.locator('[data-mining-chip="type"][data-mining-chip-id="moon"]').click();
     await pyro.click();
-    await expect(pyro).toHaveAttribute('aria-label', 'Pyro: 상관없음');
+    await expect(pyro).toHaveAttribute('aria-label', '파이로: 상관없음');
     await expect(page.locator('.mining-place')).toHaveCount(total);
 });
 
@@ -199,14 +199,14 @@ test('표 보기와 CSV: 강한 CSP 에서도 data: 주소로 내려받고, 표 
     expect(csv.charCodeAt(0)).toBe(0xFEFF);
     const lines = csv.slice(1).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('장소,성계,종류,할 수 있는 일,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
-    expect(lines[1]).toContain('글레시엠 고리,Nyx,소행성대,함선 채광 / 잔해 수거,');
+    expect(lines[0]).toBe('장소,항성계,종류,할 수 있는 일,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
+    expect(lines[1]).toContain('글레시엠 고리,닉스,소행성대,함선 채광 / 잔해 수거,');
     expect(lines[1]).toContain('"3,200–4,300"');
     await expect(page.locator('.mining-notice')).toContainText('CSV 파일을 만들었습니다');
     await page.locator('#mining-copy').click();
     await expect(page.locator('.mining-notice')).toContainText('표를 복사했습니다');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied.split('\n')[1].split('\t').slice(0, 3)).toEqual(['글레시엠 고리', 'Nyx', '소행성대']);
+    expect(copied.split('\n')[1].split('\t').slice(0, 3)).toEqual(['글레시엠 고리', '닉스', '소행성대']);
     expect(await page.evaluate(() => window.__csp)).toEqual([]);
     // 묶음 보기에는 표가 없으므로 내려받기 단추도 없다.
     await page.locator('[data-mining-layout="tiles"]').click();
@@ -399,10 +399,10 @@ test('주소 복사와 주소로 열기: 같은 화면이 다시 나오고, 모�
     // 같은 쪽에서 주소만 바뀌어도 따라간다.
     await page.evaluate(() => { location.hash = '#mining?tab=sig&sv=7170'; });
     await expect(page.locator('table[data-mining-csv="signature"] tbody tr')).toHaveCount(1);
-    // 값 없는 #mining (메뉴에서 다시 누름)은 지금 화면을 그대로 둔다.
+    // 값 없는 #mining (메뉴에서 다시 누름 · 뒤로 가기로 처음 주소에 돌아옴)은 첫 화면으로 돌아간다.
     await page.evaluate(() => { location.hash = '#mining'; });
-    await expect(page.locator('#mining-view-sig')).toHaveAttribute('aria-selected', 'true');
-    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#mining?sv=7170&tab=sig');
+    await expect(page.locator('#mining-view-mineral')).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => page.evaluate(() => location.hash)).toBe('#mining');
     // 모르는 키·값.
     await page.goto('/#mining?tab=nope&m=Nothing&loc=Nowhere&mode=x&lay=y&type=zzz&ores=a,b&zz=1');
     await page.reload();
@@ -539,7 +539,7 @@ test('장소 묶음: 행사·동굴·시설 목록 보기는 주소에 남고, 3
 test('장소 상세: 장소 전용 품질 값, 풀어 쓴 자리 이름, 같은 잔해 줄 묶기', async ({ page }) => {
     await openMining(page, '#mining?tab=location&loc=V3SlotPreset_Harvestable_RockCracker_Asteroid');
     const detail = page.locator('.mining-detail');
-    await expect(detail).toContainText('QV 브레이커 스테이션 (Nyx) 전용 값');
+    await expect(detail).toContainText('QV 브레이커 스테이션 (닉스) 전용 값');
     await expect(detail).toContainText('651');
     await expect(detail).toContainText('가운데 (사브릴륨)');
     expect((await detail.locator('.mining-detail-head .mining-muted').innerText()).trim()).toBe('시설');

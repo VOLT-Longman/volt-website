@@ -10,17 +10,37 @@
 
     // main.js가 주입하는 의존성 (이름 동일 → 이동 코드 무수정)
     let getAnnouncements, escapeHtml, i18nT, currentLang, formatMultilineText,
-        observeNewReveals, openModal, showToast;
+        observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery;
 
     function init(deps) {
         ({
             getAnnouncements, escapeHtml, i18nT, currentLang, formatMultilineText,
-            observeNewReveals, openModal, showToast,
+            observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery,
         } = deps || {});
+        restoreNoticeState();
     }
 
     const PAGE_SIZE = 4;
     const noticeState = { tag: 'all', query: '', pinnedOnly: false, visibleCount: PAGE_SIZE };
+
+    // 검색어·태그·고정 보기는 탭 안에서 기억한다: 새로고침하거나 다른 화면에 다녀와도 그대로다.
+    const STATE_KEY = 'volt-notice-filter';
+    function restoreNoticeState() {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null');
+            if (!saved) return;
+            if (typeof saved.tag === 'string') noticeState.tag = saved.tag;
+            if (typeof saved.query === 'string') noticeState.query = saved.query.slice(0, 200);
+            noticeState.pinnedOnly = saved.pinnedOnly === true;
+        } catch (_error) { /* 저장소를 못 써도 공지는 보인다 */ }
+    }
+    function saveNoticeState() {
+        try {
+            const { tag, query, pinnedOnly } = noticeState;
+            if (tag === 'all' && !query && !pinnedOnly) sessionStorage.removeItem(STATE_KEY);
+            else sessionStorage.setItem(STATE_KEY, JSON.stringify({ tag, query, pinnedOnly }));
+        } catch (_error) { /* 저장소를 못 써도 공지는 보인다 */ }
+    }
 
     // 공지 CMS 다국어: EN 모드이고 `${field}En` 값이 있으면 사용, 없으면 KO fallback.
     function noticeField(announcement, field) {
@@ -50,25 +70,38 @@
     function renderNoticeFilters() {
         const container = document.getElementById('notice-filters');
         if (!container) return;
+        // 고정 공지가 하나도 없으면 '고정 공지만' 단추는 숨긴다: 누르면 언제나 빈 화면이기 때문이다.
+        const pinned = document.getElementById('notice-pinned-toggle');
+        if (pinned) {
+            pinned.hidden = !hasPinnedNotice();
+            pinned.setAttribute('aria-pressed', String(pinnedOnlyNow()));
+        }
         const buttons = ['all', ...getNoticeTags()].map((tag) => {
             const example = (getAnnouncements() || []).find((item) => item.tag === tag);
             const label = tag === 'all' ? i18nT('notices.filterAll', '전체') : noticeField(example, 'tag');
             const count = (getAnnouncements() || []).filter((item) => tag === 'all' || item.tag === tag).length;
-            const active = tag === noticeState.tag ? ' active' : '';
-            return `<button class="notice-filter-btn${active}" type="button" data-tag="${escapeHtml(tag)}" aria-pressed="${tag === noticeState.tag}" aria-controls="notices-list"><span class="notice-filter-label">${escapeHtml(label)}</span><span class="notice-filter-count" aria-hidden="true">${count}</span></button>`;
+            const active = tag === tagNow() ? ' active' : '';
+            return `<button class="notice-filter-btn${active}" type="button" data-tag="${escapeHtml(tag)}" aria-pressed="${tag === tagNow()}" aria-controls="notices-list"><span class="notice-filter-label">${escapeHtml(label)}</span><span class="notice-filter-count" aria-hidden="true">${count}</span></button>`;
         });
         container.innerHTML = buttons.join('');
     }
+
+    // 기억해 둔 태그·고정 보기는 지금 목록에 해당 공지가 있을 때만 쓴다(없으면 전체를 보여 준다).
+    const hasPinnedNotice = () => (getAnnouncements() || []).some((item) => item.pinned);
+    const pinnedOnlyNow = () => noticeState.pinnedOnly && hasPinnedNotice();
+    const tagNow = () => (getNoticeTags().includes(noticeState.tag) ? noticeState.tag : 'all');
 
     function getFilteredAnnouncements() {
         const announcements = getAnnouncements();
         if (!Array.isArray(announcements)) return [];
         return [...announcements]
-            .filter((announcement) => noticeState.tag === 'all' || announcement.tag === noticeState.tag)
-            .filter((announcement) => !noticeState.pinnedOnly || Boolean(announcement.pinned))
+            .filter((announcement) => tagNow() === 'all' || announcement.tag === tagNow())
+            .filter((announcement) => !pinnedOnlyNow() || Boolean(announcement.pinned))
             .filter((announcement) => {
-                const text = ['title', 'content', 'tag', 'titleEn', 'contentEn', 'tagEn']
-                    .map((field) => announcement[field] || '').join(' ').normalize('NFKC').toLocaleLowerCase();
+                // 화면에 보이는 날짜(2026.11.20)로도 찾을 수 있게 날짜를 함께 넣는다.
+                const text = [...['title', 'content', 'tag', 'titleEn', 'contentEn', 'tagEn'].map((field) => announcement[field] || ''),
+                    formatDisplayDate(announcement.date), String(announcement.date || '')]
+                    .join(' ').normalize('NFKC').toLocaleLowerCase();
                 const words = noticeState.query.normalize('NFKC').toLocaleLowerCase().trim().split(/\s+/);
                 return words.every((word) => text.includes(word));
             })
@@ -108,6 +141,7 @@
         const container = document.getElementById('notices-list');
         const loadMore = document.getElementById('notice-load-more');
         if (!container || !loadMore) return;
+        saveNoticeState();
         const items = getFilteredAnnouncements();
         const visibleItems = items.slice(0, noticeState.visibleCount);
         // 강조(featured)는 최신 고정 공지 1개만. 나머지 고정은 배지만 유지.
@@ -116,7 +150,7 @@
         if (results) results.textContent = i18nT('notices.results', '{shown} / {total}개 공지')
             .replace('{shown}', visibleItems.length).replace('{total}', items.length);
         const reset = document.getElementById('notice-reset');
-        if (reset) reset.hidden = noticeState.tag === 'all' && !noticeState.query && !noticeState.pinnedOnly;
+        if (reset) reset.hidden = tagNow() === 'all' && !noticeState.query && !pinnedOnlyNow();
         container.innerHTML = visibleItems.map((announcement) => `
             <button class="notice-card${announcement.id === featuredId ? ' is-featured' : ''} reveal" type="button" data-notice-id="${escapeHtml(announcement.id)}">
                 <div class="notice-meta">
@@ -139,10 +173,15 @@
     let openedQueryNoticeId = null;
     function openNoticeFromQuery() {
         const noticeId = new URLSearchParams(window.location.search).get('notice');
-        const notice = noticeId ? findAnnouncement(noticeId) : null;
+        if (!noticeId) return;
+        const notice = findAnnouncement(noticeId);
         if (notice && openedQueryNoticeId !== noticeId) {
             openedQueryNoticeId = noticeId;
             openNoticeModal(notice);
+        } else if (!notice && isConfirmed?.()) {
+            // 서버에서 받은 공지 목록에 없는 번호다(지워졌거나 잘못된 링크). 주소를 정리하고 알린다.
+            dropNoticeQuery?.();
+            showToast(i18nT('notices.missing', '삭제되었거나 없는 공지입니다.'));
         }
     }
 
@@ -154,6 +193,7 @@
         const search = document.getElementById('notice-search');
         const pinned = document.getElementById('notice-pinned-toggle');
         const reset = document.getElementById('notice-reset');
+        if (search) search.value = noticeState.query;
         // 한글 조합 중(자모만 있는 상태)에는 목록을 다시 거르지 않는다: "표시할 공지가 없습니다"가 깜빡이지 않게.
         // 조합이 끝나면(compositionend) 그 값으로 거른다. js/gear.js 와 같은 방식이다.
         let composing = false;
@@ -199,6 +239,14 @@
             noticeState.visibleCount += PAGE_SIZE;
             renderAnnouncements();
         });
+        // 공지 본문 안의 화면 링크: 창을 닫고 그 화면으로 간다.
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest?.('[data-notice-section]');
+            if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            closeModal();
+            showSection(link.getAttribute('data-notice-section'));
+        });
         list.addEventListener('click', (event) => {
             const card = event.target.closest('[data-notice-id]');
             if (!card) return;
@@ -211,11 +259,37 @@
         return (getAnnouncements() || []).find((announcement) => announcement.id === id);
     }
 
+    // 공지 본문 안의 사이트 화면 링크.
+    //  · "[무역 경로](#routes)" 처럼 적으면 그 화면으로 가는 링크가 된다(사이트 안 화면만).
+    //  · "2. 무역 경로"처럼 번호가 붙은 작은 제목이 메뉴의 화면 이름과 같으면 그 화면으로 가는 링크를 붙인다.
+    const sectionExists = (id) => Boolean(document.getElementById(id)?.classList.contains('section'));
+    const sectionLink = (id, label) => `<a class="notice-section-link" href="#${escapeHtml(id)}" data-notice-section="${escapeHtml(id)}">${label}</a>`;
+    function sectionByLabel(label) {
+        const wanted = label.trim().normalize('NFKC').toLocaleLowerCase();
+        const link = [...document.querySelectorAll('.nav-links a[data-section]')]
+            .find((node) => node.textContent.trim().normalize('NFKC').toLocaleLowerCase() === wanted);
+        const id = link?.getAttribute('data-section');
+        return id && sectionExists(id) ? id : null;
+    }
+    function formatNoticeText(text) {
+        return formatMultilineText(text).replace(/\[([^\]<>]+)\]\(#([a-z0-9-]+)\)/g,
+            (whole, label, id) => (sectionExists(id) ? sectionLink(id, label) : whole));
+    }
+    function formatNoticeParagraph(lines) {
+        // 번호 줄이 이어지는 묶음("1. … / 2. … / 3. …")은 목록이다: 첫 줄만 제목처럼 굵게 만들지 않는다.
+        const isList = lines.slice(1).some((line) => /^\d+\.\s/.test(line.trim()));
+        const step = lines.length > 1 && !isList ? lines[0].trim().match(/^(\d+)\.\s+(\S.{0,38})$/) : null;
+        if (!step) return `<p>${formatNoticeText(lines.join('\n'))}</p>`;
+        const id = sectionByLabel(step[2]);
+        const open = id ? ` ${sectionLink(id, escapeHtml(i18nT('notices.openSection', '이 화면 열기 →')))}` : '';
+        return `<p><strong class="notice-step">${escapeHtml(lines[0].trim())}</strong>${open}<br>${formatNoticeText(lines.slice(1).join('\n'))}</p>`;
+    }
+
     function renderNoticeArticle(content) {
         const blocks = [];
         let paragraph = [];
         const flush = () => {
-            if (paragraph.length) blocks.push(`<p>${formatMultilineText(paragraph.join('\n'))}</p>`);
+            if (paragraph.length) blocks.push(formatNoticeParagraph(paragraph));
             paragraph = [];
         };
         for (const line of String(content || '').replace(/\r\n?/g, '\n').split('\n')) {

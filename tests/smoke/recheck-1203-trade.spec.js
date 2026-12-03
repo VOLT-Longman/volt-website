@@ -1,0 +1,285 @@
+// 2026-12-03 라이브 재점검에서 고친 무역 화면(한 번 왕복 · 시세 · 여러 곳 돌기 · 무역플래너) 문제들이 되돌아오지 않게 막는 시험.
+// 가격은 모두 가짜 응답이다(실제 시세 · 외부 요청 없음).
+const { test, expect } = require('@playwright/test');
+const { mockApi, gotoSection } = require('./helpers');
+
+const HOUR = 3600;
+const DAY = 86400;
+const ALL = [1, 2, 4, 8, 16, 24, 32];
+const PC = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const MAX = { v: 1, ship: 'freelancer-max', budget: 500000, system: null, maxAgeDays: 3, time: {}, boxes: null };
+
+function fixtures() {
+    const now = Math.floor(Date.now() / 1000);
+    const ago = (hours) => now - Math.round(hours * HOUR);
+    return {
+        terminals: [
+            { id: 1, type: 'commodity', name: 'Admin - ARC-L1', nick: 'ARC-L1', code: 'ARCL1', live: true, system: 'Stanton', planet: 'ArcCorp', stationId: 1, station: 'ARC-L1 Wide Forest Station', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
+            { id: 4, type: 'commodity', name: 'Admin - ARC-L4', nick: 'ARC-L4', code: 'ARCL4', live: true, system: 'Stanton', planet: 'ArcCorp', stationId: 4, station: 'ARC-L4 Faint Glen Station', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
+            // 같은 곳(에어리어 18)의 두 거래소
+            { id: 12, type: 'commodity', name: 'TDD - Trade and Development Division - Area 18', nick: 'TDD Area 18', code: 'TDA18', live: true, system: 'Stanton', planet: 'ArcCorp', cityId: 1, city: 'Area 18', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
+            { id: 49, type: 'commodity', name: 'Area 18 IO Tower', nick: 'Area 18 IO Tower', code: 'A18IO', live: true, system: 'Stanton', planet: 'ArcCorp', cityId: 1, city: 'Area 18', flags: ['freightElevator'], maxBox: 32 },
+            { id: 85, type: 'commodity', name: 'Shubin Mining Facility SMCa-8', nick: 'Shubin SMCa-8', code: 'SMCA8', live: true, system: 'Stanton', planet: 'MicroTech', moon: 'Calliope', outpostId: 54, outpost: 'Shubin Mining Facility SMCa-8', flags: ['freightElevator'], maxBox: 24 },
+            { id: 778, type: 'commodity', name: 'Levski', nick: 'Levski', code: 'LEVSKI', live: true, system: 'Nyx', planet: 'Delamar', city: 'Levski', flags: ['freightElevator'], maxBox: 32 },
+        ],
+        market: [
+            { t: 1, c: 47, buy: 7000, stock: 500, sb: 5, box: ALL, at: ago(2) },
+            { t: 12, c: 47, sell: 8500, box: ALL, at: ago(5) },
+            { t: 49, c: 47, sell: 8300, box: ALL, at: ago(5) },
+            { t: 1, c: 5, buy: 300, stock: 900, sb: 6, box: ALL, at: ago(2) },
+            { t: 4, c: 5, sell: 420, box: ALL, at: ago(1) },
+            { t: 85, c: 1, buy: 8000, stock: 46, sb: 2, box: [1, 2, 4, 8, 16], at: ago(30) },
+            { t: 12, c: 1, sell: 10000, inv: 100, ss: 7, box: ALL, at: ago(5) },
+            { t: 12, c: 70, buy: 4000, stock: 200, sb: 4, box: ALL, at: ago(4) },
+            { t: 1, c: 70, sell: 5300, box: ALL, at: ago(6) },
+            { t: 778, c: 5, buy: 250, stock: 400, sb: 5, box: ALL, at: ago(3) },
+            { t: 778, c: 70, sell: 5600, box: ALL, at: ago(3) },
+            { t: 49, c: 5, buy: 310, stock: 300, sb: 5, box: ALL, at: ago(3) },
+        ],
+        commodities: [
+            { id: 47, name: 'Laranite', code: 'LARA', kind: 'Metal', is_illegal: 0 },
+            { id: 5, name: 'Aluminum', code: 'ALUM', kind: 'Metal', is_illegal: 0 },
+            { id: 1, name: 'Agricium', code: 'AGRI', kind: 'Metal', is_illegal: 0 },
+            { id: 70, name: 'Stims', code: 'STIM', kind: 'Vice', is_illegal: 0 },
+        ],
+    };
+}
+
+async function prepare(page, { state = MAX, viewport = PC } = {}) {
+    const data = fixtures();
+    const meta = { source: 'uex', cached: true, ttlSeconds: 1800, fetchedAt: new Date(Date.now() - 10 * 60 * 1000).toISOString() };
+    const ok = (rows) => ({ json: { status: 'ok', data: rows, meta } });
+    await page.setViewportSize(viewport);
+    await mockApi(page, { fleet: true });
+    await page.route('**/api/uex/market**', (route) => route.fulfill(ok(data.market)));
+    await page.route('**/api/uex/terminals**', (route) => route.fulfill(ok(data.terminals)));
+    await page.route('**/api/uex/commodities', (route) => route.fulfill(ok(data.commodities)));
+    await page.addInitScript((saved) => {
+        if (!window.localStorage.getItem('volt-lang')) window.localStorage.setItem('volt-lang', 'ko');
+        if (saved && !window.localStorage.getItem('volt-helper-state-v1')) window.localStorage.setItem('volt-helper-state-v1', JSON.stringify(saved));
+    }, state);
+    return { data, ok };
+}
+
+const amount = (text) => Number(text.replace(/[^0-9.-]/g, ''));
+const routeRows = (page) => page.locator('#routes-table tbody tr');
+const sharedState = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-helper-state-v1') || 'null'));
+const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+for (const [label, viewport] of [['PC', PC], ['휴대폰', PHONE]]) {
+    test(`한 번 왕복 (${label}): 굵은 숫자가 정렬 기준과 같고, 정렬 고르는 곳은 하나다`, async ({ page }) => {
+        await prepare(page, { viewport });
+        await gotoSection(page, '#routes');
+        await expect(routeRows(page).first()).toBeVisible();
+
+        // 돌아오는 길을 함께 계산하면 굵은 숫자도 머리글도 왕복 값이다. 순위는 그 굵은 숫자 순서다.
+        await expect(page.locator('#routes-table thead th').nth(5)).toContainText('왕복 시간당 이익');
+        const perHour = (await routeRows(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('td.is-num')[2].querySelector('strong').textContent))).map(amount);
+        expect(perHour.length).toBeGreaterThan(3);
+        expect(perHour).toEqual([...perHour].sort((a, b) => b - a));
+        await expect(routeRows(page).first().locator('.routes-legpart').first()).toContainText('가는 길');
+
+        // 정렬 고르는 곳은 결과 바로 위 한 곳뿐이다(예전에는 좁히기 안과 표 위에 따로 있어 서로 다른 말을 했다).
+        await expect(page.locator('#routes-sort')).toHaveCount(1);
+        await expect(page.locator('#routes-sort')).toBeVisible();
+        await expect(page.locator('.volt-sort-mobile.for-routes')).toHaveCount(0);
+        const choices = await page.locator('#routes-sort option').evaluateAll((options) => options.map((option) => option.value));
+        expect(new Set(choices).size).toBe(choices.length);
+
+        await page.locator('#routes-sort').selectOption('profit');
+        await expect(page.locator('#routes-table thead th').nth(3)).toHaveAttribute('aria-sort', 'descending');
+        const profit = (await routeRows(page).evaluateAll((rows) => rows.map((row) => row.querySelectorAll('td.is-num')[0].querySelector('strong').textContent))).map(amount);
+        expect(profit).toEqual([...profit].sort((a, b) => b - a));
+        expect(await sideways(page)).toBeLessThanOrEqual(1);
+    });
+}
+
+test('한 번 왕복: 좁힌 조건은 접혀 있어도 보이고, 결과가 없으면 그 자리에서 지울 수 있다', async ({ page }) => {
+    await prepare(page);
+    await gotoSection(page, '#routes');
+    await expect(routeRows(page).first()).toBeVisible();
+    const total = await routeRows(page).count();
+    const filters = page.locator('details:has(#routes-filter-title)');
+    if (!(await filters.evaluate((node) => node.open))) await page.locator('#routes-filter-title').click();
+
+    // 같은 곳의 두 거래소는 이름으로 구별된다.
+    const places = await page.locator('#routes-from option').allTextContents();
+    expect(new Set(places).size).toBe(places.length);
+    expect(places.filter((name) => name.includes('TDD Area 18'))).toHaveLength(1);
+    expect(places.filter((name) => name.includes('Area 18 IO Tower'))).toHaveLength(1);
+
+    await page.locator('#routes-good').selectOption('47');
+    await expect(page.locator('#routes-filter-title .routes-filter-on')).toContainText('1개 적용');
+    // 라라나이트를 팔지 않는 곳에서 출발 → 결과 없음
+    await page.locator('#routes-from').selectOption('85');
+    await expect(page.locator('[data-routes-empty]')).toBeVisible();
+    await page.locator('#routes-filter-title').click();
+    await expect(page.locator('#routes-filter-title .routes-filter-on')).toContainText('2개 적용');
+    await page.locator('#routes-clear-empty').click();
+    await expect(routeRows(page)).toHaveCount(total);
+    await expect(page.locator('#routes-filter-title .routes-filter-on')).toHaveCount(0);
+});
+
+test('시세: "여기서 출발하는 경로"는 내 조건(항성계)을 바꾸지 않고 그 거래소에서 출발하는 경로를 연다', async ({ page }) => {
+    await prepare(page);
+    await gotoSection(page, '#market?t=778&tab=stations');
+    await expect(page.locator('[data-market-station]')).toBeVisible();
+    await page.locator('[data-k="here"]').click();
+    await expect(page).toHaveURL(/#routes\?from=778$/);
+    await expect(routeRows(page).first()).toBeVisible();
+    expect((await sharedState(page)).system ?? null).toBeNull();
+});
+
+test('시세 · 화물선 고르기: 표가 틀 안에 들어오고 돈 칸은 하나뿐이다', async ({ page }) => {
+    const { ok } = await prepare(page);
+    const now = Math.floor(Date.now() / 1000);
+    const names = ['MISC Hull A', 'MISC Freelancer MAX', 'RSI Constellation Mk IV Taurus', 'Drake Cutlass Black', 'Crusader C1 Spirit', 'Argo RAFT'];
+    await page.route('**/api/uex/vehicle-prices', (route) => route.fulfill(ok({
+        terminals: { 149: { name: 'New Deal - Teasa Spaceport - Lorville', place: 'Lorville', system: 'Stanton' }, 150: { name: 'Vantage Rentals - Lorville', place: 'Lorville', system: 'Stanton' } },
+        vehicles: names.map((name, index) => ({ id: 100 + index, name, buy: [{ t: 149, price: 150000 + index * 40000, at: now - 5 * DAY }], rent: [{ t: 150, price: 20000 + index * 3000, at: now - 2 * DAY }] })),
+    })));
+    await gotoSection(page, '#market?tab=ships');
+    const table = page.locator('[data-market-budget] table');
+    await expect(table.locator('tbody tr').first()).toBeVisible();
+    const fit = await page.locator('[data-market-budget] .market-tablewrap').evaluate((wrap) => wrap.querySelector('table').scrollWidth - wrap.clientWidth);
+    expect(fit, '표가 틀보다 넓으면 오른쪽 칸이 잘린다').toBeLessThanOrEqual(1);
+    await expect(page.locator('#market-app input[data-change="budget"]')).toHaveCount(1);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});
+
+test('가격 기준 고르기는 한 번 왕복 · 시세 · 여러 곳 돌기 · 무역플래너가 모두 같은 목록이다', async ({ page }) => {
+    await prepare(page);
+    const texts = (selector) => page.locator(`${selector} option`).allTextContents();
+    await gotoSection(page, '#routes');
+    await expect(routeRows(page).first()).toBeVisible();
+    const routes = await texts('#routes-age');
+    expect(routes).toHaveLength(6);
+    await gotoSection(page, '#market');
+    await expect(page.locator('#market-app [data-k="max-age"]')).toHaveCount(1);
+    expect(await texts('#market-app [data-k="max-age"]')).toEqual(routes);
+    await gotoSection(page, '#tours');
+    await expect(page.locator('#tours-app [data-k="age"]')).toHaveCount(1);
+    expect(await texts('#tours-app [data-k="age"]')).toEqual(routes);
+    await gotoSection(page, '#trade-planner');
+    await expect(page.locator('#journey-price-age')).toHaveCount(1);
+    expect(await texts('#journey-price-age')).toEqual(routes);
+});
+
+// ── 무역플래너 ────────────────────────────────────────────────────────────
+async function planner(page, { viewport = PC, failFirst = false } = {}) {
+    await prepare(page, { viewport });
+    const now = Math.floor(Date.now() / 1000);
+    const names = ['Gold', 'Beryl', 'Titanium'];
+    let failing = failFirst;
+    await page.route(/\/api\/uex\/commodities$/, (route) => {
+        if (failing) { failing = false; return route.fulfill({ status: 503, json: { status: 'error' } }); }
+        return route.fulfill({ json: { status: 'ok', data: names.map((name, index) => ({ id: index + 1, name, code: name.slice(0, 4).toUpperCase(), category_name: 'Metal', is_visible: 1, is_available_live: 1 })) } });
+    });
+    await page.route(/\/api\/uex\/commodities\/(\d+)\/prices/, (route) => {
+        const id = Number(/commodities\/(\d+)/.exec(route.request().url())[1]);
+        const rows = [
+            // 가장 싼 곳은 4일 전 보고(가격 기준 3일보다 오래됨), 나머지는 방금 보고
+            { id_terminal: 10, terminal_name: 'Old Cheap', space_station_name: 'CRU-L1', star_system_name: 'Stanton', price_buy: 90, scu_buy: 500, date_modified: now - 4 * DAY },
+            ...[0, 1, 2, 3, 4].map((index) => ({ id_terminal: 20 + index, terminal_name: `Buy ${index}`, space_station_name: `ST${index}`, star_system_name: 'Stanton', price_buy: 100 + index, scu_buy: 300, date_modified: now - (index + 1) * HOUR })),
+            // 베릴(2번)은 수요가 0으로 보고됨
+            ...[0, 1, 2, 3, 4].map((index) => ({ id_terminal: 40 + index, terminal_name: `Sell ${index}`, outpost_name: `OP${index}`, star_system_name: 'Stanton', price_sell: 180 - index, scu_sell: id === 2 ? 0 : 400, date_modified: now - (index + 1) * HOUR })),
+        ];
+        return route.fulfill({ json: { status: 'ok', data: rows } });
+    });
+    await gotoSection(page, '#trade-planner');
+}
+
+async function pickGold(page) {
+    await expect(page.locator('#uex-status')).toHaveText(/상품 3종/);
+    await page.locator('#uex-commodity-search').fill('Gold');
+    await page.locator('[data-commodity-id="1"]').click();
+    await page.locator('#uex-refresh').click();
+    await expect(page.locator('#uex-results .uex-candidate-card').first()).toBeVisible();
+}
+
+test('무역플래너: 처음 골라 주는 후보는 가격 기준 안의 보고이고, 위 요약과 아래 운송 계획이 같은 말을 한다', async ({ page }) => {
+    await planner(page);
+    await pickGold(page);
+    const buy = page.locator('#uex-results .uex-candidate-column').first().locator('.uex-candidate-card');
+    // 더 싸지만 오래된 보고는 뒤로 가고 표시가 붙는다.
+    await expect(buy.first()).toContainText('Buy 0');
+    await expect(buy.first()).toHaveClass(/is-selected/);
+    await expect(buy.last()).toContainText('Old Cheap');
+    await expect(buy.last().locator('.uex-candidate-old')).toHaveText('가격 기준보다 오래됨');
+    await expect(buy.first().locator('.uex-candidate-old')).toHaveCount(0);
+    await expect(buy.first()).toContainText('1시간 전');
+    expect(await buy.first().evaluate((card) => (card.textContent.match(/선택됨/g) || []).length)).toBe(1);
+
+    await page.locator('#journey-quantity').fill('8');
+    const trip = page.locator('.journey-trade-result');
+    await expect(trip.locator('.journey-totals')).toContainText('640');
+    await expect(trip).not.toContainText('보류');
+
+    // 오래된 후보를 직접 고르면 까닭과 할 일을 말한다("새로 조회"가 아니라 다른 후보 · 가격 기준).
+    await buy.last().locator('.uex-candidate-select').click();
+    await expect(trip).toContainText('가격 기준(3일)보다 오래되어');
+    await expect(trip).not.toContainText('새로 조회');
+    // 가격 기준을 늘리면 그 후보로 계산하고 표시도 사라진다.
+    await page.locator('#journey-price-age').selectOption('7');
+    await expect(trip.locator('.journey-totals')).toContainText('720');
+    await expect(page.locator('#uex-results .uex-candidate-old')).toHaveCount(0);
+});
+
+test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 수요가 0으로 보고된 상품을 추천이라고 하지 않는다', async ({ page }) => {
+    await planner(page);
+    await expect(page.locator('#uex-status')).toHaveText(/상품 3종/);
+    await page.locator('.uex-recommend-panel').evaluate((panel) => { panel.open = true; });
+    await page.locator('#uex-recommend-refresh').click();
+    const cards = page.locator('#uex-recommend-results .uex-recommend-card');
+    await expect(cards).toHaveCount(3);
+    const beryl = cards.filter({ hasText: 'Beryl' });
+    await expect(beryl.locator('.uex-recommend-grade')).toHaveText('주의');
+    await expect(beryl).toContainText('80.0%');
+    await expect(beryl).toContainText('수요 0');
+    // 실을 수 없는 상품은 맨 뒤로 간다.
+    await expect(cards.last()).toContainText('Beryl');
+    await expect(cards.filter({ hasText: 'Titanium' }).locator('.uex-recommend-grade')).toHaveText('추천');
+});
+
+test('무역플래너: 자금 칸은 다른 무역 화면처럼 쉼표 숫자로 고쳐 적고, 잘못 적으면 알려 주며, 빠른 단추가 있다', async ({ page }) => {
+    await planner(page);
+    const budget = page.locator('#journey-budget');
+    await expect(budget).toHaveValue('500,000');
+    await budget.fill('200만');
+    await budget.blur();
+    await expect(budget).toHaveValue('2,000,000');
+    expect((await sharedState(page)).budget).toBe(2000000);
+    await budget.fill('abc');
+    await budget.blur();
+    await expect(page.locator('#journey-budget-error')).toBeVisible();
+    await expect(page.locator('#journey-budget-error')).toContainText('읽을 수 없는 값');
+    expect((await sharedState(page)).budget).toBe(2000000);
+    await page.locator('.journey-budget-quick button').first().click();
+    await expect(budget).toHaveValue('2,100,000');
+    await expect(page.locator('#journey-budget-error')).toBeHidden();
+    await expect(page.locator('label.journey-mode')).toContainText('거래 방식');
+});
+
+test('무역플래너: 상품 목록을 못 받으면 다시 받는 단추가 있다', async ({ page }) => {
+    await planner(page, { failFirst: true });
+    await expect(page.locator('#uex-status')).toContainText('UEX 연결에 실패');
+    await expect(page.locator('#uex-commodity-search')).toBeDisabled();
+    await page.locator('#uex-commodities-retry').click();
+    await expect(page.locator('#uex-status')).toHaveText(/상품 3종/);
+    await expect(page.locator('#uex-commodity-search')).toBeEnabled();
+    await expect(page.locator('#uex-commodities-retry')).toHaveCount(0);
+});
+
+test('무역플래너 (휴대폰): 후보는 3곳씩 먼저 보이고, 거래 위치 칩은 옆으로 잘리지 않는다', async ({ page }) => {
+    await planner(page, { viewport: PHONE });
+    await pickGold(page);
+    const buy = page.locator('#uex-results .uex-candidate-column').first();
+    await expect(buy.locator('.uex-candidate-card')).toHaveCount(3);
+    await buy.locator('[data-uex-more="buy"]').click();
+    await expect(buy.locator('.uex-candidate-card')).toHaveCount(6);
+    await expect(buy.locator('[data-uex-more]')).toHaveCount(0);
+    const clipped = await page.locator('#trade-planner .uex-loc-filter:not([hidden])').evaluateAll((rows) => rows.filter((row) => row.scrollWidth > row.clientWidth + 1).length);
+    expect(clipped).toBe(0);
+    expect(await sideways(page)).toBeLessThanOrEqual(1);
+});

@@ -10,8 +10,8 @@
     const english = () => window.VOLT_I18N?.getLang() === 'en';
     const tr = (ko, en) => english() ? en : ko;
     const intro = () => state.assisted
-        ? tr(INTRO_MEMBER + ' Cloudflare AI가 참고용 해설을 덧붙입니다. 한도·연결 상태에 따라 데이터 답변만 제공할 수 있습니다. 질문과 조회 결과가 Cloudflare AI로 전달되니 개인정보·비밀번호는 입력하지 마세요. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI looks up ships, UEX prices, events and notices with sources. Bring your selection from ShipDB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Cloudflare AI adds optional commentary; limits or connection issues may leave data-only answers. Questions and retrieved records are sent to Cloudflare AI. Do not enter personal information or passwords. Conversations reset on refresh.')
-        : tr(INTRO_MEMBER + ' 데이터 기반 베타이며 자유 대화나 생성형 답변은 지원하지 않습니다. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI is a data-based beta for ship recommendations, comparisons, UEX prices, events and notices. Bring your selection from ShipDB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Answers include sources and timestamps. Generative chat is not connected. Conversations reset on refresh.');
+        ? tr(INTRO_MEMBER + ' Cloudflare AI가 참고용 해설을 덧붙입니다. 한도·연결 상태에 따라 데이터 답변만 제공할 수 있습니다. 질문과 조회 결과가 Cloudflare AI로 전달되니 개인정보·비밀번호는 입력하지 마세요. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI looks up ships, UEX prices, events and notices with sources. Bring your selection from Ship DB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Cloudflare AI adds optional commentary; limits or connection issues may leave data-only answers. Questions and retrieved records are sent to Cloudflare AI. Do not enter personal information or passwords. Conversations reset on refresh.')
+        : tr(INTRO_MEMBER + ' 데이터 기반 베타이며 자유 대화나 생성형 답변은 지원하지 않습니다. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI is a data-based beta for ship recommendations, comparisons, UEX prices, events and notices. Bring your selection from Ship DB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Answers include sources and timestamps. Generative chat is not connected. Conversations reset on refresh.');
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -57,10 +57,10 @@
         const journey = state.context.kind === 'journey';
         const description = journey ? tr(`연결된 계획 · ${state.context.origin === 'trade' ? `운송 입력 ${state.context.cargoScu ?? '—'}\u00a0SCU` : state.context.origin === 'craft' ? '제작 재료' : state.context.origin === 'mining' ? '채광 장소' : '함선·장착 구성'}`, `Connected plan · ${state.context.origin} · ${state.context.cargoScu ?? '—'}\u00a0SCU`)
             : state.context.kind === 'loadout' ? tr(`로드아웃 · 구성 ${state.context.slot}`, `Loadout · build ${state.context.slot}`)
-            : state.context.kind === 'trade' ? tr(`운송 준비 · 기본 구성 · 입력 ${state.context.cargoScu}\u00a0SCU`, `Hauling preparation · stock build · input ${state.context.cargoScu}\u00a0SCU`) : tr('함선 DB · 기본 구성', 'ShipDB · stock build');
+            : state.context.kind === 'trade' ? tr(`운송 준비 · 기본 구성 · 입력 ${state.context.cargoScu}\u00a0SCU`, `Hauling preparation · stock build · input ${state.context.cargoScu}\u00a0SCU`) : tr('함선DB · 기본 구성', 'Ship DB · stock build');
         const heading = el('div', 'volt-ai-context-heading');
         heading.append(el('strong', '', state.contextLabel || state.context.shipId || state.context.ship), el('span', '', description));
-        const remove = el('button', 'loadout-link', tr('선택 해제', 'Clear selection')); remove.type = 'button'; remove.disabled = state.sending; remove.addEventListener('click', clearContext);
+        const remove = el('button', 'btn btn-secondary', tr('선택 해제', 'Clear selection')); remove.type = 'button'; remove.disabled = state.sending; remove.addEventListener('click', clearContext);
         heading.append(remove); panel.append(heading);
         panel.append(el('p', '', journey ? tr('가져온 함선·장착 구성·자금·상품·채광·제작 선택입니다. 전송하면 게임 자료와 시세를 서버에서 다시 확인합니다. 화면에서 조건을 바꿨다면 AI 버튼으로 다시 가져오세요.', 'This snapshot includes ship, equipment, budget, commodity, mining and crafting choices. Sending rechecks game data and prices on the server. Bring it here again after changing your choices.') : state.context.kind === 'loadout'
             ? tr('이동할 때 선택한 구성입니다. 전송하면 장착·전원·A/B 정보를 서버에서 다시 계산합니다. 편집 후 다시 가져오면 최신 구성이 반영됩니다.', 'This is the selection captured when you came here. Sending recalculates equipment, power and A/B choices on the server. Bring it here again after editing.')
@@ -168,7 +168,7 @@
         appendMessage('ai', introText);
     }
 
-    const INTRO_MEMBER = 'VOLT AI입니다. 함선 추천(역할·화물량·인원), 함선 비교, UEX 시세, 일정·공지 안내를 도와드립니다. 함선 DB·로드아웃·무역·채광·제작의 AI 버튼으로 현재 선택을 가져오면 장착 구성, A/B 차이, 운송 자금과 재료 확보 계획을 검토할 수 있습니다. '
+    const INTRO_MEMBER = 'VOLT AI입니다. 함선 추천(역할·화물량·인원), 함선 비교, UEX 시세, 일정·공지 안내를 도와드립니다. 함선DB·로드아웃·무역·채광·제작의 AI 버튼으로 현재 선택을 가져오면 장착 구성, A/B 차이, 운송 자금과 재료 확보 계획을 검토할 수 있습니다. '
         + '모든 수치는 VOLT 데이터와 UEX 조회 결과만 사용하며, 답변에 출처와 기준 시각이 함께 표시됩니다.';
 
     function setControlsEnabled(enabled) {
@@ -393,7 +393,7 @@
         }
         setControlsEnabled(state.loggedIn && !state.sending);
         if (!state.loggedIn && !state.authKnown) {
-            if (input) input.placeholder = tr('로그인 상태를 확인하지 못했습니다.', 'Sign-in status could not be confirmed.');
+            if (input) input.placeholder = tr('로그인 확인 실패', 'Sign-in check failed');
             clearLog(tr('로그인 상태를 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.', 'Sign-in status could not be confirmed. Check your connection and try again.'));
             const retry = el('button', 'btn btn-secondary', tr('다시 확인', 'Check again'));
             retry.type = 'button';
@@ -403,9 +403,9 @@
             return;
         }
         if (!state.loggedIn) {
-            if (input) input.placeholder = tr('Discord 멤버 로그인 후 이용할 수 있습니다.', 'Sign in as a Discord member to continue.');
+            if (input) input.placeholder = tr('로그인 후 이용하세요', 'Sign in to continue');
             clearLog(tr('VOLT AI는 Discord 멤버 전용입니다. 로그인 후 이용해 주세요.', 'VOLT AI is for Discord members. Please sign in to continue.'));
-            const login = el('a', 'volt-ai-login-link', tr('Discord 로그인 →', 'Sign in with Discord →'));
+            const login = el('a', 'btn btn-primary volt-ai-login-link', tr('Discord 로그인 →', 'Sign in with Discord →'));
             login.href = '/auth/discord/login';
             messagesContainer()?.lastElementChild?.querySelector('.volt-ai-message-bubble')?.append(document.createElement('br'), login);
             return;

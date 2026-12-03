@@ -38,7 +38,6 @@
     const FACILITY_FILTERS = ['refinery', 'freightElevator', 'autoLoad', 'loadingDock'];
     const FLAG_ORDER = ['refinery', 'freightElevator', 'autoLoad', 'loadingDock', 'cargoCenter', 'dockingPort', 'refuel', 'repair', 'nqa', 'playerOwned'];
     const AMENITY_FOR_FLAG = { refinery: 'ref', freightElevator: 'fe', loadingDock: 'ld' };
-    const AGE_CHOICES = [1, 3, 7, 15];
     const UEX_AVERAGE_DAYS = 15;   // UEX 평균의 기간 (docs/uex-endpoints.md 6번)
     const SCAN_COUNT = 12;         // "여러 상품 살펴보기"가 한 번에 받아 오는 상품 수
     const LIST_LIMIT = 20;
@@ -53,17 +52,16 @@
             retry: '다시 시도',
             tabsLabel: '시세 화면 탭',
             tabPrices: '상품 시세',
-            tabStations: '거래 장소',
+            tabStations: '거래소',
             tabMovers: '가격 변동',
             tabShips: '화물선 고르기',
             mine: '내 조건',
-            mineNote: '이 값은 무역 경로·순회 무역 화면과 함께 씁니다. 이 기기에만 저장됩니다.',
+            mineNote: '여기서 고른 함선·예산·항성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
             myShip: '내 함선',
-            noShip: '고르지 않음',
+            noShip: '함선을 고르세요',
             myMoney: '쓸 수 있는 돈 (aUEC)',
             moneyHint: '비워 두면 돈 제한 없이 계산합니다',
-            maxAge: '가격 보고 기준',
-            maxAgeDays: '{n}일 이내 보고만',
+            maxAge: '가격 보고를 언제 것까지 쓸지',
             systems: '항성계',
             systemsHint: '누를 때마다 상관없음 → 포함 → 제외로 바뀝니다',
             refresh: '가격 새로 받기',
@@ -158,7 +156,7 @@
             countValue: '{n}종',
             notLive: '지금 게임 서버에 없는 거래소로 보고됨',
             here: '여기에 있어요 → 여기서 출발하는 경로 보기',
-            hereNote: '누르면 "내 위치"를 이 항성계로 저장하고 무역 경로 화면을 엽니다.',
+            hereNote: '무역 경로 화면에서 이 거래소에서 사서 출발하는 경로만 보여 줍니다. 내 조건(항성계 등)은 바꾸지 않습니다.',
             kind: '종류',
             kindStation: '우주 정거장',
             kindSurface: '지표면',
@@ -205,12 +203,13 @@
             down: '평균보다 낮음',
             same: '평균과 같음',
             budgetTitle: '가진 돈으로 살 수 있는 화물선',
-            budgetMoney: '가진 돈 (aUEC)',
             budgetMode: '구매 / 대여',
             modeBoth: '구매와 대여 모두',
             modeBuy: '구매만',
             modeRent: '대여만',
-            budgetEnter: '가진 돈을 적으면 살 수 있거나 빌릴 수 있는 화물선을 찾아 줍니다.',
+            budgetEnter: '맨 위 "쓸 수 있는 돈" 칸에 가진 돈을 적으면 살 수 있거나 빌릴 수 있는 화물선을 찾아 줍니다.',
+            budgetGo: '쓸 수 있는 돈 적기',
+            historyOne: '보고가 1건뿐이라 그래프는 그리지 않았습니다.',
             budgetRunning: '화물선을 계산하는 중입니다… ({done}/{total})',
             budgetNone: '이 돈으로 살 수 있거나 빌릴 수 있는 화물선이 없습니다.',
             ship: '함선',
@@ -258,7 +257,6 @@
             boxCount: '{n}개',
             boxCountScu: '{n}개 ({scu})',
             doesNotFit: '안 들어감',
-            optionUnknownCargo: '화물칸 모름',
             pricesUnavailable: '가격 자료가 필요한 부분입니다.',
             scuUnit: '{n}\u00a0SCU',
             lawProhibitedFrom: '불법: 출발지에서 금지 품목',
@@ -287,13 +285,12 @@
             tabMovers: 'Price changes',
             tabShips: 'Choose a cargo ship',
             mine: 'My conditions',
-            mineNote: 'Shared with the Trade Routes and Multi-stop Tours screens. Saved on this device only.',
+            mineNote: 'The ship, budget, system and price age chosen here are shared with the other trade screens and stored only in this browser.',
             myShip: 'My ship',
-            noShip: 'Not chosen',
+            noShip: 'Choose a ship',
             myMoney: 'Money I can spend (aUEC)',
             moneyHint: 'Leave empty to calculate without a money limit',
-            maxAge: 'Price report cut-off',
-            maxAgeDays: 'Reports up to {n} d old',
+            maxAge: 'Use price reports up to',
             systems: 'Star systems',
             systemsHint: 'Each press cycles any → include → exclude',
             refresh: 'Fetch prices again',
@@ -388,7 +385,7 @@
             countValue: '{n} goods',
             notLive: 'Reported as not on the live servers now',
             here: 'I am here → routes from here',
-            hereNote: 'Saves this system as "where I am" and opens the Trade Routes screen.',
+            hereNote: 'Opens Trade Routes showing only routes that buy at this place. Your own settings (such as the star system) are not changed.',
             kind: 'Type',
             kindStation: 'Space station',
             kindSurface: 'On a surface',
@@ -435,12 +432,13 @@
             down: 'below average',
             same: 'same as average',
             budgetTitle: 'Cargo ships my money can get',
-            budgetMoney: 'My money (aUEC)',
             budgetMode: 'Buy / rent',
             modeBoth: 'Buy and rent',
             modeBuy: 'Buy only',
             modeRent: 'Rent only',
-            budgetEnter: 'Enter your money to find the cargo ships you can buy or rent.',
+            budgetEnter: 'Type your money into "Money I can spend" at the top to find the cargo ships you can buy or rent.',
+            budgetGo: 'Type in my money',
+            historyOne: 'There is only one report, so no chart is drawn.',
             budgetRunning: 'Calculating cargo ships… ({done}/{total})',
             budgetNone: 'No cargo ship can be bought or rented with this money.',
             ship: 'Ship',
@@ -488,7 +486,6 @@
             boxCount: '{n}',
             boxCountScu: '{n} ({scu})',
             doesNotFit: 'does not fit',
-            optionUnknownCargo: 'hold unknown',
             pricesUnavailable: 'This part needs price data.',
             scuUnit: '{n}\u00a0SCU',
             lawProhibitedFrom: 'Illegal: prohibited at the origin',
@@ -537,6 +534,12 @@
     let pending = null;          // { selector, scroll, until } 다음에 그릴 때 초점(과 화면 위치)을 옮길 곳
     let lastViewKey = '';
     const openDetails = new Map(); // 접는 상자(data-d)를 이용자가 열었는지 닫았는지
+    // 보던 자리: 상품 · 거래소 · 함선을 보고 뒤로 돌아오면 그 자리로 되돌린다. 브라우저가 기록 칸마다 주는 key 로 기억한다
+    // (브라우저의 자동 복원은 돌아온 순간의 화면 높이에 맞춰 잘려 바닥글에서 멈춘다). key 가 없는 브라우저에서는 예전처럼 둔다.
+    const entryKey = () => { try { return window.navigation?.currentEntry?.key || ''; } catch (_error) { return ''; } };
+    const entryScrolls = new Map();
+    let shownEntry = '';         // 이 화면이 지금 그리고 있는 기록 칸
+    let restoreTop = null;       // 다음에 그릴 때 되돌릴 스크롤 위치
 
     const compactList = window.matchMedia('(max-width: 720px)');
     const narrow = () => compactList.matches;
@@ -572,7 +575,8 @@
             mode: MODES.includes(p.mode) ? p.mode : 'both',
             scan: p.scan === '1',
         };
-        listLimit = pageSize();
+        // n = "더 보기"로 펼쳐 둔 줄 수. 주소에 남겨 두어 뒤로 돌아오거나 새로 고쳐도 펼친 그대로다.
+        listLimit = Math.max(pageSize(), Math.min(toId(p.n) || 0, 2000));
     }
 
     function hashParams(next) {
@@ -583,6 +587,7 @@
         if (v.tab === 'movers') Object.assign(out, { c: v.c, t: v.c === null ? v.t : null, scan: v.c === null && v.t === null && v.scan ? 1 : null });
         if (v.tab === 'ships') Object.assign(out, { ship: v.ship, box: v.box, capacity: v.capacity, mode: v.mode === 'both' ? null : v.mode });
         if ((v.tab === 'prices' && v.c !== null) || (v.tab === 'stations' && v.t !== null)) Object.assign(out, { ht: v.ht, hc: v.hc });
+        else if (!next && listLimit > pageSize()) out.n = listLimit;
         return out;
     }
     const link = (next) => esc(H.buildHash(SECTION, hashParams({ c: null, t: null, q: '', ht: null, hc: null, scan: false, ...next })));
@@ -798,21 +803,43 @@
     const terminalName = (id, fallback) => { const terminal = terminalIndex.get(id); return terminal ? H.name(terminal.name) || terminal.uexName : (fallback || `#${id}`); };
     const commodityName = (id, fallback) => { const commodity = model && model.commodities.get(id); return (commodity && H.name(commodity.name)) || fallback || t('unnamedCommodity', { id }); };
 
-    function placeLine(id) {
-        const terminal = terminalIndex.get(id);
-        if (!terminal) return '';
-        // 이름이 같은 거래소가 둘 이상이면 UEX 터미널 이름으로 구별한다.
+    // 이름이 같은 거래소가 둘 이상이면 UEX 터미널 이름으로 구별한다. → 그 터미널 이름, 아니면 ''
+    function twinName(terminal) {
         if (!sameNames || sameNames.lang !== H.lang()) {
             const seen = new Map();
             for (const item of terminalIndex.values()) { const label = H.name(item.name) || item.uexName; seen.set(label, (seen.get(label) || 0) + 1); }
             sameNames = { lang: H.lang(), names: new Set([...seen].filter(([, count]) => count > 1).map(([label]) => label)) };
         }
         const label = H.name(terminal.name) || terminal.uexName;
-        const twin = sameNames.names.has(label) && terminal.uexName && terminal.uexName !== label;
-        const name = terminalName(id);
-        const aliases = [name, name.match(/\[([^\]]+)\]$/)?.[1], terminal.name?.en].filter(Boolean);
-        const place = aliases.includes(terminal.place) ? '' : terminal.place;
-        return [...new Set([terminal.system && H.systemLabel(terminal.system), place, twin ? terminal.uexName : null].filter(Boolean))].join(' · ');
+        return sameNames.names.has(label) && terminal.uexName && terminal.uexName !== label ? terminal.uexName : '';
+    }
+
+    function placeLine(id) {
+        const terminal = terminalIndex.get(id);
+        if (!terminal) return '';
+        return [...new Set([twinName(terminal), bodyName(terminal), terminal.system && H.systemLabel(terminal.system)].filter(Boolean))].join(' · ');
+    }
+
+    // 거래소가 있는 행성·위성. 게임 자료의 이름(한글 패치 이름)을 쓰고, 게임 자료와 잇지 못한 곳만 UEX 이름을 쓴다.
+    function bodyName(terminal) {
+        const uex = terminal.moon || terminal.planet || null;
+        const bodies = (game && game.world.bodies) || [];
+        const joined = terminal.bodyId ? bodies.find((body) => body.id === terminal.bodyId && body.kind !== 'star') : null;
+        const byName = uex ? bodies.find((body) => body.name?.en && String(body.system || '').toLowerCase() === String(terminal.system || '').toLowerCase() && body.name.en.toLowerCase() === String(uex).toLowerCase()) : null;
+        const body = byName || joined;
+        return body ? H.name(body.name) : uex;
+    }
+
+    // 고르는 목록에 쓰는 거래소 이름: 이름이 같은 거래소는 UEX 터미널 이름을 붙여 구별한다 (무역 경로 · 여러 곳 돌기와 같은 방식).
+    function stationOption(terminal) {
+        return `${placeLabel(terminal.id)}${terminal.system ? ` · ${H.systemLabel(terminal.system)}` : ''}`;
+    }
+
+    // 둘째 줄(placeLine) 없이 이름만 적는 자리(경로 한 줄 · 제목)에 쓰는 거래소 이름.
+    function placeLabel(id) {
+        const terminal = terminalIndex.get(id);
+        const twin = terminal ? twinName(terminal) : '';
+        return `${terminalName(id)}${twin ? ` (${twin})` : ''}`;
     }
 
     // "지도에서 보기": 성계지도에 실제로 보일 수 있는 곳일 때만 링크가 나온다 (js/starmap.js VOLT_STARMAP.links).
@@ -859,6 +886,17 @@
         return `<div class="market-tablewrap"><table class="market-table"${source ? ` data-sort-source="${esc(source)}"` : ''}><caption class="visually-hidden">${esc(caption)}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
     }
 
+    // 한 곳 보기(상품 하나 · 거래소 하나)의 두 표. 좁은 화면에서는 한 줄이 카드 한 장이라 표 하나가 화면 수십 장 길이가 된다:
+    // 처음 몇 줄만 그리고 "더 보기"로 늘린다. 펼친 줄 수는 보는 곳마다 기억해 뒤로 돌아와도 그대로다.
+    const DETAIL_ROWS = 6;
+    const detailRows = new Map(); // "탭:상품:거래소:buy|sell" → 보여 줄 줄 수
+    const detailKey = (side) => `${view.tab}:${view.c}:${view.t}:${side}`;
+    function detailTable(side, caption, heads, rows, rowClass, after) {
+        const shown = narrow() ? Math.min(rows.length, detailRows.get(detailKey(side)) || DETAIL_ROWS) : rows.length;
+        const more = shown < rows.length ? `<p class="market-note">${esc(t('showing', { n: shown, total: rows.length }))} <button type="button" class="market-btn is-small" data-act="more-rows" data-v="${side}" data-k="more-${side}">${esc(t('showMore'))}</button></p>` : '';
+        return `<div data-market-rows="${side}">${table(caption, heads, rows.slice(0, shown), rowClass, after)}</div>${more}`;
+    }
+
     const emptyBox = (message) => `<p class="market-empty">${esc(message)}</p>`;
     const errorBox = (error, action) => `<div class="market-error" role="alert"><p>${esc(H.errorText(error))}</p><button type="button" class="market-btn" data-act="${action}" data-k="${action}">${esc(t('retry'))}</button></div>`;
 
@@ -873,13 +911,12 @@
     function shipOptions(selected, withEmpty) {
         const ships = E.listShips(model).filter((ship) => ship.scu === null || ship.scu > 0 || ship.id === selected)
             .map((ship) => ({ ...ship, label: shipName(ship.id) })).sort((a, b) => a.label.localeCompare(b.label, H.lang()));
-        const options = ships.map((ship) => `<option value="${esc(ship.id)}"${ship.id === selected ? ' selected' : ''}>${esc(ship.label)} — ${esc(ship.scu === null ? t('optionUnknownCargo') : H.scu(ship.scu))}</option>`);
+        const options = ships.map((ship) => `<option value="${esc(ship.id)}"${ship.id === selected ? ' selected' : ''}>${esc(ship.label)} · ${esc(ship.scu === null ? H.unknown('game') : H.scu(ship.scu))}</option>`);
         return (withEmpty ? `<option value="">${esc(t('noShip'))}</option>` : '') + options.join('');
     }
 
     function drawSettings() {
         const state = shared();
-        const ages = AGE_CHOICES.includes(state.maxAgeDays) ? AGE_CHOICES : [...AGE_CHOICES, state.maxAgeDays].sort((a, b) => a - b);
         const systems = ['', ...((game && game.world.systems) || [])].map((system) =>
             `<option value="${esc(system)}"${system === (state.system || '') ? ' selected' : ''}>${esc(H.systemLabel(system))}</option>`).join('');
         const now = H.conditionRow(state, state.ship && shipName(state.ship), model && E.shipProfile(model, state).scu);
@@ -893,7 +930,7 @@
             <summary class="helper-condition" data-k="sum-settings">${now}</summary>
             <div class="market-settings-body">
             <div class="market-fields">
-                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age" data-cond-field="age">${ages.map((days) => `<option value="${days}"${days === state.maxAgeDays ? ' selected' : ''}>${esc(t('maxAgeDays', { n: H.num(days, { digits: 1 }) }))}</option>`).join('')}</select></label>
+                <label class="market-field"><span>${esc(t('maxAge'))}</span><select data-change="age" data-k="max-age" data-cond-field="age">${H.priceAgeOptions(state.maxAgeDays).map((age) => `<option value="${age.value}"${age.value === state.maxAgeDays ? ' selected' : ''}>${esc(age.label)}</option>`).join('')}</select></label>
             </div>
                 <label class="market-field"><span>${esc(t('systems'))}</span><select data-change="system" data-k="my-system" data-cond-field="system">${systems}</select></label>
             </div>
@@ -904,9 +941,9 @@
     }
 
     // 돈 입력 칸. 저장된 값은 천 단위 쉼표를 넣어 보여 주고, 잘못 적으면 칸 아래에 알린다.
-    function moneyField(labelKey, key, placeholder, grow) {
+    function moneyField(labelKey, key, placeholder) {
         const budget = shared().budget;
-        return `<div class="market-field${grow ? ' is-grow' : ''}"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(budget === null ? '' : H.num(budget))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${moneyNote ? ' aria-invalid="true"' : ''}>${moneyNote ? `<small class="market-fieldnote" role="alert">${esc(moneyNote)}</small>` : ''}${H.budgetButtons('market-' + key)}</div>`;
+        return `<div class="market-field"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(budget === null ? '' : H.num(budget))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${moneyNote ? ' aria-invalid="true"' : ''}>${moneyNote ? `<small class="market-fieldnote" role="alert">${esc(moneyNote)}</small>` : ''}${H.budgetButtons('market-' + key)}</div>`;
     }
 
     function drawTabs() {
@@ -954,7 +991,7 @@
                 const goods = route.goods.map(routeGood).join('');
                 const open = esc(H.buildHash('routes', { c: route.goods[0] ? route.goods[0].c : null, from: route.from, to: route.to }));
                 return [
-                    `<span class="market-routeline">${esc(terminalName(route.from))} → ${esc(terminalName(route.to))}</span><small>${ageTag(route.oldestAt)} · <a class="market-link" href="${open}">${esc(t('openRoutes'))}</a></small>`,
+                    `<span class="market-routeline">${esc(placeLabel(route.from))} → ${esc(placeLabel(route.to))}</span><small>${ageTag(route.oldestAt)} · <a class="market-link" href="${open}">${esc(t('openRoutes'))}</a></small>`,
                     goods, esc(H.scu(route.quantity)), esc(H.price(route.investment)), esc(H.price(route.profit)),
                     route.seconds === null ? `<span class="market-muted">${esc(t('timeUnknown'))}</span>` : esc(H.duration(route.seconds)),
                     route.profitPerHour === null ? `<span class="market-muted">${esc(t('timeUnknown'))}</span>` : esc(H.price(route.profitPerHour)),
@@ -971,7 +1008,7 @@
     // ── 가격 기록 그래프 (라이브러리 없이 SVG) ───────────────────────────────
     function drawHistory() {
         if (!history || view.ht === null || view.hc === null) return '';
-        const title = t('historyTitle', { c: commodityName(view.hc), t: terminalName(view.ht) });
+        const title = t('historyTitle', { c: commodityName(view.hc), t: placeLabel(view.ht) });
         const close = `<button type="button" class="market-btn" data-act="history-close" data-k="history-close">${esc(t('historyClose'))}</button>`;
         let body;
         if (history.loading) body = `<p class="market-empty" role="status">${esc(t('historyLoading'))}</p>`;
@@ -1010,9 +1047,11 @@
             point.side === 'buy' ? esc(H.scu(point.row.stock, { unknown: 'uex' })) : (H.isKnown(point.row.inv) ? esc(t('shopInv', { v: H.scu(point.row.inv) })) : `<span class="market-muted">${esc(t('takesUnknown'))}</span>`),
             esc(point.row.v || H.unknown('uex')),
         ]);
-        return `<figure class="market-figure"><div class="market-chartbox">${svg}
+        const figure = points.length > 1 ? `<figure class="market-figure"><div class="market-chartbox">${svg}
             <span class="market-chart-high">${esc(H.price(high, { digits: 2 }))}</span><span class="market-chart-low">${esc(H.price(low, { digits: 2 }))}</span></div>
-            <figcaption><span>${esc(date(minAt))}</span><span>${esc(summary)}</span><span>${esc(date(maxAt))}</span></figcaption></figure>
+            <figcaption><span>${esc(date(minAt))}</span><span>${esc(summary)}</span><span>${esc(date(maxAt))}</span></figcaption></figure>`
+            : `<p class="market-note" data-market-history-one>${esc(summary)} · ${esc(t('historyOne'))}</p>`;
+        return `${figure}
             ${table(t('historyTable'), heads, listRows, null, null, 'market-history')}
             ${cut ? `<p class="market-note">${esc(t('historyCut', { n: HISTORY_ROWS, total: points.length }))} <button type="button" class="market-btn is-small" data-act="history-all" data-k="history-all">${esc(t('historyShowAll', { total: points.length }))}</button></p>` : ''}`;
     }
@@ -1079,6 +1118,14 @@
         return `<p class="market-note"><span class="market-tag is-warn">${esc(t('illegalSome'))}</span> ${prohibited.length ? `${esc(t('prohibitedIn'))}: ${esc(prohibited.join(', '))}` : ''}${prohibited.length && controlled.length ? ' · ' : ''}${controlled.length ? `${esc(t('controlledIn'))}: ${esc(controlled.join(', '))}` : ''}</p>`;
     }
 
+    // 상품 분류: 게임 자료(world.groups)의 이름. 이름이 없는 분류는 윗분류의 이름을 쓴다.
+    function groupName(group) {
+        const groups = (game && game.world.groups) || {};
+        const entry = groups[group];
+        const name = entry && (entry.name || (groups[entry.parent] || {}).name);
+        return name ? H.name(name) : (group || '');
+    }
+
     function drawCommodity() {
         const system = systemFilter() || undefined;
         const detail = E.commodityDetail(model, settings(), view.c, { system });
@@ -1093,18 +1140,18 @@
         const bestSell = detail.sells.find((row) => row.ageLevel === 'ok');
         const margin = bestBuy && bestSell ? bestSell.price - bestBuy.price : null;
         const traits = `<dl class="market-traits">
-            <div><dt>${esc(t('cheapestBuy'))}</dt><dd>${bestBuy ? `${esc(H.price(bestBuy.price, { digits: 2 }))}<small>${esc(terminalName(bestBuy.t))} · ${ageTag(bestBuy.at, bestBuy.ageLevel)}</small>` : `<span class="market-muted">${esc(t('noBuy'))}</span>`}</dd></div>
-            <div><dt>${esc(t('bestSell'))}</dt><dd>${bestSell ? `${esc(H.price(bestSell.price, { digits: 2 }))}<small>${esc(terminalName(bestSell.t))} · ${ageTag(bestSell.at, bestSell.ageLevel)}</small>` : `<span class="market-muted">${esc(t('noSell'))}</span>`}</dd></div>
+            <div><dt>${esc(t('cheapestBuy'))}</dt><dd>${bestBuy ? `${esc(H.price(bestBuy.price, { digits: 2 }))}<small>${esc(placeLabel(bestBuy.t))} · ${ageTag(bestBuy.at, bestBuy.ageLevel)}</small>` : `<span class="market-muted">${esc(t('noBuy'))}</span>`}</dd></div>
+            <div><dt>${esc(t('bestSell'))}</dt><dd>${bestSell ? `${esc(H.price(bestSell.price, { digits: 2 }))}<small>${esc(placeLabel(bestSell.t))} · ${ageTag(bestSell.at, bestSell.ageLevel)}</small>` : `<span class="market-muted">${esc(t('noSell'))}</span>`}</dd></div>
             <div><dt>${esc(t('margin'))}</dt><dd>${margin === null ? '<span class="market-muted">—</span>' : esc(H.price(margin, { digits: 2 }))}</dd></div>
             <div><dt>${esc(t('boxes'))}</dt><dd>${esc(Array.isArray(detail.boxes) && detail.boxes.length ? detail.boxes.join(', ') : H.unknown('game'))}</dd></div>
         </dl>`;
         const routes = routesBlock(t('topRoutes'), E.rankRoutes(model, settings(), { commodity: detail.c, system, limit: 5 }), { c: detail.c }, 'routes-c');
         historyPlaced = false;
         const after = (list) => historyAfter(list, (row) => row.t, () => detail.c);
-        const buyTable = buys.length ? table(t('buyPlaces'), buyHeads, buys, rowClass(detail.buys), after(detail.buys)) : emptyBox(t('noMatch'));
-        const sellTable = sells.length ? table(t('sellPlaces'), sellHeads, sells, rowClass(detail.sells), after(detail.sells)) : emptyBox(t('noMatch'));
+        const buyTable = buys.length ? detailTable('buy', t('buyPlaces'), buyHeads, buys, rowClass(detail.buys), after(detail.buys)) : emptyBox(t('noMatch'));
+        const sellTable = sells.length ? detailTable('sell', t('sellPlaces'), sellHeads, sells, rowClass(detail.sells), after(detail.sells)) : emptyBox(t('noMatch'));
         return `<div class="market-detail" data-market-commodity="${detail.c}">
-            <div class="market-detailhead"><div><h3>${esc(commodityName(detail.c))}</h3><p class="market-muted">${esc([detail.code, detail.group].filter(Boolean).join(' · '))}</p></div>
+            <div class="market-detailhead"><div><h3>${esc(commodityName(detail.c))}</h3><p class="market-muted">${esc(groupName(detail.group))}</p></div>
                 <div class="market-actions">${back}<a class="market-btn" href="${link({ tab: 'movers', c: detail.c })}" data-k="to-movers">${esc(t('compareAverage'))}</a>${mapLink({ mark: [...detail.buys, ...detail.sells].map((row) => row.t) }, { name: commodityName(detail.c), count: true, cls: 'market-maplink-all' })}</div></div>
             ${legalityLine(detail)}${traits}${historyPlaced ? '' : drawHistory()}
             <section class="market-block"><h4>${esc(t('buyPlaces'))}</h4>${mapLink({ mark: detail.buys.map((row) => row.t) }, { name: t('buyPlaces'), count: true, cls: 'market-maplink-buy' })}${buyTable}</section>
@@ -1160,13 +1207,16 @@
         const known = (value) => (value === null || value === undefined || value === '' ? H.unknown('game') : String(value));
         const kind = terminal.surface === null ? H.unknown('game') : t(terminal.surface ? 'kindSurface' : 'kindStation');
         const law = terminal.law ? H.name((world.jurisdictions[terminal.law] || {}).name) || terminal.law : H.unknown('game');
+        // UEX 의 세력 이름이 게임 자료의 관할 이름과 같으면 그 이름(한국어 패치 표기)으로 적는다. 다르면 UEX 원문 그대로.
+        const sameFaction = terminal.faction ? Object.values(world.jurisdictions).find((entry) => String(entry.name?.en || '').toLowerCase() === terminal.faction.toLowerCase()) : null;
+        const faction = sameFaction ? H.name(sameFaction.name) : terminal.faction;
         const traits = `<dl class="market-traits">
             <div><dt>${esc(t('maxBox'))}</dt><dd>${esc(terminal.maxBox === null ? H.unknown('uex') : H.scu(terminal.maxBox))}</dd></div>
             <div><dt>${esc(t('kind'))}</dt><dd>${esc(kind)}</dd></div>
             <div><dt>${esc(t('pad'))}</dt><dd>${esc(known(terminal.pad))}</dd></div>
             <div><dt>${esc(t('hangar'))}</dt><dd>${esc(known(terminal.hangar))}</dd></div>
             <div><dt>${esc(t('law'))}</dt><dd>${esc(law)}</dd></div>
-            <div><dt>${esc(t('faction'))}</dt><dd>${esc(terminal.faction || H.unknown('uex'))}</dd></div>
+            <div><dt>${esc(t('faction'))}</dt><dd>${esc(faction || H.unknown('uex'))}</dd></div>
         </dl>`;
         const flags = FLAG_ORDER.slice(0, 8).map((flag) => {
             const reported = terminal.flags[flag] === true;
@@ -1187,11 +1237,11 @@
         const routes = routesBlock(t('routesFromHere'), E.nextLegs(model, settings(), { from: terminal.id }, { limit: 5 }), { from: terminal.id }, 'routes-t');
         historyPlaced = false;
         const after = (list) => historyAfter(list, () => terminal.id, (row) => row.c);
-        const buyTable = buys.length ? table(t('sellsToYou'), buyHeads, buys, rowClass(sheet.buys), after(sheet.buys)) : emptyBox(t('nothingSold'));
-        const sellTable = sells.length ? table(t('buysFromYou'), sellHeads, sells, rowClass(sheet.sells), after(sheet.sells)) : emptyBox(t('nothingSold'));
+        const buyTable = buys.length ? detailTable('buy', t('sellsToYou'), buyHeads, buys, rowClass(sheet.buys), after(sheet.buys)) : emptyBox(t('nothingSold'));
+        const sellTable = sells.length ? detailTable('sell', t('buysFromYou'), sellHeads, sells, rowClass(sheet.sells), after(sheet.sells)) : emptyBox(t('nothingSold'));
         return `<div class="market-detail" data-market-station="${terminal.id}">
             <div class="market-detailhead"><div><h3>${esc(H.name(terminal.name) || terminal.uexName)}</h3>
-                <p class="market-muted">${esc([...new Set([terminal.system, terminal.place, terminal.uexName, terminal.code].filter(Boolean))].join(' · '))}</p>
+                <p class="market-muted">${esc(placeLine(terminal.id))}</p>
                 ${terminal.live ? '' : `<p><span class="market-tag is-warn">${esc(t('notLive'))}</span></p>`}</div>
                 <div class="market-actions">${back}${mapLink({ focus: terminal.id }, { name: H.name(terminal.name) || terminal.uexName, cls: 'market-maplink-station' })}<a class="market-btn" href="${esc(H.buildHash('tours', { tab: 'tour', start: terminal.id }))}">${esc(H.lang() === 'ko' ? '여기서 여러 곳 돌기' : 'Visit multiple stops from here')}</a><a class="market-btn" href="${link({ tab: 'movers', t: terminal.id })}" data-k="to-movers">${esc(t('compareAverage'))}</a></div></div>
             <div class="market-here"><button type="button" class="market-btn is-primary" data-act="here" data-k="here">${esc(t('here'))}</button><small class="market-muted">${esc(t('hereNote'))}</small></div>
@@ -1210,7 +1260,7 @@
     function drawMovers() {
         const commodities = [...model.commodities.values()].map((commodity) => ({ id: commodity.id, label: commodityName(commodity.id) })).sort((a, b) => a.label.localeCompare(b.label, H.lang()));
         const stations = [...terminalIndex.values()].filter((terminal) => terminal.live && terminal.buyCount + terminal.sellCount > 0)
-            .map((terminal) => ({ id: terminal.id, label: `${H.name(terminal.name) || terminal.uexName}${terminal.system ? ` (${terminal.system})` : ''}` })).sort((a, b) => a.label.localeCompare(b.label, H.lang()));
+            .map((terminal) => ({ id: terminal.id, label: stationOption(terminal) })).sort((a, b) => a.label.localeCompare(b.label, H.lang()));
         const options = (list, selected) => `<option value="">${esc(t('moversPick'))}</option>${list.map((item) => `<option value="${item.id}"${item.id === selected ? ' selected' : ''}>${esc(item.label)}</option>`).join('')}`;
         const controls = `<p class="market-note">${esc(t('moversIntro', { d: UEX_AVERAGE_DAYS }))}</p>
             <div class="market-toolbar">
@@ -1248,7 +1298,6 @@
         const state = shared();
         const form = `<div class="market-toolbar">
             ${view.box ? `<p class="market-note">${esc(t('maxBox'))} · ${esc(H.scu(view.box))}</p>` : ''}
-            ${moneyField('budgetMoney', 'budget-money', '', true)}
             <label class="market-field"><span>${esc(t('budgetMode'))}</span><select data-change="mode" data-k="mode">${MODES.map((mode) => `<option value="${mode}"${view.mode === mode ? ' selected' : ''}>${esc(t(`mode${mode[0].toUpperCase()}${mode.slice(1)}`))}</option>`).join('')}</select></label>
         </div>`;
         const fits = view.box ? E.listShips(model).filter((ship) => {
@@ -1261,7 +1310,7 @@
         else if (!prices) body = `<p class="market-empty" role="status">${esc(t('loadingPrices'))}</p>`;
         else if (vehiclesError) body = errorBox(vehiclesError, 'retry-vehicles');
         else if (!vehicles) body = `<p class="market-empty" role="status">${esc(t('loadingPrices'))}</p>`;
-        else if (state.budget === null) body = emptyBox(t('budgetEnter'));
+        else if (state.budget === null) body = `<p class="market-empty">${esc(t('budgetEnter'))} <button type="button" class="market-btn is-small" data-act="to-money" data-k="to-money">${esc(t('budgetGo'))}</button></p>`;
         else if (!budget || budget.running) body = `<p class="market-empty" role="status">${esc(t('budgetRunning', { done: budget ? budget.done : 0, total: budget ? budget.total : 0 }))}</p>`;
         else body = budgetTable();
         return `<section class="market-block" data-market-budget><h3>${esc(t('budgetTitle'))}</h3>${compatible}${form}${body}</section>`;
@@ -1284,7 +1333,9 @@
         const none = `<span class="market-muted">${esc(t('noRouteForShip'))}</span>`;
         const limits = { ship: 'limitShip', stock: 'limitStock', budget: 'limitBudget', boxes: 'limitBoxes', destination: 'limitDestination' };
         const rows = shown.map((row) => {
-            const shop = [row.shop.name, row.shop.place, row.shop.system].filter(Boolean).join(' · ') || H.unknown('uex');
+            // 파는 곳: 가게 이름에 이미 들어 있는 장소 이름은 되풀이하지 않고, 항성계는 다른 화면과 같은 이름으로 적는다.
+            const shopPlace = row.shop.place && !String(row.shop.name || '').toLowerCase().includes(String(row.shop.place).toLowerCase()) ? row.shop.place : null;
+            const shop = [row.shop.name, shopPlace, row.shop.system && H.systemLabel(row.shop.system)].filter(Boolean).join(' · ') || H.unknown('uex');
             const best = row.bestRoute;
             // 걸리는 시간은 "한 번"을 끝까지 다녀와야 하므로 올림한 횟수 × 한 번에 걸리는 시간으로 센다 (한 번보다 짧게 나오지 않는다).
             const seconds = best && row.runsToPayBack !== null && H.isKnown(best.seconds) ? row.runsToPayBack * best.seconds : null;
@@ -1301,7 +1352,7 @@
                 `<span class="market-kind">${esc(t(row.kind === 'buy' ? 'kindBuy' : 'kindRent'))}</span> <strong class="market-price">${esc(H.price(row.price))}</strong><small>${esc(H.age(row.priceAt))}${row.kind === 'rent' ? ` · ${esc(t('rentPeriodUnknown'))}` : ''}</small>`,
                 esc(shop), esc(H.scu(row.capacity)), esc(H.price(row.moneyLeft)),
                 load,
-                best ? `${esc(H.price(row.profitPerRun))}<small>${esc(terminalName(best.from))} → ${esc(terminalName(best.to))} · ${ageTag(best.oldestAt)}</small>` : none,
+                best ? `${esc(H.price(row.profitPerRun))}<small>${esc(placeLabel(best.from))} → ${esc(placeLabel(best.to))} · ${ageTag(best.oldestAt)}</small>` : none,
                 payback,
             ];
         });
@@ -1377,6 +1428,13 @@
         else html = `${drawTabs()}${drawSettings()}<div class="market-body" data-market-tab="${view.tab}" tabindex="-1">${content()}</div>${drawFooter()}`;
         window.VOLT_SEARCH_RENDER(root, html);
         window.VOLT_TABLE_SORT.enhance(root);
+        if (pending) restoreTop = null;
+        if (restoreTop !== null && model) {
+            const top = restoreTop;
+            restoreTop = null;
+            // 주소가 바뀌면 사이트 라우터가 이 다음에 화면을 맨 위로 올릴 수 있다. 그 뒤에 되돌린다.
+            window.setTimeout(() => { if (isShown()) window.scrollTo({ top, behavior: 'instant' }); }, 0);
+        }
         const viewKey = view.tab === 'ships' ? 'ships' : `${view.tab}:${view.c}:${view.t}`;
         const changed = viewKey !== lastViewKey;
         lastViewKey = viewKey;
@@ -1441,7 +1499,14 @@
             const paged = root.querySelector('[data-market-paged]');
             const count = paged ? paged.querySelectorAll('tbody > tr').length : 0;
             listLimit += pageSize();
+            saveHash();
             later(`[data-market-paged] tbody > tr:nth-child(${count + 1}) a`, false, true, true);
+            draw();
+        } else if (act === 'more-rows') {
+            const side = target.getAttribute('data-v') === 'sell' ? 'sell' : 'buy';
+            const count = root.querySelectorAll(`[data-market-rows="${side}"] tbody > tr`).length;
+            detailRows.set(detailKey(side), (detailRows.get(detailKey(side)) || DETAIL_ROWS) + 12);
+            later(`[data-market-rows="${side}"] tbody > tr:nth-child(${count + 1}) a`, false, true, true);
             draw();
         } else if (act === 'history-all') {
             historyAll = true;
@@ -1469,10 +1534,13 @@
             const opener = root.querySelector(`[data-k="${key}"]`);
             if (opener) opener.focus({ preventScroll: true });
         } else if (act === 'here') {
+            // 그 거래소에서 출발하는 경로만 연다. 공용 조건(항성계)은 건드리지 않는다: 말없이 바꾸면 다른 무역 화면까지 좁아진다.
             const terminal = terminalIndex.get(view.t);
             if (!terminal) return;
-            if (terminal.system) E.state.set({ system: terminal.system });
             H.go('routes', { from: terminal.id });
+        } else if (act === 'to-money') {
+            const field = root.querySelector('[data-k="my-money"]');
+            if (field) { field.scrollIntoView({ block: 'center', behavior: 'instant' }); field.focus({ preventScroll: true }); }
         } else if (act === 'scan') startScan();
     }
 
@@ -1545,6 +1613,8 @@
             // 다른 화면에서 공용 값을 바꿀 때는 아무것도 하지 않는다 (update 가 가려진 화면을 건너뛴다).
             E.state.subscribe(() => { if (root) update(); });
             if (view.ht !== null && view.hc !== null) later('[data-market-history]', true, false);
+            shownEntry = entryKey();
+            window.addEventListener('scroll', () => { if (shownEntry && entryKey() === shownEntry && isShown()) entryScrolls.set(shownEntry, window.scrollY); }, { passive: true });
             draw();
             loadGame();
             loadPrices();
@@ -1558,6 +1628,8 @@
         // 섹션이 다시 열리거나 주소(#market?...)가 바뀔 때.
         onRoute(params) {
             const before = `${view.ht}:${view.hc}`;
+            shownEntry = entryKey();
+            restoreTop = entryScrolls.has(shownEntry) ? entryScrolls.get(shownEntry) : null;
             readParams(params);
             notice = '';
             moneyNote = '';

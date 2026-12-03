@@ -2064,7 +2064,7 @@ window.VOLT_LOCALIZATION = {
         "MISC": "MISC",
         "Drake": "드레이크 인터플래네터리",
         "Aegis": "이지스 다이나믹스",
-        "Vanduul": "에스페리아",
+        "Vanduul": "반둘",
         "Kruger": "크루거 인터갤럭틱",
         "CNOU": "컨솔리데이티드 아웃랜드",
         "Aopoa": "아포아",
@@ -2072,10 +2072,10 @@ window.VOLT_LOCALIZATION = {
         "Esperia": "에스페리아",
         "ARGO": "아르고 아스트로노틱스",
         "Mirai": "미라이",
-        "Tumbril": "텀브릴 랜드 시스템",
+        "Tumbril": "텀브릴 차량 시스템",
         "Greycat Industrial": "그레이캣 인더스트리얼",
         "Gatac": "가탁 제조업",
         "Crusader": "크루세이더 인더스트리",
-        "Grey's Market": "알려지지 않음"
+        "Grey's Market": "그레이 마켓"
     }
 };

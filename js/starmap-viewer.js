@@ -727,6 +727,7 @@ export function createViewer(host, options = {}) {
         taken.push([size.w - toolbarSize.w - 16, 0, size.w, toolbarSize.h + 16]);
         // 아래 왼쪽은 "거리는 줄여서 그렸습니다" 안내 자리.
         taken.push([0, size.h - (size.w < 460 ? 50 : 32), Math.min(size.w, 380), size.h]);
+        const reserved = taken.slice(-2);
         const used = new Set();
         const perBody = new Map();
         const bigBodies = world.bodies.filter((body) => body.shown && body.ok && body.px > 30);
@@ -782,7 +783,13 @@ export function createViewer(host, options = {}) {
                 // 꼭 보여야 하는 이름표(경로의 들르는 곳, 고른 곳)가 겹치면 위아래로 비켜 놓는다.
                 const left = Math.max(4, Math.min(size.w - width - 4, spots[0][0]));
                 for (const shift of [20, -20, 40, -40, 60, -60, 0]) {
-                    const top = Math.max(2, Math.min(size.h - 20, spots[0][1] + shift));
+                    let top = Math.max(2, Math.min(size.h - 20, spots[0][1] + shift));
+                    // 끝내 자리가 없어도 단추 줄과 아래 안내 글은 덮지 않는다: 단추 줄 밑이나 안내 글 위로 옮긴다.
+                    if (shift === 0) {
+                        for (const area of reserved) {
+                            if (left < area[2] && left + width > area[0] && top < area[3] && top + 18 > area[1]) top = area[1] === 0 ? area[3] + 2 : area[1] - 20;
+                        }
+                    }
                     const candidate = [left, top, left + width, top + 18];
                     if (shift !== 0 && taken.some((other) => candidate[0] < other[2] && candidate[2] > other[0] && candidate[1] < other[3] && candidate[3] > other[1])) continue;
                     box = candidate;

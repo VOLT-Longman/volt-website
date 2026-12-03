@@ -55,6 +55,10 @@
 .missions-app .missions-chip.is-include { border-color: var(--volt-orange); color: var(--color-text-primary); background: rgba(232, 72, 47, 0.14); }
 .missions-app .missions-chip.is-exclude { border-style: dashed; border-color: var(--color-text-tertiary); color: var(--color-text-tertiary); text-decoration: line-through; }
 .missions-app .missions-chip.is-exclude .missions-chip-mark { text-decoration: none; }
+.missions-app .missions-chipfold { min-width: 0; border-top: 1px solid var(--ms-line); }
+.missions-app .missions-chipfold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
+.missions-app .missions-chipfold[open] > summary { margin-bottom: 4px; }
+.missions-app .missions-fcount { margin-right: 8px; color: var(--color-text-primary); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .missions-app .missions-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .missions-app .missions-range > div { display: flex; align-items: center; gap: 8px; }
 .missions-app .missions-clear { justify-self: start; min-height: 44px; }
@@ -62,6 +66,7 @@
 /* 결과: 카드 */
 .missions-app .missions-results { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .missions-app .missions-apart { display: block; margin-top: 2px; font-weight: 400; overflow-wrap: anywhere; }
+.missions-app .missions-rowsub { display: none; margin-top: 2px; font-weight: 400; overflow-wrap: anywhere; }
 .missions-app .missions-count { margin: 0; font-size: 13px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .missions-app .missions-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .missions-app .missions-tile { position: relative; display: grid; gap: 8px; align-content: start; padding: 14px 16px; border: 1px solid var(--ms-line); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; }
@@ -105,9 +110,10 @@
 .missions-app .missions-detail-head { display: grid; gap: 8px; min-width: 0; }
 .missions-app .missions-detail-head h3 { overflow-wrap: anywhere; }
 .missions-app .missions-detail-head h3:focus { outline: 0; }
-.missions-app .missions-blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-.missions-app .missions-block { padding: 14px 16px; border: 1px solid var(--ms-line); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; overflow-wrap: anywhere; }
-.missions-app .missions-block.is-wide { grid-column: 1 / -1; }
+/* 좌우가 따로 쌓이는 단으로 놓는다 (줄 단위 격자는 짧은 카드 아래가 크게 빈다). 좁으면 한 단이 된다. */
+.missions-app .missions-blocks { columns: 2 24rem; column-gap: 12px; }
+.missions-app .missions-block { break-inside: avoid; margin: 0 0 12px; padding: 14px 16px; border: 1px solid var(--ms-line); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; overflow-wrap: anywhere; }
+.missions-app .missions-block.is-wide { column-span: all; }
 .missions-app .missions-block.is-odd { border-color: rgba(255, 179, 0, 0.4); }
 .missions-app .missions-block > h4 { margin-bottom: 10px; }
 .missions-app .missions-block p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; }
@@ -168,14 +174,25 @@
     .missions-app .missions-tab { flex: 1 1 0; padding: 0 8px; font-size: 13px; }
     .missions-app .missions-share { width: 100%; }
     .missions-app .missions-toolbar > * { flex: 1 1 100%; }
-    .missions-app .missions-sort { flex: 1 1 150px; }
-    .missions-app .missions-toggle[data-ms-dir] { flex: 0 0 auto; }
-    .missions-app .missions-viewswitch { flex: 1 1 100%; }
-    .missions-app .missions-viewswitch .missions-toggle { flex: 1 1 0; }
+    /* 정렬 · 방향 · 카드/표를 한 줄에 둔다. 방향 단추는 화살표만 보이고 이름은 aria-label 로 읽힌다. */
+    .missions-app .missions-sort { flex: 1 1 120px; }
+    .missions-app .missions-toggle[data-ms-dir] { flex: 0 0 44px; padding: 0; }
+    .missions-app .missions-dirtext { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #missions-app .missions-toolbar .missions-viewswitch { flex: 0 0 auto; width: auto; }
+    /* 검색 안내는 입력 칸의 설명(aria-describedby)으로만 남긴다. */
+    .missions-app #missions-q-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* 표: 의뢰처 · 종류는 이름 아래 한 줄로 옮기고, 옆으로 밀어도 임무 이름 칸은 왼쪽에 남는다. */
+    .missions-app .missions-results .missions-table :is(th, td):is(:nth-child(2), :nth-child(3)) { display: none; }
+    .missions-app .missions-results .missions-rowsub { display: block; }
+    .missions-app .missions-results .missions-table tr > th:first-child { position: sticky; left: 0; z-index: 1; box-sizing: border-box; width: 150px; min-width: 150px; max-width: 150px; background-color: var(--ms-card); box-shadow: 1px 0 0 var(--ms-line); }
+    .missions-app .missions-results .missions-table thead tr > th:first-child { background-color: var(--ms-card-2); }
+    .missions-app .missions-results .missions-table tbody tr:nth-child(even) > th:first-child { background-image: linear-gradient(rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0.025)); }
+    /* 이름 칸이 붙어 있으므로 왼쪽 가장자리는 흐리지 않는다 (오른쪽에 더 있을 때만 흐린다). */
+    .missions-app .missions-results .missions-tablewrap[data-scroll-x="mid"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); }
+    .missions-app .missions-results .missions-tablewrap[data-scroll-x="end"] { -webkit-mask-image: none; mask-image: none; }
     .missions-app .missions-fields { grid-template-columns: minmax(0, 1fr); }
     .missions-app .missions-filters[open] { padding: 0 12px 12px; }
     .missions-app .missions-tiles { grid-template-columns: minmax(0, 1fr); }
-    .missions-app .missions-blocks { grid-template-columns: minmax(0, 1fr); }
     .missions-app .missions-block, .missions-app .missions-step, .missions-app .missions-form { padding: 12px; }
     .missions-app .missions-table th, .missions-app .missions-table td { padding: 8px 10px; }
     .missions-app .missions-bps { grid-template-columns: minmax(0, 1fr); }
@@ -197,22 +214,22 @@
     .missions-app .missions-bps { gap: 0 14px; }
     .missions-app .missions-table .missions-open, .missions-app .missions-th { min-height: 44px; }
 }
+/* 줄마다 링크가 놓이는 목록(설계도 보상 등)은 줄 자체를 44px 로 둔다. 공통 규칙(styles.css)처럼 줄 간격은 그대로 두고
+   누르는 자리만 위아래로 덧대면, 줄 간격이 좁은 목록에서는 아랫줄 링크가 윗줄 글자를 덮어 엉뚱한 것이 눌린다. */
+@media (max-width: 768px) {
+    #main-content .missions-app :is(.missions-bps, .missions-list) a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }
+}
 /* 성계지도에서 장소를 들고 왔을 때의 장소 조건 */
 .missions-app .missions-placebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--volt-orange); border-radius: var(--radius-sm); background: var(--volt-orange-glow); }
 .missions-app .missions-placebar p { margin: 0; font-size: 14px; line-height: 1.5; min-width: 0; flex: 1 1 260px; }
 .missions-app .missions-placebar-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .missions-app .missions-placebar-acts .btn { min-height: 44px; }
 
-.missions-overview, .missions-overview-facts { display: grid; gap: 12px; align-items: start; min-width: 0; }
 .missions-summary-line { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: 14px; }
 .missions-summary-line span { font-weight: 650; }
 .missions-app .missions-kv > div { grid-template-columns: minmax(0, min(34%, 12rem)) minmax(0, 1fr); }
-@media (min-width: 980px) {
-    .missions-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-}
 @media (min-width: 1650px) {
-    .missions-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-    .missions-overview-facts, .missions-app .missions-blocks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+    .missions-app .missions-blocks { columns: 3 24rem; }
 }
 
 /* 2단계(2026-12): 휴대폰의 임무 카드 = 낮은 카드. 제목 · 의뢰처 · 꼬리표, 그 아래 조건을 한 흐름으로(이름표와 값이 한 줄에 이어진다). 전체 조건은 눌러서 본다. */

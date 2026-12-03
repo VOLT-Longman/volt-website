@@ -27,9 +27,12 @@
     const SECTION = 'fabricator';
     const DATA_URL = '/data/crafting/blueprints.json';
     const MISSIONS_URL = '/data/contracts/missions.json';
+    const GIVERS_URL = '/data/crafting/pool-givers.json';
     const CART_KEY = 'volt-fabricator-list-v1';
     const pageSize = () => window.matchMedia('(max-width: 700px)').matches ? 10 : 60;
     const MISSION_PAGE = 20;
+    // 위켈로 교환 카드는 길어서 휴대폰은 10건, 넓은 화면은 24건씩 그린다.
+    const tradePage = () => window.matchMedia('(max-width: 700px)').matches ? 10 : 24;
     const TABS = ['list', 'unavailable', 'mats', 'pools', 'trades', 'cart'];
     const KINDS = ['armor', 'fpsWeapon', 'shipComponent', 'shipWeapon', 'missionItem', 'other'];
     const OWNS = ['default', 'earned', 'none'];
@@ -37,7 +40,7 @@
     const TEXT = {
         ko: {
             loading: '설계도 자료를 불러오는 중입니다…', retry: '다시 시도',
-            tabs: '보기 고르기', tabList: '설계도', tabUnavailable: '제작 불가', unavailableNote: '현재 자료에서 설계도 획득 방법이 확인되지 않은 항목입니다.', tabMats: '재료', tabPools: '설계도 묶음', tabTrades: '위켈로 교환', tabCart: '모을 재료 목록',
+            tabs: '보기 고르기', tabList: '설계도', tabUnavailable: '얻는 법 모름', unavailableNote: '게임 자료에서 얻는 방법을 찾지 못한 설계도입니다. 재료는 적혀 있지만, 게임에서 얻을 수 없는 설계도일 수도 있습니다.', subList: '전체 목록', subMats: '재료 표', subTabs: '이 탭의 보기', tabMats: '재료', tabPools: '설계도 묶음', tabTrades: '위켈로 교환', tabCart: '모을 재료 목록',
             search: '설계도 이름 검색', searchLabel: '검색', searchPool: '묶음 이름이나 설계도 이름 검색', searchTrade: '교환 이름이나 물건 이름 검색',
             cat: '큰 분류', sub: '종류', sz: '크기 · 무게', own: '얻는 방법', all: '전체',
             kind_armor: '방어구 · 옷', kind_fpsWeapon: '개인 무기', kind_shipComponent: '함선 부품', kind_shipWeapon: '함선 무기', kind_missionItem: '임무 물품', kind_other: '기타',
@@ -53,8 +56,8 @@
             sharedMerged: '받은 목록을 내 목록에 더했습니다.', sharedReplaced: '내 목록을 받은 목록으로 바꿨습니다.',
             pick: '설계도를 고르면 필요한 재료와 얻는 방법이 나옵니다.', back: '목록으로',
             noName: '이름 미확인 설계도',
-            add: '준비물에 담기', added: '모을 재료 목록에 담았습니다: {name} (지금 {n}개)', addAria: '준비물에 담기: {name}', copyLink: '이 화면 주소 복사',
-            maker: '만든 곳', size: '크기', grade: '등급 값', craftTime: '제작 시간', craftTimeNote: '게임 파일 값',
+            add: '모을 재료 목록에 담기', added: '모을 재료 목록에 담았습니다: {name} (지금 {n}개)', addAria: '모을 재료 목록에 담기: {name}', copyLink: '이 화면 주소 복사',
+            maker: '만든 곳', size: '크기', grade: '등급 (게임 파일 값)', craftTime: '제작 시간', craftTimeNote: '게임 파일 값',
             noOutput: '이 설계도로 만들어지는 물건이 게임 자료에 없습니다.',
             quality: '재료 품질', qualityHelp: '품질을 움직이면 아래 칸마다 적힌 값이 바뀝니다. 0 ~ 1000, 처음 값은 게임 기본 품질 {n}입니다.',
             slots: '필요한 재료', slot: '칸', slotNoName: '칸 이름이 게임 자료에 없음', pickSlots: '아래 칸 가운데 {n}칸만 채우면 됩니다. 그래서 준비물 합계에는 넣지 않습니다.',
@@ -72,25 +75,26 @@
             srcTrade: '위켈로 교환: {name}', srcTemp: '임시 설계도 설정에 이름이 올라 있음 ({name}). 게임 안에서 무슨 뜻인지는 확인되지 않았습니다.',
             missionsBtn: '이 설계도를 주는 임무 찾기', missionsBtnPool: '이 묶음을 주는 임무 찾기', missionsHint: '임무 자료는 커서 누를 때만 불러옵니다.',
             missionsLoading: '임무 자료를 불러오는 중입니다…', missionsNone: '이 묶음을 주는 임무가 임무 자료에 없습니다.', missionsTitle: '이 설계도를 주는 임무', missionsTitlePool: '이 묶음을 주는 임무',
-            missionCount: '같은 이름 {n}건', chance: '묶음을 받을 확률 값 {p}', resultSlot: '결과 구분: {slot}', minRank: '최소 등급 {rank}', illegal: '불법', eventOnly: '이벤트 전용',
+            missionCount: '같은 이름 {n}건', chance: '나올 확률 {p}', resultSlot: '결과 구분: {slot}', minRank: '최소 등급 {rank}', illegal: '불법', eventOnly: '이벤트 전용',
             missionOpen: '임무 찾기에서 보기', missionNoTitle: '제목이 게임 자료에 없음', moreMissions: '임무 더 보기 ({n}건 남음)',
             matsTitle: '재료 {n}종', matName: '재료', matUnit: '세는 단위', matUses: '쓰는 설계도', matSource: '얻는 곳', matShow: '{n}개 보기', unitScu: 'SCU', unitPc: '낱개', unitBoth: 'SCU · 낱개',
+            poolBy: '{giver} 보상 · {name}', giverMore: '{name} 외 {n}곳', giverEvent: '이벤트 점수', giverTrade: '위켈로 교환', poolNoGiver: '주는 임무 자료에 없음', goneBp: '주소에 있던 설계도를 지금 자료에서 찾지 못했습니다.', gonePool: '주소에 있던 설계도 묶음을 지금 자료에서 찾지 못했습니다.', qualityRange: '품질 {a}~{b}: {v}',
             poolsTitle: '설계도 묶음 {n}개', poolPick: '묶음을 고르면 들어 있는 설계도와 쓰이는 곳이 나옵니다.', poolItems: '들어 있는 설계도 {n}개',
             poolMissing: '게임 파일에서 설계도 이름이 비어 있는 칸 {n}개', poolRepeat: '같은 설계도가 여러 번 적힌 묶음입니다. 한 번만 보여 줍니다.', poolUsed: '이 묶음이 쓰이는 곳', poolNoUse: '이벤트 보상 · 위켈로 교환에는 쓰이지 않습니다.', noPool: '맞는 묶음이 없습니다.',
             tradesTitle: '위켈로 교환 {n}건', tradeAll: '전체', tradeShips: '함선 교환', tradeItems: '물품 교환', tradeNeed: '가져갈 것', tradeGive: '받는 것', tradeRoll: '받는 물건 묶음',
-            tradeRollNote: '게임 파일 가중치 값 {w}. 이 값이 확률인지는 확인되지 않았습니다.', tradeBp: '함께 받는 설계도 묶음', tradeAccess: '조건', noTrade: '맞는 교환이 없습니다.',
-            tradeTags: '먼저 끝낸 계약 표시 {tags} (어느 계약이 주는지는 확인되지 않음)', tradeCrime: '범죄 등급 {a} ~ {b}', tradeRep: '평판 {name} (평판 값 {rep}) 부터', tradeRepMax: '게임 파일의 위쪽 값은 {name}. 넘으면 안 되는 한도인지는 확인되지 않았습니다.',
+            tradeRollNote: '게임 파일 가중치 값 {w}. 이 값이 확률인지는 확인되지 않았습니다.', tradeRollAll: '받는 물건 묶음에는 게임 파일 가중치 값이 적혀 있습니다. 1이 아닌 값만 카드에 적었고, 이 값이 확률인지는 확인되지 않았습니다.', tradeBp: '함께 받는 설계도 묶음', tradeAccess: '조건', noTrade: '맞는 교환이 없습니다.',
+            tradeTags: '위켈로의 선행 계약을 먼저 끝내야 합니다 (어느 계약인지는 확인되지 않음)', tradeTagsAll: '모든 교환은 위켈로의 선행 계약을 먼저 끝내야 열립니다 (어느 계약인지는 확인되지 않음).', moreTrades: '교환 더 보기 ({n}건 남음)', tradeCrime: '범죄 등급 {a} ~ {b}', tradeRep: '평판 {name} (평판 값 {rep}) 부터', tradeRepMax: '게임 파일의 위쪽 값은 {name}. 넘으면 안 되는 한도인지는 확인되지 않았습니다.',
             tradeOv: '이 계약에는 게임이 실제로 쓰는지 확인되지 않은 추가 화물 설정이 있습니다. 여기 적힌 것에는 들어 있지 않습니다.', tradeNote: '공개된 위켈로 교환만 있습니다. 적힌 수량은 게임 파일 값입니다.',
-            cartEmpty: '담은 설계도가 없습니다. 설계도 화면에서 "준비물에 담기"를 눌러 주세요.', cartItems: '만들 것', qty: '수량', qtyAria: '{name} 수량', remove: '빼기', removeAria: '{name} 빼기', cartClear: '모두 비우기',
+            cartEmpty: '담은 설계도가 없습니다. 설계도 화면에서 "모을 재료 목록에 담기"를 눌러 주세요.', cartItems: '만들 것', qty: '수량', qtyAria: '{name} 수량', remove: '빼기', removeAria: '{name} 빼기', cartClear: '모두 비우기',
             cartTotals: '재료 합계', cartChoices: '골라야 하는 칸 (합계에 넣지 않음)', cartTime: '제작 시간 합계', cartTimeNote: '하나씩 차례로 만들 때. 게임 파일 값을 더한 것입니다.',
-            cartCopy: '글자로 복사', cartCopied: '모을 재료 목록을 복사했습니다.', cartCopyFailed: '복사하지 못했습니다. 아래 글자를 직접 골라 복사해 주세요.', cartText: '복사할 글자',
-            cartHead: 'VOLT 제작 준비물', cartNote: '같은 재료라도 최소 품질이 다르면 줄을 나눴습니다. SCU와 낱개는 다른 단위입니다.',
+            cartCopy: '글자로 복사', cartExport: '목록을 글자로 내보내기', cartCopiedShort: '복사했습니다', cartCopied: '모을 재료 목록을 복사했습니다.', cartCopyFailed: '복사하지 못했습니다. 아래 글자를 직접 골라 복사해 주세요.', cartText: '복사할 글자',
+            cartHead: 'VOLT 모을 재료 목록', cartNote: '같은 재료라도 최소 품질이 다르면 줄을 나눴습니다. SCU와 낱개는 다른 단위입니다.',
             notes: '제작기와 분해', stations: '제작기', dismantle: '분해: {time}, 효율 값 {eff}. 이 값으로 돌려받는 양이 어떻게 정해지는지는 게임 자료에 없습니다.', dismantleNoReturn: '분해해도 돌려받지 못하는 재료: {list}',
             stationNote: '제작기가 어디에 있는지는 우리 자료에 없습니다.',
         },
         en: {
             loading: 'Loading blueprint data…', retry: 'Try again',
-            tabs: 'Choose a view', tabList: 'Blueprints', tabUnavailable: 'Unavailable', unavailableNote: 'These blueprints have no known acquisition method in the current data.', tabMats: 'Materials', tabPools: 'Blueprint pools', tabTrades: 'Wikelo trades', tabCart: 'Materials to collect',
+            tabs: 'Choose a view', tabList: 'Blueprints', tabUnavailable: 'Source unknown', unavailableNote: 'No way to get these blueprints was found in the game files. Their materials are listed, but they may not be obtainable in game.', subList: 'All blueprints', subMats: 'Materials table', subTabs: 'Views in this tab', tabMats: 'Materials', tabPools: 'Blueprint pools', tabTrades: 'Wikelo trades', tabCart: 'Materials list',
             search: 'Search blueprint names', searchLabel: 'Search', searchPool: 'Search pool or blueprint names', searchTrade: 'Search trade or item names',
             cat: 'Category', sub: 'Type', sz: 'Size · weight', own: 'How you get it', all: 'All',
             kind_armor: 'Armor & clothing', kind_fpsWeapon: 'Personal weapons', kind_shipComponent: 'Ship components', kind_shipWeapon: 'Ship weapons', kind_missionItem: 'Mission items', kind_other: 'Other',
@@ -100,17 +104,17 @@
             oddValue: 'Exactly as written in the game files. It is far from the other values for this stat (mostly around {m}), so it may be a mistake in the game files.',
             slot_Completed: 'completed', slot_InProgress: 'in progress', slot_Failed: 'failed', slot_Abandoned: 'abandoned', slot_Withdrawn: 'withdrawn',
             tradeShip: 'Ship trade', tradeItem: 'Item trade',
-            sharedNote: 'You are viewing a list from a link. Your own shopping list ({n} items) is still saved, and changes made here are not saved to it.', sharedEmpty: 'The list from the link is empty.',
+            sharedNote: 'You are viewing a list from a link. Your own materials list ({n} items) is still saved, and changes made here are not saved to it.', sharedEmpty: 'The list from the link is empty.',
             sharedMerge: 'Add to my list', sharedReplace: 'Replace my list with this one', sharedMine: 'Show my list',
             sharedMerged: 'Added the linked list to your list.', sharedReplaced: 'Replaced your list with the linked list.',
             clear: 'Clear all filters', count: '{n} found', countOf: 'showing {shown} of {n}', more: 'Show more', noResult: 'No blueprint matches.',
             pick: 'Pick a blueprint to see its materials and how to get it.', back: 'Back to list',
             noName: 'Unnamed blueprint',
-            add: 'Add to shopping list', added: 'Added to the shopping list: {name} (now {n})', addAria: 'Add to shopping list: {name}', copyLink: 'Copy link to this view',
-            maker: 'Maker', size: 'Size', grade: 'Grade value', craftTime: 'Craft time', craftTimeNote: 'game file value',
+            add: 'Add to materials list', added: 'Added to the materials list: {name} (now {n})', addAria: 'Add to materials list: {name}', copyLink: 'Copy link to this view',
+            maker: 'Maker', size: 'Size', grade: 'Grade (game file value)', craftTime: 'Craft time', craftTimeNote: 'game file value',
             noOutput: 'The game files name no item that this blueprint produces.',
             quality: 'Material quality', qualityHelp: 'Move the quality to change the values listed in each slot below. 0 to 1000; it starts at the game default quality {n}.',
-            slots: 'Materials needed', slot: 'Slot', slotNoName: 'Slot name not in the game files', pickSlots: 'Fill only {n} of the slots below. They are therefore left out of shopping-list totals.',
+            slots: 'Materials needed', slot: 'Slot', slotNoName: 'Slot name not in the game files', pickSlots: 'Fill only {n} of the slots below. They are therefore left out of the materials list totals.',
             alternatives: 'Choose one of these materials (they are not added together).', or: 'or',
             pieces: '{n} pcs', minQuality: 'min. quality {q}', multiplier: 'A quantity multiplier of {x} is written here, but whether the game multiplies the amount by it is not verified, so it is not applied.',
             effects: 'Values that change with quality', noEffects: 'The game files list no quality-dependent value for this slot.',
@@ -125,19 +129,20 @@
             srcTrade: 'Wikelo trade: {name}', srcTemp: 'Named by a temporary-blueprint setting ({name}). What that means in play is not verified.',
             missionsBtn: 'Find missions that award this blueprint', missionsBtnPool: 'Find missions that award this pool', missionsHint: 'The mission data is large, so it is loaded only when you ask.',
             missionsLoading: 'Loading mission data…', missionsNone: 'No mission in the mission data awards this pool.', missionsTitle: 'Missions that award this blueprint', missionsTitlePool: 'Missions that award this pool',
-            missionCount: '{n} with the same name', chance: 'pool chance value {p}', resultSlot: 'result slot: {slot}', minRank: 'min. rank {rank}', illegal: 'Illegal', eventOnly: 'Event only',
+            missionCount: '{n} with the same name', chance: 'drop chance {p}', resultSlot: 'result slot: {slot}', minRank: 'min. rank {rank}', illegal: 'Illegal', eventOnly: 'Event only',
             missionOpen: 'Open in Mission Finder', missionNoTitle: 'Title not in the game files', moreMissions: 'Show more missions ({n} left)',
             matsTitle: '{n} materials', matName: 'Material', matUnit: 'Counted in', matUses: 'Blueprints using it', matSource: 'Where to get it', matShow: 'Show {n}', unitScu: 'SCU', unitPc: 'pieces', unitBoth: 'SCU · pieces',
+            poolBy: '{giver} reward · {name}', giverMore: '{name} and {n} more', giverEvent: 'Event score', giverTrade: 'Wikelo trade', poolNoGiver: 'no awarding mission in the data', goneBp: 'The blueprint in the link is not in the current data.', gonePool: 'The blueprint pool in the link is not in the current data.', qualityRange: 'quality {a}–{b}: {v}',
             poolsTitle: '{n} blueprint pools', poolPick: 'Pick a pool to see its blueprints and where it is used.', poolItems: '{n} blueprints inside',
             poolMissing: '{n} entries whose blueprint name is empty in the game files', poolRepeat: 'This pool lists the same blueprint more than once. It is shown once.', poolUsed: 'Where this pool is used', poolNoUse: 'Not used by event rewards or Wikelo trades.', noPool: 'No pool matches.',
             tradesTitle: '{n} Wikelo trades', tradeAll: 'All', tradeShips: 'Ship trades', tradeItems: 'Item trades', tradeNeed: 'Bring', tradeGive: 'You get', tradeRoll: 'Item set you get',
-            tradeRollNote: 'Game file weighting value {w}. Whether it is a chance is not verified.', tradeBp: 'Blueprint pool given with it', tradeAccess: 'Conditions', noTrade: 'No trade matches.',
-            tradeTags: 'completed-contract tag {tags} (which contract gives it is not verified)', tradeCrime: 'crime stat {a} to {b}', tradeRep: 'standing {name} (reputation {rep}) or higher', tradeRepMax: 'The upper value in the game files is {name}. Whether it is a limit you must not exceed is not verified.',
+            tradeRollNote: 'Game file weighting value {w}. Whether it is a chance is not verified.', tradeRollAll: 'Item sets carry a weighting value in the game files. Only values other than 1 are shown on the cards; whether it is a chance is not verified.', tradeBp: 'Blueprint pool given with it', tradeAccess: 'Conditions', noTrade: 'No trade matches.',
+            tradeTags: 'a Wikelo intro contract must be completed first (which one is not verified)', tradeTagsAll: 'Every trade opens only after a Wikelo intro contract is completed (which one is not verified).', moreTrades: 'Show more trades ({n} left)', tradeCrime: 'crime stat {a} to {b}', tradeRep: 'standing {name} (reputation {rep}) or higher', tradeRepMax: 'The upper value in the game files is {name}. Whether it is a limit you must not exceed is not verified.',
             tradeOv: 'This contract carries an extra cargo setting that the game may not use. It is not included here.', tradeNote: 'Released Wikelo trades only. Amounts are game file values.',
-            cartEmpty: 'No blueprints added yet. Press "Add to shopping list" on a blueprint.', cartItems: 'To craft', qty: 'Quantity', qtyAria: 'Quantity of {name}', remove: 'Remove', removeAria: 'Remove {name}', cartClear: 'Empty the list',
+            cartEmpty: 'No blueprints added yet. Press "Add to materials list" on a blueprint.', cartItems: 'To craft', qty: 'Quantity', qtyAria: 'Quantity of {name}', remove: 'Remove', removeAria: 'Remove {name}', cartClear: 'Empty the list',
             cartTotals: 'Material totals', cartChoices: 'Slots where you choose (not in the totals)', cartTime: 'Total craft time', cartTimeNote: 'crafted one after another; a sum of game file values.',
-            cartCopy: 'Copy as text', cartCopied: 'Materials to collect copied.', cartCopyFailed: 'Could not copy. Please select the text below and copy it yourself.', cartText: 'Text to copy',
-            cartHead: 'VOLT crafting shopping list', cartNote: 'The same material is listed on separate lines when the minimum quality differs. SCU and pieces are different units.',
+            cartCopy: 'Copy as text', cartExport: 'Export the list as text', cartCopiedShort: 'Copied', cartCopied: 'Materials list copied.', cartCopyFailed: 'Could not copy. Please select the text below and copy it yourself.', cartText: 'Text to copy',
+            cartHead: 'VOLT materials list', cartNote: 'The same material is listed on separate lines when the minimum quality differs. SCU and pieces are different units.',
             notes: 'Fabricators and dismantling', stations: 'Fabricators', dismantle: 'Dismantling: {time}, efficiency value {eff}. How that turns into returned amounts is not in the game files.', dismantleNoReturn: 'Materials not returned when dismantled: {list}',
             stationNote: 'Where fabricators stand in the world is not in our data.',
         },
@@ -163,6 +168,7 @@
     let root = null;
     let D = null; // blueprints.json
     let X = null; // 찾아보기 표
+    let G = null; // pool-givers.json: 묶음을 주는 세력 (scripts/crafting/build-pool-givers.mjs). 못 받아도 화면은 그대로 쓴다.
     let loadError = null;
     let M = null; // missions.json (눌렀을 때만)
     let missionState = 'idle'; // idle | loading | ready | error
@@ -173,7 +179,7 @@
     let paintedTab = '';
     const S = {
         tab: 'list', q: '', cat: '', sub: '', sz: '', own: '', mats: H.chips(), bpId: '', bp: null, pool: '',
-        tradeType: '', quality: 500, shown: pageSize(), missionsShown: MISSION_PAGE, matsOpen: false, status: '',
+        tradeType: '', quality: 500, shown: pageSize(), tradesShown: tradePage(), missionsShown: MISSION_PAGE, matsOpen: false, status: '',
     };
 
     // ── 작은 도우미 ──────────────────────────────────────────────────────────
@@ -261,7 +267,7 @@
     function modRangeText(mod) {
         if (!mod.r || !mod.r.length) return t('rangeNone');
         const show = mod.add ? signed : (value) => fmt(value);
-        return mod.r.map((row) => `${fmt(row[0], 0)}~${fmt(row[1], 0)}: ${row[2] === row[3] ? show(row[2]) : `${show(row[2])} → ${show(row[3])}`}`).join(' · ');
+        return mod.r.map((row) => t('qualityRange', { a: fmt(row[0], 0), b: fmt(row[1], 0), v: row[2] === row[3] ? show(row[2]) : `${show(row[2])} → ${show(row[3])}` })).join(' · ');
     }
     function modValueText(mod, quality) {
         if (!mod.r || !mod.r.length) return t('rangeNone');
@@ -431,13 +437,15 @@
         S.bpId = typeof p.bp === 'string' ? p.bp : '';
         S.pool = typeof p.pool === 'string' ? p.pool : '';
         S.shown = pageSize();
+        S.tradesShown = tradePage();
         S.missionsShown = MISSION_PAGE;
         S.matsOpen = !S.mats.isEmpty();
         S.status = '';
         if (D) resolveParams();
     }
-    // 자료가 온 뒤에, 모르는 id를 조용히 버린다.
+    // 자료가 온 뒤에 모르는 id를 버린다. 주소의 설계도 · 묶음이 지금 자료에 없으면(패치로 id가 바뀐 예전 주소) 알리고 주소에서 지운다.
     function resolveParams() {
+        const gone = [];
         if (pending.mineral) {
             const matches = D.materials.filter((mat) => mat.mine === pending.mineral);
             if (matches.length) S.mats = H.chips(matches.map((mat) => mat.id).join(','));
@@ -445,6 +453,8 @@
             S.matsOpen = matches.length > 0;
         }
         const index = X.byId.get(S.bpId);
+        if (S.bpId && index === undefined) gone.push(t('goneBp'));
+        if (S.pool && !has(D.pools, S.pool)) gone.push(t('gonePool'));
         S.bp = index === undefined ? null : index;
         if (browsingBlueprints() && S.bp !== null) S.tab = blueprintTab(S.bp);
         else if (browsingBlueprints() && S.own === 'none') S.tab = 'unavailable';
@@ -457,6 +467,9 @@
         S.quality = typeof pending.ql === 'string' && /^\d{1,4}$/.test(pending.ql) ? clampQuality(pending.ql) : defaultQuality();
         S.tradeType = (TRADE_TYPES.find(([key]) => key === pending.tt) || ['', ''])[1];
         takeLinkedList(pending.list);
+        if (!gone.length) return;
+        S.status = gone.join(' ');
+        if (H.parseHash().section === SECTION) sync(false);   // 자료를 받는 사이 다른 화면으로 갔으면 주소를 건드리지 않는다
     }
     function hashParams() {
         return {
@@ -546,9 +559,9 @@
             const rank = M.scopes?.[c.scope]?.ranks?.[c.min]?.name;
             const slot = slotText(group.row);
             const meta = [
-                H.name(M.factions?.[c.by]), H.name(M.types?.[c.type]), (c.sys || []).join(' · '),
+                H.name(M.factions?.[c.by]), H.name(M.types?.[c.type]), (c.sys || []).map((id) => H.name(M.places?.[`${id}SolarSystem`]?.name) || id).join(' · '),
                 rank && !rank.raw ? t('minRank', { rank: H.name(rank) }) : '',
-                H.isKnown(group.row.chance) ? t('chance', { p: fmt(group.row.chance) }) : '',
+                H.isKnown(group.row.chance) ? t('chance', { p: H.percent(Number(group.row.chance) * 100) }) : '',
                 slot ? t('resultSlot', { slot }) : '',
                 group.count > 1 ? t('missionCount', { n: fmt(group.count, 0) }) : '',
             ].filter(Boolean);
@@ -662,14 +675,24 @@
         const choose = slot.o.length > 1 ? `<p class="fab-note fab-choose">${e(t('alternatives'))}</p>` : '';
         return `<li class="fab-slot"><h5>${slotLabel(slot)}</h5>${choose}<ul class="fab-options${slot.o.length > 1 ? ' is-alt' : ''}">${options.join(slot.o.length > 1 ? `<li class="fab-or" aria-hidden="true">${e(t('or'))}</li>` : '')}</ul>${effects}</li>`;
     }
+    // 묶음을 주는 쪽: 임무의 세력(pool-givers.json), 없으면 위켈로 교환 · 이벤트 점수 보상. 어느 것도 아니면 빈 글자.
+    function poolGiver(id) {
+        const by = (G?.pools?.[id]?.by || []).map((faction) => H.name(G.factions?.[faction])).filter(Boolean);
+        if (by.length) return by.length > 2 ? t('giverMore', { name: by[0], n: fmt(by.length - 1, 0) }) : by.join(' · ');
+        const use = X.poolUse[id];
+        return use?.trades.length ? t('giverTrade') : use?.tiers.length ? t('giverEvent') : '';
+    }
+    // 이름은 '주는 쪽 보상 · 첫 설계도 외 N개'. 첫 설계도와 개수만으로는 묶음끼리 구분이 안 된다.
     function poolName(id) {
         const items = X.poolItems[id]?.items || [];
         const names = items.map(i => H.name(D.blueprints[i].name)).filter(Boolean);
-        if (!names.length) return H.lang() === 'ko' ? '이름이 확인되지 않은 설계도 묶음' : 'Unnamed blueprint pool';
         const more = items.length - 1;
-        if (!more) return names[0];
-        return H.lang() === 'ko' ? names[0] + ' 외 ' + fmt(more, 0) + '개' : names[0] + ' and ' + fmt(more, 0) + ' more';
+        const base = !names.length ? (H.lang() === 'ko' ? '이름이 확인되지 않은 설계도 묶음' : 'Unnamed blueprint pool')
+            : !more ? names[0] : H.lang() === 'ko' ? names[0] + ' 외 ' + fmt(more, 0) + '개' : names[0] + ' and ' + fmt(more, 0) + ' more';
+        const giver = poolGiver(id);
+        return giver ? t('poolBy', { giver, name: base }) : base;
     }
+    const poolOrphan = (id) => Boolean(G) && !G.pools?.[id] && !X.poolUse[id];
     function poolUseHtml(id) {
         const use = X.poolUse[id];
         if (!use) return '';
@@ -723,7 +746,7 @@
         const dis = D.dismantle;
         const names = (dis?.noReturn?.resources || []).map((id) => matName(X.matById.get(id)) || id).join(', ');
         const dismantle = dis ? `<p>${e(t('dismantle', { time: craftTime(dis.s), eff: fmt(dis.efficiency) }))}</p>${names ? `<p>${e(t('dismantleNoReturn', { list: names }))}</p>` : ''}` : '';
-        return `<details class="fab-notes"><summary data-fk="notes">${e(t('notes'))}</summary>${stations ? `<h4>${e(t('stations'))}</h4><ul>${stations}</ul><p class="fab-note">${e(t('stationNote'))}</p>` : ''}${dismantle}</details>`;
+        return `<details class="fab-notes"><summary data-fk="notes">${e(t('notes'))}</summary>${stations ? `<h3>${e(t('stations'))}</h3><ul>${stations}</ul><p class="fab-note">${e(t('stationNote'))}</p>` : ''}${dismantle}</details>`;
     }
     function listTab() {
         return `${S.tab === 'unavailable' ? `<p class="fab-note">${e(t('unavailableNote'))}</p>` : ''}<div class="fab-browse${S.bp !== null ? ' has-detail' : ''}"><div class="fab-listpane">${filtersHtml()}<div class="fab-results" data-region="results">${resultsHtml()}</div>${notesHtml()}</div><div class="fab-detailpane" data-region="detail">${detailHtml()}</div></div>`;
@@ -740,11 +763,11 @@
         const words = tokens();
         const ids = Object.keys(D.pools).filter((id) => {
             if (!words.length) return true;
-            const hay = `${lower(id)} ${X.poolItems[id].items.map((i) => X.search[i]).join(' ')}`;
+            const hay = `${lower(id)} ${lower(poolName(id))} ${X.poolItems[id].items.map((i) => X.search[i]).join(' ')}`;
             return words.every((word) => hay.includes(word));
         });
         if (!ids.length) return `<p class="fab-empty">${e(t('noPool'))}</p>`;
-        const rows = ids.map((id) => `<li class="fab-row${S.pool === id ? ' is-selected' : ''}">${btn('pool', id, `<span class="fab-rowname">${e(poolName(id))}</span><span class="fab-meta">${e(t('poolItems', { n: fmt(X.poolItems[id].items.length, 0) }))}</span>`, { cls: 'fab-rowbtn', pressed: S.pool === id })}</li>`).join('');
+        const rows = ids.map((id) => `<li class="fab-row${S.pool === id ? ' is-selected' : ''}">${btn('pool', id, `<span class="fab-rowname">${e(poolName(id))}</span><span class="fab-meta">${e(t('poolItems', { n: fmt(X.poolItems[id].items.length, 0) }))}${poolOrphan(id) ? ` · ${e(t('poolNoGiver'))}` : ''}</span>`, { cls: 'fab-rowbtn', pressed: S.pool === id })}</li>`).join('');
         return `<p class="fab-count">${e(t('count', { n: fmt(ids.length, 0) }))}</p><ul class="fab-list">${rows}</ul>`;
     }
     function poolDetailHtml() {
@@ -781,7 +804,8 @@
     function accessText(access) {
         if (!access) return [];
         const lines = [];
-        if (access.tags?.length) lines.push(t('tradeTags', { tags: access.tags.join(', ') }));
+        // 모든 교환에 같은 선행 계약 조건이 붙어 있으면 목록 위에 한 번만 적는다 (tradesTab).
+        if (access.tags?.length && !tradeTagsEverywhere()) lines.push(t('tradeTags'));
         if (Array.isArray(access.crime)) lines.push(t('tradeCrime', { a: fmt(access.crime[0], 0), b: fmt(access.crime[1], 0) }));
         if (access.rep?.min) {
             lines.push(t('tradeRep', { name: H.name(access.rep.min.name), rep: fmt(access.rep.min.rep, 0) }));
@@ -789,6 +813,7 @@
         }
         return lines;
     }
+    const tradeTagsEverywhere = () => D.trades.length > 0 && D.trades.every((trade) => D.tradeAccess?.[trade.a]?.tags?.length);
     function tradeHay(trade) {
         const items = [...(trade.need || []), ...(trade.give || []), ...(trade.roll || []).flatMap((group) => group.items || [])];
         const names = items.map((row) => (row.res !== undefined ? `${row.res} ${matName(X.matById.get(row.res))}` : `${D.tradeItems[row.i]?.name?.en || ''} ${D.tradeItems[row.i]?.name?.ko || ''}`));
@@ -799,21 +824,23 @@
         const list = D.trades.filter((trade) => (!S.tradeType || trade.type === S.tradeType) && (!words.length || words.every((word) => tradeHay(trade).includes(word))));
         if (!list.length) return `<p class="fab-empty">${e(t('noTrade'))}</p>`;
         const li = (rows) => rows.map((row) => `<li>${e(row)}</li>`).join('');
-        const cards = list.map((trade) => {
+        const cards = list.slice(0, S.tradesShown).map((trade) => {
             const give = trade.give?.length ? `<div><h5>${e(t('tradeGive'))}</h5><ul>${li(trade.give.map((row) => `${tradeItemName(row.i)} × ${fmt(row.n, 0)}`))}</ul></div>` : '';
-            const roll = (trade.roll || []).map((group) => `<div><h5>${e(t('tradeRoll'))}</h5><ul>${li((group.items || []).map((row) => `${tradeItemName(row.i)} × ${fmt(row.n, 0)}`))}</ul><p class="fab-note">${e(t('tradeRollNote', { w: fmt(group.w) }))}</p></div>`).join('');
-            const pools = trade.bp?.length ? `<div><h5>${e(t('tradeBp'))}</h5><ul>${trade.bp.map(([id, chance]) => `<li>${btn('pool', id, e(poolName(id)), { cls: 'fab-linkbtn', aria: `${t('poolOpen')}: ${poolName(id)}` })} <span class="fab-meta">${e(H.isKnown(chance) ? t('chance', { p: fmt(chance) }) : '')}</span></li>`).join('')}</ul></div>` : '';
+            const roll = (trade.roll || []).map((group) => `<div><h5>${e(t('tradeRoll'))}</h5><ul>${li((group.items || []).map((row) => `${tradeItemName(row.i)} × ${fmt(row.n, 0)}`))}</ul>${group.w === 1 ? '' : `<p class="fab-note">${e(t('tradeRollNote', { w: fmt(group.w) }))}</p>`}</div>`).join('');
+            const pools = trade.bp?.length ? `<div><h5>${e(t('tradeBp'))}</h5><ul>${trade.bp.map(([id, chance]) => `<li>${btn('pool', id, e(poolName(id)), { cls: 'fab-linkbtn', aria: `${t('poolOpen')}: ${poolName(id)}` })} <span class="fab-meta">${e(H.isKnown(chance) ? t('chance', { p: H.percent(Number(chance) * 100) }) : '')}</span></li>`).join('')}</ul></div>` : '';
             const access = accessText(D.tradeAccess?.[trade.a]);
             return `<li class="fab-trade" id="fab-trade-${e(trade.id)}"><h4>${e(H.name(trade.name) || trade.key)}</h4><p class="fab-meta">${e(t(trade.type === 'WIkelo_Ships' ? 'tradeShip' : 'tradeItem'))}</p>
                 <div class="fab-tradegrid"><div><h5>${e(t('tradeNeed'))}</h5><ul>${li((trade.need || []).map(needText))}</ul></div>${give}${roll}${pools}</div>
                 ${access.length ? `<div class="fab-access"><h5>${e(t('tradeAccess'))}</h5><ul>${li(access)}</ul></div>` : ''}${trade.ovUnused ? `<p class="fab-note">${e(t('tradeOv'))}</p>` : ''}</li>`;
         }).join('');
-        return `<p class="fab-count">${e(t('count', { n: fmt(list.length, 0) }))}</p><ul class="fab-trades">${cards}</ul>`;
+        const left = list.length - S.tradesShown;
+        const count = left > 0 ? t('countOf', { n: fmt(list.length, 0), shown: fmt(S.tradesShown, 0) }) : t('count', { n: fmt(list.length, 0) });
+        return `<p class="fab-count">${e(count)}</p><ul class="fab-trades">${cards}</ul>${left > 0 ? btn('more-trades', '', e(t('moreTrades', { n: fmt(left, 0) }))) : ''}`;
     }
     function tradesTab() {
         const types = [['WIkelo_Ships', t('tradeShips')], ['WIkelo_SmallItems', t('tradeItems')]].filter(([type]) => D.trades.some((trade) => trade.type === type));
         const chips = [['', t('tradeAll')], ...types].map(([id, label]) => btn('trade-type', id, e(label), { cls: `fab-chip${S.tradeType === id ? ' is-active' : ''}`, pressed: S.tradeType === id })).join('');
-        return `<h3 class="fab-title">${e(t('tradesTitle', { n: fmt(D.trades.length, 0) }))}</h3><p class="fab-note">${e(t('tradeNote'))}</p><div class="fab-filters">${searchHtml('searchTrade')}<div class="fab-chips" role="group" aria-label="${e(t('tabTrades'))}">${chips}</div></div><div class="fab-results" data-region="results">${tradeResultsHtml()}</div>`;
+        return `<h3 class="fab-title">${e(t('tradesTitle', { n: fmt(D.trades.length, 0) }))}</h3><p class="fab-note">${e(t('tradeNote'))} ${e(t('tradeRollAll'))}${tradeTagsEverywhere() ? ` ${e(t('tradeTagsAll'))}` : ''}</p><div class="fab-filters">${searchHtml('searchTrade')}<div class="fab-chips" role="group" aria-label="${e(t('tabTrades'))}">${chips}</div></div><div class="fab-results" data-region="results">${tradeResultsHtml()}</div>`;
     }
 
     // ── 모을 재료 목록 ──────────────────────────────────────────────────────────
@@ -881,7 +908,7 @@
             <section class="fab-block"><h3 class="fab-blocktitle">${e(t('cartTotals'))}</h3><div class="fab-tablewrap"><table class="fab-table"><thead><tr><th scope="col">${e(t('matName'))}</th><th scope="col" class="is-num">${e(t('qty'))}</th><th scope="col">${e(t('minQuality', { q: '' }).trim())}</th><th scope="col">${e(t('matSource'))}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="fab-note">${e(t('cartNote'))}</p>
             <dl class="fab-facts"><div><dt>${e(t('cartTime'))}</dt><dd>${e(craftTime(totals.seconds))}</dd></div></dl><p class="fab-note">${e(t('cartTimeNote'))}</p></section>
             ${choices}
-            <section class="fab-block"><h3 class="fab-blocktitle">${e(t('cartCopy'))}</h3><div class="fab-actions">${btn('cart-copy', '', e(t('cartCopy')), { cls: 'fab-btn fab-btn-main' })}</div><label class="fab-copytext"><span class="visually-hidden">${e(t('cartText'))}</span><textarea id="fab-cart-text" readonly rows="8" data-fk="carttext">${e(cartText())}</textarea></label></section>
+            <section class="fab-block"><h3 class="fab-blocktitle">${e(t('cartExport'))}</h3><div class="fab-actions">${btn('cart-copy', '', e(t('cartCopy')), { cls: 'fab-btn fab-btn-main' })}</div><label class="fab-copytext"><span class="visually-hidden">${e(t('cartText'))}</span><textarea id="fab-cart-text" readonly rows="8" data-fk="carttext">${e(cartText())}</textarea></label></section>
         </div>`;
     }
 
@@ -890,8 +917,10 @@
         if (loadError) return `<div class="fab-status" role="alert"><p>${e(H.errorText(loadError))}</p>${btn('reload', '', e(t('retry')))}</div>`;
         if (!D) return `<p class="fab-status" role="status">${e(t('loading'))}</p>`;
         const body = { list: listTab, unavailable: listTab, mats: matsTab, pools: poolsTab, trades: tradesTab, cart: cartTab }[S.tab]();
-        const sub = S.tab === 'list' ? 'pools' : S.tab === 'mats' && D.trades?.length ? 'trades' : null;
-        const filter = sub ? btn('tab', sub, e(t(TAB_LABELS[sub])), { cls: 'fab-chip' }) : '';
+        // 설계도 탭은 '전체 목록 | 설계도 묶음', 재료 탭은 '재료 표 | 위켈로 교환' 두 보기를 가진다. 지금 보기에 선택 표시를 둔다.
+        const pairOf = [['list', 'pools'], ['mats', 'trades']].find((views) => views.includes(S.tab) && (views[1] !== 'trades' || D.trades?.length));
+        const subLabel = { list: 'subList', mats: 'subMats', pools: 'tabPools', trades: 'tabTrades' };
+        const filter = pairOf ? `<div class="fab-subtabs" role="group" aria-label="${e(t('subTabs'))}">${pairOf.map((id) => btn('tab', id, e(t(subLabel[id])), { cls: `fab-chip${S.tab === id ? ' is-active' : ''}`, pressed: S.tab === id })).join('')}</div>` : '';
         return `${tabsHtml()}${filter}<p class="fab-live" role="status" aria-live="polite" data-region="status">${e(S.status)}</p><div class="fab-body fab-body-${e(S.tab)}">${body}</div>`;
     }
     function render(focusKey) {
@@ -942,7 +971,9 @@
         if (!pane) return;
         pane.scrollTop = 0;
         const box = pane.getBoundingClientRect();
-        if (box.top < 80 || box.top > window.innerHeight - 200) pane.scrollIntoView({ block: 'start' });
+        // 칸 높이는 화면 높이에 맞춰져 있다(100vh − 머리줄). 칸의 아래가 화면 밖이면 칸이 머리줄 바로 아래에 오게 맞춰,
+        // 페이지와 칸을 번갈아 내리지 않고 칸 안에서만 끝까지 볼 수 있게 한다.
+        if (box.top < 80 || box.bottom > window.innerHeight) pane.scrollIntoView({ block: 'start' });
     }
     function isNarrow() {
         return window.matchMedia('(max-width: 1000px)').matches;
@@ -1000,6 +1031,15 @@
         }
         say(ok ? t(okKey) : t(failKey));
         if (!ok) root.querySelector('#fab-cart-text')?.select();
+        return ok;
+    }
+    // 누른 단추의 글자를 잠깐 바꿔, 긴 목록 아래에서도 눌린 것을 알 수 있게 한다 (위쪽 안내 줄은 화면 밖일 수 있다).
+    function flash(act, label) {
+        const node = root.querySelector(`[data-act="${act}"]`);
+        if (!node || node.dataset.flash) return;
+        node.dataset.flash = node.textContent;
+        node.textContent = label;
+        window.setTimeout(() => { if (node.isConnected) node.textContent = node.dataset.flash; delete node.dataset.flash; }, 1800);
     }
     const ACTIONS = {
         reload() { load(); },
@@ -1009,6 +1049,7 @@
             if (browsingBlueprints() && S.bp !== null && blueprintTab(S.bp) !== id) { S.bp = null; S.bpId = ''; }
             if (id === 'unavailable') S.own = '';
             S.shown = pageSize();
+            S.tradesShown = tradePage();
             S.q = '';
             S.status = '';
             sync(true);
@@ -1021,6 +1062,14 @@
         mat(id) { S.mats.cycle(id); S.matsOpen = true; S.shown = pageSize(); sync(); render(); },
         clear() { S.q = ''; S.cat = ''; S.sub = ''; S.sz = ''; S.own = ''; S.mats.clear(); S.shown = pageSize(); sync(); render('q'); },
         more() { S.shown += pageSize(); renderResults(); },
+        'more-trades'() {
+            const before = S.tradesShown;
+            S.tradesShown += tradePage();
+            renderResults();
+            // 새로 나온 첫 카드로 초점을 옮긴다 ('더 보기' 단추가 사라지거나 아래로 밀려도 자리를 잃지 않게).
+            const card = root.querySelectorAll('.fab-trade')[before];
+            if (card) { card.setAttribute('tabindex', '-1'); card.focus({ preventScroll: true }); }
+        },
         bp(id) { openBlueprint(id); },
         pool(id) { openPool(id); },
         back() {
@@ -1064,19 +1113,21 @@
             say(t('sharedReplaced'));
         },
         'shared-mine'() { shared = null; sync(); render('tab:cart'); },
-        'cart-copy'() { copyText(cartText(), 'cartCopied', 'cartCopyFailed'); },
+        'cart-copy'() { copyText(cartText(), 'cartCopied', 'cartCopyFailed').then((ok) => { if (ok) flash('cart-copy', t('cartCopiedShort')); }); },
         copy() { H.copyShareUrl(SECTION, hashParams()).then((ok) => say(H.text(ok ? 'copied' : 'copyFailed'))); },
         missions() { loadMissions(); },
         'more-missions'() { S.missionsShown += MISSION_PAGE; render(); },
         'mat-show'(id) { S.tab = 'list'; S.q = ''; S.cat = ''; S.sub = ''; S.sz = ''; S.own = ''; S.mats = H.chips(id); S.matsOpen = true; S.bp = null; S.bpId = ''; S.shown = pageSize(); sync(true); render('tab:list'); },
         trade(id) {
             S.tab = 'trades'; S.q = ''; S.tradeType = '';
+            // 찾는 교환이 '더 보기' 뒤에 있으면 거기까지 그린다.
+            S.tradesShown = Math.max(tradePage(), D.trades.findIndex((trade) => trade.id === id) + 1);
             sync(true);
             render();
             const card = [...root.querySelectorAll('.fab-trade')].find((node) => node.id === `fab-trade-${id}`);
             if (card) { card.setAttribute('tabindex', '-1'); card.focus(); }
         },
-        'trade-type'(id) { S.tradeType = TRADE_TYPES.some(([, type]) => type === id) ? id : ''; sync(); render(); },
+        'trade-type'(id) { S.tradeType = TRADE_TYPES.some(([, type]) => type === id) ? id : ''; S.tradesShown = tradePage(); sync(); render(); },
     };
     function onClick(event) {
         const target = event.target.closest?.('[data-act]');
@@ -1094,6 +1145,7 @@
             if (event.isComposing) return;
             S.q = String(target.value || '').slice(0, 80);
             S.shown = pageSize();
+            S.tradesShown = tradePage();
             sync();
             renderResults();
         } else if (kind === 'quality') {
@@ -1128,8 +1180,9 @@
     function load() {
         loadError = null;
         render();
-        H.loadJson(DATA_URL).then((data) => {
+        Promise.all([H.loadJson(DATA_URL), H.loadJson(GIVERS_URL).catch(() => null)]).then(([data, givers]) => {
             D = data;
+            G = givers;
             buildIndex();
             loadCart();
             resolveParams();

@@ -150,8 +150,7 @@ test('순회 무역: 돌아오기·도착지·오래된 보고 제외', async ({
     await app.locator('[data-k="tour.start"]').selectOption('2');
     await expect(app.locator('.tours-main .tours-empty')).toContainText('찾지 못했습니다');
     if (!(await app.locator('[data-conditions]').evaluate((node) => node.open))) await app.locator('[data-conditions] > summary').click();
-    await app.locator('[data-k="age"]').fill('30');
-    await app.locator('[data-k="age"]').blur();
+    await app.locator('[data-k="age"]').selectOption('30');
     await expect(app.locator('.tours-card').first()).toContainText('10일 전');
     expect(errors).toEqual([]);
 });
@@ -292,7 +291,7 @@ test('순회 무역: 새로 고쳐도 목록이 남고, 받은 계획 주소에�
     expect(errors).toEqual([]);
 });
 
-test('순회 무역: 같은 곳의 두 터미널은 이름이 구별되고, 가격 기준일은 365일까지, 돈이 0이면 까닭을 말한다', async ({ page }) => {
+test('순회 무역: 같은 곳의 두 터미널은 이름이 구별되고, 가격 기준일은 다른 도구와 같은 목록에서 고르고, 돈이 0이면 까닭을 말한다', async ({ page }) => {
     const errors = await open(page);
     const app = page.locator('#tours-app');
     const labels = await app.locator('[data-k="tour.start"] option').allTextContents();
@@ -302,10 +301,10 @@ test('순회 무역: 같은 곳의 두 터미널은 이름이 구별되고, 가�
     await page.evaluate(() => { window.location.hash = '#tours?stops=12,1'; });
     await expect(app.locator('.tours-leg .tours-path')).toContainText('(TDD Area 18)');
     if (!(await app.locator('[data-conditions]').evaluate((node) => node.open))) await app.locator('[data-conditions] > summary').click();
-    await app.locator('[data-k="age"]').fill('1e9');
-    await app.locator('[data-k="age"]').blur();
-    await expect(app.locator('[data-k="age"]')).toHaveValue('365');
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('volt-helper-state-v1')).maxAgeDays)).toBe(365);
+    // 시세·경로 찾기와 같은 고르기 목록(6시간 ~ 30일)을 쓴다. 숫자를 직접 적는 칸이 아니다.
+    await expect(app.locator('[data-k="age"] option')).toHaveText(['6시간 이내', '1일 이내', '3일 이내 (기본)', '7일 이내', '15일 이내', '30일 이내']);
+    await app.locator('[data-k="age"]').selectOption('30');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('volt-helper-state-v1')).maxAgeDays)).toBe(30);
     if (!(await app.locator('[data-conditions]').evaluate((node) => node.open))) await app.locator('[data-conditions] > summary').click();
     await app.locator('#tours-budget').fill('100만');
     await app.locator('#tours-budget-1000000').click();
@@ -374,7 +373,7 @@ for (const width of [375, 1440]) {
             .filter((node) => node.offsetParent !== null && node.getBoundingClientRect().height < 43.5).map((node) => node.outerHTML.slice(0, 80)));
         expect(small, '누르는 곳은 44px 이상').toEqual([]);
         await app.locator('[data-tab="mix"]').click();
-        await expect(app.locator('[data-tab="mix"]')).toHaveText('Load several goods');
+        await expect(app.locator('[data-tab="mix"]')).toHaveText('Mixed cargo');
         await expect(app.locator('[data-act="run-mix"]')).toHaveText('Calculate');
         await expectNoSidewaysScroll(page);
         // 언어를 바꾸면 화면 글자가 바뀐다.

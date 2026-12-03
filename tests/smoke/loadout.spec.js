@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection, trackConsoleErrors, newEnglishContext } = require('./helpers');
+const { expandEquipment } = require('./loadout-helpers');
 
 // 로드아웃 편집기: 함선 선택 → 부품 교체 → 요약·구매 목록 → 공유·저장 회귀 가드.
 // 수치 자료는 저장소의 data/loadout(게임 파일에서 추출)을 그대로 쓰고, 가격(UEX)만 모의한다.
@@ -14,6 +15,7 @@ async function openAsgard(page, { prices = {} } = {}) {
     await page.locator('#loadout-ship-search').fill('asgard');
     await page.locator('[data-loadout-ship="anvl_asgard"]').click();
     await expect(page.locator('#loadout-ship-title')).toHaveText('앤빌 아스가르드');
+    await expandEquipment(page);
 }
 // 상단 핵심 수치·통계 패널의 수치: 이름표가 정확히 일치하는 칸의 값
 const openBuilds = (page) => page.locator('[data-loadout-builds-toggle][aria-expanded="false"]').click();
@@ -71,6 +73,7 @@ for (const width of [1440, 390]) test(`${width}px 채광 활성·저장·비교�
     await gotoSection(page, '#loadout');
     await page.locator('#loadout-ship-search').fill('prospector');
     await page.locator('[data-loadout-ship="misc_prospector"]').click();
+    await expandEquipment(page);
     const output = page.locator('.loadout-mining-output strong').first();
     const module = '[data-loadout-open*="BONE_ItemPort_Consumable_1"]';
     await expect(output).toHaveText('2,340');
@@ -84,6 +87,7 @@ for (const width of [1440, 390]) test(`${width}px 채광 활성·저장·비교�
     await expect(output).toHaveText('3,510');
     await page.reload();
     await expect(output).toHaveText('3,510');
+    await expandEquipment(page);
     await page.locator('.loadout-identity [data-loadout-ab="B"]').click();
     await page.locator('[data-loadout-module-active]').click();
     await expect(output).toHaveText('2,340');
@@ -1158,7 +1162,8 @@ for (const width of [1440, 390]) {
         if (width === 390) {
             const candidate = page.locator(`[data-loadout-candidate="${MANTIS}"]`);
             const name = await candidate.locator('th').boundingBox();
-            expect(name.width).toBeGreaterThan(260);
+            // 휴대폰 후보 카드는 이름 옆에 장착 단추(72px)를 둔다(재검수 2026-12-03 N04): 이름 칸은 그만큼 좁지만 눌려 접히지는 않는다.
+            expect(name.width).toBeGreaterThan(230);
             expect(await page.locator('.loadout-optwrap').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
         }
         await page.locator(`[data-loadout-candidate="${MANTIS}"] .loadout-cmp-cell`).first().click();

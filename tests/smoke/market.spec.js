@@ -283,7 +283,8 @@ for (const width of [375, 1440]) {
 
         await sheet.locator('[data-k="here"]').click();
         await expect(page).toHaveURL(/#routes\?from=12$/);
-        expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).system, STATE_KEY)).toBe('Stanton');
+        // 공용 조건(항성계)은 말없이 바꾸지 않는다: 그 거래소에서 출발하는 경로만 좁혀 연다.
+        expect(await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)) || {}).system ?? null, STATE_KEY)).toBeNull();
         expect(await tracker.collect()).toEqual([]);
     });
 }
@@ -320,9 +321,13 @@ for (const width of [375, 1440]) {
         await gotoSection(page, '?lang=ko#market?tab=ships');
         const budget = app(page).locator('[data-market-budget]');
         await expect(budget).toContainText('가진 돈을 적으면');
+        // 돈 칸은 맨 위 공용 칸 하나뿐이다. 빈 화면의 단추가 그 칸으로 데려간다.
+        await expect(app(page).locator('input[data-change="budget"]')).toHaveCount(1);
+        await budget.locator('[data-k="to-money"]').click();
+        await expect(app(page).locator('[data-k="my-money"]')).toBeFocused();
 
-        await app(page).locator('[data-k="budget-money"]').fill('2,000,000');
-        await app(page).locator('[data-k="budget-money"]').press('Tab');
+        await app(page).locator('[data-k="my-money"]').fill('2,000,000');
+        await app(page).locator('[data-k="my-money"]').press('Tab');
         const rows = budget.locator('.market-table tbody tr');
         await expect(rows).toHaveCount(2);
         const buy = rows.filter({ hasText: '구매' });
@@ -351,8 +356,8 @@ for (const width of [375, 1440]) {
         await expectNoSidewaysScroll(page);
 
         // 돈이 모자라면 대여만 남는다.
-        await app(page).locator('[data-k="budget-money"]').fill('100000');
-        await app(page).locator('[data-k="budget-money"]').press('Tab');
+        await app(page).locator('[data-k="my-money"]').fill('100000');
+        await app(page).locator('[data-k="my-money"]').press('Tab');
         await expect(rows).toHaveCount(1);
         await expect(rows).toContainText('대여');
 
@@ -468,7 +473,7 @@ test('거래소: 이름이 같은 두 곳을 구별하고, 게임 자료에만 �
     // 이름이 하나뿐인 곳에는 UEX 이름을 덧붙이지 않는다.
     await page.evaluate(() => { window.location.hash = '#market?tab=stations&q=Everus'; });
     await expect(rows).toHaveCount(1);
-    await expect(rows.locator('small').first()).toHaveText('스탠턴');
+    await expect(rows.locator('small').first()).toContainText('스탠턴');
 
     // ARC-L1: UEX 보고에는 정제소가 없고 게임 자료에는 있다.
     await page.evaluate(() => { window.location.hash = '#market?t=1'; });
@@ -569,7 +574,7 @@ test('영어 화면과 언어 전환, 모르는 주소 값은 조용히 기본 �
     await expect(app(page).locator('[data-market-station="25"] h3')).toHaveText('Everus Harbor');
     await page.evaluate(() => window.VOLT_I18N.setLang('ko'));
     await expect(app(page).locator('[data-market-station="25"] h3')).toContainText('에버러스 하버');
-    await expect(app(page).locator('[data-k="tab-stations"]')).toHaveText('거래 장소');
+    await expect(app(page).locator('[data-k="tab-stations"]')).toHaveText('거래소');
     expect(await tracker.collect()).toEqual([]);
 });
 

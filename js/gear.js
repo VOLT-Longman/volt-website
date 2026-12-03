@@ -29,7 +29,7 @@
         ko: {
             loading: '개인 장비 자료를 불러오는 중입니다…', loadError: '개인 장비 자료를 불러오지 못했습니다.', retry: '다시 시도',
             weapon: '무기', armor: '방어구', views: '장비 종류', search: '이름 검색 (스킨·버전 포함)', searchLabel: '검색', all: '전체',
-            kinds: '무기 종류', pistol: '권총', smg: '기관단총', rifle: '라이플', lmg: '경기관총', hmg: '중기관총', shotgun: '샷건', sniper: '스나이퍼', launcher: '런처', crossbow: '석궁', tool: '도구',
+            kinds: '무기 종류', pistol: '권총', smg: '기관단총', rifle: '소총', lmg: '경기관총', hmg: '중기관총', shotgun: '산탄총', sniper: '저격소총', launcher: '발사기', crossbow: '석궁', tool: '도구',
             slot: '부위', helmet: '헬멧', core: '몸통 (코어)', arms: '팔', legs: '다리', undersuit: '언더수트', backpack: '배낭', allSlots: '부위 전체',
             armorClass: '아머 종류', light: '라이트 아머', medium: '미디움 아머', heavy: '헤비 아머', allClasses: '아머 종류 전체', noClass: '분류 없음',
             sort: '정렬', sortDefault: '기본', sortDps: '이론 DPS 높은 순', sortPrice: '최저가 낮은 순', sortCut: '피해 감소 높은 순', sortStore: '수납공간 큰 순',
@@ -107,8 +107,8 @@
             scrollHint: 'Swipe the table sideways to compare the remaining stats and prices.',
         },
     };
-    Object.assign(TEXT.ko, { filters: '상세 필터', resetFilters: '필터 초기화', shopOnly: '상점에서 구매 가능한 장비만', shopOnlyNote: '스킨·버전 중 하나 이상을 상점에서 살 수 있는 장비', damageType: '피해 종류', minMag: '최소 탄창 용량', maxMass: '최대 무게 (kg)', minStore: '최소 수납공간 (µSCU)', environment: '사용할 온도 (°C)', filterCount: '필터 {count}개', matched: '{count} / {total}종', filterEmpty: '조건에 맞는 장비가 없습니다. 필터를 줄여 보세요.', afterHit: '1발 맞았을 때', remainingHealth: '피격 후 남은 부위 체력 (가정)', bodyHealth: '부위별 상태', choosePart: '부위를 선택해 보호 장비와 피해를 확인하세요.', fullHealth: '기본 부위 체력', allMakers: '모든 제조사', priceRetry: '판매처 다시 조회', selectedPart: '선택한 부위', equipment: '착용 장비' });
-    Object.assign(TEXT.en, { filters: 'Filters', resetFilters: 'Reset filters', shopOnly: 'Available at shops only', shopOnlyNote: 'At least one variant has a confirmed shop listing', damageType: 'Damage type', minMag: 'Minimum magazine', maxMass: 'Maximum mass (kg)', minStore: 'Minimum storage (µSCU)', environment: 'Operating temperature (°C)', filterCount: '{count} filters', matched: '{count} / {total} groups', filterEmpty: 'No matching gear. Try removing a filter.', afterHit: 'One-hit scenario for this part', remainingHealth: 'Hypothetical remaining part health', bodyHealth: 'Body status', choosePart: 'Select a part to inspect its protection and damage.', fullHealth: 'Base part health', allMakers: 'All manufacturers', priceRetry: 'Retry shops', selectedPart: 'Selected part', equipment: 'Protecting equipment' });
+    Object.assign(TEXT.ko, { filters: '상세 필터', resetFilters: '필터 초기화', shopOnly: '상점에서 구매 가능한 장비만', shopOnlyNote: '스킨·버전 중 하나 이상을 상점에서 살 수 있는 장비', damageType: '피해 종류', minMag: '최소 탄창 용량', maxMass: '최대 무게 (kg)', minStore: '최소 수납공간 (µSCU)', environment: '사용할 온도 (°C)', filterCount: '필터 {count}개', matched: '{count} / {total}종', filterEmpty: '조건에 맞는 장비가 없습니다. 필터를 줄여 보세요.', bodyHealth: '부위별 상태', choosePart: '부위를 선택해 보호 장비와 피해를 확인하세요.', allMakers: '모든 제조사', priceRetry: '판매처 다시 조회', selectedPart: '선택한 부위', equipment: '착용 장비' });
+    Object.assign(TEXT.en, { filters: 'Filters', resetFilters: 'Reset filters', shopOnly: 'Available at shops only', shopOnlyNote: 'At least one variant has a confirmed shop listing', damageType: 'Damage type', minMag: 'Minimum magazine', maxMass: 'Maximum mass (kg)', minStore: 'Minimum storage (µSCU)', environment: 'Operating temperature (°C)', filterCount: '{count} filters', matched: '{count} / {total} groups', filterEmpty: 'No matching gear. Try removing a filter.', bodyHealth: 'Body status', choosePart: 'Select a part to inspect its protection and damage.', allMakers: 'All manufacturers', priceRetry: 'Retry shops', selectedPart: 'Selected part', equipment: 'Protecting equipment' });
     // 개조 화면. 자리 이름(조준경 부착물 등)과 수치 이름은 자료(attachments.json, 한국어 패치 표기)에서 온다.
     Object.assign(TEXT.ko, {
         modBarrelBallistic: '실탄 무기용', modBarrelEnergy: '에너지 무기용', modBarrelBoth: '실탄·에너지 공용', modBarrelUnknown: '호환 계열 미확인',
@@ -152,8 +152,26 @@
         modScopeZoom: 'Zoom', modScopeNight: 'Night vision', modLight: 'Intensity {intensity} · spread {fov}°',
         modCredit: '3D models and textures © Cloud Imperium Games. Converted from the game files for this unofficial fan site; colours and surfaces are approximate.',
     });
+    // 2026-12 재점검: 같은 이름 구분 · 담기 알림 · 장바구니 되돌리기 · 받은 주소 안내 · 부품 종류 고르기
+    Object.assign(TEXT.ko, {
+        fitCut: ['', '착용·', '피해 테스트'], makerUnknown: '제조사 미상', sameNameId: '내부 이름 {id}', variantId: '고유번호 {id}',
+        cartAdded: '{name} 담음 · 장바구니 {count}개', cartOpen: '장바구니 보기', cartCleared: '장바구니를 비웠습니다.', cartUndo: '되돌리기', openItem: '{name} 상세 보기',
+        shotsOnPool: '전체 체력 {pool} 기준', perSecond2: '가정한 초당 피해',
+        modNoSlotsTag: '부착물 자리 없음', modPartType: '부품 종류', modBaseNote: '부착물을 달아도 위 기본 수치는 바뀌지 않습니다. 부착물의 값은 아래 표에 따로 나옵니다.',
+        modBadWeapon: '받은 주소의 무기를 찾지 못했습니다. 게임 패치로 이름이 바뀌었을 수 있습니다. 아래에서 무기를 골라 주세요.',
+        modBadPart: '받은 주소의 부품 {count}개를 찾지 못했거나 이 무기에 맞지 않아, 그 자리는 게임 기본 상태로 두었습니다.',
+    });
+    Object.assign(TEXT.en, {
+        fitCut: ['Fit', 'ting', ' test'], makerUnknown: 'Unknown maker', sameNameId: 'internal name {id}', variantId: 'ID {id}',
+        cartAdded: '{name} added · {count} in cart', cartOpen: 'View cart', cartCleared: 'The cart was emptied.', cartUndo: 'Undo', openItem: 'Open {name}',
+        shotsOnPool: 'against a health pool of {pool}', perSecond2: 'Hypothetical damage/second',
+        modNoSlotsTag: 'no attachment slots', modPartType: 'Part type', modBaseNote: 'Fitting attachments does not change the base stats above. Attachment values are listed separately in the table below.',
+        modBadWeapon: 'The weapon in the address you opened was not found. It may have been renamed by a game patch. Pick a weapon below.',
+        modBadPart: '{count} part(s) in the address you opened were not found or do not fit this weapon, so those slots are left at the game default.',
+    });
     const FILTER_DEFAULTS = { query: '', kind: '', slot: '', cls: '', maker: '', damageType: '', fireMode: '', minMag: '', maxMass: '', minStore: '', environment: '', shopOnly: false };
-    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 768, part: 'torso', view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, fit: { wear: {}, weapon: '', mode: 0, distance: 10 }, cart: {}, mod: { weapon: '', slot: '', builds: {}, visiting: {}, notice: '' } };
+    const FIT_DISTANCE = 10;
+    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 768, part: 'torso', view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, fit: { wear: {}, weapon: '', mode: 0, distance: FIT_DISTANCE }, cart: {}, cartNote: '', cartUndo: null, mod: { weapon: '', slot: '', type: '', builds: {}, visiting: {}, notice: '', lost: 0, received: null } };
     let root = null;
     let composingSearch = null;
     let started = false;
@@ -198,6 +216,7 @@
     const num = (value, digits = 0) => (Number(value) || 0).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR', { maximumFractionDigits: digits });
     const norm = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
     const variantName = (variant) => (lang() === 'ko' && variant[2] ? variant[2] : variant[1]);
+    const makerName = (maker) => (maker === 'Unknown' ? text('makerUnknown') : maker);
 
     function readStored(key, fallback) { try { const value = JSON.parse(window.localStorage.getItem(key) || 'null'); return value && typeof value === 'object' ? value : fallback; } catch (_error) { return fallback; } }
     function store(key, value) { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (_error) { /* 저장을 못 해도 화면은 동작한다 */ } }
@@ -208,10 +227,27 @@
         for (const view of ['weapon', 'armor']) for (const group of groupsOf(view)) { const variant = group.variants.find((item) => item[0] === uuid); if (variant) return { view, group, variant }; }
         return null;
     }
+    const variantsText = (group) => (group.variants.length > 1 ? text('variantsCount', { count: group.variants.length }) : text('oneVariant'));
+    // 이름이 똑같은 묶음을 가르는 꼬리표: 게임 모드 전용 표시 → 스킨·버전 수 → (그래도 같으면) 게임 파일의 내부 이름.
+    // kind 가 'mode' · 'variants' 인 값은 목록 줄에 이미 나오므로 목록에서는 다시 붙이지 않는다.
+    function nameTag(view, group) {
+        const same = groupsOf(view).filter((item) => label(item.name) === label(group.name));
+        if (same.length < 2) return null;
+        const tries = [['mode', (item) => (item.specialMode ? text('specialMode') : '')], ['variants', variantsText], ['id', (item) => text('sameNameId', { id: item.id })]];
+        for (const [kind, read] of tries) { const mine = read(group); if (mine && same.filter((item) => read(item) === mine).length === 1) return { kind, text: mine }; }
+        return null;
+    }
+    const pickName = (view, group) => { const tag = nameTag(view, group); return tag ? `${label(group.name)} (${tag.text})` : label(group.name); };
+    // 한 묶음 안에서 이름이 같은 스킨·버전: 영문 이름으로 갈리면 영문을, 아니면 고유번호 앞 8자리를 덧붙인다.
+    function variantTag(group, variant) {
+        const same = group.variants.filter((item) => variantName(item) === variantName(variant));
+        if (same.length < 2) return '';
+        return variantName(variant) !== variant[1] && same.filter((item) => item[1] === variant[1]).length === 1 ? variant[1] : text('variantId', { id: String(variant[0]).slice(0, 8) });
+    }
     const cartTotal = () => Object.values(state.cart).reduce((sum, count) => sum + count, 0);
     const photoOf = (group) => state.data.images?.images?.[group.id] || null;
     // 목록의 작은 그림은 128px 사본(photo.thumb, scripts/optimize-images.mjs)을 쓴다. 사본이 없는 항목은 큰 그림을 그대로 쓴다.
-    const thumbOf = (group) => { const photo = photoOf(group); const small = photo?.thumb?.file ? photo.thumb : photo; return photo ? `<img class="gear-thumb" src="/${esc(small.file)}" width="${esc(small.width)}" height="${esc(small.height)}" alt="" loading="lazy" decoding="async">` : (state.view === 'weapon' ? iconOf(group) : ''); };
+    const thumbOf = (group) => { const photo = photoOf(group); const small = photo?.thumb?.file ? photo.thumb : photo; return photo ? `<img class="gear-thumb" src="/${esc(small.file)}" width="${esc(small.width)}" height="${esc(small.height)}" alt="" loading="lazy" decoding="async">` : ((state.view === 'weapon' && iconOf(group)) || '<span class="gear-thumb gear-thumb-empty" aria-hidden="true"></span>'); };
     // 상세의 큰 그림과 출처: 만든 사람 · 이용 조건 · 원본 주소를 함께 보여 준다.
     function figureOf(group) {
         const photo = photoOf(group); if (!photo) return '';
@@ -297,10 +333,10 @@
         rate: group => bestMode(group)?.rpm || null, mag: group => group.combatVerified === false ? null : group.mag || null,
         speed: group => group.combatVerified === false ? null : group.ammo?.speed || null, price: group => cheapest(group)?.price,
     };
-    function filtered() {
+    function matching() {
         const groups = state.data[state.view]?.groups || [];
         const query = state.query.trim().toLowerCase();
-        const list = groups.filter((group) => {
+        return groups.filter((group) => {
             if (state.maker && (group.mfr || '') !== state.maker) return false;
             if (state.maxMass !== '' && (!Number.isFinite(group.mass) || group.mass > Number(state.maxMass))) return false;
             if (state.shopOnly && !cheapest(group)) return false;
@@ -316,15 +352,23 @@
             if (state.view === 'armor' && state.slot && group.slot !== state.slot) return false;
             if (state.view === 'armor' && state.cls && (state.cls === 'none' ? Boolean(group.cls) : group.cls !== state.cls)) return false;
             if (!query) return true;
-            return `${group.name.ko || ''} ${group.name.en}`.toLowerCase().includes(query) || group.variants.some((variant) => `${variant[2] || ''} ${variant[1]}`.toLowerCase().includes(query));
+            // 이름뿐 아니라 화면에 보이는 종류(소총 · 헬멧 · 라이트 아머)와 제조사 글자로도 찾는다.
+            const shown = [group.name.ko, group.name.en, group.kind && text(group.kind), group.slot && text(group.slot), group.cls && text(group.cls), group.mfr && makerName(group.mfr), group.mfr].filter(Boolean).join(' ');
+            return shown.toLowerCase().includes(query) || group.variants.some((variant) => `${variant[2] || ''} ${variant[1]}`.toLowerCase().includes(query));
         });
-        return window.VOLT_TABLE_SORT.rows(sortId(), list, gearColumns().map(key => sortValues[key]), () => draw());
+    }
+    const filtered = () => window.VOLT_TABLE_SORT.rows(sortId(), matching(), gearColumns().map(key => sortValues[key]), () => draw());
+    // 필터에 걸러져 목록에 없는 장비의 상세는 닫는다(가격을 아직 받는 중인 '구매 가능' 필터는 기다린다).
+    function dropHiddenPick() {
+        const view = state.view; const id = state.selected[view];
+        if (!id || !state.data[view] || (state.shopOnly && state.priceState[view] === 'loading')) return;
+        if (!matching().some((group) => group.id === id)) { state.selected[view] = ''; state.detailOpen = false; }
     }
     const option = (value, name, current) => `<option value="${esc(value)}"${current === value ? ' selected' : ''}>${esc(name)}</option>`;
     function activeFilters() {
         const labels = {query:'searchLabel',kind:'kinds',slot:'slot',cls:'armorClass',maker:'maker',damageType:'damageType',fireMode:'fireMode',minMag:'minMag',maxMass:'maxMass',minStore:'minStore',environment:'environment',shopOnly:'shopOnly'};
         return '<div class="gear-filter-chips">' + Object.keys(FILTER_DEFAULTS).filter(key => state[key] !== FILTER_DEFAULTS[key]).map(key => {
-            const raw = ['kind','slot','cls','damageType','fireMode'].includes(key) ? text(state[key] === 'none' ? 'noClass' : state[key]) : String(state[key]);
+            const raw = ['kind','slot','cls','damageType','fireMode'].includes(key) ? text(state[key] === 'none' ? 'noClass' : state[key]) : key === 'maker' ? makerName(state[key]) : String(state[key]);
             // 아주 긴 검색어가 칩을 화면 밖까지 늘리지 않게 줄여 보인다(검색 자체는 전체 검색어로 한다).
             const chars = [...raw]; const value = chars.length > 40 ? `${chars.slice(0, 40).join('')}…` : raw;
             const title = text(labels[key]) + (key === 'shopOnly' ? '' : ': ' + value);
@@ -338,7 +382,7 @@
         const numeric = (id, title, current, min = '0') => `<label class="gear-select"><span>${esc(text(title))}</span><input id="gear-${id}" type="number" step="any"${min !== '' ? ` min="${min}"` : ''} value="${esc(current)}" placeholder="—" inputmode="decimal"></label>`;
         const makers = [...new Set(groupsOf(state.view).map((group) => group.mfr).filter(Boolean))].sort();
         return `<details class="gear-filters v-sheet-details"${state.filtersOpen ? ' open' : ''}><summary>${esc(text('filters'))}<span>${esc(text('filterCount', { count: filterCount() }))}</span></summary><div class="gear-filter-fields">
-            ${select('maker', 'maker', makers.map((maker) => [maker, maker]), state.maker)}
+            ${select('maker', 'maker', makers.map((maker) => [maker, makerName(maker)]), state.maker)}
             ${weapon ? `${select('kind', 'kinds', KINDS.map((kind) => [kind, text(kind)]), state.kind)}${select('damage-type', 'damageType', DAMAGE.map((key) => [key, text(key)]), state.damageType)}${select('fire-mode', 'fireMode', ['single', 'rapid', 'burst', 'charged', 'beam', 'sequence'].map((key) => [key, text(key)]), state.fireMode)}${numeric('min-mag', 'minMag', state.minMag)}`
                 : `${select('slot', 'slot', SLOTS.map((slot) => [slot, text(slot)]), state.slot)}${select('class', 'armorClass', [...CLASSES.map((cls) => [cls, text(cls)]), ['none', text('noClass')]], state.cls)}${numeric('min-store', 'minStore', state.minStore)}${numeric('environment', 'environment', state.environment, '')}`}
             ${numeric('max-mass', 'maxMass', state.maxMass)}
@@ -346,8 +390,10 @@
             ${window.VOLT_HELPER?.sheetDone?.() || ''}
         </div></details>`;
     }
+    // '착용·피해 테스트' 탭 이름: 좁은 화면에서는 가운데 토막(fitCut[1])을 감춰 '피해 테스트'로 줄인다.
+    const fitTab = () => { const [head, cut, tail] = TEXT[lang()].fitCut; return `<span>${esc(head)}<span class="gear-tab-cut">${esc(cut)}</span>${esc(tail)}</span>`; };
     function toolbar() {
-        const tab = (view) => `<button type="button" role="tab" class="gear-tab${state.view === view ? ' is-active' : ''}" aria-selected="${state.view === view}" data-gear-view="${view}">${esc(text(view))}</button>`;
+        const tab = (view) => `<button type="button" role="tab" class="gear-tab${state.view === view ? ' is-active' : ''}" aria-selected="${state.view === view}" data-gear-view="${view}">${view === 'fit' ? fitTab() : esc(text(view))}</button>`;
         const tabs = `<div class="gear-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('weapon')}${tab('armor')}${tab('fit')}${tab('mod')}<button type="button" role="tab" class="gear-tab${state.view === 'cart' ? ' is-active' : ''}" aria-selected="${state.view === 'cart'}" data-gear-view="cart">${esc(cartTotal() ? text('cartCount', { count: cartTotal() }) : text('cart'))}</button></div>`;
         if (state.view === 'fit' || state.view === 'cart' || state.view === 'mod') return `<div class="gear-toolbar">${tabs}</div>`;
         const status = state.priceState[state.view];
@@ -367,8 +413,9 @@
             ${status === 'loading' ? `<p class="gear-note" role="status">${esc(text('priceLoading'))}</p>` : status === 'failed' || status === 'partial' ? `<p class="gear-note" role="status">${esc(text(status === 'failed' ? 'priceFailed' : 'pricePartial'))} <button class="gear-add" type="button" data-gear-price-retry>${esc(text('priceRetry'))}</button></p>` : ''}
         </div>`;
     }
-    const variantsTag = (group) => `<small class="gear-muted">${esc(group.variants.length > 1 ? text('variantsCount', { count: group.variants.length }) : text('oneVariant'))}${group.specialMode ? ` · ${esc(text('specialMode'))}` : ''}</small>`;
-    const rowButton = (group) => `<div class="gear-item-name">${thumbOf(group)}<div><button type="button" class="gear-rowbtn" data-gear-pick="${esc(group.id)}" aria-pressed="${state.selected[state.view] === group.id}">${esc(label(group.name))}</button>${lang() === 'ko' && group.name.ko ? `<small class="gear-english">${esc(group.name.en)}</small>` : ''}${variantsTag(group)}</div></div>`;
+    const variantsTag = (group) => { const tag = nameTag(state.view, group); return `<small class="gear-muted">${esc(variantsText(group))}${group.specialMode ? ` · ${esc(text('specialMode'))}` : ''}${tag?.kind === 'id' ? ` · ${esc(tag.text)}` : ''}</small>`; };
+    // 휴대폰 한 줄 목록에서는 아머 종류 칸을 따로 두지 않고 이름 아래 줄에 적는다(종류가 없으면 생략).
+    const rowButton = (group) => `<div class="gear-item-name">${thumbOf(group)}<div><button type="button" class="gear-rowbtn" data-gear-pick="${esc(group.id)}" aria-pressed="${state.selected[state.view] === group.id}">${esc(label(group.name))}</button>${lang() === 'ko' && group.name.ko ? `<small class="gear-english">${esc(group.name.en)}</small>` : ''}${group.cls ? `<small class="gear-muted gear-row-class">${esc(text(group.cls))}</small>` : ''}${variantsTag(group)}</div></div>`;
     function rateCell(mode) {
         if (!mode) return text('unknown');
         if (mode.beam) return esc(text('beam'));
@@ -387,11 +434,11 @@
                 <td class="is-num">${priceCell(group)}</td></tr>`; }).join('')}</tbody>`;
     }
     function armorRows(list) {
-        return `<thead><tr><th scope="col">${esc(text('name'))}</th><th scope="col" class="is-num gear-metric">${esc(text('cut'))}</th><th scope="col">${esc(text('armorClass'))}</th><th class="gear-secondary-col" scope="col">${esc(text('slot'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('temp'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('store'))}</th><th scope="col" class="is-num" data-asc-first>${esc(text('price'))}</th></tr></thead>
+        return `<thead><tr><th scope="col">${esc(text('name'))}</th><th scope="col" class="is-num gear-metric">${esc(text('cut'))}</th><th class="gear-secondary-col" scope="col">${esc(text('armorClass'))}</th><th class="gear-secondary-col" scope="col">${esc(text('slot'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('temp'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('store'))}</th><th scope="col" class="is-num" data-asc-first>${esc(text('price'))}</th></tr></thead>
             <tbody>${list.map((group) => `<tr class="${state.selected.armor === group.id ? 'is-selected' : ''}">
                 <th scope="row">${rowButton(group)}</th>
                 <td class="is-num gear-metric">${group.cut ? `${esc(num(group.cut[0]))}%` : esc(text('unknown'))}</td>
-                <td>${group.cls ? esc(text(group.cls)) : `<span class="gear-muted">${esc(text('unknown'))}</span>`}</td>
+                <td class="gear-secondary-col">${group.cls ? esc(text(group.cls)) : `<span class="gear-muted">${esc(text('unknown'))}</span>`}</td>
                 <td class="gear-secondary-col"><span class="gear-tag">${esc(text(group.slot))}</span></td>
                 <td class="is-num gear-secondary-col">${group.temp ? `${esc(num(group.temp[0]))} ~ ${esc(num(group.temp[1]))}°C` : esc(text('unknown'))}</td>
                 <td class="is-num gear-secondary-col">${group.store ? `${esc(num(group.store / 1000, 1))}K µSCU` : esc(text('unknown'))}</td>
@@ -400,11 +447,12 @@
     function list() {
         const rows = filtered();
         if (!rows.length) return `<div class="gear-empty" role="status"><p>${esc(text(state.shopOnly && state.priceState[state.view] === 'loading' ? 'priceLoading' : 'filterEmpty'))}</p><button type="button" class="gear-add" data-gear-reset-filters>${esc(text('resetFilters'))}</button></div>`;
-        const shown = rows.slice(0, state.limit);
+        // 남은 것이 한 쪽의 절반 이하면 '더 보기'를 한 번 더 누르게 하지 않고 다 보여 준다.
+        const shown = rows.length - state.limit <= PAGE / 2 ? rows : rows.slice(0, state.limit);
         return `<p class="gear-count" role="status">${esc(text('matched', { count: num(rows.length), total: num(groupsOf(state.view).length) }))}</p>
             <p class="gear-scroll-hint">${esc(text('scrollHint'))}</p>
             <div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text(state.view))}"><table class="gear-table" data-sort-source="${sortId()}">${state.view === 'weapon' ? weaponRows(shown) : armorRows(shown)}</table></div>
-            ${rows.length > shown.length ? `<button type="button" class="btn btn-secondary gear-more" data-gear-more>${esc(text('more', { count: num(Math.min(PAGE, rows.length - shown.length)) }))}</button>` : ''}`;
+            ${rows.length > shown.length ? `<button type="button" class="btn btn-secondary gear-more" data-gear-more>${esc(text('more', { count: num(rows.length - shown.length - PAGE <= PAGE / 2 ? rows.length - shown.length : PAGE) }))}</button>` : ''}`;
     }
 
     // ---- 상세 ---------------------------------------------------------------
@@ -412,7 +460,7 @@
     const damageLine = (damage) => DAMAGE.filter((key) => damage?.[key]).map((key) => `${esc(text(key))} ${esc(num(damage[key], 2))}`).join(' · ');
     const BASIS = { sequence: 'basisSequence', automatic: 'basisAutomatic', upperBound: 'basisUpper' };
     function weaponDetail(group) {
-        if (group.combatVerified === false) return `<p class="gear-note">${esc(text('toolNote'))}</p><dl class="gear-stats">${stat(text('kind'), esc(text(group.kind)))}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}${group.mfr ? stat(text('maker'), esc(group.mfr)) : ''}</dl>`;
+        if (group.combatVerified === false) return `<p class="gear-note">${esc(text('toolNote'))}</p><dl class="gear-stats">${stat(text('kind'), esc(text(group.kind)))}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}${group.mfr ? stat(text('maker'), esc(makerName(group.mfr))) : ''}</dl>`;
         const ammo = group.ammo || {};
         const modes = (group.modes || []).map((mode) => `<tr><th scope="row">${esc(text(mode.k))}${mode.name ? ` <small class="gear-muted">${esc(mode.name)}</small>` : ''}</th>
             <td class="is-num">${mode.beam ? esc(damageLine(mode.beam)) : rateCell(mode)}</td>
@@ -420,7 +468,7 @@
             <td><small>${mode.basis ? esc(text(BASIS[mode.basis])) : ''}</small></td></tr>`).join('');
         const slots = ['optics', 'barrel', 'under'].filter((key) => group.slots?.[key]).map((key) => stat(text(key), esc(text('upTo', { size: group.slots[key] })))).join('');
         return `${group.specialMode ? `<p class="gear-assumption">${esc(text('specialMode'))}</p>` : ''}<dl class="gear-stats">
-                ${stat(text('kind'), esc(text(group.kind)))}${group.mfr ? stat(text('maker'), esc(group.mfr)) : ''}${stat(text('size'), `S${esc(group.size ?? '?')}`)}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}
+                ${stat(text('kind'), esc(text(group.kind)))}${group.mfr ? stat(text('maker'), esc(makerName(group.mfr))) : ''}${stat(text('size'), `S${esc(group.size ?? '?')}`)}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}
                 ${group.mag ? stat(text('mag'), esc(num(group.mag))) : ''}${ammo.dmg ? stat(text('damage'), damageLine(ammo.dmg)) : ''}${ammo.speed ? stat(text('speed'), `${esc(num(ammo.speed))} m/s`) : ''}${ammo.range ? stat(text('range'), `${esc(num(ammo.range))} m`) : ''}
                 ${dpsOf(group) ? stat(text('dps'), `${bestMode(group)?.basis === 'upperBound' ? '≤ ' : ''}${esc(num(dpsOf(group)))}`) : ''}
             </dl>
@@ -432,7 +480,7 @@
     }
     function armorDetail(group) {
         return `<dl class="gear-stats">
-                ${stat(text('slot'), esc(text(group.slot)))}${group.cls ? stat(text('armorClass'), esc(text(group.cls))) : ''}${group.mfr ? stat(text('maker'), esc(group.mfr)) : ''}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}
+                ${stat(text('slot'), esc(text(group.slot)))}${group.cls ? stat(text('armorClass'), esc(text(group.cls))) : ''}${group.mfr ? stat(text('maker'), esc(makerName(group.mfr))) : ''}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}
                 ${group.temp ? stat(text('temp'), `${esc(num(group.temp[0]))} ~ ${esc(num(group.temp[1]))}°C`) : ''}${group.rad ? stat(text('rad'), esc(num(group.rad[0]))) + stat(text('radRate'), `${esc(num(group.rad[1], 1))}${esc(text('perSecond'))}`) : ''}
                 ${group.store ? stat(text('store'), `${esc(num(group.store))} µSCU`) : ''}${group.guns ? stat(text('guns'), esc(num(group.guns))) : ''}${group.mags ? stat(text('mags'), esc(num(group.mags))) : ''}
             </dl>
@@ -442,14 +490,15 @@
         const status = state.priceState[state.view];
         const rows = group.variants.map((variant) => {
             const shops = shopsOf(variant) || []; const best = shops[0];
-            return `<tr><th scope="row">${esc(variantName(variant))}</th>
+            const tag = variantTag(group, variant);
+            return `<tr><th scope="row">${esc(variantName(variant))}${tag ? ` <small class="gear-muted">${esc(tag)}</small>` : ''}</th>
                 <td class="is-num">${status === 'loading' ? `<span class="gear-muted">${esc(text('priceLoading'))}</span>` : best ? `<strong>${esc(num(best.price))}</strong> <small>${esc(text('uec'))}</small>` : `<span class="gear-muted">${esc(text('noShop'))}</span>`}</td>
-                <td>${best ? (shops.length > 1 ? `<details class="gear-shops"><summary>${esc([best.shop, best.place, best.system].filter(Boolean).join(' · '))} · ${esc(text('shopsCount', { count: shops.length }))}</summary><ul>${shops.map((shop) => `<li>${esc([shop.shop, shop.place, shop.system].filter(Boolean).join(' · '))} <strong>${esc(num(shop.price))} ${esc(text('uec'))}</strong></li>`).join('')}</ul></details>` : esc([best.shop, best.place, best.system].filter(Boolean).join(' · '))) : ''}</td>
-                <td class="is-num"><button type="button" class="gear-add" data-gear-add="${esc(variant[0])}" aria-label="${esc(variantName(variant))}${state.cart[variant[0]] ? ` · ${esc(text('inCart', { count: state.cart[variant[0]] }))} ·` : ''} ${esc(text('addCart'))}">${esc(state.cart[variant[0]] ? text('inCart', { count: state.cart[variant[0]] }) : text('addCart'))}</button></td></tr>`;
+                <td class="gear-variant-shops">${best ? (shops.length > 1 ? `<details class="gear-shops"><summary>${esc([best.shop, best.place, best.system].filter(Boolean).join(' · '))} · ${esc(text('shopsCount', { count: shops.length }))}</summary><ul>${shops.map((shop) => `<li>${esc([shop.shop, shop.place, shop.system].filter(Boolean).join(' · '))} <strong>${esc(num(shop.price))} ${esc(text('uec'))}</strong></li>`).join('')}</ul></details>` : esc([best.shop, best.place, best.system].filter(Boolean).join(' · '))) : ''}</td>
+                <td class="is-num gear-variant-add"><button type="button" class="gear-add" data-gear-add="${esc(variant[0])}" aria-label="${esc(variantName(variant))}${tag ? ` ${esc(tag)}` : ''}${state.cart[variant[0]] ? ` · ${esc(text('inCart', { count: state.cart[variant[0]] }))} ·` : ''} ${esc(text('addCart'))}">${esc(state.cart[variant[0]] ? text('inCart', { count: state.cart[variant[0]] }) : text('addCart'))}</button></td></tr>`;
         }).join('');
         return `<section class="gear-variants"><h4>${esc(text('variants'))} <small class="gear-muted">${esc(group.variants.length > 1 ? text('variantsCount', { count: group.variants.length }) : text('oneVariant'))}</small></h4>
             ${group.variants.length > 1 ? `<p class="gear-note">${esc(text('variantsNote'))}</p>` : ''}
-            <div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('variants'))}"><table class="gear-table"><thead><tr><th scope="col">${esc(text('variantName'))}</th><th scope="col" class="is-num">${esc(text('cheapest'))}</th><th scope="col">${esc(text('shops'))}</th><th scope="col" class="is-num" data-no-sort>${esc(text('cart'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+            <div class="gear-tablewrap"><table class="gear-table gear-variant-table"><thead><tr><th scope="col">${esc(text('variantName'))}</th><th scope="col" class="is-num">${esc(text('cheapest'))}</th><th scope="col" class="gear-variant-shops" data-no-sort>${esc(text('shops'))}</th><th scope="col" class="is-num gear-variant-add" data-no-sort>${esc(text('cart'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="gear-note">${esc(status === 'failed' ? text('priceFailed') : status === 'partial' ? text('pricePartial') : text('noShopNote'))}</p></section>`;
     }
     function detail() {
@@ -503,17 +552,20 @@
         arm: 'M130 94 Q118 92 113 111 L104 151 L103 174 L94 205 L88 234 L89 251 L95 259 L101 255 L103 239 L111 211 L121 187 L123 169 L135 130 Z',
         leg: 'M139 214 L164 229 L161 274 L156 309 L157 327 L151 365 L148 397 L152 409 L148 417 L123 417 Q118 414 124 406 L132 397 L132 366 L131 329 L133 307 L131 275 Z',
     };
+    // 전체 체력 기준 결과 한 마디: 발 수(빔은 걸리는 시간), 피해가 없으면 '피해 없음'.
+    const shotsText = (row) => (row.beam ? (row.seconds !== null ? text('seconds', { time: num(row.seconds, 1) }) : text('takesAll')) : row.hits ? text('shots', { count: num(row.hits) }) : text('takesAll'));
     function mannequin(rows) {
         const armed = Boolean(state.fit.weapon);
         const card = (id) => {
             const row = rows.find((item) => item.part.id === id);
-            const known = armed && Number.isFinite(row.taken) && !row.beam;
-            const remaining = known ? Math.max(0, row.part.health - row.taken) : row.part.health;
+            // 카드도 옆 요약 · 아래 표와 같은 기준(전체 체력)으로 말한다. 부위 체력은 이름을 붙여 따로 적는다.
+            const known = armed && Number.isFinite(row.taken);
+            const result = !armed ? '' : row.taken === null ? text('excluded') : shotsText(row);
             return `<button type="button" class="gear-body-card${state.part === id ? ' is-selected' : ''}" data-gear-part="${id}" aria-pressed="${state.part === id}">
-                <span class="gear-body-label">${esc(text(id))}<strong>${known ? `${esc(num(remaining, 1))}<small> / </small>` : ''}${esc(num(row.part.health))} <small>HP</small></strong></span>
-                <meter min="0" max="${esc(row.part.health)}" value="${esc(remaining)}" aria-label="${esc(text(id))} ${esc(text(known ? 'remainingHealth' : 'fullHealth'))}"></meter>
+                <span class="gear-body-label">${esc(text(id))}${result ? `<strong>${esc(result)}</strong>` : ''}</span>
                 <span class="gear-body-equipment">${esc(row.cover ? label(row.cover.name) : text('bare'))}</span>
-                <span class="gear-body-damage">${esc(known ? text('afterHit') : text('fullHealth'))}${known ? ` · <strong>−${esc(num(row.taken, 1))}</strong>` : ''}</span>
+                ${known ? `<span class="gear-body-damage">${esc(text(row.beam ? 'perSecond2' : 'perShot'))} <strong>${esc(num(row.taken, 1))}</strong> · ${esc(text('shotsOnPool', { pool: num(state.data.body.pool) }))}</span>` : ''}
+                <span class="gear-body-health">${esc(text('partHealth'))} ${esc(num(row.part.health))}</span>
             </button>`;
         };
         const part = (id, shape, mirror = false) => {
@@ -533,7 +585,7 @@
                 </svg>
                 <div class="gear-body-cards">${['torso', 'leftArm', 'leftLeg'].map(card).join('')}</div>
             </div>
-            <dl class="gear-body-inspector"><div><dt>${esc(text('selectedPart'))}</dt><dd>${esc(text(selected.part.id))}</dd></div><div><dt>${esc(text('equipment'))}</dt><dd>${esc(selected.cover ? label(selected.cover.name) : text('bare'))}</dd></div><div><dt>${esc(selected.beam ? (lang() === 'ko' ? '가정한 초당 피해' : 'Hypothetical damage/second') : text('perShot'))}</dt><dd>${armed && Number.isFinite(selected.taken) ? esc(num(selected.taken, 1)) : esc(text('unknown'))}</dd></div></dl>`;
+            <dl class="gear-body-inspector"><div><dt>${esc(text('selectedPart'))}</dt><dd>${esc(text(selected.part.id))}</dd></div><div><dt>${esc(text('equipment'))}</dt><dd>${esc(selected.cover ? label(selected.cover.name) : text('bare'))}</dd></div><div><dt>${esc(text(selected.beam ? 'perSecond2' : 'perShot'))}</dt><dd>${armed && Number.isFinite(selected.taken) ? esc(num(selected.taken, 1)) : esc(text('unknown'))}</dd></div></dl>`;
     }
     function fitView() {
         const body = state.data.body; const armor = state.data.armor; const weapons = state.data.weapon;
@@ -542,35 +594,37 @@
         const rows = fitRows(); const weapon = findGroup('weapon', state.fit.weapon);
         const modes = (weapon?.modes || []).filter((mode) => mode.rpm || mode.beam); const mode = rows[0].mode;
         const slotSelect = (slot) => { const options = groupsOf('armor').filter((group) => group.slot === slot); const current = state.fit.wear[slot] || '';
-            return `<label class="gear-select"><span>${esc(text(slot))}</span><select data-gear-slot="${slot}" aria-label="${esc(text('pickSlot', { slot: text(slot) }))}">${option('', text('none'), current)}${['light', 'medium', 'heavy', ''].map((cls) => { const list = options.filter((group) => (group.cls || '') === cls); return list.length ? `<optgroup label="${esc(cls ? text(cls) : text('noClass'))}">${list.map((group) => option(group.id, label(group.name), current)).join('')}</optgroup>` : ''; }).join('')}</select></label>`; };
+            return `<label class="gear-select"><span>${esc(text(slot))}</span><select data-gear-slot="${slot}" aria-label="${esc(text('pickSlot', { slot: text(slot) }))}">${option('', text('none'), current)}${['light', 'medium', 'heavy', ''].map((cls) => { const list = options.filter((group) => (group.cls || '') === cls); return list.length ? `<optgroup label="${esc(cls ? text(cls) : text('noClass'))}">${list.map((group) => option(group.id, pickName('armor', group), current)).join('')}</optgroup>` : ''; }).join('')}</select></label>`; };
         const worn = SLOTS.map((slot) => findGroup('armor', state.fit.wear[slot])).filter(Boolean);
         const temps = worn.filter((group) => group.temp); const stores = worn.reduce((sum, group) => sum + (group.store || 0), 0); const mass = worn.reduce((sum, group) => sum + (group.mass || 0), 0);
         const summary = worn.length ? `<dl class="gear-stats">
             ${temps.length ? stat(text('summaryTemp'), `${esc(num(Math.max(...temps.map((group) => group.temp[0]))))} ~ ${esc(num(Math.min(...temps.map((group) => group.temp[1]))))}°C`) : ''}
             ${stores ? stat(text('summaryStore'), `${esc(num(stores))} µSCU`) : ''}${mass ? stat(text('summaryMass'), `${esc(num(mass, 1))} kg`) : ''}</dl>` : '';
         const table = `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('fit'))}"><table class="gear-table gear-fit-table">
-            <thead><tr><th scope="col">${esc(text('bodyPart'))}</th><th scope="col">${esc(text('cover'))}</th><th scope="col" class="is-num">${esc(text('perShot'))}</th><th scope="col" class="is-num">${esc(text('reduction'))}</th><th scope="col" class="is-num">${esc(text('shotsToDown'))}</th><th scope="col" class="is-num">${esc(text('timeToDown'))}</th><th scope="col">${esc(text('partHealth'))}</th></tr></thead>
+            <thead><tr><th scope="col">${esc(text('bodyPart'))}</th><th scope="col" class="gear-fit-extra">${esc(text('cover'))}</th><th scope="col" class="is-num">${esc(text('perShot'))}</th><th scope="col" class="is-num gear-fit-extra">${esc(text('reduction'))}</th><th scope="col" class="is-num">${esc(text('shotsToDown'))}</th><th scope="col" class="is-num gear-fit-extra">${esc(text('timeToDown'))}</th><th scope="col" class="is-num gear-fit-extra">${esc(text('partHealth'))}</th></tr></thead>
             <tbody>${rows.map((row) => `<tr><th scope="row">${esc(text(row.part.id))}</th>
-                <td>${row.cover ? esc(label(row.cover.name)) : `<span class="gear-muted">${esc(text('bare'))}</span>`}</td>
+                <td class="gear-fit-extra">${row.cover ? esc(label(row.cover.name)) : `<span class="gear-muted">${esc(text('bare'))}</span>`}</td>
                 <td class="is-num">${weapon && row.taken !== null ? `<strong>${esc(num(row.taken, 1))}</strong>` : esc(text('unknown'))}</td>
-                <td class="is-num">${weapon && row.taken !== null && row.raw > 0 ? `×${esc(num(row.taken / row.raw, 2))}` : esc(text('unknown'))}</td>
-                <td class="is-num">${!weapon ? esc(text('unknown')) : row.taken === null ? esc(text('excluded')) : row.beam ? esc(text('beam')) : row.hits ? esc(text('shots', { count: num(row.hits) })) : esc(text('takesAll'))}</td>
-                <td class="is-num">${weapon && row.seconds !== null ? `${row.mode?.basis === 'upperBound' ? '≥ ' : ''}${esc(text('seconds', { time: num(row.seconds, 1) }))}` : esc(text('unknown'))}</td>
-                <td><meter class="gear-meter" min="0" max="${esc(row.part.health)}" value="${esc(Math.max(0, row.part.health - (weapon ? row.taken : 0)))}" aria-label="${esc(text(row.part.id))} ${esc(text('partHealth'))}"></meter> <small class="gear-muted">${esc(num(row.part.health))}</small></td></tr>`).join('')}</tbody></table></div>`;
+                <td class="is-num gear-fit-extra">${weapon && row.taken !== null && row.raw > 0 ? `×${esc(num(row.taken / row.raw, 2))}` : esc(text('unknown'))}</td>
+                <td class="is-num">${!weapon ? esc(text('unknown')) : row.taken === null ? esc(text('excluded')) : row.beam ? esc(text('beam')) : esc(shotsText(row))}</td>
+                <td class="is-num gear-fit-extra">${weapon && row.seconds !== null ? `${row.mode?.basis === 'upperBound' ? '≥ ' : ''}${esc(text('seconds', { time: num(row.seconds, 1) }))}` : esc(text('unknown'))}</td>
+                <td class="is-num gear-fit-extra">${esc(num(row.part.health))}</td></tr>`).join('')}</tbody></table></div>`;
         return `<p class="gear-assumption" role="note">${esc(text('fitIntro'))}</p>
             <div class="gear-fit">
-                <div class="gear-fit-body">${mannequin(rows)}</div>
-                <div class="gear-fit-main">
-                    ${weapon ? `<dl class="gear-stats gear-fit-headline">${[['headShots', 'head'], ['torsoShots', 'torso'], ['limbShots', 'leftArm']].map(([key, id]) => { const item = rows.find((entry) => entry.part.id === id); return stat(text(key), item.taken === null ? esc(text('excluded')) : item.beam ? `${esc(num(item.seconds, 1))}${esc(lang() === 'ko' ? '초' : ' s')}` : item.hits ? esc(text('shots', { count: num(item.hits) })) : esc(text('takesAll'))); }).join('')}</dl>` : ''}
+                <div class="gear-fit-main gear-fit-pick">
                     <section><h3>${esc(text('wearing'))}</h3>
                         <div class="gear-presets" role="group" aria-label="${esc(text('preset'))}">${[['', 'presetBare'], ['light', 'presetLight'], ['medium', 'presetMedium'], ['heavy', 'presetHeavy']].map(([cls, key]) => `<button type="button" class="gear-add" data-gear-preset="${cls}">${esc(text(key))}</button>`).join('')}</div>
                         <div class="gear-fit-slots">${SLOTS.filter((slot) => slot !== 'backpack').map(slotSelect).join('')}</div>${summary}
                         <button type="button" class="gear-add" data-gear-clear-fit>${esc(text('clearFit'))}</button></section>
                     <section><h3>${esc(text('attacker'))}</h3><div class="gear-fit-slots">
-                        <label class="gear-select"><span>${esc(text('weapon'))}</span><select id="gear-fit-weapon">${option('', text('noWeapon'), state.fit.weapon)}${KINDS.filter((kind) => kind !== 'tool').map((kind) => { const list = groupsOf('weapon').filter((group) => group.kind === kind && (group.ammo?.dmg || group.modes?.some((item) => item.beam))); return list.length ? `<optgroup label="${esc(text(kind))}">${list.map((group) => option(group.id, label(group.name), state.fit.weapon)).join('')}</optgroup>` : ''; }).join('')}</select></label>
+                        <label class="gear-select"><span>${esc(text('weapon'))}</span><select id="gear-fit-weapon">${option('', text('noWeapon'), state.fit.weapon)}${KINDS.filter((kind) => kind !== 'tool').map((kind) => { const list = groupsOf('weapon').filter((group) => group.kind === kind && (group.ammo?.dmg || group.modes?.some((item) => item.beam))); return list.length ? `<optgroup label="${esc(text(kind))}">${list.map((group) => option(group.id, pickName('weapon', group), state.fit.weapon)).join('')}</optgroup>` : ''; }).join('')}</select></label>
                         ${modes.length > 1 ? `<label class="gear-select"><span>${esc(text('fireMode'))}</span><select id="gear-fit-mode">${modes.map((item, index) => option(String(index), `${text(item.k)}${item.name ? ` ${item.name}` : ''}`, String(Math.min(state.fit.mode, modes.length - 1)))).join('')}</select></label>` : ''}
                         <label class="gear-select"><span>${esc(text('distance'))}</span><input type="number" id="gear-fit-distance" min="0" max="2000" step="5" inputmode="numeric" value="${esc(state.fit.distance)}"></label>
                     </div></section>
+                </div>
+                <div class="gear-fit-body">${mannequin(rows)}</div>
+                <div class="gear-fit-main gear-fit-result">
+                    ${weapon ? `<dl class="gear-stats gear-fit-headline">${[['headShots', 'head'], ['torsoShots', 'torso'], ['limbShots', 'leftArm']].map(([key, id]) => { const item = rows.find((entry) => entry.part.id === id); return stat(text(key), esc(item.taken === null ? text('excluded') : shotsText(item))); }).join('')}</dl>` : ''}
                     <p class="gear-count" role="status">${esc(text('poolLine', { pool: num(body.pool) }))}</p>
                     ${table}
                     ${mode?.basis === 'upperBound' ? `<p class="gear-note">${esc(text('upperNote'))}</p>` : ''}
@@ -582,21 +636,21 @@
     // ---- 장바구니 -----------------------------------------------------------
     function cartView() {
         const entries = Object.entries(state.cart).map(([uuid, count]) => ({ uuid, count, found: findVariant(uuid) })).filter((entry) => entry.found);
-        if (!entries.length) return `<p class="gear-empty">${esc(text('cartEmpty'))}</p>`;
+        if (!entries.length) return `${state.cartUndo ? `<p class="gear-cart-undo" role="status">${esc(text('cartCleared'))} <button type="button" class="gear-add" data-gear-cart-undo>${esc(text('cartUndo'))}</button></p>` : ''}<p class="gear-empty">${esc(text('cartEmpty'))}</p>`;
         let total = 0; let unknown = 0; const byShop = new Map();
         const rows = entries.map((entry) => {
             const best = (shopsOf(entry.found.variant, entry.found.view) || [])[0];
             if (best) { total += best.price * entry.count; const key = [best.shop, best.place, best.system].filter(Boolean).join(' · '); byShop.set(key, [...(byShop.get(key) || []), { entry, price: best.price }]); } else unknown += 1;
             const name = variantName(entry.found.variant);
-            return `<tr><th scope="row">${esc(name)} <small class="gear-muted">${esc(text(entry.found.view === 'weapon' ? entry.found.group.kind : entry.found.group.slot))}</small></th>
-                <td class="is-num"><span class="gear-qty"><button type="button" data-gear-qty="${esc(entry.uuid)}" data-step="-1" aria-label="${esc(name)} ${esc(text('decrease'))}">−</button><span>${esc(num(entry.count))}</span><button type="button" data-gear-qty="${esc(entry.uuid)}" data-step="1" aria-label="${esc(name)} ${esc(text('increase'))}">+</button></span></td>
-                <td class="is-num">${best ? `${esc(num(best.price))}` : `<span class="gear-muted">${esc(text('noShop'))}</span>`}</td>
-                <td class="is-num">${best ? `<strong>${esc(num(best.price * entry.count))}</strong>` : ''}</td>
-                <td>${best ? esc([best.shop, best.place, best.system].filter(Boolean).join(' · ')) : ''}</td>
-                <td class="is-num"><button type="button" class="gear-add" data-gear-remove="${esc(entry.uuid)}" aria-label="${esc(name)} ${esc(text('remove'))}">${esc(text('remove'))}</button></td></tr>`;
+            return `<tr><th scope="row"><button type="button" class="gear-rowbtn" data-gear-open="${esc(entry.uuid)}" aria-label="${esc(text('openItem', { name }))}">${esc(name)}</button> <small class="gear-muted">${esc(text(entry.found.view === 'weapon' ? entry.found.group.kind : entry.found.group.slot))}</small></th>
+                <td class="is-num gear-cart-qty"><span class="gear-qty"><button type="button" data-gear-qty="${esc(entry.uuid)}" data-step="-1" aria-label="${esc(name)} ${esc(text('decrease'))}">−</button><span>${esc(num(entry.count))}</span><button type="button" data-gear-qty="${esc(entry.uuid)}" data-step="1" aria-label="${esc(name)} ${esc(text('increase'))}">+</button></span></td>
+                <td class="is-num gear-cart-unit" data-label="${esc(text('unitPrice'))}">${best ? `${esc(num(best.price))}` : `<span class="gear-muted">${esc(text('noShop'))}</span>`}</td>
+                <td class="is-num gear-cart-sum" data-label="${esc(text('subtotal'))}">${best ? `<strong>${esc(num(best.price * entry.count))}</strong>` : ''}</td>
+                <td class="gear-cart-shop">${best ? esc([best.shop, best.place, best.system].filter(Boolean).join(' · ')) : ''}</td>
+                <td class="is-num gear-cart-remove"><button type="button" class="gear-add" data-gear-remove="${esc(entry.uuid)}" aria-label="${esc(name)} ${esc(text('remove'))}">${esc(text('remove'))}</button></td></tr>`;
         }).join('');
         const shops = [...byShop].map(([shop, list]) => `<li><strong>${esc(shop)}</strong><ul>${list.map(({ entry, price }) => `<li>${esc(variantName(entry.found.variant))} × ${esc(num(entry.count))} <small class="gear-muted">${esc(num(price * entry.count))} ${esc(text('uec'))}</small></li>`).join('')}</ul></li>`).join('');
-        return `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('cart'))}"><table class="gear-table"><thead><tr><th scope="col">${esc(text('item'))}</th><th scope="col" class="is-num">${esc(text('qty'))}</th><th scope="col" class="is-num">${esc(text('unitPrice'))}</th><th scope="col" class="is-num">${esc(text('subtotal'))}</th><th scope="col">${esc(text('shops'))}</th><th scope="col"><span class="visually-hidden">${esc(text('remove'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+        return `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('cart'))}"><table class="gear-table gear-cart-table"><thead><tr><th scope="col">${esc(text('item'))}</th><th scope="col" class="is-num">${esc(text('qty'))}</th><th scope="col" class="is-num">${esc(text('unitPrice'))}</th><th scope="col" class="is-num">${esc(text('subtotal'))}</th><th scope="col">${esc(text('shops'))}</th><th scope="col"><span class="visually-hidden">${esc(text('remove'))}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="gear-cart-total">${esc(text('total'))} <strong>${esc(num(total))}</strong> ${esc(text('uec'))}</p>
             ${unknown ? `<p class="gear-note">${esc(text('unknownPrice', { count: unknown }))}</p>` : ''}
             ${shops ? `<section><h3>${esc(text('byShop'))}</h3><ul class="gear-shoplist">${shops}</ul></section>` : ''}
@@ -637,36 +691,89 @@
         for (const port of modPorts(id)) if (port.editable) next[port.name] = Object.hasOwn(changes, port.name) ? changes[port.name] : build[port.name];
         state.mod.builds[id] = next; delete state.mod.visiting[id]; state.mod.notice = ''; saveMod();
     }
-    function modPick(id) { state.mod.weapon = String(id || ''); state.mod.slot = ''; state.mod.notice = ''; saveMod(); }
+    function modPick(id) { state.mod.weapon = String(id || ''); state.mod.slot = ''; state.mod.type = ''; state.mod.notice = ''; state.mod.received = null; saveMod(); }
     function modSlot(id) { const ports = modPorts(id).filter((port) => port.editable); return (ports.find((port) => port.name === state.mod.slot) || ports[0])?.name || ''; }
     const modModelOk = (id) => { const entry = state.data.models?.weapons?.[id]; return entry?.ok === true && typeof entry.manifest === 'string' && /^assets\/models\/gear\/weapons\/[\w~.-]+\/manifest\.json$/.test(entry.manifest) && !entry.manifest.includes('..'); };
     const modPartHasModel = (cls) => state.data.models?.parts?.[cls]?.ok === true;
 
-    // 주소: #gear?mod=<무기>&optics=<부품>&barrel=-… 그대로 붙여 넣으면 같은 조합이 열린다.
-    let modSeenHash = ''; // 마지막으로 읽었거나 써 넣은 주소. 같은 주소를 두 번 읽어 고른 자리를 되돌리지 않는다.
+    // 주소: 개조는 #gear?mod=<무기>&optics=<부품>&barrel=-…, 나머지는 #gear?view=<탭>&item=<보던 장비>&q=<검색>&kind=… 그대로 붙여 넣으면 같은 화면이 열린다.
+    // 탭 전환과 상세 열기는 방문 기록을 한 칸 쌓고(뒤로 가기로 되돌아간다), 검색 · 필터 · 부품 바꾸기는 그 칸의 주소만 고친다.
+    const URL_FILTERS = { query: 'q', kind: 'kind', slot: 'slot', cls: 'class', maker: 'maker', damageType: 'damage', fireMode: 'fire', minMag: 'mag', maxMass: 'mass', minStore: 'store', environment: 'temp', shopOnly: 'shop' };
+    const FIRE_MODES = ['single', 'rapid', 'burst', 'charged', 'beam', 'sequence'];
+    const URL_CHOICES = { kind: KINDS, slot: SLOTS, cls: [...CLASSES, 'none'], damageType: DAMAGE, fireMode: FIRE_MODES };
+    const NUMBER_LIMITS = { minMag: [0, 100000], maxMass: [0, 100000], minStore: [0, 100000], environment: [-300, 300] };
+    // 숫자 필터 값 맞추기: 숫자가 아니거나 0 아래(최소값 필터는 0 포함 — "0 이상"은 거르는 것이 없다)면 필터 없음, 너무 큰 값은 한도로 줄인다.
+    function numberFilter(key, raw) {
+        const [min, max] = NUMBER_LIMITS[key]; const number = Number(raw);
+        if (String(raw).trim() === '' || !Number.isFinite(number)) return '';
+        if (min === 0 && (number < 0 || (number === 0 && key !== 'maxMass'))) return '';
+        return String(Math.min(max, Math.max(min, number)));
+    }
+    let seenHash = ''; // 마지막으로 읽었거나 써 넣은 주소. 같은 주소를 두 번 읽어 고른 자리를 되돌리지 않는다.
+    let pushNext = false; // 다음에 그릴 때 방문 기록을 한 칸 쌓는다(탭 전환 · 상세 열기).
     function modHash() {
-        const id = state.mod.weapon; if (state.view !== 'mod' || !findGroup('weapon', id)) return '#gear';
+        const id = state.mod.weapon; if (!findGroup('weapon', id)) return '#gear?view=mod';
         const build = modBuild(id); const query = new URLSearchParams({ mod: id });
         for (const port of modPorts(id)) if (port.editable) query.set(port.name.replace(/_attach$/, ''), build[port.name] || '-');
         return `#gear?${query}`;
     }
-    function syncModUrl() {
-        if (window.location.hash.split('?')[0] !== '#gear') return;
-        if (state.view === 'mod' && !modAccess.allowed) return;
-        if (state.view === 'mod' && !(state.data.attach && state.data.weapon)) return; // 자료가 오기 전에는 받은 주소를 지우지 않는다
-        const hash = modHash();
-        modSeenHash = hash;
-        if (hash !== window.location.hash) { try { window.history.replaceState(window.history.state, '', hash); } catch (_error) { /* 주소를 못 바꿔도 화면은 동작한다 */ } }
+    function gearHash() {
+        if (state.view === 'mod') return modHash();
+        const query = new URLSearchParams();
+        if (state.view !== 'weapon') query.set('view', state.view);
+        if (state.view === 'weapon' || state.view === 'armor') {
+            if (state.detailOpen && state.selected[state.view]) query.set('item', state.selected[state.view]);
+            for (const [key, name] of Object.entries(URL_FILTERS)) if (state[key] !== FILTER_DEFAULTS[key]) query.set(name, key === 'shopOnly' ? '1' : state[key]);
+        }
+        const tail = query.toString();
+        return tail ? `#gear?${tail}` : '#gear';
     }
-    function readModHash() {
-        if (window.location.hash === '#gear?view=mod') { state.view = 'mod'; return false; }
-        const match = /^#gear\?(.+)$/.exec(window.location.hash); if (!match || window.location.hash === modSeenHash) return false;
-        modSeenHash = window.location.hash;
-        const query = new URLSearchParams(match[1]); const id = query.get('mod') || '';
+    function syncUrl() {
+        const push = pushNext; pushNext = false;
+        if (window.location.hash.split('?')[0] !== '#gear') return;
+        // 개조: 권한 확인이나 자료를 기다리는 동안에는 받은 주소(#gear?mod=…)를 지우지 않는다.
+        const waiting = state.view === 'mod' && !(modAccess.allowed && state.data.attach && state.data.weapon);
+        if (waiting && /^#gear\?mod=/.test(window.location.hash)) return;
+        const hash = waiting ? '#gear?view=mod' : gearHash();
+        seenHash = hash;
+        if (hash === window.location.hash) return;
+        try {
+            // detail: 목록에서 상세를 열며 쌓은 칸이라는 표시. '목록으로 돌아가기'가 이 칸이면 브라우저 '뒤로'와 같게 닫는다.
+            if (push) window.history.pushState({ section: 'gear', ...(state.detailOpen ? { detail: true } : {}) }, '', hash);
+            else window.history.replaceState(window.history.state, '', hash);
+        } catch (_error) { /* 주소를 못 바꿔도 화면은 동작한다 */ }
+    }
+    // 주소를 읽어 화면 상태에 옮긴다. 바뀐 것이 있으면 true(부른 쪽이 다시 그리고 자료를 받는다).
+    // force 가 아니면 값 없는 #gear(메뉴로 들어옴)는 보던 화면을 그대로 둔다 — 주소는 다음에 그릴 때 화면에 맞춘다.
+    function readHash(force) {
+        const hash = window.location.hash;
+        if (hash.split('?')[0] !== '#gear' || hash === seenHash || (hash === '#gear' && !force)) return false;
+        const query = new URLSearchParams(hash.slice(6));
+        if (query.has('mod')) return readModHash(query);
+        seenHash = hash;
+        const view = query.get('view');
+        state.view = ['armor', 'fit', 'mod', 'cart'].includes(view) ? view : 'weapon';
+        Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; state.detailOpen = false; state.cartNote = '';
+        if (state.view !== 'weapon' && state.view !== 'armor') return true;
+        for (const [key, name] of Object.entries(URL_FILTERS)) {
+            const value = query.get(name); if (value === null) continue;
+            if (key === 'shopOnly') state.shopOnly = value === '1';
+            else if (URL_CHOICES[key]) state[key] = URL_CHOICES[key].includes(value) ? value : '';
+            else if (NUMBER_LIMITS[key]) state[key] = numberFilter(key, value);
+            else state[key] = value.slice(0, 100);
+        }
+        const item = query.get('item') || '';
+        state.selected[state.view] = /^[\w~.-]{1,80}$/.test(item) ? item : '';
+        state.detailOpen = Boolean(state.selected[state.view]);
+        return true;
+    }
+    function readModHash(query) {
+        const id = query.get('mod') || '';
         if (!/^[\w~.-]{1,80}$/.test(id)) return false;
+        seenHash = window.location.hash;
         const build = {};
         for (const [key, value] of query) if (key !== 'mod' && /^[a-z]{1,30}$/.test(key) && /^(?:-|[\w~.-]{1,80})$/.test(value)) build[`${key}_attach`] = value === '-' ? null : value;
-        state.view = 'mod'; state.mod.weapon = id; state.mod.slot = ''; state.mod.notice = '';
+        state.view = 'mod'; state.mod.weapon = id; state.mod.slot = ''; state.mod.type = ''; state.mod.notice = ''; state.mod.received = { id, build };
         // 저장해 둔 조합과 다를 때만 "받은 조합"으로 띄운다. 저장소의 내 조합은 건드리지 않는다.
         const mine = state.mod.builds[id] && typeof state.mod.builds[id] === 'object' ? state.mod.builds[id] : null;
         delete state.mod.visiting[id];
@@ -703,16 +810,17 @@
         const fields = state.data.attach?.statFields || {};
         // Keep each source value separate: modifier stacking and final weapon
         // performance have not been verified against the game's calculation.
-        const rows = fitted.flatMap((part) => Object.keys(fields).filter((key) => Object.hasOwn(part.stats || {}, key)).map((key) => {
+        // 같은 항목이 나란히 보이게 항목 순서로 묶는다(한 항목 안에서는 자리 순서).
+        const rows = Object.keys(fields).flatMap((key) => fitted.filter((part) => Object.hasOwn(part.stats || {}, key)).map((part) => {
             const field = fields[key]; const value = modValue(field.unit, part.stats[key]);
             return value ? `<tr><th scope="row">${esc(label(field.label))}${field.labelSource === 'site' ? '<span aria-hidden="true"> ＊</span>' : ''}</th><td class="is-num">${esc(value)}</td><td>${esc(label(part.name))}</td></tr>` : '';
         })).join('');
         const baseStats = combat ? `<dl class="gear-stats">${ammo.dmg ? stat(text('damage'), damageLine(ammo.dmg)) : ''}${mode ? stat(text('rate'), rateCell(mode)) : ''}${group.mag ? stat(text('mag'), esc(num(group.mag))) : ''}${ammo.speed ? stat(text('speed'), `${esc(num(ammo.speed))} m/s`) : ''}${group.mass ? stat(text('mass'), `${esc(num(group.mass, 2))} kg`) : ''}</dl>` : `<p class="gear-note">${esc(text('toolNote'))}</p>`;
         return `<section class="gear-mod-panel gear-mod-stats" aria-labelledby="gear-mod-stats-title"><h3 id="gear-mod-stats-title">${esc(text('modStats'))}</h3>
-            <h4>${esc(text('modBase'))}</h4>${baseStats}
+            <h4>${esc(text('modBase'))}</h4>${baseStats}${rows && combat ? `<p class="gear-note">${esc(text('modBaseNote'))}</p>` : ''}
             <h4>${esc(text('modChanges'))}</h4>
-            ${rows ? `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('modChanges'))}"><table class="gear-table gear-mod-table"><thead><tr><th scope="col">${esc(text('modStat'))}</th><th scope="col" class="is-num">${esc(text('modChange'))}</th><th scope="col" class="is-num">${esc(text('modAfter'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
-                <p class="gear-note">${esc(text('modEstimate'))}</p>${/＊/.test(rows) ? `<p class="gear-note">${esc(text('modSiteLabel'))}</p>` : ''}` : `<p class="gear-note" role="status">${esc(text(fitted.length ? 'modNoChange' : 'modNothing'))}</p>`}
+            ${rows ? `<p class="gear-note">${esc(text('modEstimate'))}</p><div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('modChanges'))}"><table class="gear-table gear-mod-table"><thead><tr><th scope="col">${esc(text('modStat'))}</th><th scope="col" class="is-num">${esc(text('modChange'))}</th><th scope="col" class="is-num">${esc(text('modAfter'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+                ${/＊/.test(rows) ? `<p class="gear-note">${esc(text('modSiteLabel'))}</p>` : ''}` : `<p class="gear-note" role="status">${esc(text(fitted.length ? 'modNoChange' : 'modNothing'))}</p>`}
         </section>`;
     }
     function modStage(group) {
@@ -743,31 +851,47 @@
     function modParts(group, build, slot) {
         const port = modPorts(group.id).find((item) => item.name === slot && item.editable); if (!port) return '';
         const current = build[port.name]; const list = (Array.isArray(port.compatible) ? port.compatible : []).filter((cls) => modPart(cls));
-        const items = list.map((cls) => {
+        // 부품 종류(레드닷 · 망원조준경 · 소음기 …)가 둘 이상이면 종류로 걸러 볼 수 있다.
+        const types = [...new Map(list.map((cls) => modPart(cls).type).filter((type) => type?.en).map((type) => [type.en, type])).values()];
+        const type = types.some((item) => item.en === state.mod.type) ? state.mod.type : '';
+        const typeChip = (value, name) => `<button type="button" class="gear-add" data-gear-mod-type="${esc(value)}" aria-pressed="${type === value}">${esc(name)}</button>`;
+        const typeBar = types.length > 1 ? `<div class="gear-mod-types" role="group" aria-label="${esc(text('modPartType'))}">${typeChip('', text('all'))}${types.map((item) => typeChip(item.en, label(item))).join('')}</div>` : '';
+        const items = list.filter((cls) => !type || modPart(cls).type?.en === type).map((cls) => {
             const part = modPart(cls); const chips = modChips(part);
             const meta = [part.type ? label(part.type) : '', Number.isFinite(part.size) ? `S${part.size}` : '', lang() === 'ko' && part.mfrKo ? part.mfrKo : part.mfr].filter(Boolean).join(' · ');
             return `<li><button type="button" class="gear-mod-part${cls === current ? ' is-fitted' : ''}" data-gear-mod-part="${esc(cls)}" aria-pressed="${cls === current}"><span class="gear-mod-partname">${esc(label(part.name))}${barrelBadge(part)}${cls === current ? ` <span class="gear-tag">${esc(text('modFitted'))}</span>` : ''}</span><small class="gear-muted">${esc(meta)}</small>${chips ? `<span class="gear-mod-chips">${chips}</span>` : ''}</button></li>`;
         }).join('');
         const lines = modPart(current)?.desc; const desc = lines ? (lang() === 'ko' && Array.isArray(lines.ko) && lines.ko.length ? lines.ko : lines.en) : null;
         return `<section class="gear-mod-panel gear-mod-parts" aria-labelledby="gear-mod-parts-title"><h3 id="gear-mod-parts-title">${esc(text('modParts', { slot: label(port.label) }))} <small class="gear-muted">${esc(text('modPartsCount', { count: num(list.length) }))}</small></h3>
-            <ul class="gear-mod-partlist">${items}</ul>
+            ${typeBar}<ul class="gear-mod-partlist">${items}</ul>
             <p class="gear-note">${esc(text('modPartsNote'))}</p>
             ${Array.isArray(desc) && desc.length ? `<div class="gear-mod-desc"><h4>${esc(text('modDesc'))}: ${esc(label(modPart(current).name))}</h4><ul>${desc.map((line) => `<li>${esc(line)}</li>`).join('')}</ul><p class="gear-note">${esc(text(Array.isArray(modPart(current).descDiffers) && modPart(current).descDiffers.length ? 'modDiffers' : 'modDescNote'))}</p></div>` : ''}</section>`;
+    }
+    const modNotice = () => (state.mod.notice ? text(state.mod.notice, { count: num(state.mod.lost) }) : '');
+    // 받은 주소에 있던 무기 · 부품 가운데 자료에 없거나 맞지 않는 것이 있으면 알린다(자료를 받은 뒤 한 번).
+    function checkReceived() {
+        const received = state.mod.received; if (!received) return;
+        state.mod.received = null;
+        if (!findGroup('weapon', received.id)) { state.mod.notice = 'modBadWeapon'; return; }
+        const ports = modPorts(received.id);
+        const lost = Object.entries(received.build).filter(([name, cls]) => { const port = ports.find((item) => item.name === name && item.editable); return !port || !modAllowed(port, cls); }).length;
+        if (lost) { state.mod.lost = lost; state.mod.notice = 'modBadPart'; }
     }
     function modView() {
         if (!modAccess.allowed) return modGate();
         if (state.error.weapon || state.error.attach) return `${toolbar()}<div class="gear-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-gear-retry>${esc(text('retry'))}</button></div>`;
         if (!state.data.weapon || !state.data.attach) return `${toolbar()}<p class="gear-status" role="status">${esc(text('loading'))}</p>`;
+        checkReceived();
         const group = findGroup('weapon', state.mod.weapon); const current = group ? group.id : '';
-        const picker = `<label class="gear-select"><span>${esc(text('modPick'))}</span><select id="gear-mod-weapon">${option('', text('noWeapon'), current)}${KINDS.map((kind) => { const list = groupsOf('weapon').filter((item) => item.kind === kind); return list.length ? `<optgroup label="${esc(text(kind))}">${list.map((item) => option(item.id, label(item.name), current)).join('')}</optgroup>` : ''; }).join('')}</select></label>`;
+        const picker = `<label class="gear-select"><span>${esc(text('modPick'))}</span><select id="gear-mod-weapon">${option('', text('noWeapon'), current)}${KINDS.map((kind) => { const list = groupsOf('weapon').filter((item) => item.kind === kind); return list.length ? `<optgroup label="${esc(text(kind))}">${list.map((item) => option(item.id, `${pickName('weapon', item)}${modPorts(item.id).some((port) => port.editable) ? '' : ` — ${text('modNoSlotsTag')}`}`, current)).join('')}</optgroup>` : ''; }).join('')}</select></label>`;
         const credit = `<p class="gear-note gear-art-credit">${esc(text('modCredit'))}${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
-        if (!group) return `${toolbar()}<div class="gear-mod"><div class="gear-mod-bar">${picker}</div><p class="gear-hint">${esc(text('modPickHint'))}</p></div>${credit}`;
+        if (!group) return `${toolbar()}<div class="gear-mod"><div class="gear-mod-bar">${picker}${state.mod.notice ? `<p class="gear-note gear-mod-notice" role="status">${esc(modNotice())}</p>` : ''}</div><p class="gear-hint">${esc(text('modPickHint'))}</p></div>${credit}`;
         const build = modBuild(group.id); const slot = modSlot(group.id); const editable = modPorts(group.id).some((port) => port.editable);
         return `${toolbar()}<div class="gear-mod">
             <div class="gear-mod-bar">${picker}
                 ${editable ? `<button type="button" class="gear-add" data-gear-mod-defaults>${esc(text('modDefaults'))}</button><button type="button" class="gear-add" data-gear-mod-strip>${esc(text('modStrip'))}</button>` : ''}
                 <button type="button" class="gear-add" data-gear-mod-share>${esc(text('modShare'))}</button>
-                <p class="gear-note gear-mod-notice" role="status">${state.mod.notice ? esc(text(state.mod.notice)) : ''}</p></div>
+                <p class="gear-note gear-mod-notice" role="status">${esc(modNotice())}</p></div>
             <div class="gear-mod-grid">
                 <section class="gear-mod-panel gear-mod-show" aria-labelledby="gear-mod-title"><h3 id="gear-mod-title" tabindex="-1">${esc(label(group.name))}${lang() === 'ko' && group.name.ko ? ` <small class="gear-muted">${esc(group.name.en)}</small>` : ''}</h3>${modStage(group)}</section>
                 ${modSlots(group, build, slot)}${modParts(group, build, slot)}${modStats(group, build)}
@@ -841,8 +965,24 @@
         mountModCanvas(); applyMod3d();
     }
 
+    const listView = () => state.view === 'weapon' || state.view === 'armor';
+    const columnsHtml = () => `<div class="gear-list" data-gear-type="${state.view}">${activeFilters()}${list()}</div><div class="gear-side">${detail()}</div>`;
+    // 담은 뒤 잠깐 보이는 띠: 탭 줄이 화면 밖이어도 담긴 것을 알 수 있고 장바구니로 바로 간다.
+    const cartBar = () => (state.cartNote ? `<div class="gear-cartbar"><span>${esc(state.cartNote)}</span><button type="button" class="gear-add" data-gear-cart-open>${esc(text('cartOpen'))}</button></div>` : '');
+    let drawSerial = 0;
+    // 숫자 필터용: 입력 중인 칸과 필터 영역은 그대로 두고 목록 · 상세 쪽만 다시 그린다(칸을 새로 그리면 입력하던 글자와 누르던 단추를 잃는다).
+    function drawResults() {
+        const columns = root?.querySelector('.gear-columns');
+        if (!columns || !listView()) { draw(); return; }
+        drawSerial += 1; dropHiddenPick();
+        columns.classList.toggle('is-reading', state.detailOpen);
+        window.VOLT_SEARCH_RENDER(columns, columnsHtml());
+        const count = root.querySelector('.gear-filters > summary > span'); if (count) count.textContent = text('filterCount', { count: filterCount() });
+        syncUrl();
+    }
     function draw(focus) {
-        if (!root || (composingSearch?.isConnected && state.view !== 'mod')) return;
+        if (!root || (composingSearch?.isConnected && state.view !== 'mod')) { pushNext = false; return; }
+        drawSerial += 1; if (listView()) dropHiddenPick();
         const activeElement = document.activeElement; const active = activeElement?.id; let keep = '';
         if (!focus && activeElement && root.contains(activeElement) && !active) {
             if (activeElement === mod3d.canvas) keep = 'canvas.gear-mod-canvas';
@@ -855,11 +995,11 @@
         else if (state.view === 'fit' || state.view === 'cart') html = special();
         else if (state.error[state.view]) html = `${toolbar()}<div class="gear-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-gear-retry>${esc(text('retry'))}</button></div>`;
         else if (!state.data[state.view]) html = `${toolbar()}<p class="gear-status" role="status">${esc(text('loading'))}</p>`;
-        else html = `${toolbar()}<div class="gear-workspace">${filters()}<div class="gear-columns${state.detailOpen ? ' is-reading' : ''}"><div class="gear-list" data-gear-type="${state.view}">${activeFilters()}${list()}</div><div class="gear-side">${detail()}</div></div></div>
+        else html = `${toolbar()}<div class="gear-workspace">${filters()}<div class="gear-columns${state.detailOpen ? ' is-reading' : ''}">${columnsHtml()}</div></div>${cartBar()}
             <p class="gear-sources">${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
         window.VOLT_SEARCH_RENDER(root, html);
         if (partScroll) { const partList = root.querySelector('.gear-mod-partlist'); if (partList) partList.scrollTop = partScroll; }
-        syncModUrl(); syncMod3d();
+        syncUrl(); syncMod3d();
         const target = focus ? root.querySelector(focus) : (active && /^gear-/.test(active) ? document.getElementById(active) : keep ? root.querySelector(keep) : null);
         if (target && target !== activeElement) target.focus();
         if (target !== activeElement && caret !== null && target?.id === 'gear-search') target.setSelectionRange(caret, caret);
@@ -892,36 +1032,55 @@
         if (state.data[view] && PRICE_CATEGORIES[view]) loadPrices(view);
     }
 
+    const NUMBER_IDS = { 'gear-min-mag': 'minMag', 'gear-max-mass': 'maxMass', 'gear-min-store': 'minStore', 'gear-environment': 'environment' };
+    // 화면 읽기 프로그램용 알림 자리. 화면을 다시 그려도 남아 있게 그리는 곳(root) 밖에 둔다.
+    const live = document.createElement('p'); live.className = 'visually-hidden'; live.setAttribute('role', 'status');
+    // 상세 닫기: 목록에서 연 상세(기록을 한 칸 쌓았다)는 브라우저 '뒤로'와 같게 닫고, 주소로 바로 들어온 상세는 그 자리에서 닫는다.
+    function closeDetail() {
+        // 필터를 바꿔 주소에서 장비가 빠진 뒤(넓은 화면에는 상세가 옆에 남는다)에는 '뒤로'가 필터까지 되돌리므로 그 자리에서 닫는다.
+        if (state.detailOpen && window.history.state?.section === 'gear' && window.history.state.detail && window.location.hash === seenHash) { window.history.back(); return; }
+        const row = `[data-gear-pick="${CSS.escape(state.selected[state.view])}"]`;
+        state.detailOpen = false; state.selected[state.view] = '';
+        draw(root.querySelector(row) ? row : '#gear-search');
+    }
+    // 탭을 바꿨는데 탭 줄이 화면 밖이면(긴 상세 아래쪽의 단추로 옮겨 왔을 때) 새 화면의 맨 위를 보여 준다.
+    function showTop() {
+        const bar = root.querySelector('.gear-toolbar'); const box = bar?.getBoundingClientRect();
+        if (box && (box.top < 0 || box.bottom > window.innerHeight)) bar.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
     function render() {
         root = document.getElementById('gear-app');
         if (!root || started) return;
-        started = true;
+        started = true; root.after(live);
         root.addEventListener('click', (event) => {
             const target = event.target.closest('button'); if (!target || !root.contains(target)) return;
+            state.cartNote = '';
             if (target.hasAttribute('data-gear-mod-access-retry')) { refreshModAccess(); return; }
             if (target.hasAttribute('data-gear-retry')) { load(state.view); return; }
             if (target.dataset.gearClearFilter && Object.hasOwn(FILTER_DEFAULTS, target.dataset.gearClearFilter)) { state[target.dataset.gearClearFilter] = FILTER_DEFAULTS[target.dataset.gearClearFilter]; state.limit = PAGE; draw('#gear-search'); return; }
             if (target.hasAttribute('data-gear-reset-filters')) { Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; draw('#gear-search'); return; }
             if (target.hasAttribute('data-gear-price-retry')) { delete state.priceState[state.view]; loadPrices(state.view); draw(); return; }
             if (target.dataset.gearPart) { state.part = target.dataset.gearPart; draw(`[data-gear-part="${state.part}"]`); return; }
-            if (target.hasAttribute('data-gear-back')) {
-                state.detailOpen = false;
-                const row = `[data-gear-pick="${CSS.escape(state.selected[state.view])}"]`;
-                draw(root.querySelector(row) ? row : '#gear-search');
-                return;
+            if (target.hasAttribute('data-gear-back')) { closeDetail(); return; }
+            const nextView = target.dataset.gearView || (target.hasAttribute('data-gear-cart-open') ? 'cart' : '');
+            if (nextView === state.view) { if (state.detailOpen) closeDetail(); return; }
+            if (nextView) { state.detailOpen = false; state.view = nextView; state.cartUndo = null; state.mod.type = ''; Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; pushNext = true; draw(`[data-gear-view="${state.view}"]`); showTop(); load(state.view); return; }
+            if (target.dataset.gearAdd) {
+                const uuid = target.dataset.gearAdd; state.cart[uuid] = Math.min(99, (state.cart[uuid] || 0) + 1); state.cartUndo = null; store(CART_KEY, state.cart);
+                const found = findVariant(uuid);
+                state.cartNote = text('cartAdded', { name: found ? variantName(found.variant) : '', count: num(cartTotal()) }); live.textContent = state.cartNote;
+                draw(`[data-gear-add="${uuid}"]`); return;
             }
-            if (target.dataset.gearView === state.view) {
-                if (state.detailOpen) {
-                    state.detailOpen = false;
-                    draw(`[data-gear-pick="${CSS.escape(state.selected[state.view])}"]`);
-                }
-                return;
+            if (target.dataset.gearOpen) {
+                const found = findVariant(target.dataset.gearOpen); if (!found) return;
+                state.view = found.view; Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; state.selected[found.view] = found.group.id; state.detailOpen = true;
+                pushNext = true; draw('#gear-detail-title'); showTop(); load(state.view); return;
             }
-            if (target.dataset.gearView) { state.detailOpen = false; state.view = target.dataset.gearView; Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; draw(`[data-gear-view="${state.view}"]`); load(state.view); return; }
-            if (target.dataset.gearAdd) { const uuid = target.dataset.gearAdd; state.cart[uuid] = Math.min(99, (state.cart[uuid] || 0) + 1); store(CART_KEY, state.cart); draw(`[data-gear-add="${uuid}"]`); return; }
             if (target.dataset.gearQty) { const uuid = target.dataset.gearQty; const next = (state.cart[uuid] || 0) + Number(target.dataset.step); if (next > 0) state.cart[uuid] = Math.min(next, 99); else delete state.cart[uuid]; store(CART_KEY, state.cart); draw(state.cart[uuid] ? `[data-gear-qty="${uuid}"][data-step="${target.dataset.step}"]` : '[data-gear-view="cart"]'); return; }
             if (target.dataset.gearRemove) { delete state.cart[target.dataset.gearRemove]; store(CART_KEY, state.cart); draw('[data-gear-view="cart"]'); return; }
-            if (target.hasAttribute('data-gear-clear-cart')) { state.cart = {}; store(CART_KEY, state.cart); draw('[data-gear-view="cart"]'); return; }
+            // 비우기는 바로 하되, 잘못 눌렀을 때 되돌릴 수 있게 비우기 전 내용을 이 화면을 떠날 때까지 들고 있는다.
+            if (target.hasAttribute('data-gear-clear-cart')) { state.cartUndo = { ...state.cart }; state.cart = {}; store(CART_KEY, state.cart); draw('[data-gear-cart-undo]'); return; }
+            if (target.hasAttribute('data-gear-cart-undo')) { if (state.cartUndo) { state.cart = state.cartUndo; state.cartUndo = null; store(CART_KEY, state.cart); draw('[data-gear-clear-cart]'); } return; }
             if (target.hasAttribute('data-gear-preset')) {
                 // 등급별 저항은 제품이 달라도 같다. 부위마다 그 등급의 첫 제품을 입힌다(언더수트는 그대로 둔다).
                 const cls = target.getAttribute('data-gear-preset'); const undersuit = state.fit.wear.undersuit; state.fit.wear = undersuit ? { undersuit } : {};
@@ -929,11 +1088,12 @@
                 store(FIT_KEY, state.fit); draw(`[data-gear-preset="${cls}"]`); return;
             }
             if (target.hasAttribute('data-gear-clear-fit')) { state.fit.wear = {}; store(FIT_KEY, state.fit); draw('[data-gear-view="fit"]'); return; }
-            if (target.dataset.gearWear) { const group = findGroup('armor', target.dataset.gearWear); if (group?.slot) { state.fit.wear[group.slot] = group.id; store(FIT_KEY, state.fit); state.view = 'fit'; draw('[data-gear-view="fit"]'); load('fit'); } return; }
-            if (target.dataset.gearMod) { state.view = 'mod'; modPick(target.dataset.gearMod); draw(); load('mod').then(() => { if (state.view === 'mod') draw('#gear-mod-title'); }); return; }
+            if (target.dataset.gearWear) { const group = findGroup('armor', target.dataset.gearWear); if (group?.slot) { state.fit.wear[group.slot] = group.id; store(FIT_KEY, state.fit); state.view = 'fit'; pushNext = true; draw('[data-gear-view="fit"]'); showTop(); load('fit'); } return; }
+            if (target.dataset.gearMod) { state.view = 'mod'; modPick(target.dataset.gearMod); pushNext = true; draw(); showTop(); load('mod').then(() => { if (state.view === 'mod') draw('#gear-mod-title'); }); return; }
             if (state.view === 'mod') {
                 const id = findGroup('weapon', state.mod.weapon)?.id; const port = (name) => modPorts(id).find((item) => item.name === name && item.editable);
-                if (target.dataset.gearModSlot) { if (id && port(target.dataset.gearModSlot)) { state.mod.slot = target.dataset.gearModSlot; state.mod.notice = ''; draw(`[data-gear-mod-slot="${CSS.escape(state.mod.slot)}"]`); } return; }
+                if (target.hasAttribute('data-gear-mod-type')) { state.mod.type = target.dataset.gearModType; draw(`[data-gear-mod-type="${CSS.escape(state.mod.type)}"]`); return; }
+                if (target.dataset.gearModSlot) { if (id && port(target.dataset.gearModSlot)) { state.mod.slot = target.dataset.gearModSlot; state.mod.type = ''; state.mod.notice = ''; draw(`[data-gear-mod-slot="${CSS.escape(state.mod.slot)}"]`); } return; }
                 if (target.dataset.gearModPart) { const slot = id && port(modSlot(id)); const cls = target.dataset.gearModPart; if (slot && modAllowed(slot, cls)) { modSet(id, { [slot.name]: cls }); draw(`[data-gear-mod-part="${CSS.escape(cls)}"]`); } return; }
                 if (target.dataset.gearModClear) { const slot = id && port(target.dataset.gearModClear); if (slot) { modSet(id, { [slot.name]: null }); draw(`[data-gear-mod-slot="${CSS.escape(slot.name)}"]`); } return; }
                 if (target.hasAttribute('data-gear-mod-defaults')) { if (id) { delete state.mod.builds[id]; delete state.mod.visiting[id]; state.mod.notice = ''; saveMod(); draw('[data-gear-mod-defaults]'); } return; }
@@ -946,10 +1106,30 @@
                     return;
                 }
             }
-            if (target.dataset.gearShoot) { state.fit.weapon = target.dataset.gearShoot; state.fit.mode = 0; store(FIT_KEY, state.fit); state.view = 'fit'; draw('[data-gear-view="fit"]'); load('fit'); return; }
+            if (target.dataset.gearShoot) { state.fit.weapon = target.dataset.gearShoot; state.fit.mode = 0; store(FIT_KEY, state.fit); state.view = 'fit'; pushNext = true; draw('[data-gear-view="fit"]'); showTop(); load('fit'); return; }
             if (target.hasAttribute('data-gear-more')) { const before = state.limit; state.limit += PAGE; draw(`.gear-list tbody tr:nth-child(${before + 1}) .gear-rowbtn`); return; }
-            if (target.dataset.gearPick) { state.detailOpen = true; state.selected[state.view] = target.dataset.gearPick; draw('#gear-detail-title'); }
+            // 상세를 처음 열 때만 기록을 쌓는다. 열린 채 다른 장비를 고르면 그 칸의 주소만 바뀌어, '뒤로' 한 번에 목록으로 돌아간다.
+            if (target.dataset.gearPick) { pushNext = !state.detailOpen; state.detailOpen = true; state.selected[state.view] = target.dataset.gearPick; draw('#gear-detail-title'); }
         });
+        root.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || event.defaultPrevented || !state.detailOpen || !listView() || event.target.closest('input, select, textarea, details[open].v-sheet-details')) return;
+            closeDetail();
+        });
+        // 숫자 필터: 치는 동안 조금 기다렸다가 목록만 바꾼다. 칸을 벗어나며(change) 한 번 더 맞추고 고친 값을 칸에 적는다.
+        // 단추 · 목록 줄을 누르는 중에 목록을 갈아 끼우면 그 누름(click)이 사라지므로, 누르는 동안에는 손을 뗀 뒤로 미룬다.
+        let numberTimer = 0; let pressing = false; let afterPress = false;
+        const applyNumber = (input) => {
+            const key = NUMBER_IDS[input.id]; const value = numberFilter(key, input.value);
+            if (state[key] === value) return;
+            state[key] = value; state.detailOpen = false; state.limit = PAGE;
+            if (pressing) afterPress = true; else drawResults();
+        };
+        root.addEventListener('mousedown', () => { pressing = true; }, true);
+        window.addEventListener('mouseup', () => {
+            pressing = false; if (!afterPress) return;
+            afterPress = false; const serial = drawSerial;
+            window.setTimeout(() => { if (serial === drawSerial) drawResults(); }, 0);
+        }, true);
         const applySearch = (input) => {
             if (state.query === input.value) return;
             state.detailOpen = false;
@@ -968,12 +1148,14 @@
         });
         root.addEventListener('input', (event) => {
             if (event.target.id === 'gear-search' && !event.isComposing && !composingSearch?.isConnected) applySearch(event.target);
+            if (NUMBER_IDS[event.target.id]) { const input = event.target; window.clearTimeout(numberTimer); numberTimer = window.setTimeout(() => { if (input.isConnected) applyNumber(input); }, 300); }
         });
         root.addEventListener('toggle', (event) => { if (event.target.classList?.contains('gear-filters')) state.filtersOpen = event.target.open; }, true);
         root.addEventListener('change', (event) => {
             const slot = event.target.dataset?.gearSlot;
             if (slot) { if (event.target.value) state.fit.wear[slot] = event.target.value; else delete state.fit.wear[slot]; store(FIT_KEY, state.fit); draw(`[data-gear-slot="${slot}"]`); return; }
-            if (event.target.id === 'gear-mod-weapon') { modPick(event.target.value); draw('#gear-mod-weapon'); return; }
+            if (event.target.id === 'gear-mod-weapon') { modPick(event.target.value); pushNext = true; draw('#gear-mod-weapon'); return; }
+            if (NUMBER_IDS[event.target.id]) { window.clearTimeout(numberTimer); applyNumber(event.target); const shown = state[NUMBER_IDS[event.target.id]]; if (event.target.value !== shown) event.target.value = shown; return; }
             if (event.target.id === 'gear-sort') {
                 const [key, reverse] = event.target.value.split('-');
                 const column = gearColumns().indexOf(key);
@@ -982,14 +1164,10 @@
             }
             if (event.target.id === 'gear-fit-weapon') { state.fit.weapon = event.target.value; state.fit.mode = 0; store(FIT_KEY, state.fit); draw('#gear-fit-weapon'); return; }
             if (event.target.id === 'gear-fit-mode') { state.fit.mode = Number(event.target.value) || 0; store(FIT_KEY, state.fit); draw('#gear-fit-mode'); return; }
-            if (event.target.id === 'gear-fit-distance') { state.fit.distance = Math.min(2000, Math.max(0, Number(event.target.value) || 0)); store(FIT_KEY, state.fit); draw('#gear-fit-distance'); return; }
-            const key = { 'gear-kind': 'kind', 'gear-slot': 'slot', 'gear-class': 'cls', 'gear-maker': 'maker', 'gear-damage-type': 'damageType', 'gear-fire-mode': 'fireMode', 'gear-min-mag': 'minMag', 'gear-max-mass': 'maxMass', 'gear-min-store': 'minStore', 'gear-environment': 'environment', 'gear-shop-only': 'shopOnly' }[event.target.id]; if (!key) return;
+            if (event.target.id === 'gear-fit-distance') { state.fit.distance = event.target.value.trim() === '' ? FIT_DISTANCE : Math.min(2000, Math.max(0, Number(event.target.value) || 0)); store(FIT_KEY, state.fit); draw('#gear-fit-distance'); return; }
+            const key = { 'gear-kind': 'kind', 'gear-slot': 'slot', 'gear-class': 'cls', 'gear-maker': 'maker', 'gear-damage-type': 'damageType', 'gear-fire-mode': 'fireMode', 'gear-shop-only': 'shopOnly' }[event.target.id]; if (!key) return;
             state.detailOpen = false;
-            let value = key === 'shopOnly' ? event.target.checked : event.target.value;
-            // 숫자 필터는 범위 밖 값(음수·1e9 등)을 조용히 무시하지 않고 허용 범위로 맞춰 입력칸에 보여 준다.
-            const limits = { minMag: [0, 100000], maxMass: [0, 100000], minStore: [0, 100000], environment: [-300, 300] }[key];
-            if (limits && value !== '') { const number = Number(value); value = Number.isFinite(number) ? String(Math.min(limits[1], Math.max(limits[0], number))) : ''; }
-            state[key] = value; state.limit = PAGE; draw(`#${event.target.id}`);
+            state[key] = key === 'shopOnly' ? event.target.checked : event.target.value; state.limit = PAGE; draw(`#${event.target.id}`);
         });
         window.VOLT_I18N?.onChange?.(() => draw());
         state.cart = Object.fromEntries(Object.entries(readStored(CART_KEY, {})).filter(([key, count]) => /^[a-f0-9-]{36}$/i.test(key) && Number.isSafeInteger(count) && count > 0).map(([key, count]) => [key, Math.min(99, count)]));
@@ -1004,12 +1182,21 @@
             }
             state.mod.builds = builds; state.mod.weapon = /^[\w~.-]{1,80}$/.test(String(savedMod.weapon || '')) ? String(savedMod.weapon) : '';
         }
-        readModHash();
-        // 받은 주소(#gear?mod=…)로 들어오거나, 화면 크기·섹션이 바뀌면 개조 화면과 3D를 다시 맞춘다. 섹션을 떠나면 3D를 놓아 준다.
-        window.addEventListener('hashchange', () => { if (readModHash()) { draw(); load('mod'); } });
+        readHash(true);
+        // 뒤로 · 앞으로 가기: 주소에 적힌 탭 · 상세 · 필터로 되돌린다. 상세를 닫고 목록으로 돌아오면 보던 줄에 초점을 둔다.
+        window.addEventListener('popstate', () => {
+            const view = state.view; const was = state.selected[view];
+            if (!readHash(true)) return;
+            const focus = state.detailOpen ? '#gear-detail-title' : was && view === state.view ? `[data-gear-pick="${CSS.escape(was)}"]` : '';
+            draw(focus || undefined); load(state.view);
+            // 값 없는 #gear 로 돌아오면 브라우저가 그 이름의 자리(섹션)로 옮기며 초점을 지운다: 그 뒤에 한 번 더 둔다.
+            if (focus) window.setTimeout(() => { if (document.activeElement === document.body) root.querySelector(focus)?.focus(); }, 0);
+        }, true);
+        // 받은 주소로 들어오거나, 화면 크기·섹션이 바뀌면 화면과 3D를 다시 맞춘다. 섹션을 떠나면 3D를 놓아 준다.
+        window.addEventListener('hashchange', () => { if (readHash(true)) { draw(); load(state.view); } });
         modQuery?.addEventListener?.('change', () => { if (state.view === 'mod') draw(); });
         const section = document.getElementById('gear');
-        if (section && typeof MutationObserver === 'function') new MutationObserver(() => { if (readModHash()) { draw(); load('mod'); } else if (state.view === 'mod') { if (gearActive()) draw(); else syncMod3d(); } }).observe(section, { attributes: true, attributeFilter: ['class'] });
+        if (section && typeof MutationObserver === 'function') new MutationObserver(() => { if (readHash(false)) { draw(); load(state.view); } else if (!gearActive()) syncMod3d(); else if (state.view === 'mod') draw(); else syncUrl(); }).observe(section, { attributes: true, attributeFilter: ['class'] });
         // 아이콘은 없어도 화면이 동작한다.
         fetch(DATA.images, { cache: 'no-cache' }).then((response) => (response.ok ? response.json() : null)).then((images) => { if (images) { state.data.images = images; draw(); } }).catch(() => {});
         fetch(DATA.icons, { cache: 'no-cache' }).then((response) => (response.ok ? response.json() : null)).then((icons) => { if (icons) { state.data.icons = icons; draw(); } }).catch(() => {});

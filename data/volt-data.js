@@ -399,7 +399,7 @@ const VOLT_DATA = {
             {
                 title: "단기 임무 모집",
                 title_en: "Short-term Contracts",
-                items: ["운송 보조", "경호 임무", "채굴 동행", "레이드 지원", "기타 임시 인력 수요"],
+                items: ["운송 보조", "경호 임무", "채광 동행", "레이드 지원", "기타 임시 인력 수요"],
                 items_en: ["Hauling support", "Escort duty", "Mining companions", "Raid backup", "Other temporary crew needs"]
             },
             {
@@ -416,9 +416,9 @@ const VOLT_DATA = {
     joinSteps: [
         {
             number: 1,
-            title: "지원서 제출",
+            title: "가입 신청서 작성",
             title_en: "Submit Application",
-            description: "구글 폼을 통해 간단한 지원서를 작성합니다. 게임 경험과 무관하게 누구나 환영합니다.",
+            description: "구글 폼으로 간단한 가입 신청서를 작성합니다. 게임 경험과 무관하게 누구나 환영합니다.",
             description_en: "Fill out a short application via Google Form. Everyone is welcome, regardless of game experience."
         },
         {
@@ -641,8 +641,11 @@ const VOLT_DATA = {
         {
             q: "VOLT 함대에 가입하려면 어떻게 해야 하나요?",
             q_en: "How do I join the VOLT fleet?",
-            a: "홈페이지 '가입하기' 섹션에서 구글 폼 지원서를 제출하거나, 디스코드 서버에 참여 후 운영진에게 DM을 보내시면 됩니다. 게임 경험과 무관하게 누구나 지원 가능합니다.",
-            a_en: "Submit the Google Form application in the 'Join' section of the site, or join our Discord and DM the staff. Anyone can apply, regardless of game experience."
+            a: "홈페이지 '가입하기' 화면에서 가입 신청서(구글 폼)를 작성하거나, 디스코드 서버에 참여 후 운영진에게 DM을 보내시면 됩니다. 게임 경험과 무관하게 누구나 지원 가능합니다.",
+            a_en: "Fill in the application form (Google Form) on the 'Join' page of the site, or join our Discord and DM the staff. Anyone can apply, regardless of game experience.",
+            route: "join",
+            action: "가입하기 화면 열기",
+            action_en: "Open the Join page"
         },
         {
             q: "디스코드 닉네임은 어떻게 설정해야 하나요?",
@@ -660,7 +663,10 @@ const VOLT_DATA = {
             q: "운영정책 위반 시 어떻게 되나요?",
             q_en: "What happens if I break the operating policy?",
             a: "경고 누적에 따라 채팅 제한(1회), 활동 제한(2회), 영구 추방(3회)이 적용됩니다. 경고는 부과일 기준 30일간 유지됩니다. 중대한 위반은 경고 없이 즉시 처리될 수 있습니다.",
-            a_en: "Warnings escalate to a chat restriction (1st), an activity restriction (2nd), and permanent removal (3rd). Warnings stay in effect for 30 days from the date issued. Serious violations may be handled immediately, without warning."
+            a_en: "Warnings escalate to a chat restriction (1st), an activity restriction (2nd), and permanent removal (3rd). Warnings stay in effect for 30 days from the date issued. Serious violations may be handled immediately, without warning.",
+            route: "policy",
+            action: "운영정책 열기",
+            action_en: "Open the operating policy"
         },
         {
             q: "오래 접속을 못 해도 되나요?",
@@ -672,7 +678,10 @@ const VOLT_DATA = {
             q: "무역허브는 어떻게 이용하나요?",
             q_en: "How do I use the Trade Hub?",
             a: "디스코드 내 VOLT-무역허브 채널에서 지정 양식에 맞춰 아이템 거래 또는 임무 모집 글을 게시할 수 있습니다. 모든 거래는 인게임 화폐(aUEC)만 허용됩니다.",
-            a_en: "In the VOLT Trade Hub channel on Discord, you can post item trades or mission listings using the designated template. All trades are limited to in-game currency (aUEC) only."
+            a_en: "In the VOLT Trade Hub channel on Discord, you can post item trades or mission listings using the designated template. All trades are limited to in-game currency (aUEC) only.",
+            route: "hub",
+            action: "무역허브 열기",
+            action_en: "Open the Trade Hub"
         },
         {
             q: "VOLT는 어떤 성향의 함대인가요?",
