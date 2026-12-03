@@ -9261,6 +9261,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 #home .landing-card:last-child .landing-card-metric { position: static; margin: 0; }
 #home .landing-card:last-child .landing-card-photo { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 46%; height: auto; margin: 0; }
 #home .landing-card:last-child .landing-card-arrow { z-index: 1; }
+.footer-access-note { max-width: 760px; margin: 0 auto 14px; font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
 .footer-fan-disclaimer, .footer-image-credit { max-width: 760px; margin: 12px auto 0; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
 .footer-image-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 700px) {
