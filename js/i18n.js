@@ -224,6 +224,11 @@
             'patch.title': '패치 변경 사항',
             'patch.subtitle': '게임 빌드가 바뀔 때 함선 · 부품 · 개인 장비 · 설계도 · 채광 · 임무 · 상품 자료에서 추가 · 삭제 · 변경된 값을 이전 빌드와 비교해 보여 줍니다.',
             // /wave2a:patch-changes
+            // wave2b:roster
+            'nav.fleetShips': '함대 보유 함선',
+            'fleetShips.title': '함대 보유 함선',
+            'fleetShips.subtitle': '멤버가 등록한 보유 함선을 함선별로 모아 봅니다. 일정의 작전 배치에서도 이 목록을 씁니다.',
+            // /wave2b:roster
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord 로그인',
             // 인증(헤더/모바일 auth UI)
@@ -1001,6 +1006,11 @@
             'patch.title': 'Patch changes',
             'patch.subtitle': 'What was added, removed or changed in ship, component, personal gear, blueprint, mining, mission and commodity data when the game build changed, compared with the previous build.',
             // /wave2a:patch-changes
+            // wave2b:roster
+            'nav.fleetShips': 'Fleet ships',
+            'fleetShips.title': 'Fleet ships',
+            'fleetShips.subtitle': 'Ships registered by members, grouped by ship. Operation deployment on the schedule uses this list too.',
+            // /wave2b:roster
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord Login',
             // auth (header/mobile auth UI)
