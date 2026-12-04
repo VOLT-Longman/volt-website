@@ -119,4 +119,8 @@
     .fleet-ships-app .fleet-mine-item { grid-template-columns: minmax(0, 1fr) 72px; }
     .fleet-ships-app .fleet-mine-item .v-btn { grid-column: 1 / -1; justify-self: start; }
     .schedule-deploy .deploy-pick { grid-template-columns: 1fr; }
+    /* wave2b:roster integration — 휴대폰에서 함선 이름이 한 글자씩 끊기지 않게 표는 자기 칸 안에서만 옆으로 민다. */
+    .fleet-table { min-width: 560px; }
+    .fleet-table tbody th { min-width: 9em; }
+    .fleet-table td { min-width: 5em; }
 }

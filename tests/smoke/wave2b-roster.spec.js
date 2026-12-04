@@ -92,6 +92,8 @@ test('손님: 함선별 수만 보이고 이름 · 편집 칸이 없으며, 작�
     await expect(deploy.locator('[data-deploy-counts]')).toHaveText('배치 멤버 2명 · 함선 2척');
     await expect(deploy).not.toContainText('앨리스');
     await expect(deploy.locator('form')).toHaveCount(0);
+    // 빈 자리가 "null" 글자로 보이지 않는다(wave2b integration).
+    await expect(deploy).not.toContainText('null');
     expect(errors).toEqual([]);
 });
 

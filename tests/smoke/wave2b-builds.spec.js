@@ -75,6 +75,8 @@ test('손님: 메뉴에서 빌드 모음을 열면 카드(한국어 함선 이�
     await expect(page.locator('[data-builds-toggle="mine"]')).toHaveCount(0);
     await expect(page.locator('[data-builds-delete]')).toHaveCount(0);
     await expect(page.locator('#builds-app .builds-how')).toContainText('로그인한 멤버에게만');
+    // 다음 목록이 없을 때 빈 자리가 "null" 글자로 보이지 않는다.
+    expect(await page.locator('#builds-app').evaluate((node) => [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim() === 'null'))).toBe(false);
 
     // 필터: 목적을 고르면 주소와 요청에 들어간다.
     await page.locator('#builds-purpose').selectOption('cargo');

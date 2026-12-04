@@ -376,12 +376,13 @@
         }
         const totals = state.roster.totals || { members: 0, units: 0, types: 0 };
         const all = rows();
-        root.replaceChildren(
+        // wave2b:roster integration — replaceChildren(null) 은 "null" 글자를 넣으므로 빈 자리는 뺀다.
+        root.replaceChildren(...[
             el('div', { class: 'fleet-notice' }, el('p', {}, t('notice'))),
             el('p', { class: 'fleet-totals', 'data-fleet-totals': true }, t('totals', { members: H.num(totals.members), units: H.num(totals.units), types: H.num(totals.types) })),
             mineBlock(),
             all.length ? filterBar(all) : null,
-            el('div', { class: 'fleet-results', 'aria-live': 'polite' }, tableBlock()));
+            el('div', { class: 'fleet-results', 'aria-live': 'polite' }, tableBlock())].filter(Boolean));
         if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
     }
 

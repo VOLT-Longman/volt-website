@@ -361,11 +361,12 @@
             more = el('button', { type: 'button', class: 'v-btn builds-more', disabled: state.status === 'loading' }, t('more'));
             more.addEventListener('click', () => load(state.page + 1));
         }
-        root.replaceChildren(
+        // wave2b:builds integration — replaceChildren(null) 은 "null" 글자를 넣으므로 빈 자리는 뺀다.
+        root.replaceChildren(...[
             filterBar(),
             el('p', { class: 'builds-message', role: 'status', tabindex: '-1', hidden: !state.message }, state.message),
             list, more,
-            el('p', { class: 'builds-how' }, state.member ? t('howMember') : t('howGuest')));
+            el('p', { class: 'builds-how' }, state.member ? t('howMember') : t('howGuest'))].filter(Boolean));
     }
 
     function show() {

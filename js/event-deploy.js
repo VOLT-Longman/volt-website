@@ -179,13 +179,14 @@
         const focused = keepFocus && holder.contains(document.activeElement) ? document.activeElement.id : '';
         holder.hidden = false;
         const viewer = data.viewer;
-        holder.replaceChildren(
+        // wave2b:roster integration — replaceChildren(null) 은 "null" 글자를 넣으므로 빈 자리는 뺀다.
+        holder.replaceChildren(...[
             el('h4', { class: 'deploy-title' }, t('title')),
             ...summary(data),
             viewer === 'guest' ? el('p', { class: 'deploy-hint' }, t('guestNote')) : null,
             viewer === 'nonmember' && !data.staff ? el('p', { class: 'deploy-hint' }, t('nonMember')) : null,
             viewer === 'member' ? editor(eventId, holder, entry) : null,
-            staffBlock(data));
+            staffBlock(data)].filter(Boolean));
         if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
     }
 
