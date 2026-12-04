@@ -180,7 +180,8 @@ test.describe('휴대폰 390px', () => {
         expect(Math.abs(search.y - sort.y)).toBeLessThan(4);
         // 옵션 안의 선택 줄도 손가락으로 누를 만한 높이(44px)다.
         await page.locator('.loadout-picker-baseline > summary').click();
-        for (const label of await page.locator('.loadout-picker-baseline label').all()) expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(44);
+        // 시트 안 레이아웃은 소수점 높이(예: 43.99997px)가 나올 수 있어 0.01px 이내 반올림 오차는 같은 44px로 본다.
+        for (const label of await page.locator('.loadout-picker-baseline label').all()) expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(44 - 0.01);
         await page.locator('.loadout-picker-baseline > summary').click();
         // 시트가 스크롤 주인이다: 내리면 이름·닫기와 개수 줄만 남고 목록이 화면 대부분을 쓴다.
         expect(await sheet.evaluate((el) => el.scrollHeight > el.clientHeight + 200)).toBe(true);
