@@ -224,6 +224,12 @@
             'patch.title': '패치 변경 사항',
             'patch.subtitle': '게임 빌드가 바뀔 때 함선 · 부품 · 개인 장비 · 설계도 · 채광 · 임무 · 상품 자료에서 추가 · 삭제 · 변경된 값을 이전 빌드와 비교해 보여 줍니다.',
             // /wave2a:patch-changes
+            // wave2b:builds
+            'nav.builds': '빌드 모음',
+            'nav.desc.builds': '멤버가 공개한 로드아웃 · 임원진 추천',
+            'builds.title': '빌드 모음',
+            'builds.subtitle': 'VOLT 멤버가 함선 로드아웃에서 공개한 구성을 함선 · 목적별로 찾아보고, 로드아웃에서 바로 열어 볼 수 있습니다.',
+            // /wave2b:builds
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord 로그인',
             // 인증(헤더/모바일 auth UI)
@@ -1001,6 +1007,12 @@
             'patch.title': 'Patch changes',
             'patch.subtitle': 'What was added, removed or changed in ship, component, personal gear, blueprint, mining, mission and commodity data when the game build changed, compared with the previous build.',
             // /wave2a:patch-changes
+            // wave2b:builds
+            'nav.builds': 'Build gallery',
+            'nav.desc.builds': 'Loadouts shared by members · staff picks',
+            'builds.title': 'Build gallery',
+            'builds.subtitle': 'Browse setups VOLT members shared from the ship loadout editor by ship and purpose, and open any of them in the loadout editor.',
+            // /wave2b:builds
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord Login',
             // auth (header/mobile auth UI)

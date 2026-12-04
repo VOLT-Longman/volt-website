@@ -1,0 +1,89 @@
+/* 빌드 모음 (#builds) — js/builds.js 가 그리는 화면 (wave2b:builds).
+   버튼 · 입력 · 칩 · 빈 상태의 모양은 공용 층(.v-btn · .v-field · .v-chip · .v-empty)이 정한다. 여기에는 배치와 이 화면만의 표시만 둔다. 색 · 크기는 토큰만 쓴다. */
+
+#builds { --section-measure: 1080px; }
+.builds-app {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 1080px;
+    margin-inline: auto;
+    min-width: 0;
+}
+
+.builds-app .builds-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--space-3) var(--space-4);
+    align-items: end;
+}
+.builds-app .builds-field { display: grid; gap: var(--space-1); min-width: 0; color: var(--text-2); font-size: var(--text-sm); }
+.builds-app .builds-field .v-field { width: 100%; min-width: 0; }
+.builds-app .builds-toggles { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.builds-app .builds-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.builds-app .builds-card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    min-width: 0;
+}
+.builds-app .builds-card.is-pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.builds-app .builds-title { margin: 0; color: var(--text-1); font-size: var(--text-lg); line-height: 1.35; overflow-wrap: anywhere; }
+.builds-app .builds-ship { margin: 0; color: var(--text-2); font-size: var(--text-md); overflow-wrap: anywhere; }
+.builds-app .builds-desc { margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.builds-app .builds-pick-note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-xs); background: var(--surface-2, var(--surface-1)); color: var(--text-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.builds-app .builds-pick-note strong { color: var(--accent); }
+.builds-app :is(.builds-meta, .builds-build) { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; color: var(--text-3); font-size: var(--text-sm); }
+.builds-app .builds-build { align-items: center; }
+
+.builds-app .builds-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+/* 표시는 색만이 아니라 낱말로 적는다. */
+.builds-app .builds-badge {
+    padding: 1px var(--space-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-xs);
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    font-weight: 700;
+}
+.builds-app .builds-badge-pick { border-color: var(--accent); color: var(--accent); }
+.builds-app .builds-badge-hidden { border-color: var(--danger, var(--line-3)); color: var(--danger, var(--text-2)); }
+.builds-app .builds-badge-older { border-color: var(--line-3); color: var(--text-2); font-weight: 600; }
+
+.builds-app .builds-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-1); }
+.builds-app .builds-ask { color: var(--text-2); font-size: var(--text-sm); }
+.builds-app .builds-link {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+.builds-app .builds-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.builds-app .builds-danger { border-color: var(--danger, var(--line-3)); }
+.builds-app .builds-more { justify-self: start; }
+.builds-app .builds-message { margin: 0; color: var(--text-1); font-size: var(--text-md); }
+.builds-app .builds-message:focus { outline: none; }
+.builds-app :is(.builds-how, .builds-empty) { margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.6; }
+
+@media (max-width: 768px) {
+    .builds-app .builds-filters { grid-template-columns: 1fr; }
+    .builds-app .builds-list { grid-template-columns: 1fr; }
+    .builds-app .builds-card { padding: var(--space-3); }
+    .builds-app .builds-field .v-field { font-size: 16px; }
+    .builds-app .builds-link { min-height: 44px; }
+}

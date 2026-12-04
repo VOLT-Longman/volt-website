@@ -1859,3 +1859,15 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-account-edit > span { flex: 1 1 140px; overflow-wrap: anywhere; }
 #loadout .loadout-account-import { display: grid; gap: var(--space-1); }
 #loadout .loadout-account-import .btn { justify-self: start; max-width: 100%; white-space: normal; }
+
+/* wave2b:builds — "빌드 모음에 공개" (계정 저장 목록 아래, 커뮤니티 멤버만). 입력 칸은 계정 저장의 이름 칸과 같은 모양. */
+#loadout .loadout-publish { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px dashed var(--lo-line); }
+#loadout .loadout-publish h4 { margin: 0; font-size: 14px; }
+#loadout .loadout-publish .loadout-viewhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+#loadout .loadout-publish > .btn { justify-self: start; max-width: 100%; white-space: normal; }
+#loadout .loadout-publish-form { display: grid; gap: var(--space-2); }
+#loadout .loadout-publish-form label { display: grid; gap: 4px; font-size: 13px; color: var(--color-text-secondary, inherit); }
+#loadout .loadout-publish-form :is(input[type="text"], select, textarea) { width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--lo-line); background: var(--color-bg-elevated); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+#loadout .loadout-publish-form textarea { resize: vertical; }
+#loadout .loadout-publish-form .loadout-publish-check { display: flex; align-items: center; gap: 8px; }
+#loadout .loadout-publish-form .loadout-publish-check input { width: 18px; height: 18px; }

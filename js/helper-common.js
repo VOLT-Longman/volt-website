@@ -35,6 +35,7 @@
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
         patch: { global: 'VOLT_PATCH', files: ['patch'], mount: 'patch-app', styles: ['patch'] }, // wave2a:patch-changes
+        builds: { global: 'VOLT_BUILDS', files: ['builds'], mount: 'builds-app', styles: ['builds'] }, // wave2b:builds
         ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
         'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine', 'journey'] },
     });

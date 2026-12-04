@@ -2292,3 +2292,54 @@ select[aria-invalid="true"] {
 .back-to-list {
 	margin-bottom: var(--space-3);
 }
+
+/* wave2b:builds — 빌드 모음 관리(임원진 추천 · 숨김). 결과 줄은 정리 결과와 같은 모양. */
+#builds-result:empty,
+#builds-list:empty {
+	display: none;
+}
+#builds-result {
+	padding: 12px 14px;
+	border-left: 3px solid var(--line-3);
+	border-radius: var(--radius-sm);
+	background: var(--surface-3);
+	color: var(--text-1);
+	font-size: var(--text-sm);
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+#builds-list {
+	display: grid;
+	gap: var(--space-3);
+}
+.build-admin-row {
+	display: grid;
+	gap: var(--space-2);
+	padding: var(--space-4);
+	border: 1px solid var(--line-1);
+	border-radius: var(--radius-sm);
+	background: var(--surface-1);
+}
+.build-admin-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+	overflow-wrap: anywhere;
+}
+.build-admin-meta,
+.build-admin-desc {
+	color: var(--text-2);
+	font-size: var(--text-sm);
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+.build-admin-desc {
+	white-space: pre-line;
+}
+.build-admin-note {
+	display: grid;
+	gap: 4px;
+	color: var(--text-2);
+	font-size: var(--text-sm);
+}
