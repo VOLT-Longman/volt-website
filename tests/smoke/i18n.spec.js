@@ -129,7 +129,7 @@ test.describe('i18n (KO/EN)', () => {
         await ctx.close();
     });
 
-    test('임원진/스트리머/협력함대 영어화: 비한국어 기본 영어(정적 폴백)', async ({ browser }) => {
+    test('운영진/스트리머/협력함대 영어화: 비한국어 기본 영어(정적 폴백)', async ({ browser }) => {
         const ctx = await newEnglishContext(browser);
         const leadPage = await load(ctx, '/#leadership');
         await expect(leadPage.locator('#leadership-grid')).toContainText('Fleet Commander');

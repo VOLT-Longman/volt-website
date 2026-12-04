@@ -351,7 +351,7 @@ test('갤러리: 정렬 순서를 고칠 수 있고, 삭제 확인 문구에 항
   await expect(page.locator('#toast-region .toast', { hasText: '삭제했습니다' })).toBeVisible();
 });
 
-test('임원진: 사진을 뺄 수 있고, 영어 상세 항목·핵심 역량을 줄 단위로 입력한다', async ({ page }) => {
+test('운영진: 사진을 뺄 수 있고, 영어 상세 항목·핵심 역량을 줄 단위로 입력한다', async ({ page }) => {
   await boot(page);
   const leader = {
     id: 'ceo', name: '대표', role: '대표이사', discord: '', description: '', duties: '', avatar: 'V', avatarUrl: 'https://images.example/face.png', avatarGradient: '',

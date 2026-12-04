@@ -1,7 +1,7 @@
 /**
  * VOLT 빌드 모음 (#builds) — window.VOLT_BUILDS  (wave2b:builds)
  *
- * 멤버가 함선 로드아웃에서 공개한 구성을 함선 · 목적 · 임원진 추천으로 걸러 보고, 로드아웃에서 바로 연다.
+ * 멤버가 함선 로드아웃에서 공개한 구성을 함선 · 목적 · 운영진 추천으로 걸러 보고, 로드아웃에서 바로 연다.
  * 로드: index.html 에 없다. #builds 를 처음 열 때 VOLT_HELPER.loadTool('builds') 이 받는다(js/helper-common.js TABS).
  * 서버: /api/builds (functions/_shared/shared-builds.js). 테이블이 아직 없으면 available:false → 짧은 안내만 보인다.
  * 이름 자료: data/loadout/index.json · ko.json · meta.json(함선 이름 · 지금 게임 빌드)은 커뮤니티 도구를 쓸 수 있는 방문자만 받는다.
@@ -37,9 +37,9 @@
             allShips: '전체 함선',
             purpose: '목적',
             allPurposes: '전체 목적',
-            pickOnly: '임원진 추천만',
+            pickOnly: '운영진 추천만',
             mineOnly: '내가 공개한 빌드',
-            staffPick: '임원진 추천',
+            staffPick: '운영진 추천',
             hidden: '숨김 처리됨 · 나에게만 보임',
             member: 'VOLT 멤버',
             changed: '{count}곳 변경',

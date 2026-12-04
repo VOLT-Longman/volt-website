@@ -1,8 +1,8 @@
 // wave2b:builds
-// 빌드 모음(/api/builds)과 임원진 추천(/api/admin/builds).
+// 빌드 모음(/api/builds)과 운영진 추천(/api/admin/builds).
 // - 목록·상세는 누구나 본다. 숨겨진 빌드(hidden)는 공개 목록·상세에서 빠지고 작성자 본인에게만 보인다.
 // - 공개·수정·삭제는 커뮤니티 멤버(requireCommunityMember)가 자기 빌드에만 한다. 소유자는 세션에서만 정한다.
-// - 임원진 추천·숨김은 관리자(requireAdmin: 관리자 비밀번호 또는 ADMIN_DISCORD_ROLES 역할의 Discord 계정)만 바꾼다. 라우트가 먼저 확인한다.
+// - 운영진 추천·숨김은 관리자(requireAdmin: 관리자 비밀번호 또는 ADMIN_DISCORD_ROLES 역할의 Discord 계정)만 바꾼다. 라우트가 먼저 확인한다.
 // - 작성자 이름: 작성자가 "이름 표시"를 고른 빌드만 저장하고, 로그인한 커뮤니티 멤버에게만 내보낸다. 손님 응답에는 이름이 없다.
 // - 구성(payload) 검사는 계정 로드아웃과 같은 함수(cleanPayload)를 쓴다.
 // 테이블(shared_builds)은 migrations/0022_shared_builds.sql이 만든다. 운영 D1에 아직 없으면 조회는 available:false,
@@ -213,7 +213,7 @@ export async function publishBuild(request, env) {
   return json({ item: itemOf(row, session) }, { status: 201 });
 }
 
-// PUT /api/builds/<id> — 작성자 본인만. 구성을 바꾸면 임원진 추천은 풀린다(추천은 그때의 구성에 대한 것이므로).
+// PUT /api/builds/<id> — 작성자 본인만. 구성을 바꾸면 운영진 추천은 풀린다(추천은 그때의 구성에 대한 것이므로).
 export async function updateBuild(request, env, id) {
   const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;

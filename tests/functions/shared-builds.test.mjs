@@ -1,4 +1,4 @@
-// wave2b:builds — /api/builds (빌드 모음)와 /api/admin/builds (임원진 추천·숨김) 검증.
+// wave2b:builds — /api/builds (빌드 모음)와 /api/admin/builds (운영진 추천·숨김) 검증.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -119,7 +119,7 @@ test('빌드 모음: 공개 → 손님 목록(이름 없음) → 멤버 목록(�
   assert.deepEqual(shown.data.item.payload.off, BUILD.off);
   assert.equal(shown.data.item.author, null);
 
-  // 필터: 함선 · 목적 · 임원진 추천
+  // 필터: 함선 · 목적 · 운영진 추천
   assert.equal((await list(env, '?ship=aegs_gladius')).data.items.length, 1);
   assert.equal((await list(env, '?purpose=cargo')).data.items[0].title, '밥의 화물 구성');
   assert.equal((await list(env, '?pick=1')).data.items.length, 0);
@@ -179,7 +179,7 @@ test('빌드 모음: 다른 멤버의 빌드는 수정·삭제 404, 작성자는
   assert.equal((await single({ env, request: del('../x', alice), params: { id: '../x' } })).status, 404);
 });
 
-test('빌드 모음: 임원진 추천·숨김은 관리자만, 숨긴 빌드는 공개 목록·상세에 없고 작성자에게만 보인다', async () => {
+test('빌드 모음: 운영진 추천·숨김은 관리자만, 숨긴 빌드는 공개 목록·상세에 없고 작성자에게만 보인다', async () => {
   const env = freshEnv();
   const alice = await memberCookie(ALICE, env);
   const bob = await memberCookie(BOB, env);
@@ -240,7 +240,7 @@ test('빌드 모음: 임원진 추천·숨김은 관리자만, 숨긴 빌드는 
 });
 
 test('빌드 모음: 관리자 Discord 역할(ADMIN_DISCORD_ROLES) 계정도 추천을 바꿀 수 있다', async () => {
-  const env = { ...freshEnv(), ADMIN_DISCORD_ROLES: '["임원진"]', DISCORD_ROLE_MAP: JSON.stringify({ member: 'member', executive: '임원진' }) };
+  const env = { ...freshEnv(), ADMIN_DISCORD_ROLES: '["운영진"]', DISCORD_ROLE_MAP: JSON.stringify({ member: 'member', executive: '운영진' }) };
   const alice = await memberCookie(ALICE, env);
   const { data } = await publish(env, alice);
   const userCookie = await memberCookie({ sub: 'staff-1', display_name: '임원 A', roles: ['executive', COMMUNITY] }, env);

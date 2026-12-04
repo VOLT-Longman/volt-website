@@ -44,7 +44,7 @@ async function mockBuildsApi(page, { member = false, items = ITEMS, mine = { cou
     return calls;
 }
 
-test('손님: 메뉴에서 빌드 모음을 열면 카드(한국어 함선 이름 · 목적 · 게임 빌드 · 임원진 추천)가 보이고 이름은 없다', async ({ page }) => {
+test('손님: 메뉴에서 빌드 모음을 열면 카드(한국어 함선 이름 · 목적 · 게임 빌드 · 운영진 추천)가 보이고 이름은 없다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await mockApi(page, { loggedIn: false, community: true });
     const calls = await mockBuildsApi(page);
@@ -58,7 +58,7 @@ test('손님: 메뉴에서 빌드 모음을 열면 카드(한국어 함선 이�
 
     const pick = cards.filter({ hasText: '아스가르드 수송 호위' });
     await expect(pick).toHaveClass(/is-pick/);
-    await expect(pick.locator('.builds-badge-pick')).toHaveText('임원진 추천');
+    await expect(pick.locator('.builds-badge-pick')).toHaveText('운영진 추천');
     await expect(pick.locator('.builds-ship')).toHaveText(ko.ships.anvl_asgard);
     await expect(pick).toContainText('전투');
     await expect(pick).toContainText('처음 타는 분께 추천');

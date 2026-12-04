@@ -1,8 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { mockApi, gotoSection } = require('./helpers');
 
-// 공지/임원진 레이아웃 최적화 회귀 가드: 요약 표시 + 상세는 모달, 모바일 overflow 없음.
-test.describe('공지/임원진 레이아웃', () => {
+// 공지/운영진 레이아웃 최적화 회귀 가드: 요약 표시 + 상세는 모달, 모바일 overflow 없음.
+test.describe('공지/운영진 레이아웃', () => {
     test('공지: 피드 카드 + excerpt + 상세 보기 모달', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#notices');
@@ -20,7 +20,7 @@ test.describe('공지/임원진 레이아웃', () => {
         await expect(modal).not.toHaveClass(/active/);
     });
 
-    test('임원진: 요약 카드(상세 숨김) + 상세 보기 모달(상세 노출)', async ({ page }) => {
+    test('운영진: 요약 카드(상세 숨김) + 상세 보기 모달(상세 노출)', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#leadership');
 
@@ -42,7 +42,7 @@ test.describe('공지/임원진 레이아웃', () => {
         await expect(modal).not.toHaveClass(/active/);
     });
 
-    test('모바일 390px: 공지/임원진 카드 overflow 없음', async ({ page }) => {
+    test('모바일 390px: 공지/운영진 카드 overflow 없음', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await mockApi(page);
 

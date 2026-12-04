@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261204-04';
+const CACHE_VERSION = '20261204-05';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -67,8 +67,6 @@ const STATIC_ASSETS = [
     ...VERSIONED_ASSETS.map((assetPath) => `${assetPath}?v=${CACHE_VERSION}`),
     '/assets/images/VOLT_logo.webp',
     '/assets/images/streamers/perma.webp',
-    '/assets/images/streamers/kookbap.webp',
-    '/assets/images/streamers/rudy.webp',
 ];
 
 self.addEventListener('install', (event) => {

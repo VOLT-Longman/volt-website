@@ -1,4 +1,4 @@
-// wave2b:builds — 관리자: 빌드 한 개의 임원진 추천(staffPick · pickNote)과 숨김(hidden)을 바꾼다.
+// wave2b:builds — 관리자: 빌드 한 개의 운영진 추천(staffPick · pickNote)과 숨김(hidden)을 바꾼다.
 import { requireAdmin } from '../../../_shared/auth.js';
 import { methodNotAllowed } from '../../../_shared/http.js';
 import { adminUpdateBuild } from '../../../_shared/shared-builds.js';

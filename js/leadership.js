@@ -1,5 +1,5 @@
 /**
- * VOLT 임원진 UI 계층 — main.js에서 분리 (G4).
+ * VOLT 운영진 UI 계층 — main.js에서 분리 (G4).
  *
  * 임원 카드 그리드(CEO wide + compact)와 상세 모달 렌더·클릭 컨트롤을 담당한다.
  * 데이터 접근(getLeadership/getStaticLeadership)과 공용 유틸은 main.js에서 init(deps)로 주입한다.

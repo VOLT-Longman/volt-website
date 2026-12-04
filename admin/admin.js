@@ -48,7 +48,7 @@ const CONFIG = {
   events: { title: '일정', endpoint: '/api/admin/events', fields: ['title', 'description', 'type', 'status', 'dateLabel', 'eventDate', 'startTime', 'published', 'titleEn', 'descriptionEn', 'typeEn', 'statusEn', 'dateLabelEn'] },
   gallery: { title: '갤러리', endpoint: '/api/admin/gallery', fields: ['title', 'description', 'category', 'date', 'sortOrder', 'published', 'titleEn', 'descriptionEn', 'categoryEn'] },
   'partner-fleets': { title: '협력함대', endpoint: '/api/admin/partner-fleets', fields: ['name', 'region', 'game', 'focus', 'description', 'memberCount', 'discordUrl', 'websiteUrl', 'photoUrl', 'logoUrl', 'established', 'sortOrder', 'published', 'nameEn', 'regionEn', 'gameEn', 'focusEn', 'descriptionEn', 'establishedEn'] },
-  leadership: { title: '임원진', endpoint: '/api/admin/leadership', fields: ['name', 'role', 'discord', 'description', 'duties', 'avatarUrl', 'avatar', 'avatarGradient', 'sortOrder', 'published', 'nameEn', 'roleEn', 'descriptionEn', 'dutiesEn', 'detailsEn', 'competenciesEn'] },
+  leadership: { title: '운영진', endpoint: '/api/admin/leadership', fields: ['name', 'role', 'discord', 'description', 'duties', 'avatarUrl', 'avatar', 'avatarGradient', 'sortOrder', 'published', 'nameEn', 'roleEn', 'descriptionEn', 'dutiesEn', 'detailsEn', 'competenciesEn'] },
   timeline: { title: '연혁', endpoint: '/api/admin/timeline', fields: ['dateLabel', 'title', 'description', 'sortOrder', 'published', 'titleEn', 'descriptionEn', 'dateLabelEn'] },
   ships: { title: '함선DB', endpoint: '/api/admin/ships', fields: [] }
 };
@@ -134,7 +134,7 @@ const FORM_GROUPS = {
   events: [['일정 내용', ['title', 'description', ['type', 'status']]], ['날짜와 시간', [['eventDate', 'startTime'], 'dateLabel']], ['게시 설정', ['published']]],
   gallery: [['사진 설명', ['title', 'description', ['category', 'date']]], ['게시 설정', ['sortOrder', 'published']]],
   'partner-fleets': [['함대 정보', ['name', ['region', 'game'], 'focus', 'description', ['memberCount', 'established']]], ['연결 주소', ['discordUrl', 'websiteUrl']], ['사진과 로고', ['photoUrl', 'logoUrl']], ['게시 설정', ['sortOrder', 'published']]],
-  leadership: [['임원 정보', ['name', 'role', 'discord', 'description', 'duties']], ['프로필 사진', ['avatarUrl', ['avatar', 'avatarGradient']]], ['게시 설정', ['sortOrder', 'published']]],
+  leadership: [['운영진 정보', ['name', 'role', 'discord', 'description', 'duties']], ['프로필 사진', ['avatarUrl', ['avatar', 'avatarGradient']]], ['게시 설정', ['sortOrder', 'published']]],
   timeline: [['연혁 내용', ['dateLabel', 'title', 'description']], ['게시 설정', ['sortOrder', 'published']]]
 };
 
@@ -177,7 +177,7 @@ const FIELD_HELP = {
 const TEXTAREA_FIELDS = new Set(['content', 'contentEn', 'description', 'duties', 'descriptionEn', 'dutiesEn']);
 const URL_FIELDS = ['discordUrl', 'websiteUrl', 'photoUrl', 'logoUrl', 'avatarUrl'];
 const NUMBER_FIELDS = ['sortOrder', 'memberCount'];
-// 임원진 영어 상세 항목·핵심 역량: 줄 단위 입력칸으로 그리고, 서버에는 예전과 같은 배열 글자로 보낸다.
+// 운영진 영어 상세 항목·핵심 역량: 줄 단위 입력칸으로 그리고, 서버에는 예전과 같은 배열 글자로 보낸다.
 const REPEAT_FIELDS = { detailsEn: 'details', competenciesEn: 'competencies' };
 const PUBLIC_LINKS = { notices: '/#notices', events: '/#schedule', gallery: '/#gallery', 'partner-fleets': '/#partner-fleets', leadership: '/#leadership', timeline: '/#timeline', ships: '/#ships' };
 const DUPLICATE_TABS = new Set(['notices', 'events', 'partner-fleets', 'leadership', 'timeline']);
@@ -780,7 +780,7 @@ function rowMeta(item) {
 function buildStandardRow(item) {
   const tab = state.tab;
   const selected = state.editing?.id === item.id;
-  const name = item.title || item.name || (tab === 'leadership' ? '임원' : tab === 'partner-fleets' ? '협력함대' : '(제목 없음)');
+  const name = item.title || item.name || (tab === 'leadership' ? '운영진' : tab === 'partner-fleets' ? '협력함대' : '(제목 없음)');
   const button = el('button', `item-button${selected ? ' active' : ''}`);
   button.type = 'button';
   button.dataset.id = item.id;
@@ -1171,7 +1171,7 @@ function renderCheckbox(field, item) {
   return `<label class="check-row"><input type="checkbox" name="${field}" ${checked ? 'checked' : ''}> ${CHECK_LABELS[field] || LABELS[field]}</label>`;
 }
 
-// 임원진 영어 상세 항목·핵심 역량: 줄은 enhanceForm 이 DOM으로 채운다. 서버로 가는 값은 숨은 입력칸 하나다.
+// 운영진 영어 상세 항목·핵심 역량: 줄은 enhanceForm 이 DOM으로 채운다. 서버로 가는 값은 숨은 입력칸 하나다.
 function renderRepeatField(field, original) {
   const values = Array.isArray(original) ? original : [];
   const value = values.length ? JSON.stringify(values) : '';

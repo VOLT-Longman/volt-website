@@ -281,10 +281,10 @@ test('C09: 용어집 낱말은 무역 경로·무역플래너 화면의 낱말�
 test('B09: 영어 화면의 스트리머 이름은 로마자와 한글을 함께 적고, 가입 1단계 이름은 단추와 같다', async ({ page }) => {
     await mockApi(page);
     await gotoSection(page, '#streamers');
-    await expect(page.locator('#streamers-grid h3')).toHaveText(['루디', '페르마', '쿠욱밥']);
+    await expect(page.locator('#streamers-grid h3')).toHaveText(['페르마']);
     await page.locator('.nav-lang [data-set-lang="en"]').click();
-    await expect(page.locator('#streamers-grid h3')).toHaveText(['Rudy (루디)', 'Perma (페르마)', 'Kookbap (쿠욱밥)']);
-    await expect(page.locator('#footer-streamers-list a')).toHaveText(['Rudy (루디)', 'Perma (페르마)', 'Kookbap (쿠욱밥)']);
+    await expect(page.locator('#streamers-grid h3')).toHaveText(['Perma (페르마)']);
+    await expect(page.locator('#footer-streamers-list a')).toHaveText(['Perma (페르마)']);
     await gotoSection(page, '#join');
     await expect(page.locator('#join .join-buttons-top a').first()).toHaveText('Fill out the application form ↗');
     await expect(page.locator('#join-steps')).toContainText('Fill out the application form');

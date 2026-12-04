@@ -6341,7 +6341,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 }
 
 /* ==========================================================================
-   공지/임원진 레이아웃 최적화 (피드형 공지 + 요약 임원진 카드 + 상세 모달)
+   공지/운영진 레이아웃 최적화 (피드형 공지 + 요약 운영진 카드 + 상세 모달)
    ========================================================================== */
 
 /* 공지: 3열 그리드 → 중앙 정렬 단일 피드, 본문은 excerpt로 축약 */
@@ -6369,7 +6369,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     color: var(--volt-orange);
 }
 
-/* 임원진: auto-fit 균형 그리드 + 콘텐츠 기반 높이(align-items:start) */
+/* 운영진: auto-fit 균형 그리드 + 콘텐츠 기반 높이(align-items:start) */
 
 .leader-more {
     display: inline-block;
@@ -6379,7 +6379,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     color: var(--volt-orange);
 }
 
-/* 임원진 상세 모달 */
+/* 운영진 상세 모달 */
 .leader-modal-top {
     display: flex;
     gap: 16px;
@@ -6406,7 +6406,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 }
 
 /* ==========================================================================
-   공지/임원진 2차 고도화 (정보 밀도·위계·조직 보드형)
+   공지/운영진 2차 고도화 (정보 밀도·위계·조직 보드형)
    ========================================================================== */
 
 /* 상단 여백 축소 + 컨테이너 폭 확장(좌우 검은 여백 감소) — 두 섹션에 한정 */
@@ -6444,7 +6444,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     text-decoration: underline;
 }
 
-/* --- 임원진: CEO wide + 임원 2열 compact 보드 --- */
+/* --- 운영진: CEO wide + 임원 2열 compact 보드 --- */
 
 .leader-card:not(.ceo-card) {
     padding: 20px;
@@ -6479,7 +6479,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 }
 
 /* ==========================================================================
-   공지/임원진 3차 정리 (CEO wide 실제 구현 + 공지 강조 1개 + 밀도)
+   공지/운영진 3차 정리 (CEO wide 실제 구현 + 공지 강조 1개 + 밀도)
    ========================================================================== */
 
 #notices .section-header,
@@ -6537,7 +6537,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     line-clamp: 3;
 }
 
-/* --- 임원진: CEO wide 실제 3열 그리드 + 임원 compact --- */
+/* --- 운영진: CEO wide 실제 3열 그리드 + 임원 compact --- */
 .leadership-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));

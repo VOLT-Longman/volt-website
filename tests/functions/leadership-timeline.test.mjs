@@ -11,7 +11,7 @@ import { onRequestGet as timelinePublic } from '../../functions/api/timeline.js'
 import { leaderInput, mapLeader, mapPartnerFleet, partnerFleetInput, timelineInput } from '../../functions/_shared/cms.js';
 import { TEST_ENV, adminCookie, createMockDb, jsonRequest } from './helpers.mjs';
 
-test('임원진/연혁 관리 API: 비인증 → 401, DB 접근 없음', async () => {
+test('운영진/연혁 관리 API: 비인증 → 401, DB 접근 없음', async () => {
     const db = createMockDb(() => []);
     const env = { ...TEST_ENV, DB: db };
     for (const handler of [leadershipAdmin, timelineAdmin]) {
@@ -21,7 +21,7 @@ test('임원진/연혁 관리 API: 비인증 → 401, DB 접근 없음', async (
     assert.equal(db.calls.length, 0);
 });
 
-test('임원진 API: POST → INSERT 바인딩 + 201', async () => {
+test('운영진 API: POST → INSERT 바인딩 + 201', async () => {
     const db = createMockDb(() => []);
     const env = { ...TEST_ENV, DB: db };
     const request = jsonRequest('https://volt.ceo/api/admin/leadership', {
@@ -37,7 +37,7 @@ test('임원진 API: POST → INSERT 바인딩 + 201', async () => {
     assert.equal(item.sortOrder, 5);
 });
 
-test('임원진 API: 이름 누락 → 422', async () => {
+test('운영진 API: 이름 누락 → 422', async () => {
     const env = { ...TEST_ENV, DB: createMockDb(() => []) };
     const request = jsonRequest('https://volt.ceo/api/admin/leadership', {
         cookie: await adminCookie(),

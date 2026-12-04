@@ -2230,7 +2230,7 @@ select[aria-invalid="true"] {
 }
 
 /* 14. WP-B(admin.js)에서 쓰는 작은 보충 규칙 ------------------------------ */
-/* 임원진 영어 상세 항목·핵심 역량: 한 줄씩 추가·삭제하는 입력 묶음 */
+/* 운영진 영어 상세 항목·핵심 역량: 한 줄씩 추가·삭제하는 입력 묶음 */
 .repeat-field {
 	display: grid;
 	gap: var(--space-2);
@@ -2293,7 +2293,7 @@ select[aria-invalid="true"] {
 	margin-bottom: var(--space-3);
 }
 
-/* wave2b:builds — 빌드 모음 관리(임원진 추천 · 숨김). 결과 줄은 정리 결과와 같은 모양. */
+/* wave2b:builds — 빌드 모음 관리(운영진 추천 · 숨김). 결과 줄은 정리 결과와 같은 모양. */
 #builds-result:empty,
 #builds-list:empty {
 	display: none;

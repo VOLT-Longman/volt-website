@@ -1,6 +1,6 @@
 /* global $, el, api, state, setSaveBusy, toolsToast, toolsErrorText */
 
-// wave2b:builds — 빌드 모음 관리(임원진 추천 · 숨김). 서버: /api/admin/builds (functions/_shared/shared-builds.js).
+// wave2b:builds — 빌드 모음 관리(운영진 추천 · 숨김). 서버: /api/admin/builds (functions/_shared/shared-builds.js).
 // 화면은 el()/createElement 로만 만든다(HTML 문자열을 넣지 않는다). 공개 목록과 같은 규칙: 작성자 이름은 작성자가 표시를 고른 경우에만 있다.
 
 const BUILDS_PURPOSES = { combat: '전투', cargo: '화물', mining: '채광', exploration: '탐사', rescue: '구조', racing: '레이싱', other: '기타' };
@@ -17,7 +17,7 @@ function buildRow(item) {
   const row = el('article', 'build-admin-row');
   row.dataset.buildId = item.id;
   const head = el('div', 'build-admin-head');
-  if (item.staffPick) head.append(el('span', 'badge badge-info', '임원진 추천'));
+  if (item.staffPick) head.append(el('span', 'badge badge-info', '운영진 추천'));
   if (item.hidden) head.append(el('span', 'badge badge-danger', '숨김'));
   head.append(el('strong', '', item.title));
   const meta = [item.ship, BUILDS_PURPOSES[item.purpose] || item.purpose, item.author || '이름 표시 안 함', item.gameBuild ? `게임 빌드 ${item.gameBuild}` : '게임 빌드 기록 없음', `${String(item.createdAt || '').slice(0, 10)} 공개`];
@@ -31,7 +31,7 @@ function buildRow(item) {
   note.value = item.pickNote || '';
   noteLabel.append(note);
   const actions = el('div', 'tool-actions');
-  const pick = el('button', item.staffPick ? 'quiet' : 'primary', item.staffPick ? '추천 해제' : '임원진 추천으로 고르기');
+  const pick = el('button', item.staffPick ? 'quiet' : 'primary', item.staffPick ? '추천 해제' : '운영진 추천으로 고르기');
   pick.type = 'button';
   pick.addEventListener('click', () => updateBuild(item, { staffPick: !item.staffPick, ...(item.staffPick ? {} : { pickNote: note.value }) }, row));
   const saveNote = el('button', 'quiet', '메모 저장');
@@ -55,7 +55,7 @@ async function updateBuild(item, change, row) {
   try {
     const data = await api(`/api/admin/builds/${encodeURIComponent(item.id)}`, { method: 'PUT', body: JSON.stringify(change) });
     if (data.item) row.replaceWith(buildRow(data.item));
-    const message = change.hidden === true ? '숨겼습니다.' : change.hidden === false ? '다시 보이게 했습니다.' : change.staffPick === true ? '임원진 추천으로 골랐습니다.' : change.staffPick === false ? '추천을 해제했습니다.' : '추천 메모를 저장했습니다.';
+    const message = change.hidden === true ? '숨겼습니다.' : change.hidden === false ? '다시 보이게 했습니다.' : change.staffPick === true ? '운영진 추천으로 골랐습니다.' : change.staffPick === false ? '추천을 해제했습니다.' : '추천 메모를 저장했습니다.';
     setBuildsResult(`「${item.title}」 ${message}`, 'success');
     toolsToast(message);
   } catch (caught) {

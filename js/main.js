@@ -398,7 +398,7 @@
         });
     }
 
-    // 임원진 UI는 js/leadership.js로 분리(window.VOLT_LEADERSHIP). 호출부 무변경용 위임 shim.
+    // 운영진 UI는 js/leadership.js로 분리(window.VOLT_LEADERSHIP). 호출부 무변경용 위임 shim.
     function renderLeaders() { return window.VOLT_LEADERSHIP?.renderLeaders?.(); }
 
     function renderStreamers() {
@@ -2752,7 +2752,7 @@
             // 참가 여부를 바꾼 뒤에는 마이페이지의 참가 일정 목록을 다시 받게 한다.
             renderMyPage: () => { window.VOLT_MYPAGE?.invalidateRsvps?.(); renderMyPage(); },
         });
-        // 임원진 UI 계층 — 데이터 접근(CMS 우선 + 정적 폴백)·공용 유틸 주입 (G4).
+        // 운영진 UI 계층 — 데이터 접근(CMS 우선 + 정적 폴백)·공용 유틸 주입 (G4).
         window.VOLT_LEADERSHIP?.init?.({
             escapeHtml, tx, txArr, i18nT, observeNewReveals, openModal, trackEvent,
             getLeadership: () => data.leadership,

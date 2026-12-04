@@ -11,7 +11,7 @@ import { onRequestGet as oauthStart } from '../../functions/auth/discord/login.j
 import { onRequestGet as oauthCallback } from '../../functions/auth/discord/callback.js';
 
 function environment() {
-  return { ...TEST_ENV, DB: createSqliteDb(), ADMIN_DISCORD_ROLES: '["대표이사","임원진"]', DISCORD_ROLE_MAP: '{"ceo":"대표이사","executive":"임원진","auditor":"감찰","member":"VOLT 함대원"}' };
+  return { ...TEST_ENV, DB: createSqliteDb(), ADMIN_DISCORD_ROLES: '["대표이사","운영진"]', DISCORD_ROLE_MAP: '{"ceo":"대표이사","executive":"운영진","auditor":"감찰","member":"VOLT 함대원"}' };
 }
 const requestFor = (cookie, env = {}) => jsonRequest('https://www.volt.ceo/api/admin/session', { method: 'GET', cookie, ...env });
 async function signedIn(role = 'ceo', env = environment()) {

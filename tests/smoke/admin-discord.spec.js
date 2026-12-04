@@ -25,7 +25,7 @@ test('CMS Discord login displays the personal account and logs out only the CMS 
 
 test('CMS OAuth return signs in once and removes the callback marker from the URL', async ({ page }) => {
   let logins = 0;
-  await page.route('**/api/admin/session', (route) => route.fulfill({ json: { authenticated: logins > 0, discordLoginEnabled: true, identity: { method: 'discord', displayName: '관리자 B', roles: ['임원진'] } } }));
+  await page.route('**/api/admin/session', (route) => route.fulfill({ json: { authenticated: logins > 0, discordLoginEnabled: true, identity: { method: 'discord', displayName: '관리자 B', roles: ['운영진'] } } }));
   await page.route('**/api/admin/discord-login', (route) => { logins++; return route.fulfill({ json: { ok: true } }); });
   await page.route('**/api/admin/notices{,?*}', (route) => route.fulfill({ json: { items: [] } }));
   await page.goto('/admin/?discord=1');
@@ -38,10 +38,10 @@ test('CMS OAuth return signs in once and removes the callback marker from the UR
 
 test('a rejected Discord role stays on the login screen and explains the denial', async ({ page }) => {
   await page.route('**/api/admin/session', (route) => route.fulfill({ json: { authenticated: false, discordLoginEnabled: true } }));
-  await page.route('**/api/admin/discord-login', (route) => route.fulfill({ status: 403, json: { error: '대표이사 또는 임원진 역할의 관리자만 접근할 수 있습니다.' } }));
+  await page.route('**/api/admin/discord-login', (route) => route.fulfill({ status: 403, json: { error: '대표이사 또는 운영진 역할의 관리자만 접근할 수 있습니다.' } }));
   await page.goto('/admin/');
   await page.locator('#discord-login-button').click();
-  await expect(page.locator('#login-message')).toContainText('대표이사 또는 임원진');
+  await expect(page.locator('#login-message')).toContainText('대표이사 또는 운영진');
   await expect(page.locator('#dashboard')).toBeHidden();
   await expect(page.locator('#discord-login-button')).toBeEnabled();
 });
