@@ -465,9 +465,9 @@ test.describe('로드아웃 편집기', () => {
         const metas = await page.locator('.loadout-finderlist .loadout-meta').allInnerTexts();
         expect(metas.length).toBeGreaterThan(0);
         expect(metas.every((line) => line.startsWith('S2'))).toBe(true);
-        await page.locator('.loadout-finderlist li').first().locator('[data-loadout-cart-add]').click();
+        await page.locator('.loadout-finderlist tbody tr').first().locator('[data-loadout-cart-add]').click();
         await expect(page.locator('[data-loadout-tab="cart"] .loadout-badge')).toHaveText('7');
-        await expect(page.locator('.loadout-finderlist li').first().locator('.loadout-delta')).toHaveText('담음 1');
+        await expect(page.locator('.loadout-finderlist tbody tr').first().locator('.loadout-delta')).toHaveText('담음 1');
     });
 
     test('로드아웃을 이름 붙여 저장하고 다시 불러온다', async ({ page }) => {
@@ -490,8 +490,9 @@ test.describe('로드아웃 편집기', () => {
         await openBuilds(page);
         await page.locator('[data-loadout-build-delete="0"]').click();
         await expect(page.locator('.loadout-buildlist li')).toHaveCount(0);
-        // 실드 저항이 방어 구역에 표시된다.
-        await expect(panel(page)).toContainText('물리 저항');
+        // 실드 저항·흡수가 방어 구역의 작은 표(피해 종류 × 저항·흡수)로 표시된다.
+        await expect(panel(page).locator('.loadout-shield-resist thead')).toContainText('물리');
+        await expect(panel(page).locator('.loadout-shield-resist tbody th').first()).toHaveText('저항');
     });
 
     test('모바일 390px: 가로 넘침 없이 부품을 바꿀 수 있다', async ({ browser }, testInfo) => {
@@ -697,7 +698,7 @@ test.describe('로드아웃 편집기', () => {
         await firstGunSlot(page).locator('[data-loadout-open]').click();
         const box = await page.locator('.loadout-picker').boundingBox();
         expect(box.width).toBeGreaterThan(1000);
-        await expect(page.locator('.loadout-opttable thead th')).toContainText(['부품', 'DPS', '지속 DPS', '알파', '사거리', '소비 전력', '분당 발사', '탄속', '탄창', '부품 내구도', '최저가']);
+        await expect(page.locator('.loadout-opttable thead th')).toContainText(['부품', 'DPS', '지속 DPS', '알파', '탄 도달 거리', '소비 전력', '분당 발사', '탄속', '탄창', '부품 내구도', '최저가']);
         expect(await page.locator('.loadout-optrows tr').count()).toBeGreaterThan(8);
         const visibleRows = await page.locator('.loadout-optrows tr').evaluateAll((list) => { const wrap = document.querySelector('.loadout-optwrap').getBoundingClientRect(); return list.filter((el) => el.getBoundingClientRect().bottom <= wrap.bottom).length; });
         // 한영 이름을 두 줄로 보여 주는 표에서도 최소 다섯 후보를 바로 비교한다.
@@ -805,7 +806,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(draw).toHaveClass(/is-good/);
         await expect(draw).toContainText('−0.9');
         // 같은 수치는 그 칸에서만 「동일」이라고 한다(전체가 같다는 뜻으로 읽히지 않게).
-        await expect(page.locator('.loadout-optrows .loadout-cmp-cell', { hasText: '동일' }).first()).toContainText(/DPS|알파|사거리|소비 전력/);
+        await expect(page.locator('.loadout-optrows .loadout-cmp-cell', { hasText: '동일' }).first()).toContainText(/DPS|알파|탄 도달 거리|소비 전력/);
         // 목록 전체에서 소비 전력이 늘어나는 후보는 모두 불리, 줄어드는 후보는 모두 유리로 표시된다.
         const chips = await page.locator('.loadout-optrows .loadout-cmp-cell', { hasText: '소비 전력' }).locator('.loadout-delta:not(:text-is("동일"))').evaluateAll((list) => list.map((el) => [el.textContent.includes('+'), el.classList.contains('is-bad')]));
         expect(chips.length).toBeGreaterThan(1);
@@ -839,10 +840,10 @@ test.describe('로드아웃 편집기', () => {
         await expect(weapons.locator('h4')).toContainText('6곳');
         const nose = weapons.locator('.loadout-slot').first();
         await expect(nose.locator('.loadout-slot-label')).toContainText('기수');
-        // 줄 안에서 바로 판단할 수 있게 순간 DPS와 지속 DPS·탄속·사거리가 보인다.
+        // 줄 안에서 바로 판단할 수 있게 순간 DPS와 지속 DPS·탄속·탄 도달 거리(유효 사거리가 아니다)가 보인다.
         await expect(nose.locator('.loadout-metric b')).toHaveText('1,266');
         await expect(nose.locator('.loadout-slot-facts')).toContainText('지속 879');
-        await expect(nose.locator('.loadout-slot-facts')).toContainText('사거리');
+        await expect(nose.locator('.loadout-slot-facts')).toContainText('탄 도달 거리');
         // 무기를 바꿔도 자리 수·위치 이름·수치와 연결된 마운트 카드가 유지된다.
         await nose.locator('[data-loadout-open]').click();
         await pick(page, 'e4afc8b4-da61-4efb-af7e-f003d9900d96').click();

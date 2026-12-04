@@ -75,6 +75,29 @@ test('계산식: 무기 종류별 초당 피해', () => {
     assert.equal(calc.weaponRange({ w: { speed: 1200, life: 1.67 } }), 2004);
 });
 
+test('계산식: 탄창 피해·비우는 시간은 따로 계산하고 지속 DPS에 넣지 않는다', () => {
+    // 산탄: 1발 = 8펠릿 × 10 = 80, 탄약 20발 → 탄창 피해 1600, 분당 120발 → 10초
+    const scatter = { w: { kind: 'single', rpm: 120, pellets: 8, ammo: 20, dmg: { physical: 10 } } };
+    assert.deepEqual(calc.weaponMagazine(scatter), { rounds: 20, damage: 1600, seconds: 10 });
+    assert.equal(calc.weaponSustain(scatter).dps, calc.weaponStats(scatter).dps);
+    // 충전식·빔·탄약 없는 무기는 탄약 소모 방식이 확인되지 않아 계산하지 않는다.
+    assert.equal(calc.weaponMagazine({ w: { kind: 'charged', rpm: 60, charge: 1, ammo: 10, dmg: { physical: 100 } } }), null);
+    assert.equal(calc.weaponMagazine({ w: { kind: 'beam', ammo: 10, beamDps: { energy: 100 } } }), null);
+    assert.equal(calc.weaponMagazine({ w: { kind: 'rapid', rpm: 600, regen: { load: 30, perSec: 5 }, dmg: { energy: 10 } } }), null);
+    // 실탄 무기인데 발당 발열이 없으면 '발열 자료 없음'으로 표시한다(과열 계산 없음).
+    assert.equal(calc.ammoWithoutHeat(scatter), true);
+    assert.equal(calc.ammoWithoutHeat({ w: { kind: 'rapid', ammo: 100, heat: 2, oh: { max: 100 } } }), false);
+    assert.equal(calc.ammoWithoutHeat({ w: { kind: 'rapid', regen: { load: 30 } } }), false);
+    // 실제 자료: 게임 파일의 산탄총·매스 드라이버는 과열 한도가 있어도 발당 발열이 0이라 오래 쏠 때의 제한이 없다.
+    const noHeat = Object.values(items).filter((item) => calc.isGun(item) && calc.ammoWithoutHeat(item));
+    assert.ok(noHeat.length > 0);
+    for (const item of noHeat) assert.equal(calc.weaponSustain(item).limit, '');
+});
+
+test('요약: 쓰지 않는 질량 합계를 더 이상 만들지 않는다', () => {
+    assert.equal(Object.hasOwn(calc.summarize(asgard, items, {}), 'mass'), false);
+});
+
 test('장착 규칙: 크기·종류가 맞는 부품만, 전용 부품은 해당 함선에만', () => {
     const slot = { min: 3, max: 3, acc: [{ type: 'WeaponGun', subs: ['Gun'] }] };
     assert.equal(calc.fitsSlot({ type: 'WeaponGun', sub: 'Gun', size: 3 }, slot, {}), true);
@@ -427,4 +450,30 @@ test('퀀텀 이동 계산에 잘못된 거리를 넣으면 시간이 나오지 
     const quantum = { speed: 2e8, accel: 1e7, spool: 4 };
     for (const distance of [-1, 0, NaN, Infinity]) assert.equal(calc.quantumTravelTime(quantum, distance), 0);
     assert.ok(calc.quantumTravelTime(quantum, 30) > 0);
+});
+
+test('S3 트랙터 빔: 화면 종류는 트랙터 빔이지만 장착 규칙은 게임 자료의 종류(샐비징 헤드)를 따른다', () => {
+    const s3 = Object.entries(items).filter(([, item]) => item.displayType === 'TractorBeam');
+    assert.deepEqual(s3.map(([, item]) => item.cls).sort(), ['GRIN_TractorBeam_S3', 'WEP_TractorBeam_S3_Military_1', 'WEP_TractorBeam_S3_Utility_1', 'WEP_TractorBeam_S3_Utility_2']);
+    for (const [, item] of s3) {
+        assert.equal(item.type, 'SalvageHead');
+        assert.equal(calc.fitsSlot(item, { min: 3, max: 3, acc: [{ type: 'SalvageHead' }] }, {}), true);
+        assert.equal(calc.fitsSlot(item, { min: 3, max: 3, acc: [{ type: 'TractorBeam' }] }, {}), false);
+    }
+    // 발사 동작에 샐비징이 있는 진짜 샐비징 헤드(Baler·Salvation)는 그대로 샐비징 빔이다.
+    for (const cls of ['Salvage_Head_standard', 'Salvage_Head_Salvation']) {
+        const item = Object.values(items).find((entry) => entry.cls === cls);
+        assert.equal(item.type, 'SalvageHead');
+        assert.equal(item.displayType, undefined);
+    }
+});
+
+test('견본 정의(Mining Modules)는 숨기고 수치는 바꾸지 않는다', () => {
+    const template = items['c771d921-e4b1-4e45-85fa-8b517aca3d70'];
+    assert.equal(template.cls, 'Mining_Modules');
+    assert.equal(template.hidden, true);
+    // 실제 상점 제품인 채광 모듈은 숨기지 않는다.
+    const shown = Object.values(items).filter((item) => item.type === 'MiningModifier' && !item.hidden);
+    assert.ok(shown.length >= 29);
+    assert.ok(shown.some((item) => item.cls === 'Mining_Modules_VehicleMod_ROCds'));
 });

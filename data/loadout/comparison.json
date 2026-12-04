@@ -9,12 +9,15 @@
     "SEntityComponentMiningLaserParams",
     "EntityComponentAttachableModifierParams",
     "ItemResourceComponentParams.states[Online].deltas",
-    "SItemPortContainerComponentParams.resourceNetworkPowerPools"
+    "SItemPortContainerComponentParams.resourceNetworkPowerPools",
+    "SWeaponActionFireSalvageRepairParams",
+    "SSalvageModifier"
   ],
   "limitations": {
     "miningCombination": "Only a single non-neutral power multiplier per channel is evaluated; overlapping modifiers remain separate.",
     "radarDetectionDistance": "unverified",
-    "partialPowerPerformance": "unverified; allocation is a budget plan, not an ammo/regen simulation"
+    "partialPowerPerformance": "unverified; allocation is a budget plan, not an ammo/regen simulation",
+    "salvageCombination": "Head and module values are raw; the game files give no formula for a combined salvage rate, so none is calculated."
   },
   "items": {
     "c771d921-e4b1-4e45-85fa-8b517aca3d70": {
@@ -65,12 +68,28 @@
       "powerLimits": {
         "max": 1,
         "min": 1
+      },
+      "salvageHead": {
+        "mode": "Salvage",
+        "materialEfficiency": 1,
+        "hitRadius": 0,
+        "maxBeamDistance": 150,
+        "rampUpTime": 1,
+        "maxHealthRepairRate": 10
       }
     },
     "f11efdf3-d564-4122-be35-6d00be27ac9a": {
       "powerLimits": {
         "max": 1,
         "min": 1
+      },
+      "salvageHead": {
+        "mode": "Salvage",
+        "materialEfficiency": 1,
+        "hitRadius": 0,
+        "maxBeamDistance": 150,
+        "rampUpTime": 1,
+        "maxHealthRepairRate": 10
       }
     },
     "06de143e-4e28-4cb7-8e1d-e04017aae514": {
@@ -131,6 +150,46 @@
           "outsideRangeBufferDistance": 120
         },
         "ping": 2.5
+      }
+    },
+    "9dd4d8a5-49ab-493f-93cb-0536050cd9b4": {
+      "salvageModule": {
+        "fireActionIndex": 0,
+        "salvageSpeedMultiplier": 0.05,
+        "radiusMultiplier": 6,
+        "extractionEfficiency": 0.6
+      }
+    },
+    "98e0e5ac-3a76-4f3f-be2f-7fabf65a8826": {
+      "salvageModule": {
+        "fireActionIndex": 0,
+        "salvageSpeedMultiplier": 0.15,
+        "radiusMultiplier": 3.5,
+        "extractionEfficiency": 0.9
+      }
+    },
+    "089f7dc6-8ff1-415b-832d-7a96b92afdfc": {
+      "salvageModule": {
+        "fireActionIndex": 0,
+        "salvageSpeedMultiplier": 0.7,
+        "radiusMultiplier": 1.5,
+        "extractionEfficiency": 0.8
+      }
+    },
+    "81d7c828-42b2-46e8-b2e3-6798bdc32c23": {
+      "salvageModule": {
+        "fireActionIndex": 0,
+        "salvageSpeedMultiplier": 0.6,
+        "radiusMultiplier": 1.5,
+        "extractionEfficiency": 1
+      }
+    },
+    "1743f1e2-0558-45f6-bc80-d604daf97123": {
+      "salvageModule": {
+        "fireActionIndex": 0,
+        "salvageSpeedMultiplier": 0.8,
+        "radiusMultiplier": 1,
+        "extractionEfficiency": 1
       }
     },
     "e17408e8-e1ad-4402-9cd9-3e05425a291a": {

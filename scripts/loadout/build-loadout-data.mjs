@@ -247,8 +247,12 @@ function main() {
             DAMAGE_KEYS.forEach((key, index) => { const row = list[index]; if (row && (row.Min || row.Max)) out[key] = [round(row.Min, 3) || 0, round(row.Max, 3) || 0]; });
             return out;
         };
+        // 게임 자료의 종류(Type)는 샐비징 헤드인데 발사 동작이 트랙터 빔 하나뿐인 부품(S3 트랙터 빔 4종).
+        // 장착 규칙은 게임의 종류(type)를 그대로 따르고, 화면에 보이는 종류 이름만 트랙터 빔으로 쓰도록 displayType 을 단다.
+        const fireTypes = (weapon?.fireActions || []).map((action) => action?.__type).filter(Boolean);
+        const displayType = def.Type === 'SalvageHead' && fireTypes.length && fireTypes.every((kind) => kind === 'SWeaponActionFireTractorBeamParams') ? 'TractorBeam' : undefined;
         return prune({
-            cls, type: def.Type, sub: def.SubType && def.SubType !== 'UNDEFINED' ? def.SubType : undefined, size: def.Size, grade: GRADES[def.Grade] || undefined,
+            cls, type: def.Type, sub: def.SubType && def.SubType !== 'UNDEFINED' ? def.SubType : undefined, displayType, size: def.Size, grade: GRADES[def.Grade] || undefined,
             klass, dtype, name: localize(def.Localization?.Name) || cls, short: localize(def.Localization?.ShortName) || undefined,
             mfr: manufacturer.name, mfrCode: manufacturer.code,
             hp: round(component(entity, 'SHealthComponentParams')?.Health, 0),
@@ -468,7 +472,17 @@ function main() {
     // 이름이 같아도("Remote Turret" 등) 서로 다른 물건이므로, 수치까지 완전히 같고 쓰이지 않는 복사본만 숨긴다.
     const PRODUCT_TYPES = new Set(['WeaponGun', 'Shield', 'PowerPlant', 'Cooler', 'QuantumDrive', 'JumpDrive', 'Radar', 'Missile', 'Bomb', 'EMP', 'QuantumInterdictionGenerator', 'WeaponMining', 'MiningModifier', 'SalvageModifier', 'SalvageHead', 'TractorBeam']);
     const sameStats = (a, b) => { const strip = ({ cls: _cls, ...rest }) => JSON.stringify(rest); return strip(a) === strip(b); };
-    const productStats = { groups: 0, hidden: 0, variants: 0 };
+    const productStats = { groups: 0, hidden: 0, variants: 0, templates: 0 };
+    // 견본 정의: 판매 제품 종류인데 게임 자료의 설명과 상점 표시 이름이 모두 비어 있고(@LOC_EMPTY 또는 상점 정보 없음)
+    // 어떤 함선에도 달려 나오지 않는 것. 예: 이름 자리에 상점 분류 문구("Mining Modules")가 들어간 채광 모듈 기본 정의.
+    // 수치는 그대로 두고 선택 목록에서만 숨긴다.
+    for (const [id, item] of Object.entries(items)) {
+        if (item.hidden || usage.get(id) || !PRODUCT_TYPES.has(item.type)) continue;
+        const entity = entityOf(df.recordById.get(id));
+        const def = component(entity, 'SAttachableComponentParams')?.AttachDef;
+        const empty = (key) => !key || /^@LOC_EMPTY$/i.test(String(key));
+        if (empty(def?.Localization?.Description) && empty(component(entity, 'SCItemPurchasableParams')?.displayName)) { item.hidden = true; productStats.templates += 1; }
+    }
     for (const ids of productGroups.values()) {
         if (ids.length < 2) continue;
         productStats.groups += 1;
@@ -498,7 +512,7 @@ function main() {
     write('index.json', { version, ships: shipList, aliases: shipAliases });
     // 이름 문자열 열쇠: 한국어 표기 생성기(loadout:ko)가 같은 열쇠로 한국어 패치를 찾는다. 화면에서는 쓰지 않는다.
     write('namekeys.json', nameKeys);
-    console.log(`대표 제품 정리: 묶음 ${productStats.groups}개, 숨긴 내부 변형 ${productStats.hidden}종, 전용 변형 ${productStats.variants}종, 함선 별칭 ${Object.keys(shipAliases).length}척`);
+    console.log(`대표 제품 정리: 묶음 ${productStats.groups}개, 숨긴 내부 변형 ${productStats.hidden}종, 숨긴 견본 정의 ${productStats.templates}종, 전용 변형 ${productStats.variants}종, 함선 별칭 ${Object.keys(shipAliases).length}척`);
     for (const ship of ships.values()) write(`ships/${ship.cls}.json`, ship);
     const sample = (cls) => { const ship = ships.get(cls); return ship ? Math.round(calc.summarize(ship, items, {}).dps.total) : null; };
     const meta = {

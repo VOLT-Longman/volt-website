@@ -200,3 +200,21 @@ test('근접 방어포(PDC)는 파일럿 화력이 아니라 터렛 화력으로
     assert.ok(pdcGuns > 0);
     assert.equal(calc.summarize(polaris, items, {}).dps.pilot, 0);
 });
+
+test('샐비징: 헤드와 스크래퍼 모듈은 게임 자료의 원래 값만 담고 결합 값은 만들지 않는다', () => {
+    const baler = items['f8aabcb1-83b9-4b08-8846-acc77082cd4d'];
+    assert.deepEqual(baler.salvageHead, { mode: 'Salvage', materialEfficiency: 1, hitRadius: 0, maxBeamDistance: 150, rampUpTime: 1, maxHealthRepairRate: 10 });
+    const abrade = items['98e0e5ac-3a76-4f3f-be2f-7fabf65a8826'];
+    assert.deepEqual(abrade.salvageModule, { fireActionIndex: 0, salvageSpeedMultiplier: 0.15, radiusMultiplier: 3.5, extractionEfficiency: 0.9 });
+    // 트랙터 빔 전용 S3 헤드에는 샐비징 빔 자료가 없다.
+    assert.equal(items['ae2b705a-10ff-4551-aa98-c9803194e17a'].salvageHead, undefined);
+    // 레디그립 트랙터 모듈은 헤드의 트랙터 빔 동작(fireActionIndex 1)을 겨냥하므로 샐비징 값이 없다.
+    assert.equal(systems.items['cdcddccb-247c-4fcb-ab5b-915822159c87']?.salvageModule, undefined);
+    for (const values of Object.values(systems.items)) if (values.salvageModule) assert.equal(values.salvageModule.fireActionIndex, 0);
+    for (const values of Object.values(systems.items)) {
+        for (const key of Object.keys(values.salvageHead || {})) assert.ok(['mode', 'materialEfficiency', 'hitRadius', 'maxBeamDistance', 'rampUpTime', 'maxHealthRepairRate'].includes(key));
+        for (const key of Object.keys(values.salvageModule || {})) assert.ok(['fireActionIndex', 'salvageSpeedMultiplier', 'radiusMultiplier', 'extractionEfficiency'].includes(key));
+    }
+    assert.ok(systems.sourceFields.includes('SWeaponActionFireSalvageRepairParams'));
+    assert.ok(systems.sourceFields.includes('SSalvageModifier'));
+});

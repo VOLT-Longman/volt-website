@@ -34,6 +34,16 @@ const catalog = JSON.parse(fs.readFileSync('data/loadout/items.json', 'utf8')).i
 const comp = (entity, type) => entity.Components?.find((entry) => entry?.__type === type);
 const number = (v) => typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(6)) : null;
 const effects = (params) => Object.fromEntries(Object.entries(params || {}).filter(([, v]) => v && /^FloatModifier/.test(v.__type || '')).map(([key, value]) => [key, { kind: value.__type, value: number(value.value) }]));
+// Fire action slots that hold the salvage action on salvage heads. A scraper module only changes salvage when it
+// targets one of these slots; a module aimed at another slot (the head's tractor beam) has no salvage values.
+const salvageActionSlots = new Set();
+for (const [id, item] of Object.entries(catalog)) {
+    if (item.type !== 'SalvageHead') continue;
+    const record = df.recordById.get(id);
+    if (!record) continue;
+    const actions = comp(df.readRecord(record, 12), 'SCItemWeaponComponentParams')?.fireActions || [];
+    actions.forEach((action, index) => { if (action?.__type === 'SWeaponActionFireSalvageRepairParams') salvageActionSlots.add(index); });
+}
 const items = {};
 const sigNames = ['Infrared', 'Electromagnetic', 'CrossSection', 'Decibel', 'Resource', 'Identity', 'CommsSignal', 'Interactable'];
 for (const [id, item] of Object.entries(catalog)) {
@@ -69,6 +79,19 @@ for (const [id, item] of Object.entries(catalog)) {
             effects: modifiers, activation: mod.activationMethod, duration: times.length === 1 ? times[0] : null, charges: number(mod.charges),
         };
     }
+    // Salvage: raw values only. The game files give no formula for combining head and module values.
+    const salvageAction = (comp(entity, 'SCItemWeaponComponentParams')?.fireActions || []).find((action) => action?.__type === 'SWeaponActionFireSalvageRepairParams');
+    if (item.type === 'SalvageHead' && salvageAction) data.salvageHead = {
+        mode: salvageAction.salvageRepairMode ?? null, materialEfficiency: number(salvageAction.materialEfficiency), hitRadius: number(salvageAction.hitRadius),
+        maxBeamDistance: number(salvageAction.rangeParams?.maxBeamDistance), rampUpTime: number(salvageAction.rampUpTime), maxHealthRepairRate: number(salvageAction.maxHealthRepairRate),
+    };
+    if (item.type === 'SalvageModifier' && mod) {
+        const entry = mod.modifiers?.find((v) => v?.__type === 'ItemWeaponModifiersParams' && v.weaponModifier?.weaponStats?.salvageModifier?.__type === 'SSalvageModifier');
+        const raw = entry?.weaponModifier.weaponStats.salvageModifier;
+        if (raw && salvageActionSlots.has(entry.fireActionIndex)) data.salvageModule = {
+            fireActionIndex: number(entry.fireActionIndex), salvageSpeedMultiplier: number(raw.salvageSpeedMultiplier), radiusMultiplier: number(raw.radiusMultiplier), extractionEfficiency: number(raw.extractionEfficiency),
+        };
+    }
     if (Object.keys(data).length) items[id] = data;
 }
 const ships = {};
@@ -86,8 +109,8 @@ for (const [cls, ship] of Object.entries(research.ships)) {
 const result = {
     source: 'Star Citizen game files / VOLT extraction', gameVersion: build.Version, gameChangelist: build.RequestedP4ChangeNum,
     sourceSha256: createHash('sha256').update(bytes).digest('hex'), researchCommit: researchSource,
-    sourceFields: ['SCItemRadarComponentParams', 'SEntityComponentMiningLaserParams', 'EntityComponentAttachableModifierParams', 'ItemResourceComponentParams.states[Online].deltas', 'SItemPortContainerComponentParams.resourceNetworkPowerPools'],
-    limitations: { miningCombination: 'Only a single non-neutral power multiplier per channel is evaluated; overlapping modifiers remain separate.', radarDetectionDistance: 'unverified', partialPowerPerformance: 'unverified; allocation is a budget plan, not an ammo/regen simulation' },
+    sourceFields: ['SCItemRadarComponentParams', 'SEntityComponentMiningLaserParams', 'EntityComponentAttachableModifierParams', 'ItemResourceComponentParams.states[Online].deltas', 'SItemPortContainerComponentParams.resourceNetworkPowerPools', 'SWeaponActionFireSalvageRepairParams', 'SSalvageModifier'],
+    limitations: { miningCombination: 'Only a single non-neutral power multiplier per channel is evaluated; overlapping modifiers remain separate.', radarDetectionDistance: 'unverified', partialPowerPerformance: 'unverified; allocation is a budget plan, not an ammo/regen simulation', salvageCombination: 'Head and module values are raw; the game files give no formula for a combined salvage rate, so none is calculated.' },
     items, ships,
 };
 fs.writeFileSync('data/loadout/comparison.json', `${JSON.stringify(result, null, 2)}\n`);

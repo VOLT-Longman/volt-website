@@ -20,12 +20,12 @@
     let deps = {};
     const state = {
         meta: null, index: null, items: null, ko: null, ship: null, shipCls: '', overrides: {},
-        operation: { power: {}, activeModules: {} }, systems: {}, assemblies: new Set(), racks: new Set(), pickerMetrics: false, mining: [],
+        operation: { power: {}, activeModules: {} }, systems: {}, assemblies: new Set(), racks: new Set(), pickerMetrics: false, mining: [], ores: [], oresStatus: '', ore: '',
         equipmentGroup: '', query: '', openPath: '', pickerOrigin: '', pickerQuery: '', pickerSort: 'best', pickerGrade: '', pickerClass: '', pickerDamage: '', pickerKind: '', pickerSignal: '', pickerBuyable: false, pickerBulk: false, error: '', loading: false,
         prices: new Map(), priceState: new Map(), priceNames: new Map(), priceIds: new Map(), plan: { mode: 'cheapest', shops: {}, order: [] }, familyOpen: new Set(), keepPicker: false,
         shipMarket: { status: 'idle', data: [], fetchedAt: '' },
         cartOpen: false, detailShop: '', detailId: '', detailSlot: '', detailReturn: '', detailTab: 'stats', collapsed: new Set(), compact: window.matchMedia('(max-width: 640px)').matches, changedOnly: false, redo: [], pickerLimit: 80, pickerReverse: false,
-        tab: '', cart: {}, cartUndo: null, buildName: '', finderType: '', finderQuery: '', finderSize: '', finderSort: 'best', finderBuyable: false, finderLimit: 40, qtDistance: 30, compare: null, off: {}, shipMfr: '', shipKind: '', history: [], split: {}, buildsOpen: false, slot: 'A', alt: null,
+        tab: '', cart: {}, cartUndo: null, buildName: '', finderType: '', finderQuery: '', finderSize: '', finderSort: 'best', finderReverse: false, finderMetrics: false, finderBuyable: false, finderLimit: 40, qtDistance: 30, compare: null, off: {}, shipMfr: '', shipKind: '', history: [], split: {}, buildsOpen: false, slot: 'A', alt: null,
     };
 
     // 화면 문구(이 구역 전용). 정적 제목·설명은 js/i18n.js의 loadout.* 키를 쓴다.
@@ -44,6 +44,9 @@
             superUtility: '채광·작업', visibleSlots: '{shown}곳 표시 / 전체 {count}곳',
             radarSensitivity: '민감도', radarPiercing: '투과 계수', aimMin: '조준 보조 최소 거리', aimMax: '조준 보조 최대 거리',
             radarNote: '게임 자료의 기본 계수입니다. 실제 탐지 거리나 전력 배분에 따른 변화는 계산하지 않습니다.',
+            salvageEfficiency: '재료 효율', salvageHitRadius: '타격 반경', salvageBeamRange: '빔 최대 거리', salvageRampUp: '출력 상승 시간', salvageRepairRate: '최대 수리 속도',
+            salvageSpeed: '추출 속도', salvageRadius: '반경 배수', salvageExtraction: '추출 효율',
+            salvageNote: '게임 자료의 원래 값입니다. 헤드와 모듈 값을 합친 결합 효율은 게임 자료에 공식이 없어 계산하지 않습니다.',
             modulePower: '레이저 출력 배수', moduleExtraction: '추출 출력 배수', moduleCharge: '최적 구간 충전 속도 보정',
             passiveModule: '패시브 모듈 (상시 적용)', activeModule: '액티브 모듈 (직접 사용)', moduleNote: '채광 헤드 출력에 확인된 모듈 효과 하나를 적용합니다. 액티브 모듈은 효과를 켜야 반영됩니다. 여러 효과를 함께 썼을 때의 결과는 계산하지 않습니다.',
             shipImpact: '현재 함선 성능', stockComparison: '기본 구성 대비 변화', meteorRack: 'RSI 미티어 기본 랙', cycloneRack: '사이클론 MT 전용 랙',
@@ -53,7 +56,7 @@
             equipmentNav: '장비 종류', allEquipment: '전체 장비', clearFilters: '검색·필터 초기화', filteredEmpty: '조건에 맞는 부품이 없습니다. 검색어나 필터를 바꿔 보세요.', firepower: '화력', defense: '방어', systems: '파워·쿨러·시그니쳐', weaponCount: '무기', regenLabel: '실드 재생률', perSecond: '/초', seconds: '초',
             shieldCount: '실드 제너레이터', unitCount: '{count}기', signatureEm: 'EM 시그니쳐', signatureIr: 'IR 시그니쳐', qdSpeedLabel: '퀀텀 속도', spoolLabel: '스풀링', cooldownLabel: '쿨다운',
             equipped: '장착', costAll: '바꾼 부품 전부 상점 최저가 기준', crew: '승무원 {count}명', stockState: '기본 장착 상태', offState: '전원 꺼짐 {count}곳', rangeWarning: '최대 이동 거리 {range} Gm 초과 · 중간 급유가 필요합니다.', distanceInvalid: '1~999 Gm 사이 거리를 입력해 주세요.', changedCount: '{count}곳 변경됨',
-            burstDps: '순간 DPS', laserPower: '레이저 출력', instab: '불안정성', resistMod: '저항성', windowMod: '최적 충전 구간', blastRadius: '폭발 반경', empDmg: '디스토션 피해', radiusShort: '반경', chargeShort: '충전', jamRange: '차단 거리', rackCount: '탑재 수', rackSize: '탄 크기', regenDelay: '피격 뒤 재생 지연', fuelUse: '연료 소모', rackFact: 'S{size} {count}발 탑재', abLabel: '구성 전환', abGo: '구성 {slot}로 전환', abSlot: '구성 {slot}', abStarted: '지금 구성을 복사해 구성 {slot}를 열었습니다. 부품을 바꾼 뒤 「구성 비교」에서 차이를 확인하세요.', abSwitched: '구성 {slot}로 바꿨습니다.', abCompare: '구성 A · B 비교', abHint: '「B」를 누르면 지금 구성을 복제해 바로 다른 부품을 실험할 수 있습니다. 저장은 마음에 드는 구성을 찾은 뒤에 해도 됩니다.', abOpen: '구성 {slot}에서 실험 시작', abCopy: '지금 구성을 {slot}에 덮어쓰기', abCopied: '지금 구성을 구성 {slot}에 복사했습니다.', savedCompare: '저장한 구성과 비교', perShot2: '발당 {value}', totalDmg: '합계 피해', rackOn: 'S{size} {type}', dpsHelp: 'DPS 계산 기준', regenDelayShort: '재생 지연', counterLabel: '디코이 · 노이즈', counterValue: '{decoy}발 · {noise}발', empRow: 'EMP', empValue: '디스토션 {dmg} · 반경 {radius}m · 충전 {charge}초', dampRow: '퀀텀 차단기', dampValue: '차단 거리 {range}m', sustainDps: '지속 DPS', sustainShort: '지속', burstHint: 'DPS는 초당 피해량입니다. 순간 DPS는 연속 사격 중의 값이고, 지속 DPS는 과열을 식히거나 에너지 탄창을 충전하는 시간까지 포함한 평균입니다.', limitCol: '오래 쏠 때', limitHeat: '{fire}초 쏘면 과열 · {down}초 뒤 재사격', limitCap: '{fire}초 사격 후 에너지 소진 · 재충전 {down}초', limitNone: '제한 없음', ammoTime: '{value}초분', colPart: '부품', colPrice: '최저가', dmg_energy: '에너지', dmg_ballistic: '실탄', dmg_distortion: '디스토션', kind_repeater: '리피터', kind_cannon: '캐논', kind_gatling: '개틀링', kind_scattergun: '스캐터건', kind_beam: '빔', sortHint: '{label} 기준 정렬',
+            burstDps: '순간 DPS', laserPower: '레이저 출력', instab: '불안정성', resistMod: '저항성', windowMod: '최적 충전 구간', blastRadius: '폭발 반경', empDmg: '디스토션 피해', radiusShort: '반경', chargeShort: '충전', jamRange: '차단 거리', rackCount: '탑재 수', rackSize: '탄 크기', regenDelay: '피격 후 재생 지연', fuelUse: '연료 소모', rackFact: 'S{size} {count}발 탑재', abLabel: '구성 전환', abGo: '구성 {slot}로 전환', abSlot: '구성 {slot}', abStarted: '지금 구성을 복사해 구성 {slot}를 열었습니다. 부품을 바꾼 뒤 「구성 비교」에서 차이를 확인하세요.', abSwitched: '구성 {slot}로 바꿨습니다.', abCompare: '구성 A · B 비교', abHint: '「B」를 누르면 지금 구성을 복제해 바로 다른 부품을 실험할 수 있습니다. 저장은 마음에 드는 구성을 찾은 뒤에 해도 됩니다.', abOpen: '구성 {slot}에서 실험 시작', abCopy: '지금 구성을 {slot}에 덮어쓰기', abCopied: '지금 구성을 구성 {slot}에 복사했습니다.', savedCompare: '저장한 구성과 비교', perShot2: '발당 {value}', totalDmg: '합계 피해', rackOn: 'S{size} {type}', dpsHelp: 'DPS 계산 기준', regenDelayShort: '재생 지연', counterLabel: '디코이 · 노이즈', counterValue: '{decoy}발 · {noise}발', empRow: 'EMP', empValue: '디스토션 {dmg} · 반경 {radius}m · 충전 {charge}초', dampRow: '퀀텀 차단기', dampValue: '차단 거리 {range}m', sustainDps: '지속 DPS', sustainShort: '지속', burstHint: 'DPS는 초당 피해량입니다. 순간 DPS는 연속 사격 중의 값이고, 지속 DPS는 과열을 식히거나 에너지 탄창을 충전하는 시간까지 포함한 평균입니다.', limitCol: '오래 쏠 때', limitHeat: '{fire}초 쏘면 과열 · {down}초 뒤 재사격', limitCap: '{fire}초 사격 후 에너지 소진 · 재충전 {down}초', limitNone: '제한 없음', colPart: '부품', colPrice: '최저가', dmg_energy: '에너지', dmg_ballistic: '실탄', dmg_distortion: '디스토션', kind_repeater: '리피터', kind_cannon: '캐논', kind_gatling: '개틀링', kind_scattergun: '스캐터건', kind_beam: '빔', sortHint: '{label} 기준 정렬',
             sortLabel: '정렬', sort_best: '성능순', sort_name: '이름순', sort_price: '가격 낮은순', filterLabel: '부품 필터', buyableOnly: '상점 판매만',
             bulkApply: '같은 부품이 달린 {count}곳을 한 번에 교체', powerShort: '출력', coolingShort: '냉각',
             flight: '비행 성능', scmSpeed: 'SCM 속도', boostSpeed: '부스트 속도', boostBack: '부스트 후진', navSpeed: '최고 속도 (NAV)', pitch: '피치', yaw: '요', roll: '롤', degPerSec: '°/초',
@@ -66,16 +69,23 @@
             kpiLabel: '핵심 수치', kpiShield: '실드', kpiHull: '선체', kpiRange: '이동 거리', kpiAlpha: '알파', superArms: '무장', superDefense: '방어·동력', superTravel: '이동·기타', slotCount: '{count}곳',
             buildSaveFail: '저장하지 못했습니다. 브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요.', priceRetry: '다시 시도',
             tableRegion: '표 (좌우로 넘겨 볼 수 있음)',
-            mountChange: '마운트 변경', mountPickNote: '마운트는 목록 위쪽에 있습니다. 무기를 고르면 지금 마운트({mount})를 떼고 이 자리에 바로 답니다.', mountRemovedNotice: '{mount} 분리 · {name} 장착 완료', rackChange: '랙 교체', fixedRack: '고정 랙 · 교체 불가', mountedOn: '장착 방식', equip: '장착', regenShort: '재생률', sortBy: '{label}순', buildsToggle: '저장·불러오기', comparePick: '비교할 구성', compareChoose: '비교할 저장 구성을 고르세요.', compareNone: '저장한 구성이 없습니다. 위의 「저장·불러오기」에서 지금 구성을 먼저 저장해 보세요.', fullLoad: '최대 가동 기준', detail: '지금 장착',
+            mountChange: '마운트 변경', mountPickNote: '마운트는 목록 위쪽에 있습니다. 무기를 고르면 지금 마운트({mount})를 떼고 이 자리에 바로 답니다.', mountRemovedNotice: '{mount} 분리 · {name} 장착 완료', rackChange: '랙 교체', fixedRack: '고정 랙 · 교체 불가', mountedOn: '장착 방식', equip: '장착', regenShort: '재생률', sortBy: '{label} 기준', buildsToggle: '저장·불러오기', comparePick: '비교할 구성', compareChoose: '비교할 저장 구성을 고르세요.', compareNone: '저장한 구성이 없습니다. 위의 「저장·불러오기」에서 지금 구성을 먼저 저장해 보세요.', fullLoad: '최대 가동 기준', detail: '지금 장착',
             splitRun: '하나씩 보기', mergeRun: '묶어 보기', runNote: '같은 부품이 달린 이 줄의 {count}곳을 함께 바꿉니다.', powerUseLabel: '최대 소비 전력', better: '유리', worse: '불리',
             sourceBrief: '자료 출처 · 가격 UEX', role: '역할',
             variantNote: '함선 전용 변형', undo: '직전 변경 취소', undone: '직전 변경을 취소했습니다.', pickSlotHint: '왼쪽 목록에서 바꿀 자리의 「변경」을 누르면 여기에 맞는 부품이 나옵니다.',
             tabsLabel: '로드아웃 화면', tab_slots: '장착', tab_weapons: '무기 상세', tab_finder: '부품 찾기', tab_cart: '장바구니',
             cartEmpty: '장바구니가 비어 있습니다. 부품 찾기나 부품 선택 창에서 「담기」를 눌러 보세요.', cartSummary: '부품 {kinds}종 · {count}개', cartClear: '장바구니 비우기', cartCleared: '장바구니를 비웠습니다.', cartRestore: '되돌리기', cartRemove: '제거',
             cartAdd: '담기', cartAdded: '장바구니에 담았습니다.', inCart: '담음 {count}', cartAddChanged: '바꾼 부품 장바구니에 담기', cartByShop: '상점별로 살 것', qtyLess: '수량 줄이기', qtyMore: '수량 늘리기',
-            finderType: '부품 종류', finderCount: '{count}종', finderMore: '더 보기 ({count}종 남음)',
+            oreTitle: '광물 특성', orePick: '대상 광물', oreNone: '광물을 고르세요', oreLoading: '광물 자료를 불러오는 중입니다.', oreMissing: '광물 특성 자료를 불러오지 못해 이 칸은 비워 둡니다.', oreInstability: '불안정성', oreResistance: '저항', oreWindow: '최적 구간 위치', oreWindowThinness: '최적 구간 좁기', oreExplosion: '폭발 보정값', oreNote: '게임 파일에 적힌 광물 값 그대로입니다. 레이저 헤드·모듈 효과와 합친 값이나 깰 수 있는지 여부는 계산하지 않습니다.',
+            finderType: '부품 종류', finderAllMetrics: '상세 수치 모두 보기', finderCount: '{count}종', finderMore: '더 보기 ({count}종 남음)',
             weaponsNone: '장착된 무기가 없습니다.', whoFires: '무기 조작', dpsSum: 'DPS 합', alphaShort: '알파', rpmShort: '분당 발사', speedShort: '탄속', rangeShort: '사거리', dmgKind: '피해 종류', ammoShort: '탄약', ammoRegen: '에너지 충전식',
-            resist: '{type} 저항', builds: '저장한 로드아웃', buildName: '이름 (비우면 함선명+날짜)', buildSave: '현재 구성 저장', buildSaved: '로드아웃을 저장했습니다.', buildDelete: '삭제', buildsEmpty: '저장한 로드아웃이 없습니다. 이 브라우저에만 저장됩니다.',
+            resist: '{type} 저항', absorb: '{type} 흡수', resistShort: '저항', absorbShort: '흡수', shieldResistTable: '실드 저항·흡수 (켜진 실드 제너레이터의 게임 자료 최소–최대)', downDelay: '실드 붕괴 후 재생 지연', noData: '게임 자료에 없음',
+            reachShort: '탄 도달 거리', beamReach: '빔 최대 거리 {value}m', reachValue: '{value}m', optimalRange: '최적 거리', maxRange: '최대 거리', throttleMin: '최소 레이저 스로틀',
+            magDamage: '탄창 피해', magTime: '탄창 비우는 시간', magNone: '계산하지 않음', ammoNoHeat: '실탄 무기: 발열 자료 없음',
+            ammoNote: '탄창 피해는 탄약 수 × 1발 피해, 탄창 비우는 시간은 쉬지 않고 쏠 때 탄약을 다 쓰는 시간입니다. 지속 DPS에는 넣지 않았습니다. 발사 방식이 충전·점사인 무기는 탄약 소모 방식이 게임 자료로 확인되지 않아 계산하지 않습니다. 「실탄 무기: 발열 자료 없음」은 게임 자료에 발당 발열이 0으로 적혀 있어 과열을 계산할 수 없다는 뜻이며, 지속 DPS는 순간 DPS와 같게 표시합니다.',
+            reachNote: '탄 도달 거리는 탄속 × 탄이 사라지기까지의 시간입니다. 실제로 맞힐 수 있는 거리나 피해가 줄어드는 거리가 아닙니다.',
+            coolingUseRow: '냉각 사용량', coolingDynamic: '고정 값 없음 · 게임이 실행 중에 정함',
+            builds: '저장한 로드아웃', buildName: '이름 (비우면 함선명+날짜)', buildSave: '현재 구성 저장', buildSaved: '로드아웃을 저장했습니다.', buildDelete: '삭제', buildsEmpty: '저장한 로드아웃이 없습니다. 이 브라우저에만 저장됩니다.',
             pickShip: '함선 선택', searchShip: '함선명 또는 제조사 검색', noShip: '검색 결과가 없습니다.', shipCount: '전체 {count}척', shipFound: '검색 결과 {count}척', browseShips: '함선 변경', hideShips: '목록 접기',
             loading: '자료를 불러오는 중입니다.', loadFail: '로드아웃 자료를 불러오지 못했습니다.', retry: '다시 시도',
             summary: '요약', dps: 'DPS (초당 피해)', pilot: '파일럿', turret: '터렛', alpha: '알파 (1회 피해)', weapons: '무기 {count}정',
@@ -88,7 +98,7 @@
             priceFail: '가격을 불러오지 못했습니다', shopping: '구매 목록', shoppingEmpty: '부품을 바꾸면 여기에 살 곳과 가격이 정리됩니다.', qty: '수량', cheapest: '가장 싼 곳', subtotal: '품목 합계', total: '합계',
             share: '공유 링크 복사', shareOk: '공유 링크를 복사했습니다.', shareFail: '링크를 복사하지 못했습니다.', resetAll: '전체 기본값으로', resetOk: '기본 장착으로 되돌렸습니다.', resetConfirm: '바꾼 곳 {count}곳을 모두 기본 장착으로 되돌릴까요?',
             sourcePrices: '구매처·가격',
-            size: '크기', grade: '등급', rpm: '분당 {value}발', perShot: '1발 {value}', speed: '탄속 {value}m/s', reach: '사거리 {value}m', hp: '내구 {value}',
+            size: '크기', grade: '등급', rpm: '분당 {value}발', perShot: '1발 {value}', speed: '탄속 {value}m/s', reach: '탄 도달 거리 {value}m', hp: '내구 {value}',
             gen: '출력 {value}', coolGen: '냉각 {value}', qdSpeed: '{value} km/s', dmg: '피해 {value}', lock: '락온 {value}초', signal: '{value} 추적',
             groups: { weapon: '무기·터렛', missile: '미사일·폭탄', shield: '실드 제너레이터', power: '파워 플랜트', cooler: '쿨러', quantum: '퀀텀 드라이브', radar: '레이더', mining: '채광 장비', utility: '작업 장비', other: '기타 장비' },
             types: {
@@ -118,6 +128,9 @@
             superUtility: 'Mining & utility', visibleSlots: '{shown} shown / {count} total slots',
             radarSensitivity: 'Sensitivity', radarPiercing: 'Piercing factor', aimMin: 'Minimum aim-assist distance', aimMax: 'Maximum aim-assist distance',
             radarNote: 'Base game-file coefficients. Detection distance and changes from power allocation are not calculated.',
+            salvageEfficiency: 'Material efficiency', salvageHitRadius: 'Hit radius', salvageBeamRange: 'Maximum beam distance', salvageRampUp: 'Ramp-up time', salvageRepairRate: 'Maximum repair rate',
+            salvageSpeed: 'Extraction speed', salvageRadius: 'Radius multiplier', salvageExtraction: 'Extraction efficiency',
+            salvageNote: 'Raw game-file values. The game files give no formula for combining head and module values, so no combined efficiency is calculated.',
             modulePower: 'Laser power multiplier', moduleExtraction: 'Extraction power multiplier', moduleCharge: 'Optimal charge rate modifier',
             passiveModule: 'Passive module', activeModule: 'Active module', moduleNote: 'Verified single multipliers update the parent head. Active modules require activation. Overlapping modifier composition is not calculated.',
             shipImpact: 'Current ship performance', stockComparison: 'Change from stock setup', meteorRack: 'RSI Meteor stock rack', cycloneRack: 'Cyclone MT bespoke rack',
@@ -127,7 +140,7 @@
             equipmentNav: 'Equipment categories', allEquipment: 'All equipment', clearFilters: 'Clear search & filters', filteredEmpty: 'No parts match. Try another search or clear the filters.', firepower: 'Firepower', defense: 'Defense', systems: 'Power, cooling & signature', weaponCount: 'Weapons', regenLabel: 'Shield regen', perSecond: '/s', seconds: 's',
             shieldCount: 'Shield generators', unitCount: '{count}', signatureEm: 'EM signature', signatureIr: 'IR signature', qdSpeedLabel: 'Quantum speed', spoolLabel: 'Spool', cooldownLabel: 'Cooldown',
             equipped: 'Equipped', costAll: 'Cheapest shop price for every changed part', crew: 'Crew {count}', stockState: 'Stock loadout', offState: '{count} powered off', rangeWarning: 'Exceeds {range} Gm range · refuelling required.', distanceInvalid: 'Enter a distance between 1 and 999 Gm.', changedCount: '{count} slots changed',
-            burstDps: 'Burst DPS', laserPower: 'Laser power', instab: 'Instability', resistMod: 'Resistance', windowMod: 'Optimal window', blastRadius: 'Blast radius', empDmg: 'Distortion damage', radiusShort: 'Radius', chargeShort: 'Charge', jamRange: 'Jammer range', rackCount: 'Capacity', rackSize: 'Ordnance size', regenDelay: 'Regen delay after hit', fuelUse: 'Fuel use', rackFact: 'Holds {count} × S{size}', abLabel: 'Switch setup', abGo: 'Switch to setup {slot}', abSlot: 'Setup {slot}', abStarted: 'Opened setup {slot} as a copy of the current setup. Change parts here and use Compare to see the difference.', abSwitched: 'Switched to setup {slot}.', abCompare: 'Setup A vs B', abHint: 'Press B to clone the current setup and try other parts right away. You can save once you find a setup you like.', abOpen: 'Start experimenting in setup {slot}', abCopy: 'Overwrite setup {slot} with the current one', abCopied: 'Copied the current setup to setup {slot}.', savedCompare: 'Compare with a saved setup', perShot2: '{value} each', totalDmg: 'Total damage', rackOn: 'S{size} {type}', dpsHelp: 'How DPS is calculated', regenDelayShort: 'Regen delay', counterLabel: 'Decoys · noise', counterValue: '{decoy} · {noise}', empRow: 'EMP', empValue: '{dmg} distortion · {radius} m radius · {charge}s charge', dampRow: 'Quantum dampener', dampValue: '{range} m jammer range', sustainDps: 'Sustained DPS', sustainShort: 'sustained', burstHint: 'Burst DPS is the value while firing without a break. Sustained DPS is the long-run average including the pauses for overheating (ballistic) or an empty capacitor (energy).', limitCol: 'Sustained fire', limitHeat: 'Overheats after {fire}s · fires again after {down}s', limitCap: 'Capacitor empty after {fire}s · recharge {down}s', limitNone: 'No limit', ammoTime: '{value}s of fire', colPart: 'Part', colPrice: 'Lowest price', dmg_energy: 'Energy', dmg_ballistic: 'Ballistic', dmg_distortion: 'Distortion', kind_repeater: 'Repeater', kind_cannon: 'Cannon', kind_gatling: 'Gatling', kind_scattergun: 'Scattergun', kind_beam: 'Beam', sortHint: 'Sort by {label}',
+            burstDps: 'Burst DPS', laserPower: 'Laser power', instab: 'Instability', resistMod: 'Resistance', windowMod: 'Optimal window', blastRadius: 'Blast radius', empDmg: 'Distortion damage', radiusShort: 'Radius', chargeShort: 'Charge', jamRange: 'Jammer range', rackCount: 'Capacity', rackSize: 'Ordnance size', regenDelay: 'Regen delay after hit', fuelUse: 'Fuel use', rackFact: 'Holds {count} × S{size}', abLabel: 'Switch setup', abGo: 'Switch to setup {slot}', abSlot: 'Setup {slot}', abStarted: 'Opened setup {slot} as a copy of the current setup. Change parts here and use Compare to see the difference.', abSwitched: 'Switched to setup {slot}.', abCompare: 'Setup A vs B', abHint: 'Press B to clone the current setup and try other parts right away. You can save once you find a setup you like.', abOpen: 'Start experimenting in setup {slot}', abCopy: 'Overwrite setup {slot} with the current one', abCopied: 'Copied the current setup to setup {slot}.', savedCompare: 'Compare with a saved setup', perShot2: '{value} each', totalDmg: 'Total damage', rackOn: 'S{size} {type}', dpsHelp: 'How DPS is calculated', regenDelayShort: 'Regen delay', counterLabel: 'Decoys · noise', counterValue: '{decoy} · {noise}', empRow: 'EMP', empValue: '{dmg} distortion · {radius} m radius · {charge}s charge', dampRow: 'Quantum dampener', dampValue: '{range} m jammer range', sustainDps: 'Sustained DPS', sustainShort: 'sustained', burstHint: 'Burst DPS is the value while firing without a break. Sustained DPS is the long-run average including the pauses for overheating (ballistic) or an empty capacitor (energy).', limitCol: 'Sustained fire', limitHeat: 'Overheats after {fire}s · fires again after {down}s', limitCap: 'Capacitor empty after {fire}s · recharge {down}s', limitNone: 'No limit', colPart: 'Part', colPrice: 'Lowest price', dmg_energy: 'Energy', dmg_ballistic: 'Ballistic', dmg_distortion: 'Distortion', kind_repeater: 'Repeater', kind_cannon: 'Cannon', kind_gatling: 'Gatling', kind_scattergun: 'Scattergun', kind_beam: 'Beam', sortHint: 'Sort by {label}',
             sortLabel: 'Sort', sort_best: 'Best first', sort_name: 'Name', sort_price: 'Lowest price', filterLabel: 'Filter parts', buyableOnly: 'Sold in shops',
             bulkApply: 'Replace all {count} slots with this part', powerShort: 'Output', coolingShort: 'Cooling',
             flight: 'Flight performance', scmSpeed: 'SCM speed', boostSpeed: 'Boost speed', boostBack: 'Boost reverse', navSpeed: 'Top speed (NAV)', pitch: 'Pitch', yaw: 'Yaw', roll: 'Roll', degPerSec: '°/s',
@@ -147,9 +160,16 @@
             tabsLabel: 'Loadout views', tab_slots: 'Hardpoints', tab_weapons: 'Weapons', tab_finder: 'Part finder', tab_cart: 'Cart',
             cartEmpty: 'Your cart is empty. Use Add in the part finder or the part picker.', cartSummary: '{kinds} parts · {count} items', cartClear: 'Empty cart', cartCleared: 'Cart emptied.', cartRestore: 'Undo', cartRemove: 'Remove',
             cartAdd: 'Add', cartAdded: 'Added to cart.', inCart: 'In cart {count}', cartAddChanged: 'Add changed parts to cart', cartByShop: 'What to buy at each shop', qtyLess: 'Decrease quantity', qtyMore: 'Increase quantity',
-            finderType: 'Part type', finderCount: '{count} parts', finderMore: 'Show more ({count} left)',
+            oreTitle: 'Ore traits', orePick: 'Target ore', oreNone: 'Choose an ore', oreLoading: 'Loading ore data.', oreMissing: 'Ore trait data could not be loaded, so this panel is left empty.', oreInstability: 'Instability', oreResistance: 'Resistance', oreWindow: 'Optimal window position', oreWindowThinness: 'Optimal window thinness', oreExplosion: 'Explosion modifier', oreNote: 'Values exactly as written in the game files. No combined value with the laser head or modules and no break verdict is calculated.',
+            finderType: 'Part type', finderAllMetrics: 'Show all stats', finderCount: '{count} parts', finderMore: 'Show more ({count} left)',
             weaponsNone: 'No weapons equipped.', whoFires: 'Fired by', dpsSum: 'Total DPS', alphaShort: 'Alpha', rpmShort: 'RPM', speedShort: 'Velocity', rangeShort: 'Range', dmgKind: 'Damage', ammoShort: 'Ammo', ammoRegen: 'Regen',
-            resist: '{type} resistance', builds: 'Saved loadouts', buildName: 'Name (blank = ship + date)', buildSave: 'Save current setup', buildSaved: 'Loadout saved.', buildDelete: 'Delete', buildsEmpty: 'No saved loadouts. They are stored in this browser only.',
+            resist: '{type} resistance', absorb: '{type} absorption', resistShort: 'Resistance', absorbShort: 'Absorption', shieldResistTable: 'Shield resistance and absorption (game-data min–max of powered shield generators)', downDelay: 'Regen delay after drop', noData: 'Not in game data',
+            reachShort: 'Projectile reach', beamReach: '{value} m beam max range', reachValue: '{value} m', optimalRange: 'Optimal range', maxRange: 'Maximum range', throttleMin: 'Minimum laser throttle',
+            magDamage: 'Magazine damage', magTime: 'Time to empty', magNone: 'Not calculated', ammoNoHeat: 'Ballistic weapon: no heat data',
+            ammoNote: 'Magazine damage is rounds × damage per shot; time to empty is how long continuous fire takes to use every round. Neither is folded into sustained DPS. Weapons with a charged or burst fire mode are not calculated because their ammo use is not confirmed in the game data. "Ballistic weapon: no heat data" means the game data lists 0 heat per shot, so overheating cannot be calculated and sustained DPS is shown equal to burst DPS.',
+            reachNote: 'Projectile reach is velocity × projectile lifetime. It is not an effective hit range or a damage falloff range.',
+            coolingUseRow: 'Cooling use', coolingDynamic: 'No fixed value · set by the game at run time',
+            builds: 'Saved loadouts', buildName: 'Name (blank = ship + date)', buildSave: 'Save current setup', buildSaved: 'Loadout saved.', buildDelete: 'Delete', buildsEmpty: 'No saved loadouts. They are stored in this browser only.',
             pickShip: 'Choose a ship', searchShip: 'Search ship or manufacturer', noShip: 'No ships found.', shipCount: 'All {count} ships', shipFound: '{count} ships found', browseShips: 'Change ship', hideShips: 'Hide list',
             loading: 'Loading data.', loadFail: 'Couldn\'t load loadout data.', retry: 'Retry',
             summary: 'Summary', dps: 'Damage per second', pilot: 'Pilot', turret: 'Turrets', alpha: 'Alpha strike', weapons: '{count} weapons',
@@ -162,7 +182,7 @@
             priceFail: 'Couldn\'t load prices', shopping: 'Shopping list', shoppingEmpty: 'Change a part to see where to buy it and what it costs.', qty: 'Qty', cheapest: 'Cheapest shop', subtotal: 'Subtotal', total: 'Total',
             share: 'Copy share link', shareOk: 'Share link copied.', shareFail: 'Couldn\'t copy the link.', resetAll: 'Reset to stock', resetOk: 'Restored the stock loadout.', resetConfirm: 'Reset all {count} changes to the stock loadout?',
             sourcePrices: 'Shops & prices',
-            size: 'Size', grade: 'Grade', rpm: '{value} rpm', perShot: '{value} per shot', speed: '{value} m/s', reach: '{value} m range', hp: '{value} HP',
+            size: 'Size', grade: 'Grade', rpm: '{value} rpm', perShot: '{value} per shot', speed: '{value} m/s', reach: '{value} m projectile reach', hp: '{value} HP',
             gen: 'Output {value}', coolGen: 'Cooling {value}', qdSpeed: '{value} km/s', dmg: '{value} damage', lock: 'Lock {value}s', signal: '{value} tracking',
             groups: { weapon: 'Weapons & turrets', missile: 'Missiles & bombs', shield: 'Shields', power: 'Power plants', cooler: 'Coolers', quantum: 'Quantum drive', radar: 'Radar', mining: 'Mining equipment', utility: 'Utility equipment', other: 'Other equipment' },
             types: {
@@ -204,8 +224,10 @@
     // 한국어 화면은 게임 한국어 패치의 표기를 먼저 쓴다(퀀텀 드라이브, 파워 플랜트, 쿨러 …).
     const patch = (group) => (lang() === 'ko' && state.ko?.[group]) || {};
     const typeLabel = (type) => patch('types')[type] || table('types')[type] || type || '';
+    // 부품 종류 이름: 게임 자료의 종류는 샐비징 헤드지만 트랙터 빔으로만 쓰이는 부품(displayType)은 트랙터 빔으로 보인다. 장착 규칙은 type 을 따른다.
+    const itemTypeLabel = (item) => typeLabel(item?.displayType || item?.type);
     const internalName = (item) => item?.name === item?.cls && /_/.test(item?.name || '');
-    const itemName = (id, item) => patch('names')[id] || (item?.alias && patch('names')[item.alias]) || (internalName(item) ? [typeLabel(item.type), item.size !== undefined ? 'S' + item.size : '', portHints(item.cls)].filter(Boolean).join(' · ') : item?.name || '');
+    const itemName = (id, item) => patch('names')[id] || (item?.alias && patch('names')[item.alias]) || (internalName(item) ? [itemTypeLabel(item), item.size !== undefined ? 'S' + item.size : '', portHints(item.cls)].filter(Boolean).join(' · ') : item?.name || '');
     const mfrName = (item) => patch('manufacturers')[item?.mfrCode] || item?.mfr || '';
     const makerName = (ship) => patch('manufacturers')[ship?.mfrCode] || ship?.mfr || '';
     const roleName = (ship) => patch('roles')[ship?.role] || ship?.role || '';
@@ -504,6 +526,13 @@
         const shops = planner.resolveOffers(id, state.items, state.prices, state.priceNames.get(category) || []);
         return { status: shops.length ? 'ready' : status || 'idle', shops, min: shops[0]?.price || 0 };
     }
+    // 부품 찾기 칩은 보이는 종류(displayType)로 묶지만 가격 분류는 실제 종류(type)를 따른다.
+    // 예: 트랙터 빔 칩에는 종류가 샐비징 헤드인 S3 트랙터 빔도 있으므로 그 분류 가격도 함께 불러온다.
+    function loadFinderPrices(finderType) {
+        loadCategoryPrices(finderType);
+        const types = new Set(Object.values(state.items || {}).filter((item) => (item.displayType || item.type) === finderType).map((item) => item.type));
+        for (const type of types) loadCategoryPrices(type);
+    }
     function loadPricesForChanged() {
         if (!state.ship) return;
         calc.walkLoadout(state.ship, state.items, state.overrides, ({ item, changed }) => { if (changed && item) loadCategoryPrices(item.type); });
@@ -511,7 +540,7 @@
 
     // ---- 표시 도우미 ------------------------------------------------------
     function slotGroup(slot, item) {
-        const type = item?.type || slot.acc?.[0]?.type;
+        const type = item?.displayType || item?.type || slot.acc?.[0]?.type;
         return GROUP_BY_TYPE[type] || 'other';
     }
     // 자리 이름에 쓰는 위치 낱말(왼쪽 날개, 기수 …)과 번호. "class_2" 같은 규격 번호는 자리 번호가 아니다.
@@ -527,22 +556,33 @@
     // 위치만: "왼쪽 날개", "기수", "위 왼쪽 #1"
     const position = (slot) => [portHints(slot.port), portIndex(slot.port)].filter(Boolean).join(' ');
     function slotLabel(slot, item) {
-        const type = item?.type || slot.acc?.[0]?.type;
+        const type = item?.displayType || item?.type || slot.acc?.[0]?.type;
         const size = slot.min !== undefined ? (slot.min === slot.max ? `S${slot.max}` : `S${slot.min}–${slot.max}`) : (item?.size !== undefined ? `S${item.size}` : '');
         return [typeLabel(type), position(slot), size].filter(Boolean).join(' ');
     }
     // 종류 + 위치: "터렛 파일럿", "미사일 랙 왼쪽 #2" (상위 부품을 가리킬 때 쓴다)
     function slotPlace(slot, item) {
-        const type = item?.type || slot.acc?.[0]?.type;
+        const type = item?.displayType || item?.type || slot.acc?.[0]?.type;
         return [typeLabel(type), position(slot)].filter(Boolean).join(' ');
+    }
+    // 무기 거리 한 줄: 탄은 탄 도달 거리(탄속 × 탄 수명), 빔은 최대 거리. 유효 사거리가 아니다.
+    function reachFact(item) {
+        const reach = calc.weaponRange(item);
+        if (!reach) return '';
+        return text(item.w?.kind === 'beam' ? 'beamReach' : 'reach', { value: num(reach) });
     }
     function itemFacts(item) {
         if (!item) return [];
         const facts = [];
         if (item.radar || item.miningModule) facts.push(...metricsOf(item).slice(0, 3).map((metric) => `${metric.label} ${num(metric.value, metric.digits)}`));
+        // 샐비징: 자료에 없는 값은 0이 아니라 '게임 자료에 없음'으로 적는다.
+        if (item.salvageHead || item.salvageModule) facts.push(...metricsOf(item).slice(0, 3).map((metric) => `${metric.label} ${metricText(metric)}`));
         if (item.type === 'WeaponMining' && item.w) {
             facts.push(`${text('laserPower')} ${num(calc.sumDamage(item.w.beamDps))}`);
-            if (calc.weaponRange(item)) facts.push(text('reach', { value: num(calc.weaponRange(item)) }));
+            // 채광 레이저는 탄을 쏘지 않는다: 게임 설명과 같은 최적 거리·최대 거리로 적는다.
+            if (item.w.fullRange) facts.push(`${text('optimalRange')} ${num(item.w.fullRange)}m`);
+            if (item.w.zeroRange) facts.push(`${text('maxRange')} ${num(item.w.zeroRange)}m`);
+            if (Number.isFinite(item.miningHead?.throttleMinimum)) facts.push(`${text('throttleMin')} ${num(item.miningHead.throttleMinimum * 100)}%`);
             if (item.mine?.instab) facts.push(`${text('instab')} ${num(item.mine.instab)}%`);
             if (item.mine?.resist) facts.push(`${text('resistMod')} ${num(item.mine.resist)}%`);
         } else if (item.w) {
@@ -552,8 +592,7 @@
             if (sustained.limit) facts.push(`${text('sustainShort')} ${num(sustained.dps)}`);
             if (stats.alpha) facts.push(text('perShot', { value: num(stats.alpha, 1) }));
             if (item.w.rpm) facts.push(text('rpm', { value: num(item.w.rpm) }));
-            const reach = calc.weaponRange(item);
-            if (reach) facts.push(text('reach', { value: num(reach) }));
+            if (reachFact(item)) facts.push(reachFact(item));
         }
         if (item.sh) { facts.push(text('hp', { value: num(item.sh.hp) })); facts.push(text('shieldRegen', { value: num(item.sh.regen) })); }
         if (item.power?.gen) facts.push(text('gen', { value: num(item.power.gen) }));
@@ -693,13 +732,15 @@
         return `<span class="loadout-change is-${tone}">${diff > 0 ? '+' : '−'}${esc(num(Math.abs(diff), digits))}${toneWord(tone)}</span>`;
     }
 
-    // 실드 저항: 장착된 첫 실드 제너레이터의 피해 종류별 저항 범위(최소~최대).
-    function shieldResistRows(row) {
-        const shield = allNodes().find((node) => node.item?.sh)?.item?.sh;
-        if (!shield?.res) return '';
-        const percent = (value) => `${Math.round(value * 100)}%`;
-        return ['physical', 'energy', 'distortion'].filter((type) => shield.res[type])
-            .map((type) => row(text('resist', { type: table('damage')[type] || type }), `${percent(shield.res[type][0])} – ${percent(shield.res[type][1])}`)).join('');
+    // 실드 저항·흡수: 켜져 있는 실드 제너레이터 전부의 피해 종류별 범위(게임 자료의 최소~최대).
+    // 제너레이터끼리 값이 같으면 한 번만, 다르면 서로 다른 범위를 모두 적는다. 합친 유효 내구도는 계산하지 않는다.
+    // 개요 칸이 길어져 장비 목록이 첫 화면 밖으로 밀리지 않게 피해 종류(열) × 저항·흡수(행)의 작은 표로 적는다.
+    function shieldResistTable() {
+        const shields = allNodes().filter((node) => node.item?.sh && !poweredOff(node.path)).map((node) => node.item.sh);
+        if (!shields.length) return '';
+        const ranges = (field, type) => [...new Set(shields.map((shield) => shieldPair('', shield[field], type)).map((pair) => (pair.missing ? text('noData') : `${pair.display}%`)))].join(', ');
+        const line = (field, key) => `<tr><th scope="row">${esc(text(key))}</th>${SHIELD_TYPES.map((type) => `<td>${esc(ranges(field, type))}</td>`).join('')}</tr>`;
+        return `<table class="loadout-shield-resist" aria-label="${esc(text('shieldResistTable'))}"><thead><tr><td></td>${SHIELD_TYPES.map((type) => `<th scope="col" data-no-sort>${esc(table('damage')[type] || type)}</th>`).join('')}</tr></thead><tbody>${line('res', 'resistShort')}${line('abs', 'absorbShort')}</tbody></table>`;
     }
 
     function travelText(quantum) {
@@ -766,7 +807,7 @@
                 </dl><details class="loadout-help"><summary>${esc(text('dpsHelp'))}</summary><p class="loadout-note loadout-dpsnote">${esc(text('burstHint'))}</p></details>`, true)}
 </div>
             <div class="loadout-overview-column is-defense">${section(text('defense'), `
-                <div class="loadout-summary-numbers">${stat(text('kpiShield'), num(totals.shield.hp), drawChange(totals.shield.hp, stock.shield.hp))}</div><dl class="loadout-rows">${row(text('regenLabel'), `${num(totals.shield.regen)}${text('perSecond')}`, drawChange(totals.shield.regen, stock.shield.regen))}${row(text('shieldCount'), text('unitCount', { count: totals.shield.count }))}${shieldResistRows(row)}${totals.counter.decoy || totals.counter.noise ? row(text('counterLabel'), text('counterValue', { decoy: num(totals.counter.decoy), noise: num(totals.counter.noise) })) : ''}</dl>`)}
+                <div class="loadout-summary-numbers">${stat(text('kpiShield'), num(totals.shield.hp), drawChange(totals.shield.hp, stock.shield.hp))}</div><dl class="loadout-rows">${row(text('regenLabel'), `${num(totals.shield.regen)}${text('perSecond')}`, drawChange(totals.shield.regen, stock.shield.regen))}${row(text('shieldCount'), text('unitCount', { count: totals.shield.count }))}${totals.counter.decoy || totals.counter.noise ? row(text('counterLabel'), text('counterValue', { decoy: num(totals.counter.decoy), noise: num(totals.counter.noise) })) : ''}</dl>${shieldResistTable()}`)}
 ${drawHull(row, totals, stock)}${fold('quantum', 'loadout-quantum', text('quantum'), quantum?.range ? `${num(quantum.range)} Gm` : text('quantumNone'), quantum ? `
                 <div class="loadout-statpair">
                     ${stat(text('qdSpeedLabel'), text('qdSpeed', { value: num(quantum.speed / 1000) }), stockQuantum ? drawChange(quantum.speed / 1000, stockQuantum.speed / 1000) : '')}
@@ -804,6 +845,12 @@ ${section(text('cost'), `
         return facts.length ? `<span class="loadout-facts">${facts.map((fact) => `<span>${esc(fact)}</span>`).join('')}</span>` : '';
     }
 
+    // 게임 자료에 있을 수도 없을 수도 있는 수치 한 칸. 없으면 0이 아니라 '게임 자료에 없음'으로 보인다(missing).
+    // key: 열 맞춤 이름 — 같은 열이어도 부품마다 이름표가 다를 수 있다(탄 도달 거리 / 빔 최대 거리).
+    function known(label, value, { digits = 0, better = 'high', key } = {}) {
+        const ok = value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value));
+        return { label, value: ok ? Number(value) : null, missing: !ok, digits, better, key };
+    }
     // 부품 종류별로 견줄 수치(최대 4칸). 첫 칸이 대표 수치다. better: 'low'는 낮을수록 유리.
     function metricsOf(item) {
         if (!item) return [];
@@ -811,7 +858,7 @@ ${section(text('cost'), `
         const list = [];
         const rack = calc.rackLoad(item);
         const beam = (w) => calc.sumDamage(w?.beamDps);
-        if (item.type === 'WeaponMining' && item.w) list.push(m(text('laserPower'), beam(item.w)), m(`${text('rangeShort')} (m)`, calc.weaponRange(item)), m(`${text('instab')} (%)`, item.mine?.instab, 0, 'low'), m(`${text('resistMod')} (%)`, item.mine?.resist, 0, 'low'), m(`${text('windowMod')} (%)`, item.mine?.window));
+        if (item.type === 'WeaponMining' && item.w) list.push(m(text('laserPower'), beam(item.w)), known(`${text('optimalRange')} (m)`, item.w.fullRange, { key: 'optimalRange' }), known(`${text('maxRange')} (m)`, item.w.zeroRange, { key: 'range' }), m(`${text('instab')} (%)`, item.mine?.instab, 0, 'low'), m(`${text('resistMod')} (%)`, item.mine?.resist, 0, 'low'), m(`${text('windowMod')} (%)`, item.mine?.window));
         else if (item.radar) {
             for (const [key, label] of [['Infrared', 'IR'], ['Electromagnetic', 'EM'], ['CrossSection', 'CS'], ['Resource', 'RS']]) {
                 const signature = item.radar.signatures?.[key];
@@ -829,10 +876,22 @@ ${section(text('cost'), `
             list.push({ label: text('moduleDuration') + ' (s)', value: mod.activation === 'ActivateOnDemand' ? mod.duration ?? null : null, digits: 0 });
             list.push({ label: text('moduleCharges'), value: mod.activation === 'ActivateOnDemand' ? mod.charges ?? null : null, digits: 0 });
         }
+        // 샐비징 헤드·스크래퍼 모듈: 게임 자료의 원래 값만 싣는다. 헤드와 모듈을 합친 결합 효율·분당 SCU는 공식이 없어 계산하지 않는다.
+        else if (item.salvageHead) {
+            const head = item.salvageHead;
+            list.push(known(`${text('salvageEfficiency')} ×`, head.materialEfficiency, { digits: 2, key: 'salvageEfficiency' }), known(`${text('salvageBeamRange')} (m)`, head.maxBeamDistance, { key: 'range' }),
+                known(`${text('salvageHitRadius')} (m)`, head.hitRadius, { digits: 2, better: 'none', key: 'salvageHitRadius' }), known(`${text('salvageRampUp')} (s)`, head.rampUpTime, { digits: 1, better: 'low', key: 'salvageRampUp' }),
+                known(text('salvageRepairRate'), head.maxHealthRepairRate, { digits: 1, key: 'salvageRepairRate' }));
+        }
+        else if (item.salvageModule) {
+            const mod = item.salvageModule;
+            list.push(known(`${text('salvageSpeed')} ×`, mod.salvageSpeedMultiplier, { digits: 2, key: 'salvageSpeed' }), known(`${text('salvageRadius')} ×`, mod.radiusMultiplier, { digits: 2, better: 'none', key: 'salvageRadius' }),
+                known(`${text('salvageExtraction')} (%)`, Number.isFinite(mod.extractionEfficiency) ? mod.extractionEfficiency * 100 : null, { key: 'salvageExtraction' }));
+        }
         else if (item.emp) list.push(m(text('empDmg'), item.emp.dmg), m(`${text('radiusShort')} (m)`, item.emp.radius), m(`${text('chargeShort')} (s)`, item.emp.charge, 1, 'low'), m(`${text('cooldownLabel')} (s)`, item.emp.cool, 1, 'low'));
         else if (item.qig) list.push(m(`${text('jamRange')} (m)`, item.qig.range), m(`${text('chargeShort')} (s)`, item.qig.charge, 1, 'low'));
         else if (rack.count && !item.w && !item.ms) list.push(m(text('rackCount'), rack.count), m(text('rackSize'), rack.size));
-        else if (item.w) { const stats = calc.weaponStats(item); list.push(m(text('burstDps'), stats.dps), m(text('sustainDps'), calc.weaponSustain(item).dps), m(text('alphaShort'), stats.alpha, 1), m(`${text('rangeShort')} (m)`, calc.weaponRange(item))); }
+        else if (item.w) { const stats = calc.weaponStats(item); list.push(m(text('burstDps'), stats.dps), m(text('sustainDps'), calc.weaponSustain(item).dps), m(text('alphaShort'), stats.alpha, 1), { ...m(`${text(item.w.kind === 'beam' ? 'maxRange' : 'reachShort')} (m)`, calc.weaponRange(item)), key: 'range' }); }
         else if (item.sh) list.push(m(text('shield'), item.sh.hp), m(text('regenShort'), item.sh.regen), m(`${text('regenDelay')} (s)`, item.sh.dmgDelay, 1, 'low'));
         else if (item.power?.gen) list.push(m(text('powerShort'), item.power.gen, 1));
         else if (item.cool?.gen) list.push(m(text('coolingShort'), item.cool.gen, 1));
@@ -843,10 +902,13 @@ ${section(text('cost'), `
         return list;
     }
     const compareMetric = (item) => metricsOf(item)[0] || null;
+    const metricKey = (metric) => metric?.key || metric?.label;
+    // 수치 한 칸의 글자: 범위 칸은 '최소–최대', 자료에 없는 칸은 '게임 자료에 없음', 해당 없는 칸은 '—'.
+    const metricText = (metric) => (metric.display !== undefined ? metric.display : metric.missing ? text('noData') : metric.value === null ? '—' : num(metric.value, metric.digits));
     // 대표 수치 한 칸(무기는 DPS, 실드는 내구 …). 목록에서 같은 열에 놓여 위아래로 견주기 쉽다.
     function drawMetric(item) {
         const metric = compareMetric(item);
-        return `<span class="loadout-metric">${metric ? `<b>${esc(num(metric.value, metric.digits))}</b><small>${esc(metric.label)}</small>` : ''}</span>`;
+        return `<span class="loadout-metric">${metric ? `<b>${esc(metricText(metric))}</b><small>${esc(metric.label)}</small>` : ''}</span>`;
     }
 
     function allNodes() {
@@ -876,7 +938,25 @@ ${section(text('cost'), `
             { label: text('magSize'), value: item.w.ammo || item.w.regen?.load || 0, digits: 0 }
         );
         if (item?.w) metrics.push({ label: text('hpLabel'), value: item.hp || 0, digits: 0 });
+        // 채광 레이저: 게임 자료의 최소 레이저 스로틀(전력 분배·채광 모듈 자료에 들어 있다).
+        if (item?.type === 'WeaponMining' && item.w) metrics.push(known(`${text('throttleMin')} (%)`, Number.isFinite(item.miningHead?.throttleMinimum) ? item.miningHead.throttleMinimum * 100 : null, { better: 'none', key: 'throttleMin' }));
+        // 실드: 피해 종류별 저항·흡수(게임 자료의 최소~최대)와 실드가 무너진 뒤 다시 차오르기까지의 지연. 합친 유효 내구도는 계산하지 않는다.
+        if (item?.sh) {
+            for (const type of SHIELD_TYPES) metrics.push(shieldPair(`${text('resist', { type: table('damage')[type] || type })} (%)`, item.sh.res, type, `res-${type}`));
+            for (const type of SHIELD_TYPES) metrics.push(shieldPair(`${text('absorb', { type: table('damage')[type] || type })} (%)`, item.sh.abs, type, `abs-${type}`));
+            metrics.push(known(`${text('downDelay')} (s)`, item.sh.downDelay, { digits: 1, better: 'low', key: 'downDelay' }));
+        }
+        // 파워 플랜트·쿨러: 시그니쳐와 부품 내구도.
+        if (item?.type === 'PowerPlant' || item?.type === 'Cooler') metrics.push(known(text('signatureEm'), item.em, { better: 'low', key: 'em' }), known(text('signatureIr'), item.ir, { better: 'low', key: 'ir' }), known(text('hpLabel'), item.hp, { key: 'hp' }));
         return metrics;
+    }
+    const SHIELD_TYPES = ['physical', 'energy', 'distortion'];
+    // 실드 저항·흡수 한 칸: 게임 자료의 [최소, 최대] 비율을 '최소–최대' %로 적고, 정렬은 최대값으로 한다.
+    // 게임 자료의 실드 표는 늘 여섯 가지 피해 종류를 모두 적고, 자료를 만들 때 0–0인 종류만 빠진다(그래서 빠진 종류는 0%).
+    function shieldPair(label, values, type, key) {
+        if (!values) return { label, value: null, missing: true, digits: 0, key };
+        const [low, high] = (values[type] || [0, 0]).map((value) => Math.round(Number(value) * 100));
+        return { label, value: high, display: low === high ? String(high) : `${low}–${high}`, digits: 0, better: 'none', key };
     }
     const sortFn = (key) => {
         const index = /^m(\d)$/.exec(key)?.[1];
@@ -941,6 +1021,8 @@ ${section(text('cost'), `
         }
         if (item.miningModule) add('moduleCharge', item.miningModule.chargeRate, '%');
         if (item.sh?.regen > 0) add('fullCharge', item.sh.hp / item.sh.regen, 's', 'low');
+        // 실드 저항·흡수·붕괴 후 재생 지연, 채광 레이저의 최소 스로틀: 교체 목록의 열과 같은 수치.
+        if (item.sh || item.type === 'WeaponMining') rows.push(...pickerMetrics(item).filter((m) => /^(res-|abs-|downDelay|throttleMin)/.test(m.key || '') && m.value !== null && !rows.some((r) => r.label === m.label)).map((m) => ({ ...m, unit: '' })));
         return rows;
     }
 
@@ -963,13 +1045,13 @@ ${section(text('cost'), `
             ${recipe.s ? `<dl class="loadout-detail-stats"><div><dt>${esc(text('craftTime'))}</dt><dd>${esc(craftDuration(recipe.s))}</dd></div></dl>` : ''}
             ${recipe.m ? `<section><h4>${esc(text('craftMaterials'))}</h4>${craftRows(recipe.m, (value) => `${num(value, 3)}\u00a0SCU`)}</section>` : ''}
             ${recipe.p ? `<section><h4>${esc(text('craftPieces'))}</h4>${craftRows(recipe.p, (value) => text('craftCount', { count: num(value) }))}</section>` : ''}` : '';
-        const stats = `${item.miningModule || item.radar ? `<p class="loadout-note">${esc(text(item.miningModule ? 'moduleNote' : 'radarNote'))}</p>` : ''}<p class="loadout-note">${esc(text('detailBasis'))}</p>${current ? `<p class="loadout-detail-baseline">${esc(text('previewCompare'))}: <strong>${esc(itemName(node.itemId, current))}</strong></p>` : ''}
-            <dl class="loadout-detail-stats">${rows.map((m) => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.binary ? text(m.value ? 'detectionYes' : 'detectionNo') : num(m.value, m.digits))}${m.unit ? ` <small>${esc(m.unit)}</small>` : ''}${!m.binary && baseline.has(m.label) ? drawChange(m.value, baseline.get(m.label).value, m.digits, m.better) : ''}</dd></div>`).join('')}</dl>
+        const stats = `${item.miningModule || item.radar ? `<p class="loadout-note">${esc(text(item.miningModule ? 'moduleNote' : 'radarNote'))}</p>` : ''}${item.salvageHead || item.salvageModule ? `<p class="loadout-note" data-loadout-salvage-note>${esc(text('salvageNote'))}</p>` : ''}<p class="loadout-note">${esc(text('detailBasis'))}</p>${current ? `<p class="loadout-detail-baseline">${esc(text('previewCompare'))}: <strong>${esc(itemName(node.itemId, current))}</strong></p>` : ''}
+            <dl class="loadout-detail-stats">${rows.map((m) => `<div><dt>${esc(m.label)}</dt><dd>${esc(m.binary ? text(m.value ? 'detectionYes' : 'detectionNo') : metricText(m))}${m.unit ? ` <small>${esc(m.unit)}</small>` : ''}${!m.binary && m.display === undefined && m.better !== 'none' && baseline.has(m.label) ? drawChange(m.value, baseline.get(m.label).value, m.digits, m.better) : ''}</dd></div>`).join('')}</dl>
             ${item.w ? `<section><h4>${esc(text('dmgKind'))}</h4><dl class="loadout-detail-stats">${Object.entries(item.w.dmg || item.w.beamDps || {}).map(([key, value]) => `<div><dt>${esc(table('damage')[key] || key)}</dt><dd>${esc(num(value, 2))}</dd></div>`).join('')}</dl></section>` : ''}
             <p class="loadout-note">${esc(text('detailMissing'))}</p>`;
         const shops = info.shops.length ? `<div class="loadout-shop-summary"><strong>${esc(credits(info.min))}</strong><span>${esc(text('cheapest'))} · ${esc(text('priceShops', { count: info.shops.length }))}</span></div><ul class="loadout-detail-shops">${info.shops.map((shop) => `<li class="${state.detailShop === planner.shopKey(shop) ? 'is-selected' : ''}"><div><strong>${esc(shopLabel(shop))}</strong><span class="loadout-meta">${esc([shopSystem(shop), shopPlace(shop)].filter(Boolean).join(' / '))}</span><b>${esc(credits(shop.price))}</b></div><button type="button" class="loadout-shop-pick" data-loadout-shop-pick="${esc(planner.shopKey(shop))}" aria-pressed="${state.detailShop === planner.shopKey(shop)}" aria-label="${esc(text('pickShop'))}: ${esc(shopLabel(shop))}">${esc(text(state.detailShop === planner.shopKey(shop) ? 'shopPicked' : 'shopPick'))}</button></li>`).join('')}</ul>` : `${drawPrice(id, item)}<p class="loadout-note">${esc(text('lootNote'))}</p>`;
         return `<div class="loadout-drawer-backdrop" data-loadout-close></div><section class="loadout-picker loadout-detail" role="dialog" aria-modal="true" aria-labelledby="loadout-detail-title">
-            <div class="loadout-picker-title"><div><span class="loadout-slot-label">${esc(typeLabel(item.type))} · S${esc(item.size)}</span><h3 id="loadout-detail-title">${esc(itemName(id, item))}</h3><span class="loadout-meta">${esc(itemMeta(item))}</span>${itemOriginal(id, item)}${weaponAttribution(item)}</div><button type="button" id="loadout-detail-close" class="loadout-close" data-loadout-close aria-label="${esc(text('close'))}">×</button></div>
+            <div class="loadout-picker-title"><div><span class="loadout-slot-label">${esc(itemTypeLabel(item))} · S${esc(item.size)}</span><h3 id="loadout-detail-title">${esc(itemName(id, item))}</h3><span class="loadout-meta">${esc(itemMeta(item))}</span>${itemOriginal(id, item)}${weaponAttribution(item)}</div><button type="button" id="loadout-detail-close" class="loadout-close" data-loadout-close aria-label="${esc(text('close'))}">×</button></div>
             <div class="loadout-tabs" role="tablist" aria-label="${esc(text('partDetails'))}">${['stats', 'shops', ...(recipe ? ['craft'] : [])].map((tab) => `<button type="button" id="loadout-detail-tab-${tab}" class="loadout-tab${state.detailTab === tab ? ' is-active' : ''}" data-loadout-detail-tab="${tab}" role="tab" aria-selected="${state.detailTab === tab}" aria-controls="loadout-detail-content">${esc(text(`${tab}Tab`))}${tab === 'shops' && info.shops.length ? ` (${info.shops.length})` : ''}</button>`).join('')}</div>
             <div id="loadout-detail-content" class="loadout-detail-content" role="tabpanel" aria-labelledby="loadout-detail-tab-${state.detailTab}" tabindex="0">${state.detailTab === 'shops' ? shops : state.detailTab === 'craft' && recipe ? craft : stats}${state.detailTab === 'stats' ? `<div data-obtain-kind="ship" data-obtain-id="${esc(canonicalItem(id))}" data-obtain-price="${info.shops.length ? 'ready' : ['loading', 'error', 'none'].includes(info.status) ? info.status : info.status === 'idle' ? 'loading' : 'ready'}"${info.shops.length ? ` data-obtain-shops="${info.shops.length}" data-obtain-min="${esc(info.min)}"` : ''} data-obtain-buy="#loadout-detail-tab-shops"></div>` : ''/* wave1:obtain */}</div>
             <footer class="loadout-detail-actions">${state.detailTab === 'shops' && info.shops.length ? `<button type="button" class="btn btn-primary loadout-detail-buy" data-loadout-detail-buy ${info.shops.some((shop) => planner.shopKey(shop) === state.detailShop) ? '' : 'disabled'}>${esc(text('addAndViewCart'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-loadout-close>${esc(text('backToList'))}</button><button type="button" class="btn btn-secondary" data-loadout-cart-add="${esc(id)}">${esc(text('cartAdd'))}</button>${node?.slot.kind === 's' && !state.openPath ? `<button type="button" class="btn btn-primary" data-loadout-detail-swap>${esc(text('change'))}</button>` : ''}${node && id !== canonicalItem(node.itemId) && calc.fitsSlot(item, node.slot, { tags: node.tags }) ? `<button type="button" class="btn btn-primary" data-loadout-detail-equip="${esc(id)}" data-loadout-path="${esc(node.path)}">${esc(text('equip'))}</button>` : ''}</footer>
@@ -1027,31 +1109,35 @@ ${section(text('cost'), `
         const kinds = ['cannon', 'repeater', 'gatling', 'scattergun', 'beam'].filter((key) => fitting.some(([, item]) => kindOf(item) === key));
         const ascending = (key) => Boolean(key === 'name' || key === 'price' || (/^m\d+$/.test(key) && columns[Number(key.slice(1))]?.better === 'low')) !== state.pickerReverse;
         // 무기 후보의 다섯째 수치부터는 '상세 수치'를 켰을 때만 보인다. 마운트 자리(지금 달린 것이 무기가 아님)에서 무기 후보를 볼 때도 같다.
-        const extraMetric = (index) => calc.isGun(basis) && index >= 4 ? ' is-extra-metric' : '';
+        const extraMetric = (index) => (calc.isGun(basis) || basis?.sh) && index >= 4 ? ' is-extra-metric' : '';
         const head = (key, label, first) => `<th scope="col" class="${first ? 'is-name' : ''}${/^m\d+$/.test(key) ? extraMetric(Number(key.slice(1))) : ''}" ${state.pickerSort === key ? `aria-sort="${ascending(key) ? 'ascending' : 'descending'}"` : ''}><button type="button" class="loadout-sortbtn${state.pickerSort === key ? ' is-active' : ''}" data-direction="${ascending(key) ? 'asc' : 'desc'}" data-loadout-sort="${key}" title="${esc(text('sortHint', { label }))}">${esc(label)}</button></th>`;
         const filtered = Boolean(query || state.pickerGrade || state.pickerClass || state.pickerDamage || state.pickerKind || state.pickerSignal || state.pickerBuyable);
-        const now = new Map(pickerMetrics(node.item).map((metric) => [metric.label, metric]));
+        const now = new Map(pickerMetrics(node.item).map((metric) => [metricKey(metric), metric]));
         // 수치 한 칸. 지금 달린 부품과 견준 차이를 유리·불리 색으로 붙인다("동일"은 그 칸의 수치가 같다는 뜻).
         const cell = (item, column, isCurrent, index) => {
-            const metric = pickerMetrics(item).find((entry) => entry.label === column.label);
+            const metric = pickerMetrics(item).find((entry) => metricKey(entry) === metricKey(column));
+            if (metric?.missing) return `<td class="loadout-cmp-cell is-blank is-missing${extraMetric(index)}"><small>${esc(metric.label)}</small> ${esc(text('noData'))}</td>`;
             if (!metric || metric.value === null) return `<td class="loadout-cmp-cell is-blank${extraMetric(index)}">—</td>`;
-            const base = isCurrent || now.get(metric.label)?.value == null ? null : now.get(metric.label);
+            const base = isCurrent || now.get(metricKey(metric))?.value == null ? null : now.get(metricKey(metric));
             const diff = base ? metric.value - base.value : 0;
-            const delta = !base ? '' : Math.abs(diff) < (metric.digits ? 0.05 : 0.5) ? `<span class="loadout-delta">${esc(text('same'))}</span>`
+            // 범위(최소–최대)로 적는 칸과 유리·불리를 가를 수 없는 칸(better: 'none')은 차이에 색을 붙이지 않는다.
+            const plain = metric.display !== undefined || metric.better === 'none';
+            const delta = !base || (plain && metric.display !== undefined) ? '' : Math.abs(diff) < (metric.digits ? 0.05 : 0.5) ? `<span class="loadout-delta">${esc(text('same'))}</span>`
+                : plain ? `<span class="loadout-delta">${diff > 0 ? '+' : '−'}${esc(num(Math.abs(diff), metric.digits))}</span>`
                 : `<span class="loadout-delta is-${toneOf(diff, metric.better)}">${diff > 0 ? '+' : '−'}${esc(num(Math.abs(diff), metric.digits))}${toneWord(toneOf(diff, metric.better))}</span>`;
-            return `<td class="loadout-cmp-cell${extraMetric(index)}${index > 1 ? ' is-secondary-metric' : ''}"><small>${esc(metric.label)}</small> <b>${esc(num(metric.value, metric.digits))}</b> ${delta}</td>`;
+            return `<td class="loadout-cmp-cell${extraMetric(index)}${index > 1 ? ' is-secondary-metric' : ''}"><small>${esc(metric.label)}</small> <b>${esc(metricText(metric))}</b> ${delta}</td>`;
         };
         return `<div class="loadout-drawer-backdrop" data-loadout-close></div>
         <div class="loadout-picker loadout-swap${state.pickerMetrics ? ' show-all-metrics' : ''}" role="dialog" aria-modal="true" aria-label="${esc(where)}">
             <div class="loadout-picker-title">
                 <div><span class="loadout-slot-label">${esc(text('swapPart'))} · ${esc(where)}${run.length > 1 ? ` ×${run.length}` : ''}</span><strong title="${esc(itemName(node.itemId, node.item))}">${esc(node.item ? itemName(node.itemId, node.item) : text('empty'))}</strong>
                     ${node.item ? `<span class="loadout-picker-detail"><span class="loadout-meta">${esc(itemMeta(node.item))}</span></span>` : ''}</div>
-            ${metricsOf(node.item).length ? `<div class="loadout-current-metrics" aria-label="${esc(text('previewCompare'))}">${metricsOf(node.item).map((metric) => `<span><small>${esc(metric.label)}</small><b>${esc(num(metric.value, metric.digits))}</b></span>`).join('')}</div>` : ''}
+            ${metricsOf(node.item).length ? `<div class="loadout-current-metrics" aria-label="${esc(text('previewCompare'))}">${metricsOf(node.item).map((metric) => `<span><small>${esc(metric.label)}</small><b>${esc(metricText(metric))}</b></span>`).join('')}</div>` : ''}
                 <button type="button" class="loadout-close" data-loadout-close aria-label="${esc(text('close'))}">×</button>
             </div>
             ${onMount ? `<p class="loadout-note loadout-mountnote">${esc(text('mountPickNote', { mount: itemName(node.itemId, node.item) }))}</p>` : ''}
             ${mount && mount.slot.kind === 's' ? `<p class="loadout-note loadout-mountnote">${esc(text('mountedOn'))}: ${esc(itemName(mount.itemId, mount.item))} <button type="button" class="loadout-link" data-loadout-open="${esc(mount.path)}">${esc(text(/Launcher$/.test(mount.item?.type || '') ? 'rackChange' : 'mountChange'))}</button></p>` : ''}
-            ${node.slot.acc?.some((rule) => rule.type === 'MiningModifier') ? `<p class="loadout-note">${esc(text('moduleNote'))}</p>` : ''}${node.item?.type === 'Radar' ? `<p class="loadout-note">${esc(text('radarNote'))}</p>` : ''}
+            ${node.slot.acc?.some((rule) => rule.type === 'MiningModifier') ? `<p class="loadout-note">${esc(text('moduleNote'))}</p>` : ''}${node.item?.type === 'Radar' ? `<p class="loadout-note">${esc(text('radarNote'))}</p>` : ''}${node.item?.salvageHead || node.item?.salvageModule || node.slot.acc?.some((rule) => rule.type === 'SalvageModifier') ? `<p class="loadout-note" data-loadout-salvage-note>${esc(text('salvageNote'))}</p>` : ''}
             <div class="loadout-picker-head">
                 <input type="search" id="loadout-picker-search" autocomplete="off" placeholder="${esc(text('pickerSearch'))}" value="${esc(state.pickerQuery)}" aria-label="${esc(text('pickerSearch'))}">
                 <label class="loadout-sort"><span>${esc(text('sortLabel'))}</span>
@@ -1140,10 +1226,10 @@ ${section(text('cost'), `
     function slotFacts(node) {
         const item = node.item;
         // 아래에 자리를 거느린 부품은 수치를 비워 두되, 퀀텀 드라이브(아래에 점프 모듈)는 예외로 보여 준다.
-        if (!item || (node.hasChildren && !item.qd && item.type !== 'WeaponMining')) return [];
+        if (!item || (node.hasChildren && !item.qd && item.type !== 'WeaponMining' && !item.salvageHead)) return [];
         if (calc.isGun(item)) {
-            const sustained = calc.weaponSustain(item); const reach = calc.weaponRange(item);
-            return [`${text('sustainShort')} ${num(sustained.dps)}`, item.w.speed ? text('speed', { value: num(item.w.speed) }) : '', reach ? text('reach', { value: num(reach) }) : ''].filter(Boolean);
+            const sustained = calc.weaponSustain(item);
+            return [`${text('sustainShort')} ${num(sustained.dps)}`, item.w.speed ? text('speed', { value: num(item.w.speed) }) : '', reachFact(item)].filter(Boolean);
         }
         if (item.sh) return [text('shieldRegen', { value: num(item.sh.regen) }), item.sh.dmgDelay ? `${text('regenDelayShort')} ${num(item.sh.dmgDelay, 1)}${text('seconds')}` : ''].filter(Boolean);
         if (item.qd) {
@@ -1162,7 +1248,7 @@ ${section(text('cost'), `
             const result = state.mining.find((head) => head.path === node.path);
             if (result) return `<span class="loadout-metric" data-loadout-mining-power="${esc(node.path)}"><b>${result.power.value === null ? '—' : esc(num(result.power.value))}</b><small>${esc(result.power.verified ? text('laserPower') : text('unverifiedStack'))}</small></span>`;
         }
-        if (node.hasChildren && !node.item?.qd && node.item?.type !== 'WeaponMining') return '<span class="loadout-metric"></span>';
+        if (node.hasChildren && !node.item?.qd && node.item?.type !== 'WeaponMining' && !node.item?.salvageHead) return '<span class="loadout-metric"></span>';
         if (node.item?.ms && node.run) return `<span class="loadout-metric"><b>${esc(num(calc.sumDamage(node.item.ms.dmg) * node.run.length))}</b><small>${esc(text('totalDmg'))}</small></span>`;
         return drawMetric(node.item);
     }
@@ -1201,7 +1287,7 @@ ${section(text('cost'), `
         const place = `${[node.crumb, own].filter(Boolean).join(' › ')}${ordnanceOnRack ? ` · ${text('rackOn', { size: node.mount.slot.max ?? node.mount.item?.size ?? '?', type: typeLabel(node.mount.item?.type) })}` : ''}`;
         placeOf.set(path, place);
         return `<li class="loadout-slot${node.mount ? ' has-mount' : ''}${changed ? ' is-changed' : ''}${open ? ' is-open' : ''}${editable ? '' : ' is-fixed'}${item ? '' : ' is-empty'}${off ? ' is-off' : ''}${node.hasChildren ? ' is-mount' : ''}${node.level ? ' is-child' : ''}" data-loadout-slot="${esc(path)}" data-loadout-level="${node.level || 0}">
-            ${node.mount ? `<div class="loadout-mount-card" data-loadout-mount="${esc(node.mount.path)}"><span class="loadout-mount-size">S${esc(node.mount.item?.size ?? node.mount.slot.max ?? '?')}</span><span class="loadout-mount-label">${esc(typeLabel(node.mount.item?.type))}</span>${node.mount.slot.kind === 's' ? `<button type="button" class="loadout-component-open" data-loadout-component-open="${esc(node.mount.path)}">${esc(itemName(node.mount.itemId, node.mount.item))}</button>` : `<strong>${esc(itemName(node.mount.itemId, node.mount.item))}</strong>`}${itemOriginal(node.mount.itemId, node.mount.item)}${drawFacts(node.mount.item, 2)}<button type="button" class="loadout-link" data-loadout-mount-detail="${esc(node.mount.itemId)}" data-loadout-detail-slot="${esc(node.mount.path)}">${esc(text('partDetails'))}</button>${node.mount.slot.kind === 's' && /Launcher$/.test(node.mount.item?.type || '') ? `<button type="button" class="btn btn-secondary loadout-swapbtn${/Launcher$/.test(node.mount.item?.type || '') ? ' is-rack' : ''}" data-loadout-rack-open="${esc(node.mount.path)}" aria-expanded="${state.openPath === node.mount.path}"><span aria-hidden="true">⇄</span> ${esc(text(/Launcher$/.test(node.mount.item?.type || '') ? 'rackChange' : 'mountChange'))}</button>` : node.mount.slot.kind !== 's' && /Launcher$/.test(node.mount.item?.type || '') ? `<span class="loadout-fixed">${esc(text('fixedRack'))}</span>` : ''}</div>` : ''}
+            ${node.mount ? `<div class="loadout-mount-card" data-loadout-mount="${esc(node.mount.path)}"><span class="loadout-mount-size">S${esc(node.mount.item?.size ?? node.mount.slot.max ?? '?')}</span><span class="loadout-mount-label">${esc(itemTypeLabel(node.mount.item))}</span>${node.mount.slot.kind === 's' ? `<button type="button" class="loadout-component-open" data-loadout-component-open="${esc(node.mount.path)}">${esc(itemName(node.mount.itemId, node.mount.item))}</button>` : `<strong>${esc(itemName(node.mount.itemId, node.mount.item))}</strong>`}${itemOriginal(node.mount.itemId, node.mount.item)}${drawFacts(node.mount.item, 2)}<button type="button" class="loadout-link" data-loadout-mount-detail="${esc(node.mount.itemId)}" data-loadout-detail-slot="${esc(node.mount.path)}">${esc(text('partDetails'))}</button>${node.mount.slot.kind === 's' && /Launcher$/.test(node.mount.item?.type || '') ? `<button type="button" class="btn btn-secondary loadout-swapbtn${/Launcher$/.test(node.mount.item?.type || '') ? ' is-rack' : ''}" data-loadout-rack-open="${esc(node.mount.path)}" aria-expanded="${state.openPath === node.mount.path}"><span aria-hidden="true">⇄</span> ${esc(text(/Launcher$/.test(node.mount.item?.type || '') ? 'rackChange' : 'mountChange'))}</button>` : node.mount.slot.kind !== 's' && /Launcher$/.test(node.mount.item?.type || '') ? `<span class="loadout-fixed">${esc(text('fixedRack'))}</span>` : ''}</div>` : ''}
             <div class="loadout-slot-row">
                 <span class="loadout-size" aria-hidden="true">${esc(size)}</span>
                 <div class="loadout-slot-main">
@@ -1227,10 +1313,12 @@ ${section(text('cost'), `
     // 큰 묶음(무장 / 방어·동력 / 이동·기타) 안에 종류별 목록을 둔다.
     const SUPER_GROUPS = [['superArms', ['weapon', 'missile']], ['superDefense', ['shield', 'power', 'cooler']], ['superTravel', ['quantum', 'radar', 'other']], ['superUtility', ['mining', 'utility']]];
 
+    // 냉각: 쿨러가 만드는 냉각량은 게임 자료의 고정 값이다. 부품이 쓰는 냉각량은 게임 자료에 고정 값이 없고
+    // (ItemResourceDynamicAmountCoolant) 게임이 실행 중에 정하므로, 합계를 내거나 과열 위험을 계산하지 않는다.
     function drawPowerSummary(totals, stock) {
         const stat = (key, value, change = '') => `<div class="loadout-stat"><span class="loadout-stat-label">${esc(text(key))}</span><strong>${esc(num(value, 1))}</strong>${change}</div>`;
         const row = (key, value, change = '') => `<div class="loadout-row"><dt>${esc(text(key))}</dt><dd>${esc(num(value, 1))}${change}</dd></div>`;
-        return `<div class="loadout-system-facts" role="group" aria-label="${esc(text('powerSummary'))}">${stat('power', totals.power.gen, drawChange(totals.power.gen, stock.power.gen, 1))}${stat('cooling', totals.cooling.gen, drawChange(totals.cooling.gen, stock.cooling.gen, 1))}<dl class="loadout-rows">${row('powerUseLabel', totals.power.use, drawChange(totals.power.use, stock.power.use, 1, 'low'))}${row(totals.power.gen >= totals.power.use ? 'powerSpare' : 'powerShort2', Math.abs(totals.power.gen - totals.power.use))}</dl></div><p class="loadout-note">${esc(text('powerUse', { use: num(totals.power.use, 1) }))}</p>${totals.off + totals.unpowered ? `<p class="loadout-note loadout-offnote">${esc(text('offCount', { count: totals.off + totals.unpowered }))}</p>` : ''}`;
+        return `<div class="loadout-system-facts" role="group" aria-label="${esc(text('powerSummary'))}">${stat('power', totals.power.gen, drawChange(totals.power.gen, stock.power.gen, 1))}${stat('cooling', totals.cooling.gen, drawChange(totals.cooling.gen, stock.cooling.gen, 1))}<dl class="loadout-rows">${row('powerUseLabel', totals.power.use, drawChange(totals.power.use, stock.power.use, 1, 'low'))}${row(totals.power.gen >= totals.power.use ? 'powerSpare' : 'powerShort2', Math.abs(totals.power.gen - totals.power.use))}<div class="loadout-row loadout-cooling-use"><dt>${esc(text('coolingUseRow'))}</dt><dd>${esc(text('coolingDynamic'))}</dd></div></dl></div><p class="loadout-note">${esc(text('powerUse', { use: num(totals.power.use, 1) }))}</p>${totals.off + totals.unpowered ? `<p class="loadout-note loadout-offnote">${esc(text('offCount', { count: totals.off + totals.unpowered }))}</p>` : ''}`;
     }
 
     function drawPowerPlan(totals, stock) {
@@ -1279,6 +1367,35 @@ ${section(text('cost'), `
         const effects = (values) => Object.entries(values || {}).filter(([key]) => miningLabels[key]).map(([key, effect]) => `${text(miningLabels[key])} ${effect.value > 0 ? '+' : ''}${num(effect.value, 1)}%`).join(' · ');
         const output = (result) => result.value === null ? text('unverifiedStack') : num(result.value);
         return `<section class="loadout-mining-result" aria-label="${esc(text('miningResults'))}"><div class="loadout-mining-output"><span>${esc(text('laserPower'))}<strong>${esc(output(head.power))}</strong><small>${esc(text('miningBase'))} ${head.power.base === null ? '—' : num(head.power.base)}</small></span><span>${esc(text('extractionPower'))}<strong>${esc(output(head.extraction))}</strong><small>${esc(text('miningBase'))} ${head.extraction.base === null ? '—' : num(head.extraction.base)}</small></span></div><details><summary>${esc(text('miningEffects'))}</summary><p>${esc(text('miningOverlap'))}</p><dl><dt>${esc(itemName(head.itemId, head.item))}</dt><dd>${esc(effects(head.item.miningHead.effects)) || '—'}</dd>${head.modules.map((node) => `<dt>${esc(itemName(node.itemId, node.item))} · ${esc(text(node.active ? 'activeNow' : 'inactiveNow'))}</dt><dd>${esc(effects(node.item.miningModule.effects)) || '—'}</dd>`).join('')}</dl></details></section>`;
+    }
+
+    // 광물 특성: 고른 광물의 게임 파일 값(불안정성·저항 …)만 읽기 전용으로 보여 준다.
+    // 레이저·모듈 효과와 합친 값이나 '깰 수 있다' 판정은 게임 파일에 공식이 없어 만들지 않는다.
+    function loadOres() {
+        state.oresStatus = 'loading';
+        fetchJson('data/mining/helper.json').then((data) => {
+            // 다른 게임 빌드의 광물 자료는 섞지 않는다.
+            if (data?.gameVersion !== state.meta?.gameVersion) state.oresStatus = 'failed';
+            else { state.ores = [...(data.minerals || []), ...(data.extraMinerals || [])]; state.oresStatus = 'ready'; }
+            draw();
+        }).catch(() => { state.oresStatus = 'failed'; draw(); });
+    }
+    function drawOrePanel() {
+        const heading = `<h5 id="loadout-ore-title">${esc(text('oreTitle'))}</h5>`;
+        if (state.oresStatus !== 'ready') return `<section class="loadout-ore" aria-labelledby="loadout-ore-title" data-loadout-ore>${heading}<p class="loadout-note">${esc(text(state.oresStatus === 'failed' ? 'oreMissing' : 'oreLoading'))}</p></section>`;
+        // 지상 차량(ROC 등)은 차량 채광 광물, 함선은 함선 채광 광물.
+        const ground = Boolean(state.index?.find((ship) => ship.cls === state.shipCls)?.ground);
+        const mode = ground ? 'vehicle' : 'ship';
+        const label = (name) => (lang() === 'ko' && name?.ko) || name?.en || '';
+        const ores = state.ores.filter((ore) => ore.modes?.includes(mode)).sort((a, b) => label(a.name).localeCompare(label(b.name)));
+        const ore = ores.find((entry) => entry.id === state.ore);
+        const value = (number, digits) => (Number.isFinite(number) ? num(number, digits) : text('noData'));
+        const traits = ore ? [['oreInstability', ore.instability, 1], ['oreResistance', ore.resistance, 2], ['oreWindow', ore.window, 2], ['oreWindowThinness', ore.windowThinness, 2], ['oreExplosion', ore.explosion, 1]] : [];
+        return `<section class="loadout-ore" aria-labelledby="loadout-ore-title" data-loadout-ore>${heading}
+            <label class="loadout-ore-pick"><span>${esc(text('orePick'))}</span><select id="loadout-ore-select"><option value="">${esc(text('oreNone'))}</option>${ores.map((entry) => `<option value="${esc(entry.id)}" ${entry.id === state.ore ? 'selected' : ''}>${esc(label(entry.name))}</option>`).join('')}</select></label>
+            ${ore ? `<dl class="loadout-ore-traits" aria-label="${esc(label(ore.name))} · ${esc(text('oreTitle'))}">${traits.map(([key, number, digits]) => `<div><dt>${esc(text(key))}</dt><dd>${esc(value(number, digits))}</dd></div>`).join('')}</dl>` : ''}
+            <p class="loadout-note">${esc(text('oreNote'))}</p>
+        </section>`;
     }
 
     function drawAssemblyRows(rows) {
@@ -1359,6 +1476,7 @@ ${section(text('cost'), `
             <h4 data-panel-heading><button type="button" class="loadout-panel-grip" data-panel-handle aria-expanded="false" aria-controls="panel-menu-${key}" aria-label="${esc(text('panelMove', { name: groupLabel(key) }))}" title="${esc(text('panelMove', { name: groupLabel(key) }))}"><span aria-hidden="true"></span></button><button type="button" class="loadout-group-toggle" data-loadout-collapse="${key}" aria-expanded="${!state.collapsed.has(key)}" aria-controls="loadout-rows-${key}"><span>${esc(groupLabel(key))}</span><span>${esc(state.changedOnly ? text('visibleSlots', { shown: shownCount, count }) : text('slotCount', { count }))} <span aria-hidden="true">${state.collapsed.has(key) ? '+' : '−'}</span></span></button></h4>
             <div id="panel-menu-${key}" class="loadout-panel-menu" data-panel-menu hidden><button type="button" data-panel-move="up">${esc(text('planUp'))}</button><button type="button" data-panel-move="down">${esc(text('planDown'))}</button><button type="button" data-panel-move="other" data-label-side="${esc(text('panelAcross'))}" data-label-up="${esc(text('panelToUpper'))}" data-label-down="${esc(text('panelToLower'))}">${esc(text('panelAcross'))}</button></div>
             <ul id="loadout-rows-${key}" class="loadout-slotlist" ${state.collapsed.has(key) ? 'hidden' : ''}>${drawAssemblyRows(rows)}</ul>
+            ${key === 'mining' && state.mining.length && !state.collapsed.has(key) ? drawOrePanel() : ''}
         </section>`;
         };
         const available = SUPER_GROUPS.filter(([, keys]) => keys.some((key) => groups.get(key).length));
@@ -1458,7 +1576,7 @@ ${section(text('cost'), `
                     const shop = plan.assigned.get(row.id);
                     const manual = state.plan.shops[row.id];
                     return `<tr data-loadout-cart-row="${esc(row.id)}">
-                        <td><strong>${esc(itemName(row.id, row.item))}</strong>${itemOriginal(row.id, row.item)}<span class="loadout-meta">${esc(`${typeLabel(row.item.type)} · ${itemMeta(row.item)}`)}</span></td>
+                        <td><strong>${esc(itemName(row.id, row.item))}</strong>${itemOriginal(row.id, row.item)}<span class="loadout-meta">${esc(`${itemTypeLabel(row.item)} · ${itemMeta(row.item)}`)}</span></td>
                         <td><span class="loadout-qty"><button type="button" data-loadout-cart-dec="${esc(row.id)}" aria-label="${esc(text('qtyLess'))}">−</button><b>${row.qty}</b><button type="button" data-loadout-cart-inc="${esc(row.id)}" aria-label="${esc(text('qtyMore'))}">+</button></span></td>
                         <td><label class="visually-hidden" for="shop-${esc(row.id)}">${esc(text('planShop'))} · ${esc(itemName(row.id, row.item))}</label>
                             <select id="shop-${esc(row.id)}" class="loadout-shop-select" data-loadout-cart-shop="${esc(row.id)}">
@@ -1492,22 +1610,54 @@ ${section(text('cost'), `
         const type = state.finderType || FINDER_TYPES[0];
         const query = state.finderQuery.trim().toLowerCase();
         // 게임 안 이름이 없는 부품(함선 전용 내장 부품 등)은 찾기 목록에서 뺀다. 장착 화면에서는 그대로 보인다.
-        const ofType = Object.entries(state.items).filter(([, item]) => item.type === type && !isStandIn(item) && !item.hidden);
+        const ofType = Object.entries(state.items).filter(([, item]) => (item.displayType || item.type) === type && !isStandIn(item) && !item.hidden);
         const sizes = [...new Set(ofType.map(([, item]) => item.size).filter((size) => size !== undefined))].sort((a, b) => a - b);
+        // 표의 열: 부품 교체창과 같은 수치(pickerMetrics). 이 종류의 부품들이 가진 수치를 모두 모아 같은 수치는 같은 열에 둔다.
+        const metricsById = new Map(ofType.map(([id, item]) => [id, pickerMetrics(item)]));
+        const columns = [];
+        for (const metrics of [...metricsById.values()].sort((a, b) => b.length - a.length)) {
+            for (const metric of metrics) if (!columns.some((column) => metricKey(column) === metricKey(metric))) columns.push(metric);
+        }
+        const metricAt = (id, column) => metricsById.get(id)?.find((entry) => metricKey(entry) === metricKey(column));
+        const columnIndex = /^m\d+$/.test(state.finderSort) ? Number(state.finderSort.slice(1)) : -1;
+        const sortKey = columnIndex >= columns.length ? 'best' : state.finderSort;
+        const sortColumn = columns[columnIndex];
+        // 수치 열 정렬: 유리한 쪽이 위로(better: 'low'는 낮은 값이 위). 자료에 없는 칸은 늘 맨 아래.
+        const byColumn = (ida, idb) => {
+            const x = metricAt(ida, sortColumn)?.value ?? null; const y = metricAt(idb, sortColumn)?.value ?? null;
+            if (x === null || y === null) return (x === null ? 1 : 0) - (y === null ? 1 : 0);
+            return (sortColumn.better === 'low' ? x - y : y - x) * (state.finderReverse ? -1 : 1);
+        };
+        const direction = state.finderReverse ? -1 : 1;
+        // 가격 정렬: 시세가 없는 부품은 방향과 상관없이 맨 아래.
+        const byPrice = (ida, a, idb, b) => { const x = priceInfo(ida, a).min || null; const y = priceInfo(idb, b).min || null; return x === null || y === null ? (x === null ? 1 : 0) - (y === null ? 1 : 0) : direction * (x - y); };
         const list = ofType
             .filter(([, item]) => !state.finderSize || String(item.size) === String(state.finderSize))
             .filter(([id, item]) => !query || [item.name, itemName(id, item), item.mfr, mfrName(item)].some((value) => String(value || '').toLowerCase().includes(query)))
             .filter(([id, item]) => !state.finderBuyable || priceInfo(id, item).min > 0)
-            .sort(([ida, a], [idb, b]) => (SORTS[state.finderSort] || SORTS.best)(a, b, ida, idb) || String(itemName(ida, a)).localeCompare(String(itemName(idb, b))));
+            .sort(([ida, a], [idb, b]) => (sortColumn ? byColumn(ida, idb) : sortKey === 'price' ? byPrice(ida, a, idb, b) : direction * (SORTS[sortKey] || SORTS.best)(a, b, ida, idb)) || (sortKey === 'name' ? direction : 1) * String(itemName(ida, a)).localeCompare(String(itemName(idb, b))));
         const grouped = familyRows(list, query);
         const shown = grouped.slice(0, state.finderLimit);
         const chip = (attr, value, label, active) => `<button type="button" class="loadout-chip${active ? ' is-active' : ''}" ${attr}="${esc(value)}" aria-pressed="${active}">${esc(label)}</button>`;
-        return `<div class="loadout-view">
+        const sorts = [['best', text('sort_best')], ...columns.map((metric, index) => [`m${index}`, text('sortBy', { label: metric.label })]), ['name', text('sort_name')], ['price', text('sort_price')]];
+        const ascending = (key) => Boolean(key === 'name' || key === 'price' || (/^m\d+$/.test(key) && columns[Number(key.slice(1))]?.better === 'low')) !== state.finderReverse;
+        // 무기·실드의 다섯째 수치부터는 '상세 수치'를 켰을 때만 보인다(부품 교체창과 같은 규칙).
+        const extraMetric = (index) => (type === 'WeaponGun' || type === 'Turret' || type === 'Shield') && index >= 4 ? ' is-extra-metric' : '';
+        const hasExtra = columns.some((_column, index) => extraMetric(index));
+        const head = (key, label, first) => `<th scope="col" class="${first ? 'is-name' : ''}${/^m\d+$/.test(key) ? extraMetric(Number(key.slice(1))) : ''}" ${sortKey === key ? `aria-sort="${ascending(key) ? 'ascending' : 'descending'}"` : ''}><button type="button" class="loadout-sortbtn${sortKey === key ? ' is-active' : ''}" data-direction="${ascending(key) ? 'asc' : 'desc'}" data-loadout-finder-sort="${key}" title="${esc(text('sortHint', { label }))}">${esc(label)}</button></th>`;
+        // 수치 한 칸: 자료에 없는 값은 0이 아니라 '게임 자료에 없음', 해당 없는 칸은 '—'.
+        const cell = (id, column, index) => {
+            const metric = metricAt(id, column);
+            if (metric?.missing) return `<td class="loadout-cmp-cell is-blank is-missing${extraMetric(index)}"><small>${esc(metric.label)}</small> ${esc(text('noData'))}</td>`;
+            if (!metric || metric.value === null) return `<td class="loadout-cmp-cell is-blank${extraMetric(index)}">—</td>`;
+            return `<td class="loadout-cmp-cell${extraMetric(index)}"><small>${esc(metric.label)}</small> <b>${esc(metricText(metric))}</b></td>`;
+        };
+        return `<div class="loadout-view loadout-finder${state.finderMetrics ? ' show-all-metrics' : ''}">
             <div class="loadout-filters" role="group" aria-label="${esc(text('finderType'))}">${FINDER_TYPES.map((key) => chip('data-loadout-finder-type', key, typeLabel(key), key === type)).join('')}</div>
             <div class="loadout-picker-head">
                 <input type="search" id="loadout-finder-search" autocomplete="off" placeholder="${esc(text('pickerSearch'))}" value="${esc(state.finderQuery)}" aria-label="${esc(text('pickerSearch'))}">
                 <label class="loadout-sort"><span>${esc(text('sortLabel'))}</span>
-                    <select id="loadout-finder-sort" aria-label="${esc(text('sortLabel'))}">${['best', 'name', 'price'].map((key) => `<option value="${key}" ${state.finderSort === key ? 'selected' : ''}>${esc(text(`sort_${key}`))}</option>`).join('')}</select>
+                    <select id="loadout-finder-sort" aria-label="${esc(text('sortLabel'))}">${sorts.map(([key, label]) => `<option value="${key}" ${sortKey === key ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>
                 </label>
             </div>
             <div class="loadout-filters" role="group" aria-label="${esc(text('filterLabel'))}">
@@ -1515,17 +1665,16 @@ ${section(text('cost'), `
                 ${chip('data-loadout-finder-buyable', '1', text('buyableOnly'), Boolean(state.finderBuyable))}
             </div>
             <p class="loadout-note" id="loadout-finder-count">${esc(text('finderCount', { count: list.length }))}</p>
-            <ul class="loadout-options loadout-finderlist">${shown.map(([id, item]) => `<li>
-                <div class="loadout-option-main">
-                    <strong>${esc(itemName(id, item))}</strong>${familyButton(id)}${itemOriginal(id, item)}${weaponAttribution(item)}
-                    <span class="loadout-meta">${esc(itemMeta(item))}</span>${drawFacts(item)}${drawPrice(id, item)}
-                </div>
-                ${drawMetric(item)}
-                <div class="loadout-option-side"><button type="button" class="loadout-link" data-loadout-detail="${esc(id)}">${esc(text('partDetails'))}</button>
-                    ${state.cart[id] ? `<span class="loadout-delta is-up">${esc(text('inCart', { count: state.cart[id] }))}</span>` : ''}
-                    <button type="button" class="btn btn-secondary" data-loadout-cart-add="${esc(id)}">${esc(text('cartAdd'))}</button>
-                </div>
-            </li>`).join('') || `<li class="loadout-note">${esc(text('finderEmpty'))}</li>`}</ul>
+            ${hasExtra ? `<label class="loadout-metric-toggle"><input type="checkbox" id="loadout-finder-all-metrics" ${state.finderMetrics ? 'checked' : ''}> ${esc(text('finderAllMetrics'))}</label>` : ''}
+            <div class="loadout-finderwrap" tabindex="0" role="region" aria-label="${esc(text('tableRegion'))}"><table class="loadout-opttable loadout-finderlist">
+                <thead><tr>${head('name', text('colPart'), true)}${columns.map((metric, index) => head(`m${index}`, metric.label)).join('')}${head('price', text('colPrice'))}<th scope="col"><span class="visually-hidden">${esc(text('cartAdd'))}</span></th></tr></thead>
+                <tbody>${shown.map(([id, item]) => `<tr data-loadout-finder-row="${esc(id)}" class="${state.families.has(id) ? 'is-variant' : ''}">
+                    <th scope="row" class="loadout-option-main"><div class="loadout-product-title"><button type="button" class="loadout-part-link" data-loadout-detail="${esc(id)}" aria-label="${esc(text('partDetails'))}: ${esc(itemName(id, item))}" title="${esc(text('partDetails'))}"><strong>${esc(itemName(id, item))}</strong></button>${familyButton(id)}</div>${itemOriginal(id, item)}${weaponAttribution(item)}<span class="loadout-meta">${esc(itemMeta(item))}</span>${columns.length ? '' : drawFacts(item)}</th>
+                    ${columns.map((column, index) => cell(id, column, index)).join('')}
+                    <td class="loadout-optprice">${drawPrice(id, item)}</td>
+                    <td class="loadout-optact">${state.cart[id] ? `<span class="loadout-delta is-up">${esc(text('inCart', { count: state.cart[id] }))}</span>` : ''}<button type="button" class="btn btn-secondary loadout-equip" data-loadout-cart-add="${esc(id)}">${esc(text('cartAdd'))}</button></td>
+                </tr>`).join('') || `<tr><td class="loadout-note" colspan="${columns.length + 3}">${esc(text('finderEmpty'))}</td></tr>`}</tbody>
+            </table></div>
             ${grouped.length > shown.length ? `<button type="button" class="btn btn-secondary loadout-more" data-loadout-finder-more>${esc(text('finderMore', { count: grouped.length - shown.length }))}</button>` : ''}
         </div>`;
     }
@@ -1556,23 +1705,26 @@ ${section(text('cost'), `
         const kind = (item) => Object.keys(item.w.dmg || item.w.beamDps || {}).map((type) => table('damage')[type] || type).join('·');
         const total = rows.reduce((sum, row) => sum + row.stats.dps * row.count, 0);
         const sustainTotal = rows.reduce((sum, row) => sum + row.sustain.dps * row.count, 0);
-        const limitText = (row) => (row.sustain.limit ? text(row.sustain.limit === 'heat' ? 'limitHeat' : 'limitCap', { fire: num(row.sustain.fireTime, 1), down: num(row.sustain.downTime, 1) }) : text('limitNone'));
-        const ammoText = (w) => { const rate = w.rpm ? w.rpm / 60 : 0; return `${num(w.ammo)}${rate ? ` (${text('ammoTime', { value: num(w.ammo / rate) })})` : ''}`; };
+        const limitText = (row) => (row.sustain.limit ? text(row.sustain.limit === 'heat' ? 'limitHeat' : 'limitCap', { fire: num(row.sustain.fireTime, 1), down: num(row.sustain.downTime, 1) }) : calc.ammoWithoutHeat(row.item) ? text('ammoNoHeat') : text('limitNone'));
+        // 탄창 피해·비우는 시간은 따로 보여 주는 사실이다(지속 DPS에 넣지 않는다). 충전식 무기는 계산하지 않는다.
+        const magazine = (item, field) => { if (!item.w.ammo) return '—'; const mag = calc.weaponMagazine(item); if (!mag || mag[field] === null) return text('magNone'); return field === 'damage' ? num(mag.damage) : `${num(mag.seconds, 1)}${text('seconds')}`; };
+        const reachText = (item) => { const reach = calc.weaponRange(item); return reach ? (item.w.kind === 'beam' ? text('beamReach', { value: num(reach) }) : text('reachValue', { value: num(reach) })) : '—'; };
         // 휴대폰에서는 줄마다 카드로 바뀌므로 칸마다 제 이름표를 갖는다.
         const label = (key) => ` data-label="${esc(key === 'DPS' ? key : text(key))}"`;
         return `<div class="loadout-view"><div class="loadout-table-wrap" tabindex="0" role="region" aria-label="${esc(text('tableRegion'))}"><table class="loadout-table loadout-weapontable">
-            <thead><tr><th>${esc(text('part'))}</th><th>${esc(text('whoFires'))}</th><th>${esc(text('qty'))}</th><th>${esc(text('size'))}</th><th>DPS</th><th>${esc(text('sustainDps'))}</th><th>${esc(text('dpsSum'))}</th><th>${esc(text('alphaShort'))}</th><th>${esc(text('rpmShort'))}</th><th>${esc(text('speedShort'))}</th><th>${esc(text('rangeShort'))}</th><th>${esc(text('dmgKind'))}</th><th>${esc(text('ammoShort'))}</th><th>${esc(text('limitCol'))}</th></tr></thead>
+            <thead><tr><th>${esc(text('part'))}</th><th>${esc(text('whoFires'))}</th><th>${esc(text('qty'))}</th><th>${esc(text('size'))}</th><th>DPS</th><th>${esc(text('sustainDps'))}</th><th>${esc(text('dpsSum'))}</th><th>${esc(text('alphaShort'))}</th><th>${esc(text('rpmShort'))}</th><th>${esc(text('speedShort'))}</th><th>${esc(text('reachShort'))}</th><th>${esc(text('dmgKind'))}</th><th>${esc(text('ammoShort'))}</th><th>${esc(text('magDamage'))}</th><th>${esc(text('magTime'))}</th><th>${esc(text('limitCol'))}</th></tr></thead>
             <tbody>${rows.map((row) => `<tr>
                 <td><strong>${esc(itemName(row.id, row.item))}</strong>${itemOriginal(row.id, row.item)}</td>
                 <td${label('whoFires')}>${esc(row.turret ? text('turret') : text('pilot'))}</td><td${label('qty')}>${row.count}</td><td${label('size')}>S${esc(row.item.size ?? '?')}</td>
                 <td${label('DPS')}>${esc(num(row.stats.dps))}</td><td${label('sustainDps')}>${esc(num(row.sustain.dps))}</td><td${label('dpsSum')}>${esc(num(row.stats.dps * row.count))}</td><td${label('alphaShort')}>${esc(num(row.stats.alpha, 1))}</td>
                 <td${label('rpmShort')}>${esc(row.item.w.rpm ? num(row.item.w.rpm) : '—')}</td><td${label('speedShort')}>${esc(row.item.w.speed ? `${num(row.item.w.speed)} m/s` : '—')}</td>
-                <td${label('rangeShort')}>${esc(calc.weaponRange(row.item) ? `${num(calc.weaponRange(row.item))} m` : '—')}</td><td${label('dmgKind')}>${esc(kind(row.item))}</td>
-                <td${label('ammoShort')}>${esc(row.item.w.ammo ? ammoText(row.item.w) : (row.item.w.regen ? (row.item.w.regen.load ? text('capacitor', { load: num(row.item.w.regen.load), rate: num(row.item.w.regen.perSec || 0, 1) }) : text('ammoRegen')) : '—'))}</td>
+                <td${label('reachShort')}>${esc(reachText(row.item))}</td><td${label('dmgKind')}>${esc(kind(row.item))}</td>
+                <td${label('ammoShort')}>${esc(row.item.w.ammo ? num(row.item.w.ammo) : (row.item.w.regen ? (row.item.w.regen.load ? text('capacitor', { load: num(row.item.w.regen.load), rate: num(row.item.w.regen.perSec || 0, 1) }) : text('ammoRegen')) : '—'))}</td>
+                <td${label('magDamage')}>${esc(magazine(row.item, 'damage'))}</td><td${label('magTime')}>${esc(magazine(row.item, 'seconds'))}</td>
                 <td${label('limitCol')}>${esc(limitText(row))}</td>
             </tr>`).join('')}</tbody>
-            <tfoot><tr><th colspan="4">${esc(text('total'))}</th><th>${esc(num(total))}</th><th colspan="9">${esc(text('sustainDps'))} ${esc(num(sustainTotal))}</th></tr></tfoot>
-        </table></div>${offNote(allWeaponNodes)}${drawMissiles(nodes)}</div>`;
+            <tfoot><tr><th colspan="4">${esc(text('total'))}</th><th>${esc(num(total))}</th><th colspan="11">${esc(text('sustainDps'))} ${esc(num(sustainTotal))}</th></tr></tfoot>
+        </table></div><p class="loadout-note loadout-weapon-notes">${esc(text('reachNote'))} ${esc(text('ammoNote'))}</p>${offNote(allWeaponNodes)}${drawMissiles(nodes)}</div>`;
     }
 
     function drawMissiles(nodes) {
@@ -1708,6 +1860,7 @@ ${section(text('cost'), `
         const container = root();
         if (!container || !deps.canUse?.() || composingInput?.isConnected) return;
         state.mining = state.ship ? calc.miningHeads(state.ship, state.items, state.overrides, { off: state.off, operation: state.operation }) : [];
+        if (state.mining.length && !state.oresStatus) loadOres();
         const focusId = document.activeElement?.id;
         const focusMark = focusId ? null : focusMarkOf(document.activeElement, container);
         const caret = document.activeElement?.selectionStart;
@@ -2096,7 +2249,7 @@ ${section(text('cost'), `
             return;
         }
         const tab = target.getAttribute('data-loadout-tab') ?? target.getAttribute('data-loadout-view');
-        if (tab !== null) { state.tab = tab; closePicker(); if (tab === 'cart') loadPricesForCart(); if (tab === 'finder') loadCategoryPrices(state.finderType || FINDER_TYPES[0]); draw(); return; }
+        if (tab !== null) { state.tab = tab; closePicker(); if (tab === 'cart') loadPricesForCart(); if (tab === 'finder') loadFinderPrices(state.finderType || FINDER_TYPES[0]); draw(); return; }
         const cartAdd = target.getAttribute('data-loadout-cart-add');
         if (cartAdd !== null) { addToCart(cartAdd); deps.showToast?.(text('cartAdded')); draw(); return; }
         if (target.hasAttribute('data-loadout-cart-changed') || target.hasAttribute('data-loadout-quick-cart-changed')) {
@@ -2113,10 +2266,12 @@ ${section(text('cost'), `
         if (target.hasAttribute('data-loadout-cart-clear')) { const undo = { cart: { ...state.cart }, shops: { ...state.plan.shops }, order: [...state.plan.order] }; writeCart({}); state.cartUndo = undo; state.plan.shops = {}; state.plan.order = []; savePlan(); draw(); root()?.querySelector('[data-loadout-cart-restore]')?.focus({ preventScroll: true }); return; }
         if (target.hasAttribute('data-loadout-cart-restore')) { const undo = state.cartUndo; if (undo) { writeCart(undo.cart); state.plan.shops = undo.shops; state.plan.order = undo.order; savePlan(); loadPricesForCart(); draw(); root()?.querySelector('[data-loadout-cart-clear]')?.focus({ preventScroll: true }); } return; }
         const finderType = target.getAttribute('data-loadout-finder-type');
-        if (finderType !== null) { state.finderType = finderType; state.finderSize = ''; state.finderLimit = 40; loadCategoryPrices(finderType); draw(); return; }
+        if (finderType !== null) { state.finderType = finderType; state.finderSize = ''; if (/^m\d+$/.test(state.finderSort)) state.finderSort = 'best'; state.finderReverse = false; state.finderLimit = 40; loadFinderPrices(finderType); draw(); return; }
         const finderSize = target.getAttribute('data-loadout-finder-size');
         if (finderSize !== null) { state.finderSize = String(state.finderSize) === finderSize ? '' : finderSize; state.finderLimit = 40; draw(); return; }
         if (target.hasAttribute('data-loadout-finder-buyable')) { state.finderBuyable = !state.finderBuyable; draw(); return; }
+        const finderSort = target.getAttribute('data-loadout-finder-sort');
+        if (finderSort !== null) { state.finderReverse = state.finderSort === finderSort ? !state.finderReverse : false; state.finderSort = finderSort; if (/^m\d+$/.test(finderSort) && Number(finderSort.slice(1)) >= 4) state.finderMetrics = true; draw(); return; }
         if (target.hasAttribute('data-loadout-finder-more')) { state.finderLimit += 40; draw(); return; }
         if (target.hasAttribute('data-loadout-build-save')) {
             // 저장되는 이름(40자)으로 중복을 견준다 — 긴 이름이 저장할 때마다 새 항목으로 쌓이지 않게.
@@ -2209,7 +2364,9 @@ ${section(text('cost'), `
         }
         if (event.target.id === 'loadout-picker-sort') { state.pickerReverse = false; state.pickerSort = event.target.value; if (/^m\d+$/.test(state.pickerSort) && Number(state.pickerSort.slice(1)) >= 4) state.pickerMetrics = true; draw(); }
         if (event.target.id === 'loadout-ship-mfr') { state.shipMfr = event.target.value; draw(); }
-        if (event.target.id === 'loadout-finder-sort') { state.finderSort = event.target.value; draw(); }
+        if (event.target.id === 'loadout-finder-sort') { state.finderReverse = false; state.finderSort = event.target.value; if (/^m\d+$/.test(state.finderSort) && Number(state.finderSort.slice(1)) >= 4) state.finderMetrics = true; draw(); }
+        if (event.target.id === 'loadout-ore-select') { state.ore = event.target.value; draw(); }
+        if (event.target.id === 'loadout-finder-all-metrics') { state.finderMetrics = event.target.checked; draw(); document.getElementById('loadout-finder-all-metrics')?.focus({ preventScroll: true }); }
         if (event.target.id === 'loadout-all-metrics') { state.pickerMetrics = event.target.checked; draw(); document.getElementById('loadout-all-metrics')?.focus({ preventScroll: true }); }
         if (event.target.id === 'loadout-bulk') { state.pickerBulk = event.target.checked; }
         if (event.target.id === 'loadout-compare-pick') { startCompare(Number(event.target.value)); }

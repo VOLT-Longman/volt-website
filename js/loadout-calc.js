@@ -109,6 +109,22 @@
         return { count: ports.length, size: ports.reduce((max, port) => Math.max(max, Number(port.max) || 0), 0) };
     }
 
+    // 탄창 한 통: 탄약 수 × 1발 피해(탄창 피해)와 쉬지 않고 쏠 때 다 비우는 시간.
+    // 게임 자료에서 1발에 탄약 1개를 쓰는 단발·연사 무기만 계산한다. 충전식·점사·빔은 탄약 소모 방식이
+    // 다르거나 자료로 확인되지 않아 null을 돌려준다. 지속 DPS에는 넣지 않는다(따로 보여 주는 사실).
+    function weaponMagazine(item) {
+        const w = item?.w;
+        if (!w?.ammo || !['single', 'rapid'].includes(w.kind)) return null;
+        const { alpha } = weaponStats(item);
+        const rate = shotsPerSecond(w);
+        return { rounds: w.ammo, damage: alpha ? w.ammo * alpha : null, seconds: rate ? w.ammo / rate : null };
+    }
+
+    // 실탄 무기인데 발당 발열(과열)·에너지 탄창 자료가 없어 오래 쏠 때의 제한을 계산하지 못하는지.
+    // 게임 자료에서 이런 무기는 과열 한도는 있지만 발당 발열이 0으로 적혀 있다.
+    const ammoWithoutHeat = (item) => Boolean(item?.w?.ammo) && item.w.kind !== 'beam' && !item.w.heat && !item.w.regen;
+
+    // 무기: 탄 도달 거리(탄속 × 탄 수명). 빔(채광 레이저 포함): 자료의 피해가 0이 되는 거리(최대 거리).
     function weaponRange(item) {
         const w = item?.w;
         if (w?.kind === 'beam' && w.zeroRange) return Math.round(w.zeroRange);
@@ -334,7 +350,6 @@
             cooling: { gen: 0, use: 0 },
             quantum: null,
             signature: { em: 0, ir: 0 },
-            mass: 0,
             changed: 0,
             off: 0,
             unpowered: 0,
@@ -352,7 +367,6 @@
         walkLoadout(ship, items, overrides, ({ item, itemId, changed, turret, path }) => {
             if (changed) totals.changed += 1;
             if (!item) return;
-            totals.mass += Number(item.mass) || 0;
             if (isOff(path)) { if (offPaths.includes(path)) totals.off += 1; else if (unpowered.includes(path)) totals.unpowered += 1; return; }
             totals.power.gen += Number(item.power?.gen) || 0;
             totals.power.use += Number(item.power?.use) || 0;
@@ -453,5 +467,5 @@
         return valid;
     }
 
-    return { DAMAGE_TYPES, COMPONENT_TYPES, sumDamage, weaponStats, weaponSustain, weaponRange, isGun, rackLoad, fitsSlot, normalizeTag, normalizeSlots, walkLoadout, summarize, quantumTravelTime, encodeOverrides, decodeOverrides, sanitizeOverrides, powerPlan, unpoweredPaths, autoPowerPlan, sanitizeOperation, togglePower, miningHeads };
+    return { DAMAGE_TYPES, COMPONENT_TYPES, sumDamage, weaponStats, weaponSustain, weaponRange, weaponMagazine, ammoWithoutHeat, isGun, rackLoad, fitsSlot, normalizeTag, normalizeSlots, walkLoadout, summarize, quantumTravelTime, encodeOverrides, decodeOverrides, sanitizeOverrides, powerPlan, unpoweredPaths, autoPowerPlan, sanitizeOperation, togglePower, miningHeads };
 });

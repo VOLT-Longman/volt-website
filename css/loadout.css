@@ -1776,7 +1776,8 @@ details.loadout-panel-section.loadout-fold { display: block; }
 /* ---- 재검수(2026-12-03): 무기 상세 표 -------------------------------------------------------
    PC: 긴 글 칸(탄약·오래 쏠 때)이 한 줄로 버텨 표가 본문보다 넓어지던 것 → 그 두 칸만 줄을 바꾼다.
    휴대폰: 14열 표를 옆으로 밀지 않게 무기마다 카드로 바꾸고, DPS·지속 DPS·합계를 이름 바로 아래에 둔다. */
-#loadout .loadout-weapontable :is(thead th, tbody td):nth-last-child(-n+2) { white-space: normal; min-width: 88px; }
+/* 탄약(에너지 탄창 설명이 길다)과 '오래 쏠 때' 칸은 줄바꿈을 허용한다. */
+#loadout .loadout-weapontable :is(thead th, tbody td):is(:nth-last-child(4), :last-child) { white-space: normal; min-width: 88px; }
 #loadout .loadout-weapontable td:first-child { min-width: 160px; }
 #loadout .loadout-weapontable thead th { white-space: normal; }
 /* 2차: 화면 너비가 아니라 표가 놓인 칸의 너비로 판단한다. 무기 표(14열)는 1040px, 미사일 표(8열)는 680px보다 좁은 칸에서
@@ -1790,12 +1791,12 @@ details.loadout-panel-section.loadout-fold { display: block; }
     #loadout .loadout-weapontable tbody td[data-label]::before { content: attr(data-label); display: block; color: var(--text-3); font-size: 12px; font-weight: 400; }
     #loadout .loadout-weapontable tbody td:first-child { grid-column: 1 / -1; order: -2; }
     #loadout .loadout-weapontable tbody td:is(:nth-child(5), :nth-child(6), :nth-child(7)) { order: -1; font-weight: 700; }
-    #loadout .loadout-weapontable tbody td:nth-last-child(-n+2) { grid-column: span 2; }
+    #loadout .loadout-weapontable tbody td:is(:nth-last-child(4), :last-child) { grid-column: span 2; }
     #loadout .loadout-weapontable tfoot tr { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding-top: var(--space-3); }
     #loadout .loadout-weapontable tfoot th { display: block; padding: 0; border: 0; }
 }
 @container (max-width: 479px) {
-    #loadout .loadout-weapontable tbody td:nth-last-child(-n+2) { grid-column: 1 / -1; }
+    #loadout .loadout-weapontable tbody td:is(:nth-last-child(4), :last-child) { grid-column: 1 / -1; }
 }
 @container (max-width: 679px) {
     #loadout .loadout-missiletable, #loadout .loadout-missiletable :is(tbody, tfoot) { display: block; width: 100%; min-width: 0; }
@@ -1871,3 +1872,33 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-publish-form textarea { resize: vertical; }
 #loadout .loadout-publish-form .loadout-publish-check { display: flex; align-items: center; gap: 8px; }
 #loadout .loadout-publish-form .loadout-publish-check input { width: 18px; height: 18px; }
+
+/* 방어 개요: 실드 저항·흡수(게임 자료 최소–최대)를 피해 종류 × 저항·흡수 작은 표로 적는다. 줄 수를 늘리지 않으려는 배치다. */
+#loadout .loadout-shield-resist { width: 100%; height: auto; align-self: start; margin: 0; border-collapse: collapse; border-top: 1px solid var(--lo-line); font-size: 12px; font-variant-numeric: tabular-nums; table-layout: fixed; }
+#loadout .loadout-shield-resist :is(th, td) { padding: 1px 0 0; line-height: 1.4; text-align: right; font-weight: 400; overflow-wrap: anywhere; }
+#loadout .loadout-shield-resist thead :is(th, td) { padding-top: 4px; color: var(--color-text-secondary); }
+#loadout .loadout-shield-resist tbody th { text-align: left; color: var(--color-text-secondary); }
+
+/* 부품 찾기 표: 부품 교체창과 같은 열로 한 종류의 부품을 나란히 견준다. 넓으면 표 칸만 옆으로 넘긴다(휴대폰은 카드). */
+#loadout .loadout-finderwrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--lo-line); border-radius: var(--lo-radius); background: var(--lo-card); }
+#loadout .loadout-finderlist thead th { position: static; }
+#loadout .loadout-finderlist tbody th { min-width: 200px; }
+#loadout .loadout-finderlist .loadout-optact { text-align: right; }
+#loadout .loadout-finderlist .loadout-optact .loadout-delta { display: block; margin-bottom: 4px; }
+#loadout .loadout-finder:not(.show-all-metrics) .is-extra-metric { display: none; }
+#loadout .loadout-finder .loadout-metric-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+@media (max-width: 720px) {
+    #loadout .loadout-finderlist tbody th { min-width: 0; }
+    #loadout .loadout-finderlist .loadout-optact { text-align: left; }
+    #loadout .loadout-finderlist .loadout-optact .loadout-equip { width: 100%; min-height: 44px; }
+}
+
+/* 채광 함선: 고른 광물의 게임 파일 특성(읽기 전용). */
+#loadout .loadout-ore { margin: 12px 0 0; padding: 12px; border: 1px solid var(--lo-line); border-radius: 8px; }
+#loadout .loadout-ore h5 { margin: 0 0 8px; font-size: 14px; }
+#loadout .loadout-ore-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+#loadout .loadout-ore-pick select { min-height: 40px; max-width: 100%; }
+#loadout .loadout-ore-traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 16px; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+#loadout .loadout-ore-traits dt { font-size: 12px; color: var(--color-text-secondary); }
+#loadout .loadout-ore-traits dd { margin: 0; font-size: 15px; font-weight: 700; }
+#loadout .loadout-ore .loadout-note { margin: 8px 0 0; }
