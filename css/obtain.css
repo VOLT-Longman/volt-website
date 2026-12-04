@@ -129,3 +129,22 @@
     .obtain .obtain-fact::before { margin-right: var(--space-1); }
     .obtain .obtain-fact { overflow: visible; }
 }
+
+/* wave2a:loot — "전리품 획득처" 목록: 누르는 줄이 아니라 이름뿐이라, 꼬리표처럼 이어 놓고 좁으면 다음 줄로 넘긴다 */
+.obtain .obtain-loot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block: var(--space-1) var(--space-2);
+}
+.obtain .obtain-loot > li,
+.obtain .obtain-loot > li:first-child {
+    min-height: 0;
+    max-width: 100%;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-sm);
+    column-gap: var(--space-2);
+    color: var(--text-1);
+}
+.obtain .obtain-fold > .obtain-count { margin-top: var(--space-2); }

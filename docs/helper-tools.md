@@ -200,6 +200,7 @@ Unknown keys and unknown ids must be ignored quietly (show the default view), ne
 | 공식·외부 도구 (Fleet menu) | `#links?g=official\|hangar\|ccu\|maps\|trade\|wiki` | `js/links.js`, `css/links.css` (section entry `links`) | curated official RSI pages and community tools (never Erkul) |
 | Detail blocks | none of its own | `js/obtain.js`, `css/obtain.css`, `data/obtain/index.json` (built by `scripts/obtain/build-obtain-index.mjs`) | "획득 경로 · 사용처" (How to obtain · Used by) inside loadout part, gear, attachment and blueprint details |
 | Every tool screen + footer | none | `js/helper-common.js` (`dataStamp`, status chip), `data/build-info.json`, `functions/api/status.js` | game-data stamp line and RSI server status chip (see section 4) |
+| Detail blocks → 전리품 (wave2a:loot) | none of its own | `js/obtain.js` (blocks marked `wave2a:loot`), `data/loot/index.json` (built from the installed game files by `scripts/loot/build-loot-index.mjs`, see `docs/loot-sources.md`) | "전리품 획득처" (Loot sources): one more chip in the "획득 경로" block of loadout parts, gear (all variants of the group, `data-obtain-items`), attachments and blueprints. Shows container/site families and NPC bodies, the loot rarity tag; never a drop chance |
 
 New Functions: `GET /api/status` (`functions/api/status.js`, public, edge cache 5 min, tests `tests/functions/status.test.mjs`) and
 `GET /api/uex/fuel` (`functions/api/uex/fuel.js`, in the fleet-access list, edge cache 6 h, see `docs/uex-endpoints.md`, tests `tests/functions/uex-fuel.test.mjs`).

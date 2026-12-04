@@ -304,7 +304,8 @@
         const status = state.priceState[state.view]; const best = cheapest(group);
         const places = new Set(group.variants.flatMap((variant) => (shopsOf(variant) || []).map((shop) => shop.terminalId || [shop.shop, shop.place, shop.system].join('|'))));
         const price = status === 'loading' || !status ? 'loading' : best ? 'ready' : status === 'ready' ? 'ready' : 'error';
-        return `<div data-obtain-kind="gear" data-obtain-id="${esc(group.id)}" data-obtain-price="${price}"${best ? ` data-obtain-shops="${places.size}" data-obtain-min="${esc(best.price)}"` : ''} data-obtain-buy=".gear-detail .gear-variants"></div>`;
+        // wave2a:loot — data-obtain-items: 스킨·버전 고유번호들(전리품 획득처를 합쳐 보여 준다)
+        return `<div data-obtain-kind="gear" data-obtain-id="${esc(group.id)}" data-obtain-items="${esc(group.variants.map((variant) => variant[0]).join(','))}" data-obtain-price="${price}"${best ? ` data-obtain-shops="${places.size}" data-obtain-min="${esc(best.price)}"` : ''} data-obtain-buy=".gear-detail .gear-variants"></div>`;
     }
     function priceCell(group) {
         const status = state.priceState[state.view];

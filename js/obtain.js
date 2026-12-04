@@ -5,7 +5,10 @@
  * 자료: /data/obtain/index.json — scripts/obtain/build-obtain-index.mjs 가 저장소의 게임 자료에서 미리 묶어 둔 작은 표.
  *       판매처 · 가격은 UEX (사이트의 기존 통로 /api/uex/loadout-prices). 보통은 부른 화면이 이미 받은 값을 넘겨주고,
  *       제작 화면처럼 가격을 받지 않는 화면에서만 이 파일이 스스로 묻는다.
- * 전리품(상자 · 적에게서 얻는 것)은 아직 자료가 없어 다루지 않는다. 현금 구매(플레지)는 넣지 않는다.
+ * 전리품(상자 · 바닥에 놓인 물건 · NPC 소지품): /data/loot/index.json — scripts/loot/build-loot-index.mjs 가 게임 파일에서 만든 표. // wave2a:loot
+ *   이 묶음을 처음 그릴 때 함께 받는다(따로, 실패해도 나머지는 그대로). 확률은 게임 자료에 없어 보여 주지 않는다.
+ *   물건 찾기: ship = 고유번호, att = 클래스(표의 c), gear = data-obtain-items(쉼표로 나눈 스킨·버전 고유번호), bp = data-obtain-item.
+ * 현금 구매(플레지)는 넣지 않는다.
  *
  * 부르는 법: 화면이 자기 HTML 에 빈 자리만 넣고, 그린 뒤에 VOLT_OBTAIN.fill(뿌리 요소, 옵션) 을 한 번 부른다.
  *   <div data-obtain-kind="ship|gear|att|bp" data-obtain-id="…"></div>
@@ -23,7 +26,7 @@
  * 주소 값: 이 묶음은 자기 주소가 없다. 다른 화면으로 보내는 연결만 만든다:
  *   #fabricator?bp=<설계도 id> · #missions?m=<임무 id> · #ships?ship=<함선 id> · #gear?view=…&item=<묶음 id>
  *
- * 공개 형태: window.VOLT_OBTAIN = { fill(root, options), load(), lookup(kind, id) }
+ * 공개 형태: window.VOLT_OBTAIN = { fill(root, options), load(), lookup(kind, id), loot(ids) }
  */
 (function () {
     'use strict';
@@ -46,8 +49,6 @@
             craftOpen: '제작 화면에서 이 설계도 보기',
             missionCount: '임무 {n}개', missionOne: '임무 1개', missionToggle: '임무 목록 펼치기',
             none: '획득 경로가 자료에 없음',
-            noneNote: '전리품으로 얻는 물건은 아직 자료가 없어 여기에 나오지 않습니다.',
-            lootNote: '전리품 획득 경로는 아직 자료가 없어 여기에 나오지 않습니다.',
             noShopData: '이 종류는 판매처 자료가 없습니다.',
             cheapest: '최저가: {shop} — {price}', priceSource: '판매처 · 가격 출처: UEX',
             bpList: '스킨·버전별 설계도 {n}개', bpNoName: '이름이 자료에 없는 스킨·버전', bpDefaultTag: '기본 보유',
@@ -57,6 +58,14 @@
             more: '외 {n}개', moreMissions: '임무 {n}개 더 보기',
             usedShips: '기본 장착 함선 {n}척', usedNone: '이 부품을 기본으로 단 함선이 자료에 없습니다.', usedMore: '외 {n}척', usedAll: '기본 장착 함선 {n}척 보기',
             usedNote: '출시가 확인된 함선의 기본 장착만 셉니다.', perShip: '{n}개 장착', shipOpen: '함선DB에서 보기',
+            // wave2a:loot
+            loot: '전리품', lootFact: '획득처 {n}종', lootWaiting: '확인 중', lootToggle: '전리품 획득처 펼치기',
+            lootTitle: '전리품 획득처 {n}종', lootPlaces: '보관함 · 장소', lootNpc: 'NPC',
+            lootCrate: '보관함', lootLoose: '바닥에 놓인 물건', lootTier: '전리품 등급(게임 자료): {tiers}',
+            lootVariants: '스킨·버전 {n}종 가운데 {m}종이 전리품 표에 있습니다.', lootBodies: '확인된 천체: {places}',
+            lootBasis: '게임 파일 기준 · 확률은 게임 자료에 없음 · 위치는 일부만 확인',
+            lootNpcNote: 'NPC 소지품은 쓰러진 NPC나 시신을 뒤질 때 나오는 물건입니다. NPC가 입고 든 장비는 여기에 넣지 않았습니다.',
+            lootMissing: '게임 파일의 전리품 표에서 이 물건을 찾지 못했습니다.', lootFailed: '전리품 자료를 불러오지 못했습니다.',
         },
         en: {
             title: 'How to obtain', titleItem: 'How to obtain the crafted item', usedTitle: 'Used by',
@@ -68,8 +77,6 @@
             craftOpen: 'Open this blueprint in Crafting',
             missionCount: '{n} missions', missionOne: '1 mission', missionToggle: 'Show the mission list',
             none: 'No acquisition source in the data',
-            noneNote: 'Items that only drop as loot are not listed here yet: there is no data for them.',
-            lootNote: 'Loot sources are not listed here yet: there is no data for them.',
             noShopData: 'There is no shop data for this kind of item.',
             cheapest: 'Lowest price: {shop} — {price}', priceSource: 'Shops and prices: UEX',
             bpList: '{n} blueprints, one per variant', bpNoName: 'Variant with no name in the data', bpDefaultTag: 'Default',
@@ -79,6 +86,14 @@
             more: '{n} more', moreMissions: 'Show {n} more missions',
             usedShips: 'Fitted by default on {n} ships', usedNone: 'No ship in the data carries this part by default.', usedMore: '{n} more', usedAll: 'Show the {n} ships that carry it by default',
             usedNote: 'Only default fittings of ships confirmed as released are counted.', perShip: '×{n}', shipOpen: 'Open in the Ship DB',
+            // wave2a:loot
+            loot: 'Loot', lootFact: '{n} sources', lootWaiting: 'Checking', lootToggle: 'Show the loot sources',
+            lootTitle: '{n} loot sources', lootPlaces: 'Containers and sites', lootNpc: 'NPCs',
+            lootCrate: 'Container', lootLoose: 'Placed loose', lootTier: 'Loot rarity (game data): {tiers}',
+            lootVariants: '{m} of {n} variants are in the loot tables.', lootBodies: 'Confirmed bodies: {places}',
+            lootBasis: 'From the game files · drop chances are not in the game data · locations are only partly known',
+            lootNpcNote: 'NPC loot is what you find when you search a downed NPC or a body. Equipment the NPC wears or carries is not included.',
+            lootMissing: 'This item was not found in the loot tables of the game files.', lootFailed: 'Could not load the loot data.',
         },
     };
     const t = H.translator(TEXT);
@@ -102,6 +117,64 @@
             return data;
         }).catch((error) => { indexState = 'error'; throw error; }).finally(() => { indexWait = null; });
         return indexWait;
+    }
+
+    // ── 전리품 표 (wave2a:loot) ────────────────────────────────────────────────
+    const LOOT_URL = '/data/loot/index.json';
+    const LOOT = { crate: 1, loose: 2, npc: 4 };
+    let lootIndex = null; let lootState = 'idle'; let lootWait = null; let lootByClass = null;
+    function loadLoot() {
+        if (lootState === 'ready') return Promise.resolve(lootIndex);
+        if (lootWait) return lootWait;
+        lootState = 'loading';
+        lootWait = H.loadJson(LOOT_URL).then((data) => {
+            if (!data || data.schema !== 1 || !data.items) throw new Error('Unknown loot index');
+            lootIndex = data; lootState = 'ready'; lootByClass = null;
+            return data;
+        }).catch((error) => { lootState = 'error'; throw error; }).finally(() => { lootWait = null; });
+        return lootWait;
+    }
+    const lootKey = (id) => {
+        const key = String(id || '').trim();
+        if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(key)) return key.toLowerCase();
+        if (!lootByClass) { lootByClass = new Map(); for (const [uuid, entry] of Object.entries(lootIndex.items)) if (entry.c) lootByClass.set(entry.c.toLowerCase(), uuid); }
+        return lootByClass.get(key.toLowerCase()) || '';
+    };
+    /**
+     * 물건 여러 개(스킨·버전 등)의 전리품 획득처를 합친다. 표를 받기 전이면 null.
+     * ids: 고유번호 또는 클래스 이름 → { asked, found, families: [{ key, name, npc, flags }], tiers: [이름], places: [이름] }
+     */
+    function loot(ids) {
+        if (lootState !== 'ready') return null;
+        const keys = [...new Set((ids || []).map(lootKey).filter(Boolean))];
+        const families = new Map(); const tiers = new Set(); const places = new Set();
+        let found = 0;
+        for (const key of keys) {
+            const entry = lootIndex.items[key];
+            if (!entry) continue;
+            found += 1;
+            for (const [family, flags] of entry.f || []) families.set(family, (families.get(family) || 0) | flags);
+            if (Number.isInteger(entry.r) && lootIndex.tiers?.[entry.r]) tiers.add(entry.r);
+            for (const place of entry.p || []) places.add(place);
+        }
+        const asked = (ids || []).filter(Boolean).length;
+        return {
+            asked, found,
+            families: [...families.entries()].sort((a, b) => a[0] - b[0]).map(([at, flags]) => {
+                const row = lootIndex.families[at] || [];
+                return { key: row[0] || String(at), name: H.name({ en: row[1], ko: row[2] }) || row[1] || '', npc: row[3] === 1 || Boolean(flags & LOOT.npc), flags };
+            }),
+            tiers: [...tiers].sort((a, b) => a - b).map((at) => H.name({ en: lootIndex.tiers[at][0], ko: lootIndex.tiers[at][1] })),
+            places: [...places].map((at) => lootIndex.places?.[at]).filter(Boolean).map((row) => H.name({ en: row[0], ko: row[1] })),
+        };
+    }
+    // 이 자리에서 찾을 물건들
+    function lootIds(node, found) {
+        const list = node.getAttribute('data-obtain-items');
+        if (list) return list.split(',').map((item) => item.trim()).filter(Boolean);
+        if (found.kind === 'ship' || found.kind === 'att') return [found.id];
+        const item = node.getAttribute('data-obtain-item');
+        return item ? [item] : [];
     }
 
     // ── 표 읽기 ──────────────────────────────────────────────────────────────
@@ -291,13 +364,52 @@
         if (found.bpMissions.length && (missions.length > 1 || found.itemMissions.length)) extra.push(missionList(`${key}:bm`, t('bpMissionsList', { n: H.num(found.bpMissions.length) }), found.bpMissions, t('poolNote'), previewAttrs(node)));
         if (missions.length === 1 && found.bpMissions.length === 1 && !found.itemMissions.length) extra.push(el('p', { class: 'obtain-note' }, t('poolNote')));
 
+        // 전리품 (wave2a:loot) — 다른 방법과 같은 칩 하나 + 접는 목록 "전리품 획득처"
+        const ids = lootIds(node, found);
+        const drop = ids.length ? loot(ids) : null;
+        let lootLine = '';
+        if (ids.length && lootState === 'loading') {
+            chips.push(el('span', { class: 'v-chip obtain-chip is-static is-waiting', 'data-obtain-way': 'loot', role: 'status' }, chipBody(t('loot'), t('lootWaiting'))));
+        } else if (ids.length && lootState === 'error') lootLine = t('lootFailed');
+        else if (drop && !drop.families.length) lootLine = t('lootMissing');
+        else if (drop) {
+            const foldKey = `${key}:loot`;
+            const chip = el('button', { type: 'button', class: 'v-chip obtain-chip', 'data-obtain-way': 'loot', 'aria-expanded': String(folds.has(foldKey)), title: t('lootToggle') }, chipBody(t('loot'), t('lootFact', { n: H.num(drop.families.length) })));
+            chip.addEventListener('click', () => {
+                const fold = [...node.querySelectorAll('[data-obtain-fold]')].find((item) => item.getAttribute('data-obtain-fold') === foldKey);
+                if (!fold) return;
+                fold.open = !fold.open;
+                chip.setAttribute('aria-expanded', String(fold.open));
+                if (fold.open) fold.querySelector('summary')?.focus({ preventScroll: true });
+            });
+            chips.push(chip);
+            // 보관함이 기본이라 따로 적지 않는다. 바닥에 놓이는 물건으로도 나오면 그것만 덧붙인다.
+            const row = (family) => el('li', {}, el('span', {}, family.name),
+                !family.npc && family.flags & LOOT.loose ? el('span', { class: 'obtain-meta' }, family.flags & LOOT.crate ? `${t('lootCrate')} · ${t('lootLoose')}` : t('lootLoose')) : null);
+            const sites = drop.families.filter((family) => !family.npc);
+            const npcs = drop.families.filter((family) => family.npc);
+            extra.push(foldable(foldKey, t('lootTitle', { n: H.num(drop.families.length) }),
+                sites.length ? el('p', { class: 'obtain-count' }, t('lootPlaces')) : null,
+                sites.length ? el('ul', { class: 'obtain-list obtain-loot' }, sites.map(row)) : null,
+                npcs.length ? el('p', { class: 'obtain-count' }, t('lootNpc')) : null,
+                npcs.length ? el('ul', { class: 'obtain-list obtain-loot' }, npcs.map(row)) : null,
+                drop.tiers.length ? el('p', { class: 'obtain-note' }, t('lootTier', { tiers: drop.tiers.join(' · ') })) : null,
+                drop.places.length ? el('p', { class: 'obtain-note' }, t('lootBodies', { places: drop.places.join(' · ') })) : null,
+                drop.asked > 1 ? el('p', { class: 'obtain-note' }, t('lootVariants', { n: H.num(drop.asked), m: H.num(drop.found) })) : null,
+                npcs.length ? el('p', { class: 'obtain-note' }, t('lootNpcNote')) : null,
+                el('p', { class: 'obtain-note', 'data-obtain-loot-basis': '' }, t('lootBasis')),
+                // 전리품 표는 획득 경로 표와 따로 뽑으므로 게임 빌드를 따로 적는다.
+                (() => { const stamp = H.dataStamp?.(lootIndex); return stamp instanceof Node ? stamp : null; })()));
+        }
+
         const parts = [el('h4', { class: 'obtain-title' }, t(asBlueprint ? 'titleItem' : 'title'))];
         if (chips.length) parts.push(el('ul', { class: 'obtain-chips' }, chips.map((chip) => el('li', {}, chip))));
         // 판매처를 확인하지 못했으면 "없다"고 하지 않는다.
         if (price.state === 'error') parts.push(el('p', { class: 'obtain-note', role: 'status' }, t('buyFailed')));
-        else if (!chips.length) parts.push(el('p', { class: 'v-empty obtain-empty' }, t('none')), el('p', { class: 'obtain-note' }, [price.state === 'none' ? t('noShopData') : '', t('noneNote')].filter(Boolean).join(' ')));
+        else if (!chips.length) parts.push(el('p', { class: 'v-empty obtain-empty' }, t('none')));
         parts.push(...extra);
-        if (chips.length && price.state !== 'error') parts.push(el('p', { class: 'obtain-note' }, [price.state === 'none' ? t('noShopData') : '', t('lootNote')].filter(Boolean).join(' ')));
+        const tail = [price.state === 'none' ? t('noShopData') : '', lootLine].filter(Boolean).join(' ');
+        if (tail) parts.push(el('p', { class: 'obtain-note' }, tail));
 
         // 사용처 (함선 부품만: 기본으로 달고 나오는 함선)
         if (found.ships) {
@@ -351,10 +463,11 @@
         if (!nodes.length) return;
         lastFill = { root, options };
         if (indexState === 'idle') load().catch(() => {}).finally(refill);
+        if (lootState === 'idle') loadLoot().catch(() => {}).finally(refill); // wave2a:loot
         for (const node of nodes) {
             try { draw(node, options); } catch (error) { console.warn('obtain: draw failed', error); node.replaceChildren(); node.hidden = true; }
         }
     }
 
-    window.VOLT_OBTAIN = { fill, load, lookup };
+    window.VOLT_OBTAIN = { fill, load, lookup, loot };
 })();

@@ -147,8 +147,9 @@
         ships: '함선데이터베이스|shipdatabase|순위|랭킹|함선순위|표로비교|크기비교|ranking|shipranking|comparetable|sizecomparison',
         market: '적재검토|화물선선택|들어가나|화물칸|화물선고르기|상자|cargofitcheck|willitfit|cargofit|cargohold',
         routes: '연료|연료가격|수소|퀀텀연료|관할|단일왕복|다중경유|혼합적재|한번왕복|여러곳돌기|섞어싣기|fuel|fuelprices|jurisdiction|multistop|mixedload',
-        loadout: '획득경로|사용처|구하는방법|어디에쓰이나|구하는곳|howtoobtain|howtoget|usedby',
-        gear: '획득경로|사용처|구하는방법|어디에쓰이나|howtoobtain|howtoget|usedby',
+        // wave2a:loot — 전리품 획득처는 개인 장비 · 로드아웃 부품 상세의 "획득 경로" 안에 있다(예전 말 "어디서 나오나"도 찾는다).
+        loadout: '획득경로|사용처|구하는방법|어디에쓰이나|구하는곳|howtoobtain|howtoget|usedby|전리품|전리품획득처|어디서나오나|loot|lootsources',
+        gear: '획득경로|사용처|구하는방법|어디에쓰이나|howtoobtain|howtoget|usedby|전리품|전리품획득처|어디서나오나|파밍|loot|lootsources|wheretofind',
     });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];
