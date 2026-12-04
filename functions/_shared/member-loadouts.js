@@ -21,7 +21,7 @@ const SHIP_ID = /^[a-z0-9_]{1,80}$/iu;
 const LOADOUT_ID = /^loadout-[0-9a-f-]{36}$/u;
 const UNAVAILABLE_CODE = 'account_loadouts_unavailable';
 // 제어 문자(줄바꿈 포함)는 이름·경로에 허용하지 않는다.
-const hasControl = (text) => [...text].some((character) => { const code = character.charCodeAt(0); return code < 32 || code === 127; });
+export const hasControl = (text) => [...text].some((character) => { const code = character.charCodeAt(0); return code < 32 || code === 127; }); // wave2b:builds — export(빌드 모음이 같은 검사를 쓴다)
 
 export function isMissingTable(caught) {
   return /no such table:?\s*member_loadouts/iu.test(String(caught?.message || caught || ''));
@@ -31,12 +31,12 @@ function unavailable() {
   return json({ error: '계정 저장 기능을 아직 사용할 수 없습니다. 이 브라우저에 저장한 로드아웃은 그대로 쓸 수 있습니다.', code: UNAVAILABLE_CODE, available: false }, { status: 503 });
 }
 
-class InputError extends Error {
+export class InputError extends Error { // wave2b:builds — export
   constructor(message, status = 422) { super(message); this.status = status; }
 }
 
 // 본문 크기를 먼저 확인한 뒤에만 JSON으로 읽는다(큰 요청을 해석하느라 CPU를 쓰지 않게).
-async function readLimitedJson(request, maxLength) {
+export async function readLimitedJson(request, maxLength) { // wave2b:builds — export
   if (!isJsonRequest(request)) throw new InputError('Content-Type must be application/json', 415);
   const declared = Number(request.headers.get('Content-Length'));
   if (Number.isFinite(declared) && declared > maxLength) throw new InputError('Request body is too large', 413);

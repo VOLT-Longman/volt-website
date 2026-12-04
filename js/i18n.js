@@ -229,6 +229,12 @@
             'fleetShips.title': '함대 보유 함선',
             'fleetShips.subtitle': '멤버가 등록한 보유 함선을 함선별로 모아 봅니다. 일정의 작전 배치에서도 이 목록을 씁니다.',
             // /wave2b:roster
+            // wave2b:builds
+            'nav.builds': '빌드 모음',
+            'nav.desc.builds': '멤버가 공개한 로드아웃 · 임원진 추천',
+            'builds.title': '빌드 모음',
+            'builds.subtitle': 'VOLT 멤버가 함선 로드아웃에서 공개한 구성을 함선 · 목적별로 찾아보고, 로드아웃에서 바로 열어 볼 수 있습니다.',
+            // /wave2b:builds
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord 로그인',
             // 인증(헤더/모바일 auth UI)
@@ -1011,6 +1017,12 @@
             'fleetShips.title': 'Fleet ships',
             'fleetShips.subtitle': 'Ships registered by members, grouped by ship. Operation deployment on the schedule uses this list too.',
             // /wave2b:roster
+            // wave2b:builds
+            'nav.builds': 'Build gallery',
+            'nav.desc.builds': 'Loadouts shared by members · staff picks',
+            'builds.title': 'Build gallery',
+            'builds.subtitle': 'Browse setups VOLT members shared from the ship loadout editor by ship and purpose, and open any of them in the loadout editor.',
+            // /wave2b:builds
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord Login',
             // auth (header/mobile auth UI)

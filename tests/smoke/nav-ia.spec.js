@@ -7,7 +7,7 @@ const { mockApi, gotoSection } = require('./helpers');
 // 현재 화면과 그 묶음이 함께 표시되며, 묶음 메뉴는 키보드와 스크린 리더로 쓸 수 있어야 한다.
 const GROUPS = {
     fleet: ['about', 'notices', 'schedule', /* wave2b:roster */ 'fleet-ships', 'leadership', 'timeline', 'policy', 'partner-fleets', 'streamers', 'gallery', 'faq', /* wave1:links */ 'links', 'comms'],
-    ships: ['ships', 'loadout', 'gear', /* wave2a:patch-changes */ 'patch'],
+    ships: ['ships', 'loadout', /* wave2b:builds */ 'builds', 'gear', /* wave2a:patch-changes */ 'patch'],
     trade: ['trade-planner', 'routes', 'market', 'hub', 'guide'],
     work: ['missions', 'mining', 'fabricator', 'hauling'],
 };

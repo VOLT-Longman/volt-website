@@ -1,0 +1,406 @@
+/**
+ * VOLT 빌드 모음 (#builds) — window.VOLT_BUILDS  (wave2b:builds)
+ *
+ * 멤버가 함선 로드아웃에서 공개한 구성을 함선 · 목적 · 임원진 추천으로 걸러 보고, 로드아웃에서 바로 연다.
+ * 로드: index.html 에 없다. #builds 를 처음 열 때 VOLT_HELPER.loadTool('builds') 이 받는다(js/helper-common.js TABS).
+ * 서버: /api/builds (functions/_shared/shared-builds.js). 테이블이 아직 없으면 available:false → 짧은 안내만 보인다.
+ * 이름 자료: data/loadout/index.json · ko.json · meta.json(함선 이름 · 지금 게임 빌드)은 커뮤니티 도구를 쓸 수 있는 방문자만 받는다.
+ *           받지 못하면 함선 id 를 그대로 적는다(이름을 지어 내지 않는다). data/build-info.json 은 빌드 → 공개 패치 이름.
+ *
+ * 주소: #builds?ship=<함선 id>&purpose=<목적>&pick=1&mine=1   (모르는 값은 조용히 무시)
+ *
+ * 규칙
+ * - 작성자 이름은 서버가 로그인한 커뮤니티 멤버에게만, 작성자가 고른 경우에만 보낸다. 없으면 "VOLT 멤버".
+ * - 공개한 때의 게임 빌드가 지금 로드아웃 자료보다 이전이면 "이전 빌드 기준"으로만 적는다(맞는지 · 안 맞는지는 말하지 않는다).
+ * - "로드아웃에서 열기"는 로드아웃의 공유 링크와 같은 주소(?loadout=&set=&off=&op=#loadout)를 만들어 연다.
+ * - DOM 은 createElement/textContent 로만 만든다(HTML 문자열을 넣지 않는다).
+ */
+(function () {
+    'use strict';
+
+    const H = window.VOLT_HELPER;
+    const el = H.el;
+    const lang = () => (window.VOLT_I18N?.getLang?.() === 'en' ? 'en' : 'ko');
+    const API = '/api/builds';
+    const PURPOSES = ['combat', 'cargo', 'mining', 'exploration', 'rescue', 'racing', 'other'];
+    const SHIP_ID = /^[a-z0-9_]{1,80}$/;
+    const TIMEOUT_MS = 20000;
+
+    const TEXT = {
+        ko: {
+            loading: '빌드 모음을 불러오는 중…',
+            loadFailed: '빌드 모음을 불러오지 못했습니다.',
+            retry: '다시 시도',
+            unavailable: '빌드 모음은 아직 준비 중입니다.',
+            filters: '필터',
+            ship: '함선',
+            allShips: '전체 함선',
+            purpose: '목적',
+            allPurposes: '전체 목적',
+            pickOnly: '임원진 추천만',
+            mineOnly: '내가 공개한 빌드',
+            staffPick: '임원진 추천',
+            hidden: '숨김 처리됨 · 나에게만 보임',
+            member: 'VOLT 멤버',
+            changed: '{count}곳 변경',
+            build: '게임 빌드 {label}',
+            patchName: '{patch} (빌드 {build})',
+            buildOnly: '{version}',
+            olderBuild: '이전 빌드 기준',
+            olderHint: '지금 로드아웃 자료({current})보다 이전 게임 빌드에서 공개한 구성입니다. 바뀐 부품은 로드아웃에서 열 때 다시 확인해 주세요.',
+            noBuild: '게임 빌드 기록 없음',
+            open: '로드아웃에서 열기',
+            opening: '여는 중…',
+            openFailed: '구성을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+            gone: '이 빌드는 더 이상 공개되어 있지 않습니다.',
+            remove: '삭제',
+            removeAsk: '빌드 모음에서 삭제할까요? 되돌릴 수 없습니다.',
+            removeConfirm: '삭제 확인',
+            cancel: '취소',
+            removed: '빌드 모음에서 삭제했습니다.',
+            removeFailed: '삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+            empty: '조건에 맞는 공개 빌드가 없습니다.',
+            emptyAll: '아직 공개된 빌드가 없습니다.',
+            howMember: '함선 로드아웃의 「저장·불러오기」에서 지금 구성이나 계정에 저장한 로드아웃을 빌드 모음에 공개할 수 있습니다.',
+            howGuest: 'VOLT 디스코드 커뮤니티 멤버는 로그인한 뒤 함선 로드아웃에서 구성을 공개할 수 있습니다. 작성자 이름은 로그인한 멤버에게만 보입니다.',
+            more: '더 보기',
+            count: '{n}개',
+            dated: '{date} 공개',
+        },
+        en: {
+            loading: 'Loading the build gallery…',
+            loadFailed: 'Could not load the build gallery.',
+            retry: 'Retry',
+            unavailable: 'The build gallery is not available yet.',
+            filters: 'Filters',
+            ship: 'Ship',
+            allShips: 'All ships',
+            purpose: 'Purpose',
+            allPurposes: 'All purposes',
+            pickOnly: 'Staff picks only',
+            mineOnly: 'My shared builds',
+            staffPick: 'Staff pick',
+            hidden: 'Hidden · visible to you only',
+            member: 'VOLT member',
+            changed: '{count} changed',
+            build: 'Game build {label}',
+            patchName: '{patch} (build {build})',
+            buildOnly: '{version}',
+            olderBuild: 'Older game build',
+            olderHint: 'Shared on an earlier game build than the current loadout data ({current}). Check changed parts when you open it in the loadout editor.',
+            noBuild: 'No game build recorded',
+            open: 'Open in loadout',
+            opening: 'Opening…',
+            openFailed: 'Could not load this setup. Try again shortly.',
+            gone: 'This build is no longer shared.',
+            remove: 'Delete',
+            removeAsk: 'Delete from the build gallery? This cannot be undone.',
+            removeConfirm: 'Confirm delete',
+            cancel: 'Cancel',
+            removed: 'Deleted from the build gallery.',
+            removeFailed: 'Could not delete. Try again shortly.',
+            empty: 'No shared builds match these filters.',
+            emptyAll: 'No builds have been shared yet.',
+            howMember: 'In the ship loadout editor, use Save & load to share the current setup or a loadout saved to your account.',
+            howGuest: 'VOLT Discord community members can log in and share setups from the ship loadout editor. Author names are shown to logged-in members only.',
+            more: 'Show more',
+            count: '{n}',
+            dated: 'shared {date}',
+        },
+    };
+    const t = H.translator(TEXT);
+    const PURPOSE_NAMES = {
+        combat: { ko: '전투', en: 'Combat' }, cargo: { ko: '화물', en: 'Cargo' }, mining: { ko: '채광', en: 'Mining' },
+        exploration: { ko: '탐사', en: 'Exploration' }, rescue: { ko: '구조', en: 'Rescue' }, racing: { ko: '레이싱', en: 'Racing' }, other: { ko: '기타', en: 'Other' },
+    };
+    const purposeName = (key) => PURPOSE_NAMES[key]?.[lang()] || key;
+
+    const state = {
+        filters: { ship: '', purpose: '', pick: false, mine: false },
+        items: [], ships: [], page: 1, hasMore: false, member: false, available: true,
+        status: 'idle', error: false, request: 0, names: null, info: null, current: '',
+        opening: '', confirmDelete: '', busy: false, message: '', authKey: '',
+    };
+    const mount = () => document.getElementById('builds-app');
+    const host = () => document.getElementById('builds');
+    const active = () => host()?.classList.contains('active');
+
+    // ── 이름 · 빌드 자료 ──────────────────────────────────────────────────
+    function canReadLoadoutData() {
+        const auth = window.VOLT_APP?.getAuth?.();
+        return auth?.communityTools === true;
+    }
+    let namesRequested = false;
+    function loadNames() {
+        if (!namesRequested) {
+            // build-info 는 누구나 받을 수 있는 공개 자료다(빌드 → 공개 패치 이름).
+            H.loadJson('/data/build-info.json').then((info) => { state.info = info; draw(); }, () => {});
+        }
+        if (namesRequested || !canReadLoadoutData()) return;
+        namesRequested = true;
+        Promise.all([H.loadJson('/data/loadout/index.json'), H.loadJson('/data/loadout/ko.json').catch(() => null), H.loadJson('/data/loadout/meta.json').catch(() => null)])
+            .then(([index, ko, meta]) => {
+                const names = {};
+                for (const ship of Array.isArray(index?.ships) ? index.ships : []) names[ship.cls] = { en: ship.name, ko: ko?.ships?.[ship.cls] || '' };
+                state.names = names;
+                state.aliases = index?.aliases || {};
+                state.current = typeof meta?.gameVersion === 'string' ? meta.gameVersion : '';
+                draw();
+            }, () => { namesRequested = false; });
+    }
+    function shipName(id) {
+        const cls = state.aliases?.[id] || id;
+        const entry = state.names?.[cls];
+        if (!entry) return id;
+        return (lang() === 'ko' && entry.ko) || entry.en || id;
+    }
+    function buildLabel(version) {
+        const row = state.info?.builds?.[version];
+        const patch = row?.confirmed === true && typeof row.patch === 'string' && row.patch ? row.patch : '';
+        return patch ? t('patchName', { patch, build: String(row.build || version.split('.').pop()) }) : t('buildOnly', { version });
+    }
+    // a 가 b 보다 이전 빌드면 true. 숫자 네 칸을 앞에서부터 견준다.
+    function olderBuild(a, b) {
+        if (!a || !b || a === b) return false;
+        const left = a.split('.').map(Number);
+        const right = b.split('.').map(Number);
+        for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+            const diff = (left[index] || 0) - (right[index] || 0);
+            if (diff) return diff < 0;
+        }
+        return false;
+    }
+
+    // ── 주소 ───────────────────────────────────────────────────────────────
+    function readRoute() {
+        const params = H.readHash('builds');
+        const ship = String(params.ship || '').toLowerCase();
+        return { ship: SHIP_ID.test(ship) ? ship : '', purpose: PURPOSES.includes(params.purpose) ? params.purpose : '', pick: params.pick === '1', mine: params.mine === '1' };
+    }
+    function writeRoute() {
+        const { ship, purpose, pick, mine } = state.filters;
+        const hash = H.buildHash('builds', { ship, purpose, pick: pick ? '1' : '', mine: mine ? '1' : '' });
+        if (window.location.hash !== hash) window.history.replaceState(window.history.state, '', hash);
+    }
+
+    // ── 서버 ───────────────────────────────────────────────────────────────
+    async function call(path, { method = 'GET' } = {}) {
+        const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined;
+        const loggedIn = window.VOLT_APP?.getAuth?.()?.loggedIn === true;
+        const response = await fetch(path, { method, credentials: 'same-origin', cache: loggedIn || method !== 'GET' ? 'no-store' : 'default', headers: { Accept: 'application/json' }, signal });
+        let data = null;
+        try { data = await response.json(); } catch (_error) { /* 본문 없는 응답 */ }
+        return { ok: response.ok, status: response.status, data };
+    }
+    function listPath(page) {
+        const { ship, purpose, pick, mine } = state.filters;
+        const query = new URLSearchParams();
+        if (ship) query.set('ship', ship);
+        if (purpose) query.set('purpose', purpose);
+        if (pick) query.set('pick', '1');
+        if (mine && state.member) query.set('mine', '1');
+        if (page > 1) query.set('page', String(page));
+        const tail = query.toString();
+        return tail ? `${API}?${tail}` : API;
+    }
+    async function load(page = 1) {
+        const request = ++state.request;
+        state.status = 'loading'; state.error = false;
+        if (page === 1) draw();
+        loadNames();
+        try {
+            const result = await call(listPath(page));
+            if (request !== state.request) return;
+            if (!result.ok) throw new Error(`Builds ${result.status}`);
+            const data = result.data || {};
+            if (data.available !== true) { state.available = false; state.items = []; state.status = 'ready'; draw(); return; }
+            state.available = true;
+            state.member = data.member === true;
+            state.items = page === 1 ? (data.items || []) : [...state.items, ...(data.items || [])];
+            if (Array.isArray(data.ships)) state.ships = data.ships;
+            state.page = page; state.hasMore = data.hasMore === true;
+            if (state.filters.mine && !state.member) state.filters.mine = false;
+            state.status = 'ready';
+        } catch (error) {
+            if (request !== state.request) return;
+            console.warn('Build gallery load failed', error);
+            state.status = 'ready'; state.error = true;
+        }
+        draw();
+    }
+
+    // 로드아웃 공유 링크와 같은 모양(js/loadout.js shareUrl · js/loadout-calc.js encodeOverrides).
+    function loadoutUrl(item) {
+        const payload = item.payload || {};
+        const url = new URL(window.location.href);
+        url.search = ''; url.hash = 'loadout';
+        url.searchParams.set('loadout', item.ship);
+        const overrides = payload.overrides || {};
+        const encoded = Object.entries(overrides).sort(([a], [b]) => a.localeCompare(b)).map(([path, id]) => `${encodeURIComponent(path)}=${encodeURIComponent(id)}`).join('&');
+        if (encoded) url.searchParams.set('set', encoded);
+        const off = Object.keys(payload.off || {}).filter((key) => payload.off[key] === true).sort();
+        if (off.length) url.searchParams.set('off', off.join(','));
+        const operation = payload.operation || {};
+        if (Object.keys(operation.power || {}).length || Object.keys(operation.activeModules || {}).length) url.searchParams.set('op', JSON.stringify({ power: operation.power || {}, activeModules: operation.activeModules || {} }));
+        return url.toString();
+    }
+    async function openInLoadout(id) {
+        if (state.opening) return;
+        state.opening = id; state.message = ''; draw();
+        try {
+            const result = await call(`${API}/${encodeURIComponent(id)}`);
+            if (result.ok && result.data?.item?.payload) { window.location.assign(loadoutUrl(result.data.item)); return; }
+            state.message = result.status === 404 ? t('gone') : t('openFailed');
+            if (result.status === 404) state.items = state.items.filter((item) => item.id !== id);
+        } catch (error) {
+            console.warn('Build open failed', error);
+            state.message = t('openFailed');
+        }
+        state.opening = ''; draw();
+        mount()?.querySelector('.builds-message')?.focus({ preventScroll: true });
+    }
+    async function remove(id) {
+        if (state.busy) return;
+        state.busy = true; draw();
+        try {
+            const result = await call(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            if (result.ok || result.status === 404) { state.items = state.items.filter((item) => item.id !== id); state.message = t('removed'); state.confirmDelete = ''; }
+            else state.message = t('removeFailed');
+        } catch (error) {
+            console.warn('Build delete failed', error);
+            state.message = t('removeFailed');
+        }
+        state.busy = false; draw();
+        mount()?.querySelector('.builds-message')?.focus({ preventScroll: true });
+    }
+
+    // ── 그리기 ─────────────────────────────────────────────────────────────
+    function setFilter(key, value) {
+        state.filters[key] = value;
+        state.message = ''; state.confirmDelete = '';
+        writeRoute();
+        load(1);
+    }
+    function filterBar() {
+        const shipOptions = [...state.ships].map((row) => ({ ...row, label: shipName(row.ship) }))
+            .sort((a, b) => a.label.localeCompare(b.label, lang() === 'ko' ? 'ko' : 'en'));
+        if (state.filters.ship && !shipOptions.some((row) => row.ship === state.filters.ship)) shipOptions.unshift({ ship: state.filters.ship, count: 0, label: shipName(state.filters.ship) });
+        const shipSelect = el('select', { id: 'builds-ship', class: 'v-field' },
+            el('option', { value: '' }, t('allShips')),
+            shipOptions.map((row) => el('option', { value: row.ship, selected: row.ship === state.filters.ship }, row.count ? `${row.label} (${t('count', { n: row.count })})` : row.label)));
+        shipSelect.addEventListener('change', () => setFilter('ship', shipSelect.value));
+        const purposeSelect = el('select', { id: 'builds-purpose', class: 'v-field' },
+            el('option', { value: '' }, t('allPurposes')),
+            PURPOSES.map((key) => el('option', { value: key, selected: key === state.filters.purpose }, purposeName(key))));
+        purposeSelect.addEventListener('change', () => setFilter('purpose', purposeSelect.value));
+        const chip = (key, label) => {
+            const button = el('button', { type: 'button', class: 'v-chip', 'aria-pressed': state.filters[key] ? 'true' : 'false', 'data-builds-toggle': key }, label);
+            button.addEventListener('click', () => setFilter(key, !state.filters[key]));
+            return button;
+        };
+        return el('div', { class: 'builds-filters', role: 'search', 'aria-label': t('filters') },
+            el('label', { class: 'builds-field', for: 'builds-ship' }, el('span', {}, t('ship')), shipSelect),
+            el('label', { class: 'builds-field', for: 'builds-purpose' }, el('span', {}, t('purpose')), purposeSelect),
+            el('div', { class: 'builds-field builds-toggles', role: 'group', 'aria-label': t('filters') }, chip('pick', t('pickOnly')), state.member ? chip('mine', t('mineOnly')) : null));
+    }
+    function card(item) {
+        const older = olderBuild(item.gameBuild, state.current);
+        const date = Date.parse(item.createdAt || '');
+        const tags = el('p', { class: 'builds-tags' },
+            item.staffPick ? el('span', { class: 'builds-badge builds-badge-pick' }, t('staffPick')) : null,
+            el('span', { class: 'builds-badge' }, purposeName(item.purpose)),
+            item.hidden ? el('span', { class: 'builds-badge builds-badge-hidden' }, t('hidden')) : null);
+        const meta = el('p', { class: 'builds-meta' },
+            el('span', {}, item.author || t('member')),
+            Number.isFinite(date) ? el('span', {}, t('dated', { date: new Date(date).toISOString().slice(0, 10) })) : null,
+            el('span', {}, t('changed', { count: item.changed || 0 })));
+        const buildLine = el('p', { class: 'builds-build', 'data-builds-older': older ? 'true' : null },
+            item.gameBuild ? t('build', { label: buildLabel(item.gameBuild) }) : t('noBuild'),
+            older ? el('span', { class: 'builds-badge builds-badge-older', title: t('olderHint', { current: buildLabel(state.current) }) }, t('olderBuild')) : null);
+        const open = el('button', { type: 'button', class: 'v-btn builds-open', 'data-builds-open': item.id, disabled: Boolean(state.opening) }, state.opening === item.id ? t('opening') : t('open'));
+        open.addEventListener('click', () => openInLoadout(item.id));
+        const actions = el('div', { class: 'builds-actions' }, open);
+        if (item.mine) {
+            if (state.confirmDelete === item.id) {
+                const yes = el('button', { type: 'button', class: 'v-btn builds-danger', 'data-builds-delete-confirm': item.id, disabled: state.busy }, t('removeConfirm'));
+                yes.addEventListener('click', () => remove(item.id));
+                const no = el('button', { type: 'button', class: 'builds-link' }, t('cancel'));
+                no.addEventListener('click', () => { state.confirmDelete = ''; draw(); });
+                actions.append(el('span', { class: 'builds-ask' }, t('removeAsk')), yes, no);
+            } else {
+                const ask = el('button', { type: 'button', class: 'builds-link', 'data-builds-delete': item.id }, t('remove'));
+                ask.addEventListener('click', () => { state.confirmDelete = item.id; draw(); mount()?.querySelector('[data-builds-delete-confirm]')?.focus(); });
+                actions.append(ask);
+            }
+        }
+        return el('li', { class: `builds-card${item.staffPick ? ' is-pick' : ''}`, 'data-builds-id': item.id },
+            tags,
+            el('h3', { class: 'builds-title' }, item.title),
+            el('p', { class: 'builds-ship' }, shipName(item.ship)),
+            item.description ? el('p', { class: 'builds-desc' }, item.description) : null,
+            item.staffPick && item.pickNote ? el('p', { class: 'builds-pick-note' }, el('strong', {}, t('staffPick')), ' · ', item.pickNote) : null,
+            buildLine, meta, actions);
+    }
+    function draw() {
+        const root = mount();
+        if (!root) return;
+        if (!state.available) { root.replaceChildren(el('p', { class: 'v-empty builds-empty', 'data-builds-state': 'unavailable' }, t('unavailable'))); return; }
+        if (state.status === 'loading' && !state.items.length) { root.replaceChildren(el('p', { role: 'status' }, t('loading'))); return; }
+        if (state.error && !state.items.length) {
+            const retry = el('button', { type: 'button', class: 'v-btn' }, t('retry'));
+            retry.addEventListener('click', () => load(1));
+            root.replaceChildren(el('p', { role: 'alert' }, t('loadFailed')), retry);
+            return;
+        }
+        const filtered = state.filters.ship || state.filters.purpose || state.filters.pick || state.filters.mine;
+        const list = state.items.length
+            ? el('ul', { class: 'builds-list' }, state.items.map(card))
+            : el('p', { class: 'v-empty builds-empty', role: 'status' }, filtered ? t('empty') : t('emptyAll'));
+        let more = null;
+        if (state.hasMore) {
+            more = el('button', { type: 'button', class: 'v-btn builds-more', disabled: state.status === 'loading' }, t('more'));
+            more.addEventListener('click', () => load(state.page + 1));
+        }
+        root.replaceChildren(
+            filterBar(),
+            el('p', { class: 'builds-message', role: 'status', tabindex: '-1', hidden: !state.message }, state.message),
+            list, more,
+            el('p', { class: 'builds-how' }, state.member ? t('howMember') : t('howGuest')));
+    }
+
+    function show() {
+        state.filters = readRoute();
+        load(1);
+    }
+    // 화면이 열릴 때마다 목록을 새로 받는다(로드아웃에서 막 공개한 빌드가 보이게). 메뉴 이동은 hashchange 없이 일어나므로 class 를 지켜본다.
+    const section = host();
+    if (section) {
+        new MutationObserver(() => {
+            const now = active();
+            if (now && !section.dataset.buildsShown) { section.dataset.buildsShown = '1'; show(); }
+            else if (!now) delete section.dataset.buildsShown;
+        }).observe(section, { attributes: true, attributeFilter: ['class'] });
+        if (active()) { section.dataset.buildsShown = '1'; show(); }
+    }
+    window.addEventListener('hashchange', () => {
+        if (!active()) return;
+        const next = readRoute();
+        if (JSON.stringify(next) === JSON.stringify(state.filters)) return;
+        state.filters = next;
+        load(1);
+    });
+    window.VOLT_I18N?.onChange?.(() => { draw(); });
+
+    window.VOLT_BUILDS = {
+        render: draw,
+        reload: () => load(1),
+        // 로그인 · 로그아웃: 이름 표시와 "내 빌드"가 바뀌므로 다시 받는다.
+        onAuthChange() {
+            const auth = window.VOLT_APP?.getAuth?.();
+            const key = `${auth?.status}:${auth?.loggedIn}:${auth?.communityMember}:${auth?.communityTools}`;
+            if (key === state.authKey) return;
+            state.authKey = key;
+            if (active()) load(1);
+        },
+    };
+})();

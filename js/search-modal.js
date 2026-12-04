@@ -152,6 +152,7 @@
         gear: '획득경로|사용처|구하는방법|어디에쓰이나|howtoobtain|howtoget|usedby|전리품|전리품획득처|어디서나오나|파밍|loot|lootsources|wheretofind',
         // wave2a:patch-changes — 패치 · 업데이트 · 변경 내역 같은 낱말로 찾아도 "패치 변경 사항"이 나온다.
         patch: '패치|패치변경|패치변경사항|변경사항|변경내역|업데이트|빌드|버전|너프|버프|patch|patchchanges|changes|changelog|update|build|nerf|buff',
+        builds: '빌드모음|공개빌드|추천빌드|임원진추천|로드아웃공유|buildgallery|sharedbuilds|staffpicks', // wave2b:builds
     });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];

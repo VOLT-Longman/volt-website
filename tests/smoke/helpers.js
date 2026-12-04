@@ -44,6 +44,8 @@ async function mockApi(page, { loggedIn = true, community = loggedIn, communityM
     // wave2b:roster — 작전 배치 · 함대 보유 함선: 기본은 서버 미적용(available:false). 화면은 조용히 숨긴다. tests/smoke/wave2b-roster.spec.js 가 덮어쓴다.
     await page.route(/\/api\/events\/[^/]+\/ships$/, (route) => route.fulfill({ json: { available: false, code: 'fleet_roster_unavailable', viewer: 'guest', totals: { members: 0, ships: 0 } } }));
     await page.route(/\/api\/fleet\/roster$/, (route) => route.fulfill({ json: { available: false, code: 'fleet_roster_unavailable', viewer: 'guest', items: [] } }));
+    // wave2b:builds — 빌드 모음(/api/builds). 기본은 서버 테이블 미적용(조용히 숨김). tests/smoke/wave2b-builds.spec.js 가 덮어쓴다.
+    await page.route(/\/api\/builds(?:\/[^?]*)?(?:\?.*)?$/, (route) => route.fulfill({ json: { available: false, code: 'shared_builds_unavailable', items: [] } }));
     // VOLT AI 상태 조회(M1) — 기본 비활성. AI 테스트는 나중 등록 라우트로 덮어쓴다.
     await page.route('**/api/ai/chat', (route) => {
         if (route.request().method() === 'GET') return route.fulfill({ json: { enabled: false, memberOnly: true, dailyLimit: 0 } });

@@ -2287,6 +2287,7 @@ ${section(text('cost'), `
         defaultName: () => (state.ship ? `${shipName(state.ship)} ${new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'ko-KR')}` : ''),
         nameInput: () => document.getElementById('loadout-build-name'),
         localBuilds: () => readBuilds(),
+        gameBuild: () => state.meta?.gameVersion || '', // wave2b:builds — 빌드 모음에 공개할 때 적는 게임 빌드
         open: (build) => { state.tab = 'slots'; state.buildsOpen = false; closePicker(); selectShip(build.ship, build.overrides || {}, build.off || {}, build.operation); },
     });
     window.VOLT_LOADOUT = { init, render, openShip, followContext, aiContext, onLanguageChange: draw, onAuthChange };

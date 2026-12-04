@@ -130,6 +130,7 @@
         links: 'nav.links', // wave1:links
         patch: 'nav.patch', // wave2a:patch-changes
         'fleet-ships': 'nav.fleetShips', // wave2b:roster
+        builds: 'nav.builds', // wave2b:builds
     });
     function updateDocumentTitle(section) {
         const baseTitle = i18nT('meta.title', 'VOLT - Voyagers of Logistics and Trade');
@@ -2134,6 +2135,7 @@
         window.VOLT_JOURNEY?.refreshContext?.();
         window.VOLT_GEAR?.setAccess?.(gearAccess());
         window.VOLT_LOADOUT?.onAuthChange?.();
+        window.VOLT_BUILDS?.onAuthChange?.(); // wave2b:builds
         window.VOLT_JOURNEY?.onAuthChange?.();
         window.VOLT_FLEET_SHIPS?.onAuthChange?.(); // wave2b:roster
         window.VOLT_EVENT_DEPLOY?.onAuthChange?.(); // wave2b:roster
@@ -2911,7 +2913,8 @@
 
     window.VOLT_APP = { showSection, renderAll,
         // 다른 모듈(VOLT AI)이 /auth/me 를 다시 부르지 않도록 마지막 확인 결과를 읽기 전용 사본으로 준다.
-        getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])], communityMember: authState.communityMember === true }),
+        getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])], communityMember: authState.communityMember === true,
+            communityTools: canUseCommunityTools() }), // wave2b:builds — 빌드 모음이 함선 이름 자료(data/loadout)를 받아도 되는지
         // wave2b:roster — 함대 보유 함선 · 작전 배치가 함선 이름을 쓰기 전에 함선DB 자료를 받게 한다(Promise<boolean>).
         loadShips: () => loadShipData() };
 })();
