@@ -80,10 +80,43 @@
 .builds-app .builds-message:focus { outline: none; }
 .builds-app :is(.builds-how, .builds-empty) { margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.6; }
 
+/* 멤버 추천 (wave4:build-votes). 눌린 상태는 공용 칩의 aria-pressed 모양(명도 반전)을 쓰고, 수는 글자로 함께 적는다. */
+.builds-app .builds-vote { display: inline-flex; align-items: center; gap: var(--space-2); }
+.builds-app .builds-vote-count { font-variant-numeric: tabular-nums; font-weight: 700; }
+.builds-app .builds-vote:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.builds-app .builds-vote[aria-busy="true"] { cursor: progress; }
+.builds-app .builds-vote-total { color: var(--text-2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.builds-app .builds-popular {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    min-width: 0;
+}
+.builds-app .builds-popular-title { margin: 0; color: var(--text-1); font-size: var(--text-md); }
+.builds-app .builds-popular-hint { margin: 0; color: var(--text-3); font-size: var(--text-sm); }
+.builds-app .builds-popular-list { display: grid; gap: var(--space-3); margin: 0; padding-left: var(--space-5); }
+.builds-app .builds-popular-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    color: var(--text-2);
+}
+.builds-app .builds-popular-name { color: var(--text-1); font-weight: 600; overflow-wrap: anywhere; }
+.builds-app .builds-popular-meta { grid-column: 1; color: var(--text-3); font-size: var(--text-sm); }
+.builds-app .builds-popular-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+
 @media (max-width: 768px) {
     .builds-app .builds-filters { grid-template-columns: 1fr; }
     .builds-app .builds-list { grid-template-columns: 1fr; }
     .builds-app .builds-card { padding: var(--space-3); }
     .builds-app .builds-field .v-field { font-size: 16px; }
     .builds-app .builds-link { min-height: 44px; }
+    .builds-app .builds-popular { padding: var(--space-3); }
+    .builds-app .builds-popular-item { grid-template-columns: minmax(0, 1fr); }
+    .builds-app .builds-popular-actions { grid-column: 1; grid-row: auto; }
+    .builds-app .builds-vote { min-height: 44px; }
 }

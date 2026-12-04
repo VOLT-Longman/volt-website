@@ -201,6 +201,51 @@ test('함대 집계: 이름은 함선마다 정해진 수까지 주고, 뒤쪽 �
   assert.deepEqual(member.data.items.find((item) => item.ship === 'zzz-ship').names, ['마지막']);
 });
 
+test('함선 보유 멤버 조회: 손님·역할 없는 계정은 수만, 멤버는 공개 이름과 이름 비공개 멤버 수(운영진도 같은 규칙)', async () => {
+  const env = freshEnv();
+  const alice = await memberCookie(ALICE, env);
+  const bob = await memberCookie(BOB, env);
+  await call(mine, env, send(ME, 'PUT', alice, { items: [{ ship: 'c2-hercules', units: 2 }], showName: true }));
+  await call(mine, env, send(ME, 'PUT', bob, { items: [{ ship: 'c2-hercules', units: 1 }] }));
+  const url = `${ROSTER}?ship=C2-Hercules`;
+
+  const guest = await call(roster, env, get(url));
+  assert.equal(guest.status, 200);
+  assert.deepEqual(guest.data, { available: true, viewer: 'guest', ship: 'c2-hercules', owners: 2, units: 3 });
+  const outsider = await call(roster, env, get(url, await memberCookie(NO_COMMUNITY, env)));
+  assert.deepEqual(outsider.data, { available: true, viewer: 'nonmember', ship: 'c2-hercules', owners: 2, units: 3 });
+
+  const member = await call(roster, env, get(url, bob));
+  assert.deepEqual(member.data, { available: true, viewer: 'member', ship: 'c2-hercules', owners: 2, units: 3, names: ['앨리스'], namedCount: 1, hiddenCount: 1, namesLimit: 50 });
+  assert.doesNotMatch(JSON.stringify(member.data), /밥|member-alice|member-bob/u);
+  // 운영진이라도 커뮤니티 멤버 역할이 없으면 이름을 받지 않는다(이름 전체 열람은 작전 배치에만 있다).
+  const staff = await call(roster, env, get(url, await memberCookie(STAFF, env)));
+  assert.equal(staff.data.names, undefined);
+  assert.doesNotMatch(JSON.stringify(staff.data), /앨리스|밥/u);
+
+  const nobody = await call(roster, env, get(`${ROSTER}?ship=prospector`, bob));
+  assert.deepEqual(nobody.data, { available: true, viewer: 'member', ship: 'prospector', owners: 0, units: 0, names: [], namedCount: 0, hiddenCount: 0, namesLimit: 50 });
+  for (const bad of ['', '../x', 'a b', 'x'.repeat(81)]) {
+    assert.equal((await roster({ env, request: get(`${ROSTER}?ship=${encodeURIComponent(bad)}`) })).status, 422, bad);
+  }
+});
+
+test('함선 보유 멤버 조회: 이름은 50명까지, 수는 SQL로 모은다', async () => {
+  const env = freshEnv();
+  const insert = env.DB.sqlite.prepare("INSERT INTO member_ships (user_sub, ship_id, units, show_name, display_name, updated_at) VALUES (?, 'big-ship', 2, ?, ?, 'x')");
+  for (let index = 0; index < 60; index += 1) insert.run(`shown-${index}`, 1, `멤버${String(index).padStart(2, '0')}`);
+  for (let index = 0; index < 7; index += 1) insert.run(`hidden-${index}`, 0, null);
+  const member = await call(roster, env, get(`${ROSTER}?ship=big-ship`, await memberCookie(BOB, env)));
+  assert.equal(member.data.owners, 67);
+  assert.equal(member.data.units, 134);
+  assert.equal(member.data.names.length, 50);
+  assert.equal(member.data.names[0], '멤버00');
+  assert.equal(member.data.namedCount, 60);
+  assert.equal(member.data.hiddenCount, 7);
+  // 함대 집계의 함선 종류 수도 SQL에서 센다.
+  assert.deepEqual((await call(roster, env, get(ROSTER))).data.totals, { members: 67, units: 134, types: 1 });
+});
+
 test('작전 배치: 없는 일정·비공개 일정, 일정이 지워지면 배치도 지워진다', async () => {
   const env = freshEnv();
   const alice = await memberCookie(ALICE, env);
@@ -232,6 +277,10 @@ test('보유 함선·작전 배치: 테이블이 아직 없으면 조회는 avai
   const aggregate = await call(roster, env, get(ROSTER));
   assert.equal(aggregate.status, 200);
   assert.equal(aggregate.data.available, false);
+  const lookup = await call(roster, env, get(`${ROSTER}?ship=c2-hercules`, cookie));
+  assert.equal(lookup.status, 200);
+  assert.equal(lookup.data.available, false);
+  assert.equal(lookup.data.code, 'fleet_roster_unavailable');
   const summary = await call(eventShipsRoute, env, get(EVENT_URL, cookie), { id: EVENT });
   assert.equal(summary.status, 200);
   assert.equal(summary.data.available, false);

@@ -91,7 +91,19 @@
         const maker = ship?.manufacturer ? (window.VOLT_SHIPDB_MANUFACTURERS?.resolve?.(ship.manufacturer) || { key: ship.manufacturer, label: ship.manufacturer }) : null;
         const role = ship?.role || '';
         const roleLabel = role ? (lang() === 'ko' ? window.VOLT_SHIPDB_CANONICAL?.roleKo?.(role) || role : role) : '';
-        return { id, known: Boolean(ship), name: shipName(id), makerKey: maker?.key || '', maker: maker?.label || '', role, roleLabel };
+        const size = shipSize(ship);
+        return { id, known: Boolean(ship), name: shipName(id), makerKey: maker?.key || '', maker: maker?.label || '', role, roleLabel, sizeKey: size.key, sizeLabel: size.label, sizeRank: size.rank };
+    }
+    // 규모(소형·중형·대형·캐피탈·지상)는 함선DB 필터와 같은 분류표(ship-filter-taxonomy.json)를 쓴다.
+    function shipSize(ship) {
+        const taxonomy = window.VOLT_SHIPDB_CANONICAL?.taxonomy?.();
+        const axis = taxonomy?.axes?.size;
+        if (!ship || !axis) return { key: '', label: '', rank: 99 };
+        const key = ship.platform === 'ground' ? 'ground' : (axis.map?.[ship.size] || ship.size || '');
+        if (!key) return { key: '', label: '', rank: 99 };
+        const tag = key === 'ground' ? axis.platform : (axis.tags || []).find((entry) => entry.key === key);
+        const order = (axis.order || []).indexOf(key);
+        return { key, label: tag ? (lang() === 'en' ? tag.en : tag.ko) || key : key, rank: order >= 0 ? order : 98 };
     }
     // 고를 수 있는 함선(함선DB 공개 목록). 자료가 없으면 빈 목록.
     function shipChoices() {

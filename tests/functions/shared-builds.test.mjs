@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 
 import { onRequest as collection } from '../../functions/api/builds/index.js';
 import { onRequest as single } from '../../functions/api/builds/[id].js';
+import { onRequest as voteRoute } from '../../functions/api/builds/[id]/vote.js';
 import { onRequest as adminCollection } from '../../functions/api/admin/builds/index.js';
 import { onRequest as adminSingle } from '../../functions/api/admin/builds/[id].js';
 import { onRequest as saveAccountLoadout } from '../../functions/api/me/loadouts/index.js';
@@ -312,4 +313,157 @@ test('빌드 모음: 다른 사이트에서 보낸 쓰기 요청은 미들웨어
   assert.equal((await collection({ env, request: jsonRequest(BASE, { method: 'DELETE', cookie: alice }) })).status, 405);
   const staff = await adminCookie(env);
   assert.equal((await adminCollection({ env, request: jsonRequest(ADMIN_BASE, { method: 'POST', cookie: staff, body: {} }) })).status, 405);
+});
+
+// ── wave4:build-votes — 멤버 추천 ──────────────────────────────────────────
+const VOTE_ID = 'build-00000000-0000-0000-0000-0000000000aa';
+const voteRequest = (id, cookie, method = 'POST') => jsonRequest(`${BASE}/${id}/vote`, { method, cookie, body: {} });
+async function vote(env, id, cookie, method = 'POST') {
+  const response = await voteRoute({ env, request: voteRequest(id, cookie, method), params: { id } });
+  return { status: response.status, data: await response.json() };
+}
+function dbWithout(skip) {
+  const db = createSqliteDb();
+  for (const file of readdirSync(new URL('../../migrations/', import.meta.url)).filter((name) => name.endsWith('.sql') && !skip.some((prefix) => name.startsWith(prefix))).sort()) {
+    db.sqlite.exec(readFileSync(new URL(`../../migrations/${file}`, import.meta.url), 'utf8'));
+  }
+  return db;
+}
+
+test('빌드 추천: 커뮤니티 멤버만, 자기 빌드·숨긴 빌드·없는 빌드는 안 되고 같은 요청을 반복해도 한 번만 센다', async () => {
+  const env = freshEnv();
+  const alice = await memberCookie(ALICE, env);
+  const bob = await memberCookie(BOB, env);
+  const carol = await memberCookie(NO_COMMUNITY, env);
+  const { data } = await publish(env, alice);
+  const id = data.item.id;
+  assert.equal((await vote(env, id, '')).status, 401);
+  assert.equal((await vote(env, id, carol)).status, 403);
+  const own = await vote(env, id, alice);
+  assert.equal(own.status, 403);
+  assert.equal(own.data.code, 'own_build');
+  assert.equal((await vote(env, VOTE_ID, bob)).status, 404);
+  assert.equal((await vote(env, '../x', bob)).status, 404);
+
+  const first = await vote(env, id, bob);
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.data, { id, voted: true, votes: 1 });
+  assert.deepEqual((await vote(env, id, bob)).data, { id, voted: true, votes: 1 }, 'second vote is a no-op');
+  assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_votes').first()).n, 1);
+  // 본문이 JSON이 아니면 받지 않는다.
+  const plain = new Request(`${BASE}/${id}/vote`, { method: 'POST', headers: { 'Content-Type': 'text/plain', Cookie: bob }, body: '{}' });
+  assert.equal((await voteRoute({ env, request: plain, params: { id } })).status, 415);
+  assert.equal((await voteRoute({ env, request: get(`${BASE}/${id}/vote`, bob), params: { id } })).status, 405);
+
+  const removed = await vote(env, id, bob, 'DELETE');
+  assert.deepEqual(removed.data, { id, voted: false, votes: 0 });
+  assert.deepEqual((await vote(env, id, bob, 'DELETE')).data, { id, voted: false, votes: 0 }, 'second removal is a no-op');
+
+  // 숨긴 빌드는 추천할 수 없다(없는 것과 같음).
+  await vote(env, id, bob);
+  const staff = await adminCookie(env);
+  await adminSingle({ env, request: adminPut(id, staff, { hidden: true }), params: { id } });
+  const dave = await memberCookie({ sub: 'member-dave', username: 'dave', roles: ['member', COMMUNITY] }, env);
+  assert.equal((await vote(env, id, dave)).status, 404);
+  assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_votes').first()).n, 1);
+  // 숨겨진 뒤에도 이미 추천한 멤버는 추천을 거둘 수 있다. 추천한 적 없는 멤버의 취소는 404(숨긴 빌드가 드러나지 않게).
+  const daveRemove = await vote(env, id, dave, 'DELETE');
+  assert.equal(daveRemove.status, 404);
+  assert.equal(daveRemove.data.code, undefined);
+  assert.deepEqual((await vote(env, id, bob, 'DELETE')).data, { id, voted: false, votes: 0 });
+  assert.equal((await vote(env, id, bob, 'DELETE')).status, 404, 'nothing left to remove on a hidden build');
+  assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_votes').first()).n, 0);
+  // 빌드를 지우면 추천도 지워진다(트리거).
+  env.DB.sqlite.prepare('INSERT INTO build_votes (build_id, user_sub, created_at) VALUES (?, ?, ?)').run(id, BOB.sub, '2026-12-01T00:00:00.000Z');
+  await single({ env, request: del(id, alice), params: { id } });
+  assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_votes').first()).n, 0);
+});
+
+test('빌드 추천: 목록·상세에 추천 수와 내 추천 여부가 실리고, 누가 추천했는지는 없다. 추천 많은 순 정렬과 함선별 인기 빌드', async () => {
+  const env = freshEnv();
+  const alice = await memberCookie(ALICE, env);
+  const bob = await memberCookie(BOB, env);
+  const first = (await publish(env, alice, { ...BUILD, title: '먼저 공개' })).data.item.id;
+  const second = (await publish(env, alice, { ...BUILD, title: '나중 공개' })).data.item.id;
+  const other = (await publish(env, alice, { ...BUILD, title: '다른 함선', ship: 'drak_cutlass_black' })).data.item.id;
+  // 같은 밀리초에 공개돼도 순서가 흔들리지 않게 공개 시각을 정해 둔다.
+  for (const [id, at] of [[first, '2026-12-01T00:00:00.000Z'], [second, '2026-12-02T00:00:00.000Z'], [other, '2026-12-03T00:00:00.000Z']]) env.DB.sqlite.prepare('UPDATE shared_builds SET created_at = ? WHERE id = ?').run(at, id);
+  await vote(env, first, bob);
+  const voters = ['v1', 'v2'];
+  for (const sub of voters) await vote(env, first, await memberCookie({ sub, username: sub, roles: ['member', COMMUNITY] }, env));
+  await vote(env, other, bob);
+
+  const guest = await list(env);
+  assert.equal(guest.data.voting, true);
+  assert.equal(guest.data.sort, 'new');
+  assert.deepEqual(guest.data.items.map((item) => item.title), ['다른 함선', '나중 공개', '먼저 공개']);
+  const byId = Object.fromEntries(guest.data.items.map((item) => [item.id, item]));
+  assert.deepEqual([byId[first].votes, byId[second].votes, byId[other].votes], [3, 0, 1]);
+  assert.ok(guest.data.items.every((item) => !('voted' in item)), 'guests get counts only');
+  assert.ok(!JSON.stringify(guest.data).includes(BOB.sub));
+  assert.equal('popular' in guest.data, false, 'popular only with a ship filter');
+
+  const member = await list(env, '?sort=votes', bob);
+  assert.equal(member.data.sort, 'votes');
+  assert.deepEqual(member.data.items.map((item) => [item.title, item.votes, item.voted]), [['먼저 공개', 3, true], ['다른 함선', 1, true], ['나중 공개', 0, false]]);
+  assert.ok(!JSON.stringify(member.data).includes('v1'));
+  // 작성자 본인 목록(mine)에도 수가 실린다.
+  const mine = await list(env, '?mine=1&sort=votes', alice);
+  assert.deepEqual(mine.data.items.map((item) => [item.votes, item.voted]), [[3, false], [1, false], [0, false]]);
+
+  // 함선을 고르면 그 함선의 인기 빌드(추천 1개 이상)를 따로 싣는다.
+  const ship = await list(env, '?ship=aegs_gladius', bob);
+  assert.deepEqual(ship.data.popular.map((item) => [item.title, item.votes, item.voted]), [['먼저 공개', 3, true]]);
+  assert.deepEqual(ship.data.items.map((item) => item.title), ['나중 공개', '먼저 공개'], 'main list keeps its own order');
+  assert.equal((await list(env, '?ship=aegs_gladius&page=2')).data.popular, undefined);
+  // 인기 칸도 아래 목록과 같은 필터(목적 · 운영진 추천만)를 따른다.
+  assert.deepEqual((await list(env, '?ship=aegs_gladius&purpose=cargo', bob)).data.popular, []);
+  assert.deepEqual((await list(env, '?ship=aegs_gladius&pick=1', bob)).data.popular, []);
+  assert.deepEqual((await list(env, '?ship=aegs_gladius&purpose=combat', bob)).data.popular.map((item) => item.title), ['먼저 공개']);
+  assert.equal((await list(env, '?ship=aegs_gladius&sort=nope')).data.sort, 'new');
+
+  const detailBob = await detail(env, first, bob);
+  assert.deepEqual([detailBob.data.voting, detailBob.data.item.votes, detailBob.data.item.voted], [true, 3, true]);
+  assert.equal('voted' in (await detail(env, first)).data.item, false);
+});
+
+test('빌드 추천: build_votes가 아직 없으면(0023 미적용) 목록·상세는 지금처럼, 추천 쓰기는 503 + 안내 코드', async () => {
+  const env = freshEnv(dbWithout(['0023']));
+  const alice = await memberCookie(ALICE, env);
+  const bob = await memberCookie(BOB, env);
+  const id = (await publish(env, alice)).data.item.id;
+  for (const [query, cookie] of [['', ''], ['?sort=votes&ship=aegs_gladius', bob], ['?mine=1', alice]]) {
+    const result = await list(env, query, cookie);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.available, true);
+    assert.equal('voting' in result.data, false);
+    assert.equal('sort' in result.data, false);
+    assert.equal('popular' in result.data, false);
+    assert.ok(result.data.items.every((item) => !('votes' in item) && !('voted' in item)));
+    assert.equal(result.data.items.length, 1);
+  }
+  const shown = await detail(env, id, bob);
+  assert.equal(shown.status, 200);
+  assert.equal('voting' in shown.data, false);
+  assert.equal('votes' in shown.data.item, false);
+  const write = await vote(env, id, bob);
+  assert.equal(write.status, 503);
+  assert.equal(write.data.code, 'build_votes_unavailable');
+  // shared_builds까지 없으면 예전 안내 그대로.
+  const bare = freshEnv(createSqliteDb());
+  assert.equal((await vote(bare, id, await memberCookie(BOB, bare))).data.code, 'shared_builds_unavailable');
+});
+
+test('빌드 추천: 분당 30회 제한, 다른 사이트에서 보낸 요청은 미들웨어가 막는다', async () => {
+  const env = freshEnv();
+  const alice = await memberCookie(ALICE, env);
+  const bob = await memberCookie(BOB, env);
+  const id = (await publish(env, alice)).data.item.id;
+  const statuses = [];
+  for (let index = 0; index < 31; index += 1) statuses.push((await vote(env, id, bob, index % 2 ? 'DELETE' : 'POST')).status);
+  assert.equal(statuses.filter((status) => status === 200).length, 30);
+  assert.equal(statuses.at(-1), 429);
+  const request = new Request(`${BASE}/${id}/vote`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: alice, Origin: 'https://evil.example' }, body: '{}' });
+  const response = await middleware({ request, env, next: () => voteRoute({ env, request, params: { id } }) });
+  assert.equal(response.status, 403);
 });

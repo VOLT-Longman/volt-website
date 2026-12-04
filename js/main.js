@@ -1496,6 +1496,12 @@
                 closeModal(); showSection('loadout');
             } catch (_error) { showToast(currentLang() === 'en' ? 'Could not load this ship.' : '함선 자료를 불러오지 못했습니다.'); }
         } else if (action === 'ship' && ship) { showSection('ships'); openShipModal(ship); }
+        // wave4:roster — 함대 보유 함선 화면의 "함선별 보유 멤버"로 그 함선을 골라 연다(이름 규칙은 그 화면 · 서버가 지킨다).
+        else if (action === 'fleet-ships' && /^[a-z0-9][a-z0-9_-]{0,79}$/.test(String(shipId || ''))) {
+            closeModal();
+            const hash = `#fleet-ships?ship=${encodeURIComponent(shipId)}`;
+            if (window.VOLT_HELPER?.go) window.VOLT_HELPER.go('fleet-ships', { ship: shipId }); else window.location.hash = hash;
+        }
         else if (action === 'planner' && ship) useShipInPlanner(ship.id);
         else if (action === 'routes' && ship) {
             closeModal();

@@ -56,6 +56,46 @@
 .fleet-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fleet-table .fleet-names { color: var(--text-2); }
 
+/* 함대 통계: 합계 세 칸 + 역할 · 규모 · 제조사별 목록. 막대 길이는 js 가 --fleet-share 로 정한다. */
+.fleet-ships-app :is(.fleet-stats, .fleet-lookup) {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    min-width: 0;
+}
+.fleet-ships-app :is(.fleet-stats, .fleet-lookup) h3 { margin: 0; color: var(--text-1); font-size: var(--text-h3); }
+.fleet-ships-app .fleet-stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.fleet-ships-app .fleet-stat-tile { display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--line-1); border-radius: var(--radius-card); min-width: 0; }
+.fleet-ships-app .fleet-stat-tile span { color: var(--text-3); font-size: var(--text-sm); }
+.fleet-ships-app .fleet-stat-tile strong { color: var(--text-1); font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
+.fleet-ships-app .fleet-stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.fleet-ships-app .fleet-stat-card { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+.fleet-ships-app .fleet-stat-card h4 { margin: 0; color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
+.fleet-ships-app .fleet-stat-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fleet-ships-app .fleet-stat-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    color: var(--text-1);
+    font-size: var(--text-sm);
+}
+.fleet-ships-app .fleet-stat-label { min-width: 0; overflow-wrap: anywhere; }
+.fleet-ships-app .fleet-stat-value { color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fleet-ships-app .fleet-stat-bar { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--line-1); overflow: hidden; }
+.fleet-ships-app .fleet-stat-bar > span { display: block; width: var(--fleet-share, 0%); height: 100%; background: var(--accent); }
+
+/* 함선별 보유 멤버 */
+.fleet-ships-app .fleet-lookup-result { display: grid; gap: var(--space-2); min-height: 1.4em; color: var(--text-1); font-size: var(--text-sm); }
+.fleet-ships-app :is(.fleet-lookup-live, .fleet-lookup-details) { display: grid; gap: var(--space-2); min-width: 0; }
+.fleet-ships-app .fleet-lookup-details:empty { display: none; }.fleet-ships-app :is(.fleet-lookup-status, .fleet-lookup-hidden) { color: var(--text-2); }
+.fleet-ships-app .fleet-lookup-names { display: grid; gap: var(--space-1); }
+.fleet-ships-app .fleet-lookup-label { color: var(--text-3); font-size: var(--text-xs); }
+.fleet-ships-app .fleet-lookup-names ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+.fleet-ships-app .fleet-lookup-names .is-more { color: var(--text-3); }
+
 /* 내 보유 함선 */
 .fleet-ships-app .fleet-mine {
     display: grid;
@@ -116,6 +156,10 @@
 .schedule-deploy .deploy-staff summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); }
 
 @media (max-width: 640px) {
+    /* 통계 · 보유 멤버 상자: 휴대폰에서는 안쪽 여백을 줄이고, 합계 세 칸은 한 줄에 하나씩 둔다(영문 이름이 여러 줄로 끊기지 않게). */
+    .fleet-ships-app :is(.fleet-stats, .fleet-lookup) { padding: var(--space-3); }
+    .fleet-ships-app .fleet-stat-tiles { grid-template-columns: 1fr; gap: var(--space-2); }
+    .fleet-ships-app .fleet-stat-tile { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: var(--space-2) var(--space-3); }
     .fleet-ships-app .fleet-mine-item { grid-template-columns: minmax(0, 1fr) 72px; }
     .fleet-ships-app .fleet-mine-item .v-btn { grid-column: 1 / -1; justify-self: start; }
     .schedule-deploy .deploy-pick { grid-template-columns: 1fr; }

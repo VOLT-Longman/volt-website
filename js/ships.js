@@ -1853,6 +1853,7 @@
                 <div class="ship-reader-more">
                     ${canPlan ? `<button class="btn btn-secondary ship-modal-link" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '무역플래너에서 사용'))}</button>` : ''}
                     <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="ai" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Ask VOLT AI' : 'VOLT AI에 물어보기'}</button>
+                    <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="fleet-ships" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Fleet owners' : '함대 보유 현황'}</button>
                     <a class="ship-modal-link ship-reader-official" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(officialLabel)} ↗</a>
                 </div>
             </div>

@@ -7,12 +7,14 @@
  * 이름 자료: data/loadout/index.json · ko.json · meta.json(함선 이름 · 지금 게임 빌드)은 커뮤니티 도구를 쓸 수 있는 방문자만 받는다.
  *           받지 못하면 함선 id 를 그대로 적는다(이름을 지어 내지 않는다). data/build-info.json 은 빌드 → 공개 패치 이름.
  *
- * 주소: #builds?ship=<함선 id>&purpose=<목적>&pick=1&mine=1   (모르는 값은 조용히 무시)
+ * 주소: #builds?ship=<함선 id>&purpose=<목적>&pick=1&mine=1&sort=votes   (모르는 값은 조용히 무시)
  *
  * 규칙
  * - 작성자 이름은 서버가 로그인한 커뮤니티 멤버에게만, 작성자가 고른 경우에만 보낸다. 없으면 "VOLT 멤버".
  * - 공개한 때의 게임 빌드가 지금 로드아웃 자료보다 이전이면 "이전 빌드 기준"으로만 적는다(맞는지 · 안 맞는지는 말하지 않는다).
  * - "로드아웃에서 열기"는 로드아웃의 공유 링크와 같은 주소(?loadout=&set=&off=&op=#loadout)를 만들어 연다.
+ * - 멤버 추천(wave4:build-votes): 서버가 voting:true 로 답할 때만 추천 단추 · 정렬 · "이 함선의 인기 빌드"를 보인다
+ *   (build_votes 가 아직 없으면 예전 화면 그대로). 단추는 커뮤니티 멤버에게, 남의 빌드에만 있다. 누가 추천했는지는 받지 않는다.
  * - DOM 은 createElement/textContent 로만 만든다(HTML 문자열을 넣지 않는다).
  */
 (function () {
@@ -24,6 +26,7 @@
     const API = '/api/builds';
     const PURPOSES = ['combat', 'cargo', 'mining', 'exploration', 'rescue', 'racing', 'other'];
     const SHIP_ID = /^[a-z0-9_]{1,80}$/;
+    const SORTS = ['votes'];
     const TIMEOUT_MS = 20000;
 
     const TEXT = {
@@ -66,6 +69,16 @@
             more: '더 보기',
             count: '{n}개',
             dated: '{date} 공개',
+            sort: '정렬',
+            sortNew: '최신순',
+            sortVotes: '추천 많은 순',
+            vote: '추천',
+            votes: '추천 {n}',
+            voteFor: '{title} 추천 (현재 {n})',
+            voteFailed: '추천을 반영하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
+            voteUnavailable: '빌드 추천은 아직 준비 중입니다.',
+            popular: '이 함선의 인기 빌드',
+            popularHint: '멤버 추천이 많은 순서입니다.',
         },
         en: {
             loading: 'Loading the build gallery…',
@@ -106,6 +119,16 @@
             more: 'Show more',
             count: '{n}',
             dated: 'shared {date}',
+            sort: 'Sort',
+            sortNew: 'Newest',
+            sortVotes: 'Most upvoted',
+            vote: 'Upvote',
+            votes: 'Upvotes: {n}',
+            voteFor: 'Upvote {title} (currently {n})',
+            voteFailed: 'Could not save your upvote. Try again shortly.',
+            voteUnavailable: 'Build upvotes are not available yet.',
+            popular: 'Popular builds for this ship',
+            popularHint: 'Ordered by member upvotes.',
         },
     };
     const t = H.translator(TEXT);
@@ -116,8 +139,9 @@
     const purposeName = (key) => PURPOSE_NAMES[key]?.[lang()] || key;
 
     const state = {
-        filters: { ship: '', purpose: '', pick: false, mine: false },
+        filters: { ship: '', purpose: '', pick: false, mine: false, sort: '' },
         items: [], ships: [], page: 1, hasMore: false, member: false, available: true,
+        voting: false, popular: [], voteBusy: new Set(),
         status: 'idle', error: false, request: 0, names: null, info: null, current: '',
         opening: '', confirmDelete: '', busy: false, message: '', authKey: '',
     };
@@ -175,30 +199,33 @@
     function readRoute() {
         const params = H.readHash('builds');
         const ship = String(params.ship || '').toLowerCase();
-        return { ship: SHIP_ID.test(ship) ? ship : '', purpose: PURPOSES.includes(params.purpose) ? params.purpose : '', pick: params.pick === '1', mine: params.mine === '1' };
+        return { ship: SHIP_ID.test(ship) ? ship : '', purpose: PURPOSES.includes(params.purpose) ? params.purpose : '', pick: params.pick === '1', mine: params.mine === '1', sort: SORTS.includes(params.sort) ? params.sort : '' };
     }
     function writeRoute() {
-        const { ship, purpose, pick, mine } = state.filters;
-        const hash = H.buildHash('builds', { ship, purpose, pick: pick ? '1' : '', mine: mine ? '1' : '' });
+        const { ship, purpose, pick, mine, sort } = state.filters;
+        const hash = H.buildHash('builds', { ship, purpose, pick: pick ? '1' : '', mine: mine ? '1' : '', sort });
         if (window.location.hash !== hash) window.history.replaceState(window.history.state, '', hash);
     }
 
     // ── 서버 ───────────────────────────────────────────────────────────────
-    async function call(path, { method = 'GET' } = {}) {
+    async function call(path, { method = 'GET', body } = {}) {
         const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(TIMEOUT_MS) : undefined;
         const loggedIn = window.VOLT_APP?.getAuth?.()?.loggedIn === true;
-        const response = await fetch(path, { method, credentials: 'same-origin', cache: loggedIn || method !== 'GET' ? 'no-store' : 'default', headers: { Accept: 'application/json' }, signal });
+        const headers = { Accept: 'application/json' };
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+        const response = await fetch(path, { method, credentials: 'same-origin', cache: loggedIn || method !== 'GET' ? 'no-store' : 'default', headers, body: body === undefined ? undefined : JSON.stringify(body), signal });
         let data = null;
         try { data = await response.json(); } catch (_error) { /* 본문 없는 응답 */ }
         return { ok: response.ok, status: response.status, data };
     }
     function listPath(page) {
-        const { ship, purpose, pick, mine } = state.filters;
+        const { ship, purpose, pick, mine, sort } = state.filters;
         const query = new URLSearchParams();
         if (ship) query.set('ship', ship);
         if (purpose) query.set('purpose', purpose);
         if (pick) query.set('pick', '1');
         if (mine && state.member) query.set('mine', '1');
+        if (sort) query.set('sort', sort);
         if (page > 1) query.set('page', String(page));
         const tail = query.toString();
         return tail ? `${API}?${tail}` : API;
@@ -213,9 +240,14 @@
             if (request !== state.request) return;
             if (!result.ok) throw new Error(`Builds ${result.status}`);
             const data = result.data || {};
-            if (data.available !== true) { state.available = false; state.items = []; state.status = 'ready'; draw(); return; }
+            if (data.available !== true) { state.available = false; state.items = []; state.popular = []; state.status = 'ready'; draw(); return; }
             state.available = true;
             state.member = data.member === true;
+            // 추천은 서버가 voting:true 로 답할 때만 보인다(build_votes 미적용이면 예전 화면 그대로).
+            state.voting = data.voting === true;
+            // 정렬값을 지우면 주소에서도 지운다(공유 링크에 sort=votes 가 남지 않게).
+            if (!state.voting && state.filters.sort) { state.filters.sort = ''; writeRoute(); }
+            if (page === 1) state.popular = state.voting && Array.isArray(data.popular) ? data.popular : [];
             state.items = page === 1 ? (data.items || []) : [...state.items, ...(data.items || [])];
             if (Array.isArray(data.ships)) state.ships = data.ships;
             state.page = page; state.hasMore = data.hasMore === true;
@@ -251,7 +283,7 @@
             const result = await call(`${API}/${encodeURIComponent(id)}`);
             if (result.ok && result.data?.item?.payload) { window.location.assign(loadoutUrl(result.data.item)); return; }
             state.message = result.status === 404 ? t('gone') : t('openFailed');
-            if (result.status === 404) state.items = state.items.filter((item) => item.id !== id);
+            if (result.status === 404) { state.items = state.items.filter((item) => item.id !== id); state.popular = state.popular.filter((item) => item.id !== id); }
         } catch (error) {
             console.warn('Build open failed', error);
             state.message = t('openFailed');
@@ -264,7 +296,7 @@
         state.busy = true; draw();
         try {
             const result = await call(`${API}/${encodeURIComponent(id)}`, { method: 'DELETE' });
-            if (result.ok || result.status === 404) { state.items = state.items.filter((item) => item.id !== id); state.message = t('removed'); state.confirmDelete = ''; }
+            if (result.ok || result.status === 404) { state.items = state.items.filter((item) => item.id !== id); state.popular = state.popular.filter((item) => item.id !== id); state.message = t('removed'); state.confirmDelete = ''; }
             else state.message = t('removeFailed');
         } catch (error) {
             console.warn('Build delete failed', error);
@@ -272,6 +304,49 @@
         }
         state.busy = false; draw();
         mount()?.querySelector('.builds-message')?.focus({ preventScroll: true });
+    }
+
+    // 추천 · 추천 취소. 누른 즉시 화면에 반영하고, 서버 답(수 · 내 추천 여부)으로 맞춘다. 실패하면 되돌린다.
+    function setVote(id, voted, votes) {
+        for (const item of [...state.items, ...state.popular]) {
+            if (item.id === id) { item.voted = voted; item.votes = Math.max(0, votes); }
+        }
+    }
+    function focusVote(id, where) {
+        const attribute = where === 'popular' ? 'data-builds-popular-vote' : 'data-builds-vote';
+        mount()?.querySelector(`[${attribute}="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+    }
+    async function toggleVote(id, where) {
+        if (state.voteBusy.has(id)) return;
+        const item = [...state.items, ...state.popular].find((entry) => entry.id === id);
+        if (!item || item.mine) return;
+        const before = { voted: item.voted === true, votes: Number(item.votes) || 0 };
+        const next = !before.voted;
+        state.voteBusy.add(id); state.message = '';
+        setVote(id, next, before.votes + (next ? 1 : -1));
+        draw(); focusVote(id, where);
+        try {
+            const result = await call(`${API}/${encodeURIComponent(id)}/vote`, { method: next ? 'POST' : 'DELETE', body: {} });
+            if (result.ok && typeof result.data?.votes === 'number') setVote(id, result.data.voted === true, result.data.votes);
+            else {
+                setVote(id, before.voted, before.votes);
+                if (result.status === 404) {
+                    state.items = state.items.filter((entry) => entry.id !== id);
+                    state.popular = state.popular.filter((entry) => entry.id !== id);
+                    state.message = t('gone');
+                } else if (result.status === 503 && result.data?.code === 'build_votes_unavailable') {
+                    state.voting = false; state.popular = []; state.message = t('voteUnavailable');
+                } else state.message = t('voteFailed');
+            }
+        } catch (error) {
+            console.warn('Build vote failed', error);
+            setVote(id, before.voted, before.votes);
+            state.message = t('voteFailed');
+        }
+        state.voteBusy.delete(id);
+        draw();
+        if (state.message) mount()?.querySelector('.builds-message')?.focus({ preventScroll: true });
+        else focusVote(id, where);
     }
 
     // ── 그리기 ─────────────────────────────────────────────────────────────
@@ -293,6 +368,14 @@
             el('option', { value: '' }, t('allPurposes')),
             PURPOSES.map((key) => el('option', { value: key, selected: key === state.filters.purpose }, purposeName(key))));
         purposeSelect.addEventListener('change', () => setFilter('purpose', purposeSelect.value));
+        let sortField = null;
+        if (state.voting) {
+            const sortSelect = el('select', { id: 'builds-sort', class: 'v-field' },
+                el('option', { value: '' }, t('sortNew')),
+                el('option', { value: 'votes', selected: state.filters.sort === 'votes' }, t('sortVotes')));
+            sortSelect.addEventListener('change', () => setFilter('sort', sortSelect.value));
+            sortField = el('label', { class: 'builds-field', for: 'builds-sort' }, el('span', {}, t('sort')), sortSelect);
+        }
         const chip = (key, label) => {
             const button = el('button', { type: 'button', class: 'v-chip', 'aria-pressed': state.filters[key] ? 'true' : 'false', 'data-builds-toggle': key }, label);
             button.addEventListener('click', () => setFilter(key, !state.filters[key]));
@@ -301,7 +384,42 @@
         return el('div', { class: 'builds-filters', role: 'search', 'aria-label': t('filters') },
             el('label', { class: 'builds-field', for: 'builds-ship' }, el('span', {}, t('ship')), shipSelect),
             el('label', { class: 'builds-field', for: 'builds-purpose' }, el('span', {}, t('purpose')), purposeSelect),
+            sortField,
             el('div', { class: 'builds-field builds-toggles', role: 'group', 'aria-label': t('filters') }, chip('pick', t('pickOnly')), state.member ? chip('mine', t('mineOnly')) : null));
+    }
+    // 추천 단추(커뮤니티 멤버 · 남의 빌드) 또는 추천 수 표시. where: 'list' | 'popular' (초점을 되돌릴 자리).
+    function voteControl(item, where = 'list') {
+        if (!state.voting || typeof item.votes !== 'number') return null;
+        const count = Math.max(0, Number(item.votes) || 0);
+        if (state.member && !item.mine) {
+            const pressed = item.voted === true;
+            const button = el('button', {
+                type: 'button', class: 'v-chip builds-vote', 'aria-pressed': pressed ? 'true' : 'false',
+                'aria-busy': state.voteBusy.has(item.id) ? 'true' : null,
+                // 화면 읽기 도구가 "추천3"으로 붙여 읽지 않도록, 어느 빌드인지와 수를 함께 알린다.
+                'aria-label': t('voteFor', { title: item.title || '', n: count }),
+                [where === 'popular' ? 'data-builds-popular-vote' : 'data-builds-vote']: item.id,
+            }, el('span', { class: 'builds-vote-label' }, t('vote')), el('span', { class: 'builds-vote-count' }, String(count)));
+            button.addEventListener('click', () => toggleVote(item.id, where));
+            return button;
+        }
+        // 손님 · 내 빌드: 수만 적는다(추천이 있을 때만, 내 빌드는 0개도).
+        if (!count && !item.mine) return null;
+        return el('span', { class: 'builds-vote-total', 'data-builds-votes': item.id }, t('votes', { n: count }));
+    }
+    function popularSection() {
+        if (!state.voting || !state.filters.ship || state.filters.mine || !state.popular.length) return null;
+        return el('section', { class: 'builds-popular', 'aria-labelledby': 'builds-popular-title', 'data-builds-popular': state.filters.ship },
+            el('h3', { id: 'builds-popular-title', class: 'builds-popular-title' }, t('popular')),
+            el('p', { class: 'builds-popular-hint' }, t('popularHint')),
+            el('ol', { class: 'builds-popular-list' }, state.popular.map((item) => {
+                const open = el('button', { type: 'button', class: 'builds-link', 'data-builds-popular-open': item.id, disabled: Boolean(state.opening) }, state.opening === item.id ? t('opening') : t('open'));
+                open.addEventListener('click', () => openInLoadout(item.id));
+                return el('li', { class: 'builds-popular-item', 'data-builds-popular-id': item.id },
+                    el('span', { class: 'builds-popular-name' }, item.title),
+                    el('span', { class: 'builds-popular-meta' }, purposeName(item.purpose), ' · ', item.author || t('member')),
+                    el('span', { class: 'builds-popular-actions' }, voteControl(item, 'popular'), open));
+            })));
     }
     function card(item) {
         const older = olderBuild(item.gameBuild, state.current);
@@ -319,7 +437,7 @@
             older ? el('span', { class: 'builds-badge builds-badge-older', title: t('olderHint', { current: buildLabel(state.current) }) }, t('olderBuild')) : null);
         const open = el('button', { type: 'button', class: 'v-btn builds-open', 'data-builds-open': item.id, disabled: Boolean(state.opening) }, state.opening === item.id ? t('opening') : t('open'));
         open.addEventListener('click', () => openInLoadout(item.id));
-        const actions = el('div', { class: 'builds-actions' }, open);
+        const actions = el('div', { class: 'builds-actions' }, voteControl(item), open);
         if (item.mine) {
             if (state.confirmDelete === item.id) {
                 const yes = el('button', { type: 'button', class: 'v-btn builds-danger', 'data-builds-delete-confirm': item.id, disabled: state.busy }, t('removeConfirm'));
@@ -365,6 +483,7 @@
         root.replaceChildren(...[
             filterBar(),
             el('p', { class: 'builds-message', role: 'status', tabindex: '-1', hidden: !state.message }, state.message),
+            popularSection(),
             list, more,
             el('p', { class: 'builds-how' }, state.member ? t('howMember') : t('howGuest'))].filter(Boolean));
     }

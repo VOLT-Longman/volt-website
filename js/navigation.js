@@ -17,7 +17,7 @@
     const VALID_SECTIONS = ['about', 'timeline', 'leadership', 'partner-fleets', 'hub', 'streamers', 'gallery', 'join', 'mypage', 'notices', 'ships', 'loadout', 'trade-planner', 'schedule', 'policy', 'faq', 'guide', 'mining', 'hauling', 'gear', 'ai', 'comms', 'routes', 'market', 'tours', 'missions', 'fabricator', 'starmap', /* wave1:links */ 'links', /* wave2a:patch-changes */ 'patch', /* wave2b:roster */ 'fleet-ships', /* wave2b:builds */ 'builds'];
     // 도우미 도구 섹션은 주소 뒤에 화면 상태를 붙일 수 있다: #routes?from=...  (형식: docs/helper-tools.md)
     // 함선DB도 검색·필터·정렬·보기 방식·그린 척 수를 주소에 적는다: #ships?size=large&view=list (js/ships.js)
-    const PARAM_SECTIONS = ['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap', 'notices', /* wave1:links */ 'links', /* wave2a:patch-changes */ 'patch', /* wave2b:builds */ 'builds'];
+    const PARAM_SECTIONS = ['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap', 'notices', /* wave1:links */ 'links', /* wave2a:patch-changes */ 'patch', /* wave2b:builds */ 'builds', /* wave4:roster — #fleet-ships?ship= */ 'fleet-ships'];
 
     // 상단 묶음(함대 · 함선 · 무역 · 활동)과 그 안의 화면. 묶음에 속한 화면이 열리면 묶음 버튼도 함께 표시한다.
     const NAV_GROUPS = {

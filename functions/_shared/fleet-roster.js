@@ -17,6 +17,8 @@ export const MAX_NOTE_LENGTH = 60;
 export const MAX_ROLE_LENGTH = 30;
 export const EVENT_SHIP_LIMIT = 5;
 export const MAX_NAMES_PER_SHIP = 20;
+// 함선 한 척의 보유 멤버 조회(/api/fleet/roster?ship=)가 돌려주는 공개 이름 상한.
+export const MAX_LOOKUP_NAMES = 50;
 const MAX_DISPLAY_NAME = 64;
 const MAX_LIST_BODY = 16000;
 const MAX_SMALL_BODY = 2000;
@@ -267,13 +269,15 @@ export async function deleteMyShips(request, env) {
 // ── 함대 집계 (/api/fleet/roster) ────────────────────────────────────────
 
 export async function fleetRoster(request, env) {
+  const rawShip = new URL(request.url).searchParams.get('ship');
+  if (rawShip !== null) return fleetShipOwners(request, env, rawShip);
   const session = await optionalSession(request, env);
   const viewer = viewerOf(session);
   const db = requireDb(env);
   let rows; let totals; let named = [];
   try {
     rows = (await db.prepare('SELECT ship_id, count(*) AS owners, sum(units) AS units FROM member_ships GROUP BY ship_id ORDER BY units DESC, ship_id LIMIT 1000').all()).results || [];
-    totals = await db.prepare('SELECT count(DISTINCT user_sub) AS members, COALESCE(sum(units), 0) AS units FROM member_ships').first();
+    totals = await db.prepare('SELECT count(DISTINCT user_sub) AS members, COALESCE(sum(units), 0) AS units, count(DISTINCT ship_id) AS types FROM member_ships').first();
     if (viewer === 'member') {
       // 함선마다 앞의 MAX_NAMES_PER_SHIP명만 받는다(전체 LIMIT으로 자르면 뒤쪽 함선의 이름이 빠진다).
       named = (await db.prepare(`SELECT ship_id, display_name FROM (
@@ -294,12 +298,50 @@ export async function fleetRoster(request, env) {
   return json({
     available: true,
     viewer,
-    totals: { members: Number(totals?.members) || 0, units: Number(totals?.units) || 0, types: rows.length },
+    totals: { members: Number(totals?.members) || 0, units: Number(totals?.units) || 0, types: Number(totals?.types) || rows.length },
     items: rows.map((row) => ({
       ship: row.ship_id, owners: Number(row.owners) || 0, units: Number(row.units) || 0,
       ...(viewer === 'member' ? { names: names.get(row.ship_id) || [] } : {})
     }))
   });
+}
+
+// ── 함선 한 척의 보유 멤버 (/api/fleet/roster?ship=<id>) ─────────────────
+// 손님·커뮤니티 역할 없는 계정에는 수만 준다. 커뮤니티 멤버에게는 이름 공개를 고른 멤버 이름(이름순 앞 MAX_LOOKUP_NAMES명)과
+// 이름을 숨긴 멤버 수를 준다. 수는 SQL 한 번으로 모으고(idx_member_ships_ship), 이름은 공개를 고른 행만 읽는다.
+const SHIP_OWNERS_SQL = `SELECT count(*) AS owners, COALESCE(sum(units), 0) AS units,
+    COALESCE(sum(CASE WHEN show_name = 1 AND display_name IS NOT NULL AND display_name <> '' THEN 1 ELSE 0 END), 0) AS named
+  FROM member_ships WHERE ship_id = ?`;
+const SHIP_NAMES_SQL = `SELECT display_name FROM member_ships
+  WHERE ship_id = ? AND show_name = 1 AND display_name IS NOT NULL AND display_name <> ''
+  ORDER BY display_name COLLATE NOCASE LIMIT ?`;
+
+export async function fleetShipOwners(request, env, rawShip) {
+  let ship;
+  try { ship = cleanShipId(rawShip); } catch (caught) { return inputFailure(caught); }
+  const session = await optionalSession(request, env);
+  const viewer = viewerOf(session);
+  const db = requireDb(env);
+  let counts; let named = [];
+  try {
+    counts = await db.prepare(SHIP_OWNERS_SQL).bind(ship).first();
+    if (viewer === 'member' && Number(counts?.named) > 0) {
+      named = (await db.prepare(SHIP_NAMES_SQL).bind(ship, MAX_LOOKUP_NAMES).all()).results || [];
+    }
+  } catch (caught) {
+    if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE, viewer, ship, owners: 0, units: 0 });
+    throw caught;
+  }
+  const owners = Number(counts?.owners) || 0;
+  const body = { available: true, viewer, ship, owners, units: Number(counts?.units) || 0 };
+  if (viewer === 'member') {
+    const namedCount = Math.min(owners, Number(counts?.named) || 0);
+    body.names = named.map((row) => row.display_name);
+    body.namedCount = namedCount;
+    body.hiddenCount = owners - namedCount;
+    body.namesLimit = MAX_LOOKUP_NAMES;
+  }
+  return json(body);
 }
 
 // ── 작전 배치 (/api/events/:id/ships) ────────────────────────────────────

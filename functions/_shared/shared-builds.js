@@ -7,9 +7,13 @@
 // - 구성(payload) 검사는 계정 로드아웃과 같은 함수(cleanPayload)를 쓴다.
 // 테이블(shared_builds)은 migrations/0022_shared_builds.sql이 만든다. 운영 D1에 아직 없으면 조회는 available:false,
 // 쓰기는 503 + code로 답하고 화면은 조용히 숨긴다.
+// wave4:build-votes — 멤버 추천(build_votes, migrations/0023_build_votes.sql).
+// - 추천·추천 취소는 커뮤니티 멤버만, 자기 빌드·숨겨진 빌드는 안 된다. 같은 요청을 다시 보내도 결과는 같다.
+// - 목록·상세는 추천 수(votes)와, 로그인한 멤버에게는 내가 추천했는지(voted)를 싣는다. 누가 추천했는지는 내보내지 않는다.
+// - build_votes가 아직 없으면(0023 미적용) 목록·상세는 추천 없이 예전과 똑같이 답하고 추천 쓰기는 503 + code.
 import { readUserSession } from './discord-auth.js';
 import { requireCommunityMember } from './rbac.js';
-import { createId, error, json, nowIso, requireDb } from './http.js';
+import { createId, error, isJsonRequest, json, nowIso, requireDb } from './http.js';
 import { enforceRateLimit } from './rate-limit.js';
 import { InputError, cleanPayload, cleanShip, hasControl, isMissingTable as isMissingLoadoutTable, readLimitedJson } from './member-loadouts.js';
 
@@ -30,12 +34,41 @@ const GAME_BUILD = /^\d{1,4}\.\d{1,4}\.\d{1,6}\.\d{1,12}$/u;
 const WRITE_RATE_LIMIT = { limit: 20, windowSeconds: 60 };
 const PUBLISH_RATE_LIMIT = { limit: 10, windowSeconds: 600 };
 const UNAVAILABLE_CODE = 'shared_builds_unavailable';
+const VOTES_UNAVAILABLE_CODE = 'build_votes_unavailable';
+const VOTE_RATE_LIMIT = { limit: 30, windowSeconds: 60 };
+export const POPULAR_LIMIT = 3;
+const SORTS = Object.freeze(['new', 'votes']);
 // 손님 응답에는 이름·내 빌드 표시가 없으므로 브라우저가 잠깐(30초) 다시 쓰게 한다. 로그인한 멤버 응답은 저장하지 않는다.
 const GUEST_CACHE = 'private, max-age=30';
 const COLUMNS = 'id, user_sub, author_name, ship_id, title, description, purpose, changed_count, game_build, staff_pick, pick_note, hidden, created_at, updated_at';
 
 export function isMissingTable(caught) {
   return /no such table:?\s*shared_builds/iu.test(String(caught?.message || caught || ''));
+}
+
+export function isMissingVotes(caught) {
+  return /no such table:?\s*build_votes/iu.test(String(caught?.message || caught || ''));
+}
+
+// 추천 수와 (로그인한 멤버면) 내가 추천했는지를 함께 고르는 열. 기본 키(build_id, user_sub)로 센다.
+function voteColumns(viewer) {
+  const votes = ', (SELECT count(*) FROM build_votes v WHERE v.build_id = shared_builds.id) AS votes';
+  if (!viewer) return { sql: votes, binds: [] };
+  return { sql: `${votes}, EXISTS (SELECT 1 FROM build_votes v WHERE v.build_id = shared_builds.id AND v.user_sub = ?) AS voted`, binds: [viewer.sub] };
+}
+
+// 추천 열을 붙여 먼저 묻고, build_votes가 아직 없으면 추천 없이 다시 묻는다(0023 미적용 운영 D1에서도 지금처럼 동작).
+async function withVotes(run) {
+  try {
+    return { voting: true, value: await run(true) };
+  } catch (caught) {
+    if (!isMissingVotes(caught)) throw caught;
+    return { voting: false, value: await run(false) };
+  }
+}
+
+function votesUnavailable() {
+  return json({ error: '빌드 추천을 아직 사용할 수 없습니다.', code: VOTES_UNAVAILABLE_CODE, available: false }, { status: 503 });
 }
 
 function unavailable() {
@@ -92,6 +125,9 @@ function itemOf(row, viewer, { payload = false, staff = false } = {}) {
     author: (viewer || staff) && row.author_name ? row.author_name : null,
     createdAt: row.created_at || '', updatedAt: row.updated_at || '',
   };
+  // 추천 열이 있을 때만(0023 적용 후) 싣는다. 누가 추천했는지는 싣지 않는다.
+  if (row.votes !== undefined && row.votes !== null) item.votes = Number(row.votes) || 0;
+  if (viewer && row.voted !== undefined && row.voted !== null) item.voted = Number(row.voted) === 1;
   if (viewer && row.user_sub === viewer.sub) Object.assign(item, { mine: true, hidden: Number(row.hidden) === 1, showName: Boolean(row.author_name) });
   if (staff) item.hidden = Number(row.hidden) === 1;
   if (payload) {
@@ -105,7 +141,8 @@ function pageOf(params) {
   return Number.isSafeInteger(page) && page >= 1 ? Math.min(page, MAX_PAGE) : 1;
 }
 
-// GET /api/builds?ship=&purpose=&pick=1&page=  ·  ?mine=1 (내 빌드, 숨겨진 것 포함 — 커뮤니티 멤버만)
+// GET /api/builds?ship=&purpose=&pick=1&sort=new|votes&page=  ·  ?mine=1 (내 빌드, 숨겨진 것 포함 — 커뮤니티 멤버만)
+// 함선을 고르면 첫 쪽에 그 함선의 인기 빌드(추천 1개 이상, 많은 순 최대 3개)를 popular로 함께 싣는다.
 export async function listBuilds(request, env) {
   const params = new URL(request.url).searchParams;
   const mine = params.get('mine') === '1';
@@ -122,12 +159,25 @@ export async function listBuilds(request, env) {
   const purpose = String(params.get('purpose') || '');
   if (PURPOSES.includes(purpose)) { where.push('purpose = ?'); binds.push(purpose); }
   if (params.get('pick') === '1') where.push('staff_pick = 1');
+  const sort = SORTS.includes(params.get('sort')) ? params.get('sort') : 'new';
   const page = pageOf(params);
   const db = requireDb(env);
-  let rows; let ships = null; let count = null;
+  let rows; let ships = null; let count = null; let popular = null; let voting = false;
   try {
-    rows = (await db.prepare(`SELECT ${COLUMNS} FROM shared_builds WHERE ${where.join(' AND ')} ORDER BY created_at DESC, id LIMIT ? OFFSET ?`)
-      .bind(...binds, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE).all()).results || [];
+    ({ voting, value: { rows, popular } } = await withVotes(async (votes) => {
+      const extra = votes ? voteColumns(viewer) : { sql: '', binds: [] };
+      // 추천 열이 없으면(0023 미적용) 추천 순 정렬은 최신순으로 돌아간다.
+      const order = votes && sort === 'votes' ? 'votes DESC, created_at DESC, id' : 'created_at DESC, id';
+      const listed = (await db.prepare(`SELECT ${COLUMNS}${extra.sql} FROM shared_builds WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`)
+        .bind(...extra.binds, ...binds, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE).all()).results || [];
+      let top = null;
+      if (votes && !mine && page === 1 && SHIP_ID.test(ship)) {
+        // 아래 목록과 같은 조건(숨김 제외 · 함선 · 목적 · 운영진 추천만)을 그대로 쓴다. 목록에 없는 빌드가 인기 칸에 나오지 않게.
+        top = (await db.prepare(`SELECT * FROM (SELECT ${COLUMNS}${extra.sql} FROM shared_builds WHERE ${where.join(' AND ')})
+          WHERE votes > 0 ORDER BY votes DESC, created_at DESC, id LIMIT ?`).bind(...extra.binds, ...binds, POPULAR_LIMIT).all()).results || [];
+      }
+      return { rows: listed, popular: top };
+    }));
     if (mine) count = Number((await db.prepare('SELECT count(*) AS n FROM shared_builds WHERE user_sub = ?').bind(viewer.sub).first())?.n) || 0;
     else ships = ((await db.prepare('SELECT ship_id, count(*) AS n FROM shared_builds WHERE hidden = 0 GROUP BY ship_id ORDER BY ship_id LIMIT ?').bind(MAX_SHIP_FACETS).all()).results || [])
       .map((row) => ({ ship: row.ship_id, count: Number(row.n) || 0 }));
@@ -137,6 +187,8 @@ export async function listBuilds(request, env) {
     throw caught;
   }
   const body = { available: true, member: Boolean(viewer), page, pageSize: PAGE_SIZE, hasMore: rows.length > PAGE_SIZE, items: rows.slice(0, PAGE_SIZE).map((row) => itemOf(row, viewer)) };
+  if (voting) Object.assign(body, { voting: true, sort });
+  if (popular) body.popular = popular.map((row) => itemOf(row, viewer));
   if (ships) body.ships = ships;
   if (mine) Object.assign(body, { count, limit: SHARED_BUILD_LIMIT });
   return json(body, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
@@ -146,15 +198,21 @@ export async function listBuilds(request, env) {
 export async function getBuild(request, env, id) {
   if (!BUILD_ID.test(String(id || ''))) return error('Not found', 404);
   const viewer = await readViewer(request, env);
-  let row;
+  let row; let voting = false;
   try {
-    row = await requireDb(env).prepare(`SELECT ${COLUMNS}, payload_json FROM shared_builds WHERE id = ?`).bind(id).first();
+    const db = requireDb(env);
+    ({ voting, value: row } = await withVotes((votes) => {
+      const extra = votes ? voteColumns(viewer) : { sql: '', binds: [] };
+      return db.prepare(`SELECT ${COLUMNS}, payload_json${extra.sql} FROM shared_builds WHERE id = ?`).bind(...extra.binds, id).first();
+    }));
   } catch (caught) {
     if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE }, { cacheControl: 'no-store' });
     throw caught;
   }
   if (!row || (Number(row.hidden) === 1 && row.user_sub !== viewer?.sub)) return error('Not found', 404);
-  return json({ available: true, item: itemOf(row, viewer, { payload: true }) }, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
+  const body = { available: true, item: itemOf(row, viewer, { payload: true }) };
+  if (voting) body.voting = true;
+  return json(body, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
 }
 
 // 계정 로드아웃에서 공개: 그 멤버의 저장본만 읽고 같은 검사를 다시 거친다.
@@ -273,6 +331,45 @@ export async function deleteBuild(request, env, id) {
   }
   if (!Number(result?.meta?.changes)) return error('Not found', 404);
   return json({ deleted: id });
+}
+
+// POST /api/builds/<id>/vote (추천) · DELETE (추천 취소) — 커뮤니티 멤버만. 몇 번을 보내도 결과는 같다.
+// 자기 빌드는 403, 없거나 숨겨진 빌드는 404. 답: { id, voted, votes }
+export async function voteBuild(request, env, id, add) {
+  const session = await requireCommunityMember(request, env);
+  if (session instanceof Response) return session;
+  if (!BUILD_ID.test(String(id || ''))) return error('Not found', 404);
+  // 다른 쓰기와 같이 JSON 요청만 받는다(다른 사이트의 단순 폼 요청을 막는 한 겹 더).
+  if (!isJsonRequest(request)) return error('Content-Type must be application/json', 415);
+  const limited = await enforceRateLimit(env, `build-votes:${session.sub}`, VOTE_RATE_LIMIT);
+  if (limited) return limited;
+  const db = requireDb(env);
+  try {
+    const build = await db.prepare('SELECT user_sub, hidden FROM shared_builds WHERE id = ?').bind(id).first();
+    if (!build) return error('Not found', 404);
+    const hidden = Number(build.hidden) === 1;
+    // 숨겨진 빌드: 추천은 404. 취소는 이미 추천한 멤버만 할 수 있게 하고(지운 행이 없으면 404),
+    // 그래서 추천한 적 없는 멤버에게는 숨겨진 빌드가 있다는 것이 드러나지 않는다.
+    if (hidden && add) return error('Not found', 404);
+    if (build.user_sub === session.sub) return json({ error: '자신이 공개한 빌드는 추천할 수 없습니다.', code: 'own_build' }, { status: 403 });
+    if (hidden) {
+      const removed = await db.prepare('DELETE FROM build_votes WHERE build_id = ? AND user_sub = ?').bind(id, session.sub).run();
+      if (!Number(removed?.meta?.changes)) return error('Not found', 404);
+    } else if (add) {
+      // 조건을 INSERT에도 다시 건다(확인과 쓰기 사이에 숨겨져도 추천되지 않게). 이미 추천했으면 그대로 둔다.
+      await db.prepare(`INSERT OR IGNORE INTO build_votes (build_id, user_sub, created_at)
+        SELECT id, ?, ? FROM shared_builds WHERE id = ? AND hidden = 0 AND user_sub <> ?`).bind(session.sub, nowIso(), id, session.sub).run();
+    } else {
+      await db.prepare('DELETE FROM build_votes WHERE build_id = ? AND user_sub = ?').bind(id, session.sub).run();
+    }
+    const row = await db.prepare(`SELECT count(*) AS n, EXISTS (SELECT 1 FROM build_votes WHERE build_id = ? AND user_sub = ?) AS mine
+      FROM build_votes WHERE build_id = ?`).bind(id, session.sub, id).first();
+    return json({ id, voted: Number(row?.mine) === 1, votes: Number(row?.n) || 0 });
+  } catch (caught) {
+    if (isMissingTable(caught)) return unavailable();
+    if (isMissingVotes(caught)) return votesUnavailable();
+    throw caught;
+  }
 }
 
 // ── 관리자(CMS) ── 라우트가 requireAdmin을 먼저 통과시킨다.

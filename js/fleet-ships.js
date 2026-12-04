@@ -6,6 +6,8 @@
  * - 손님·커뮤니티 역할 없는 계정에는 함선별 수만 보인다. 이름은 커뮤니티 멤버에게만, 본인이 공개를 고른 멤버만 보인다.
  * - 서버 테이블이 아직 없으면 짧은 안내만 두고 나머지는 숨긴다.
  * - 함선 이름 · 제조사 · 역할은 함선DB 자료를 그대로 쓴다(js/fleet-core.js).
+ * - 함대 통계(역할 · 규모 · 제조사별)는 서버의 함선별 수에 함선DB 분류를 붙여 여기서 묶는다.
+ * - 함선별 보유 멤버(#fleet-ships?ship=<id>)는 /api/fleet/roster?ship= 로 받는다(이름 규칙은 위와 같다).
  * - DOM 은 createElement/textContent 로만 만든다(HTML 문자열을 넣지 않는다).
  * 로드: index.html 에 없다. #fleet-ships 를 처음 열 때 VOLT_HELPER.loadTool('fleet-ships') 이 받는다(js/helper-common.js TABS).
  */
@@ -80,6 +82,32 @@
             failed: '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
             pickShip: '추가할 함선을 선택하세요.',
             unknownShip: '함선DB에 없는 함선',
+            statsTitle: '함대 통계',
+            statMembers: '등록 멤버',
+            statUnits: '전체 함선',
+            statTypes: '함선 종류',
+            statMembersValue: '{n}명',
+            statUnitsValue: '{n}척',
+            statTypesValue: '{n}종',
+            byRole: '역할별',
+            bySize: '규모별',
+            byMaker: '제조사별',
+            groupValue: '{units}척 · {types}종',
+            groupShare: '전체 함선의 {pct}%',
+            groupOther: '그 밖 {n}개 분류',
+            groupUnknown: '분류 없음',
+            lookupTitle: '함선별 보유 멤버',
+            lookupHint: '함선을 고르면 그 함선을 등록한 멤버 수를 보여 줍니다.',
+            lookupSearch: '함선 찾기',
+            lookupSelect: '함선 선택',
+            lookupLoading: '보유 멤버를 불러오는 중…',
+            lookupFailed: '보유 멤버를 불러오지 못했습니다.',
+            lookupNone: '이 함선을 등록한 멤버가 없습니다.',
+            lookupCount: '보유 멤버 {owners}명 · 함선 {units}척',
+            lookupNamed: '이름 공개 멤버',
+            lookupMore: '외 {n}명',
+            lookupHidden: '이름 비공개 멤버 {n}명',
+            lookupGuest: '멤버 이름은 로그인한 커뮤니티 멤버에게만, 본인이 공개를 고른 경우에만 보입니다.',
         },
         en: {
             loading: 'Loading fleet ships…',
@@ -141,6 +169,32 @@
             failed: 'Could not save. Try again shortly.',
             pickShip: 'Select a ship to add.',
             unknownShip: 'Not in the Ship DB',
+            statsTitle: 'Fleet statistics',
+            statMembers: 'Members registered',
+            statUnits: 'Total ships',
+            statTypes: 'Ship types',
+            statMembersValue: '{n}',
+            statUnitsValue: '{n}',
+            statTypesValue: '{n}',
+            byRole: 'By role',
+            bySize: 'By size',
+            byMaker: 'By manufacturer',
+            groupValue: 'Ships: {units} · Types: {types}',
+            groupShare: '{pct}% of all ships',
+            groupOther: 'Other groups ({n})',
+            groupUnknown: 'Unclassified',
+            lookupTitle: 'Who owns this ship',
+            lookupHint: 'Pick a ship to see how many members registered it.',
+            lookupSearch: 'Find a ship',
+            lookupSelect: 'Ship',
+            lookupLoading: 'Loading owners…',
+            lookupFailed: 'Could not load the owners.',
+            lookupNone: 'No member has registered this ship.',
+            lookupCount: 'Owners: {owners} · Ships: {units}',
+            lookupNamed: 'Members shown',
+            lookupMore: 'and {n} more',
+            lookupHidden: 'Members with hidden names: {n}',
+            lookupGuest: 'Member names are shown only to logged-in community members, and only for members who chose to show them.',
         },
     };
     const t = (key, vars) => String(TEXT[lang()][key] ?? TEXT.ko[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => (vars && Object.hasOwn(vars, name) ? String(vars[name]) : ''));
@@ -149,7 +203,12 @@
         roster: null, rosterError: false, loading: false,
         mine: null, busy: false, confirmClear: false, status: '',
         q: '', maker: '', role: '', sort: 'units', pickQuery: '',
+        // 함선별 보유 멤버 조회: 고른 함선 · 받은 응답 · 진행 중 표시 · 검색어. 주소(#fleet-ships?ship=)와 함께 간다.
+        lookupShip: '', lookup: null, lookupLoading: false, lookupFailed: false, lookupQuery: '',
     };
+    const SHIP_ID = /^[a-z0-9][a-z0-9_-]{0,79}$/;
+    const GROUP_ROWS = 8;
+    const MAX_LOOKUP_OPTIONS = 300;
 
     const mount = () => document.getElementById('fleet-ships-app');
     const active = () => Boolean(document.getElementById('fleet-ships')?.classList.contains('active'));
@@ -165,6 +224,7 @@
         if (core.view() === 'member' && state.roster.available) state.mine = await core.myShips();
         else state.mine = null;
         draw();
+        syncLookupRoute();
     }
 
     function feedback(message) {
@@ -193,6 +253,7 @@
             // 집계도 다시 받는다(내 등록이 바뀌었다).
             const fresh = await core.request(ROSTER_API);
             if (fresh.ok && fresh.data) state.roster = fresh.data;
+            if (state.lookupShip) fetchLookup(state.lookupShip);
         } else {
             state.status = failureText(result);
         }
@@ -265,6 +326,155 @@
     function drawTable() {
         const holder = mount()?.querySelector('.fleet-results');
         if (holder) holder.replaceChildren(...tableBlock());
+    }
+
+    // ── 함대 통계 ─────────────────────────────────────────────────────────
+    // 서버는 함선별 수(GROUP BY ship_id)만 준다. 역할 · 규모 · 제조사는 함선DB 자료로 여기서 묶는다(함선 종류 수만큼, 수백 개 이하).
+    function groupBy(all, keyOf, labelOf, rankOf) {
+        const groups = new Map();
+        for (const row of all) {
+            const key = keyOf(row) || '';
+            const entry = groups.get(key) || { key, label: key ? labelOf(row) : t('groupUnknown'), units: 0, types: 0, rank: key ? rankOf(row) : 999 };
+            entry.units += row.units;
+            entry.types += 1;
+            groups.set(key, entry);
+        }
+        return [...groups.values()];
+    }
+    function statList(id, title, groups, total, ordered) {
+        const sorted = ordered
+            ? groups.sort((a, b) => a.rank - b.rank || b.units - a.units)
+            : groups.sort((a, b) => (a.key ? 0 : 1) - (b.key ? 0 : 1) || b.units - a.units || b.types - a.types || a.label.localeCompare(b.label, lang()));
+        const shown = sorted.slice(0, GROUP_ROWS);
+        const rest = sorted.slice(GROUP_ROWS);
+        if (rest.length) shown.push({ key: '__other', label: t('groupOther', { n: H.num(rest.length) }), units: rest.reduce((sum, entry) => sum + entry.units, 0), types: rest.reduce((sum, entry) => sum + entry.types, 0) });
+        const items = shown.map((entry) => {
+            const pct = total ? Math.round((entry.units / total) * 100) : 0;
+            const bar = el('span', { class: 'fleet-stat-bar', 'aria-hidden': 'true' }, el('span', {}));
+            bar.firstChild.style.setProperty('--fleet-share', `${Math.max(0, Math.min(100, pct))}%`);
+            return el('li', { class: 'fleet-stat-row', 'data-fleet-stat-group': entry.key || 'none', title: t('groupShare', { pct }) },
+                el('span', { class: 'fleet-stat-label' }, entry.label),
+                el('span', { class: 'fleet-stat-value' }, t('groupValue', { units: H.num(entry.units), types: H.num(entry.types) })),
+                // 막대는 화면 읽기 도구에 보이지 않으므로 비율을 숨은 글로 함께 둔다(title 은 마우스 사용자만 본다).
+                el('span', { class: 'sr-only', 'data-fleet-stat-share': true }, ` · ${t('groupShare', { pct })}`),
+                bar);
+        });
+        return el('div', { class: 'fleet-stat-card', 'data-fleet-stat': id },
+            el('h4', { id: `fleet-stat-${id}` }, title),
+            el('ul', { class: 'fleet-stat-list', 'aria-labelledby': `fleet-stat-${id}` }, items));
+    }
+    function statsBlock(all, totals) {
+        const tile = (label, value) => el('div', { class: 'fleet-stat-tile' }, el('span', {}, label), el('strong', {}, value));
+        const total = all.reduce((sum, row) => sum + row.units, 0);
+        return el('section', { class: 'fleet-stats', 'aria-labelledby': 'fleet-stats-title', 'data-fleet-stats': true },
+            el('h3', { id: 'fleet-stats-title' }, t('statsTitle')),
+            el('div', { class: 'fleet-stat-tiles' },
+                tile(t('statMembers'), t('statMembersValue', { n: H.num(totals.members) })),
+                tile(t('statUnits'), t('statUnitsValue', { n: H.num(totals.units) })),
+                tile(t('statTypes'), t('statTypesValue', { n: H.num(totals.types) }))),
+            all.length ? el('div', { class: 'fleet-stat-cards' },
+                statList('role', t('byRole'), groupBy(all, (row) => row.meta.role, (row) => row.meta.roleLabel, () => 0), total, false),
+                statList('size', t('bySize'), groupBy(all, (row) => row.meta.sizeKey, (row) => row.meta.sizeLabel, (row) => row.meta.sizeRank), total, true),
+                statList('maker', t('byMaker'), groupBy(all, (row) => row.meta.makerKey, (row) => row.meta.maker, () => 0), total, false)) : null);
+    }
+
+    // ── 함선별 보유 멤버 ──────────────────────────────────────────────────
+    // 이름은 서버가 커뮤니티 멤버에게만, 본인이 공개를 고른 멤버만 준다(손님 · 역할 없는 계정은 수만 받는다).
+    let lookupToken = 0;
+    async function fetchLookup(ship) {
+        const token = ++lookupToken;
+        state.lookupLoading = true;
+        state.lookupFailed = false;
+        drawLookupResult();
+        const result = await core.request(`${ROSTER_API}?ship=${encodeURIComponent(ship)}`);
+        if (token !== lookupToken) return;
+        state.lookupLoading = false;
+        if (result.ok && result.data?.available && result.data.ship === ship) state.lookup = result.data;
+        else { state.lookup = null; state.lookupFailed = true; }
+        drawLookupResult();
+    }
+    function selectLookup(ship, { route = true } = {}) {
+        state.lookupShip = ship;
+        state.lookup = null;
+        if (route && H.writeHash) H.writeHash('fleet-ships', { ship });
+        if (ship) fetchLookup(ship);
+        else { lookupToken += 1; state.lookupLoading = false; state.lookupFailed = false; drawLookupResult(); }
+    }
+    // 주소의 ?ship= 을 읽는다(함선DB · 로드아웃에서 "함대 보유 현황"으로 들어온 경우).
+    function syncLookupRoute() {
+        const raw = String(H.readHash?.('fleet-ships')?.ship || '').toLowerCase();
+        const ship = SHIP_ID.test(raw) ? raw : '';
+        if (!ship || ship === state.lookupShip) return;
+        state.lookupQuery = '';
+        const select = document.getElementById('fleet-lookup-ship');
+        const search = document.getElementById('fleet-lookup-search');
+        if (search) search.value = '';
+        selectLookup(ship, { route: false });
+        if (select) fillLookupOptions(select);
+        if (active()) document.querySelector('[data-fleet-lookup]')?.scrollIntoView?.({ block: 'start' });
+    }
+    function fillLookupOptions(select) {
+        const query = state.lookupQuery.trim().toLowerCase();
+        const choices = core.shipChoices();
+        const options = choices.filter((ship) => !query || ship.name.toLowerCase().includes(query) || ship.id.includes(query)).slice(0, MAX_LOOKUP_OPTIONS);
+        // 주소로 고른 함선이 목록(검색 결과)에 없어도 선택값으로 남긴다.
+        if (state.lookupShip && !options.some((ship) => ship.id === state.lookupShip)) options.unshift({ id: state.lookupShip, name: core.shipName(state.lookupShip) });
+        select.replaceChildren(el('option', { value: '' }, choices.length ? t('shipSelectNone') : t('shipsLoading')),
+            ...options.map((ship) => el('option', { value: ship.id }, ship.name)));
+        select.value = state.lookupShip;
+    }
+    function lookupResult() {
+        if (!state.lookupShip) return [];
+        if (state.lookupLoading) return [el('p', { class: 'fleet-lookup-status' }, t('lookupLoading'))];
+        if (state.lookupFailed || !state.lookup) return [el('p', { class: 'fleet-lookup-status' }, t('lookupFailed'))];
+        const data = state.lookup;
+        const parts = [el('p', { class: 'fleet-lookup-count', 'data-fleet-lookup-count': true },
+            el('strong', {}, core.shipName(data.ship)), ' — ',
+            data.owners ? t('lookupCount', { owners: H.num(data.owners), units: H.num(data.units) }) : t('lookupNone'))];
+        if (!data.owners) return parts;
+        if (data.viewer === 'member' && Array.isArray(data.names)) {
+            const more = Math.max(0, (Number(data.namedCount) || 0) - data.names.length);
+            if (data.names.length) {
+                parts.push(el('div', { class: 'fleet-lookup-names' },
+                    el('span', { class: 'fleet-lookup-label' }, t('lookupNamed')),
+                    el('ul', { 'data-fleet-lookup-names': true }, data.names.map((name) => el('li', {}, name)), more ? el('li', { class: 'is-more' }, t('lookupMore', { n: H.num(more) })) : null)));
+            }
+            if (Number(data.hiddenCount) > 0) parts.push(el('p', { class: 'fleet-lookup-hidden', 'data-fleet-lookup-hidden': true }, t('lookupHidden', { n: H.num(data.hiddenCount) })));
+        } else {
+            parts.push(el('p', { class: 'fleet-lookup-hidden' }, t('lookupGuest')));
+        }
+        return parts;
+    }
+    // 결과의 첫 줄(불러오는 중 · 실패 · 보유 수)만 알림 영역에 둔다. 이름 목록(최대 50명)까지 다시 읽지 않게.
+    function lookupHolders(parts = lookupResult()) {
+        return [el('div', { class: 'fleet-lookup-live', role: 'status', 'data-fleet-lookup-live': true }, parts.slice(0, 1)),
+            el('div', { class: 'fleet-lookup-details', 'data-fleet-lookup-details': true }, parts.slice(1))];
+    }
+    function drawLookupResult() {
+        const root = mount();
+        const live = root?.querySelector('[data-fleet-lookup-live]');
+        const details = root?.querySelector('[data-fleet-lookup-details]');
+        if (!live || !details) return;
+        const parts = lookupResult();
+        live.replaceChildren(...parts.slice(0, 1));
+        details.replaceChildren(...parts.slice(1));
+    }
+    function lookupBlock() {
+        const search = el('input', { id: 'fleet-lookup-search', class: 'v-field', type: 'search', autocomplete: 'off', value: state.lookupQuery });
+        const select = el('select', { id: 'fleet-lookup-ship', class: 'v-field' });
+        fillLookupOptions(select);
+        search.addEventListener('input', () => {
+            state.lookupQuery = search.value;
+            fillLookupOptions(select);
+        });
+        select.addEventListener('change', () => selectLookup(select.value));
+        return el('section', { class: 'fleet-lookup', 'aria-labelledby': 'fleet-lookup-title', 'data-fleet-lookup': true },
+            el('h3', { id: 'fleet-lookup-title' }, t('lookupTitle')),
+            el('p', { class: 'fleet-mine-hint' }, t('lookupHint')),
+            el('div', { class: 'fleet-filters' },
+                el('label', { class: 'fleet-field', for: 'fleet-lookup-search' }, el('span', {}, t('lookupSearch')), search),
+                el('label', { class: 'fleet-field', for: 'fleet-lookup-ship' }, el('span', {}, t('lookupSelect')), select)),
+            el('div', { class: 'fleet-lookup-result', 'data-fleet-lookup-result': true }, lookupHolders()));
     }
 
     // ── 내 보유 함선 ──────────────────────────────────────────────────────
@@ -380,6 +590,8 @@
         root.replaceChildren(...[
             el('div', { class: 'fleet-notice' }, el('p', {}, t('notice'))),
             el('p', { class: 'fleet-totals', 'data-fleet-totals': true }, t('totals', { members: H.num(totals.members), units: H.num(totals.units), types: H.num(totals.types) })),
+            statsBlock(all, totals),
+            lookupBlock(),
             mineBlock(),
             all.length ? filterBar(all) : null,
             el('div', { class: 'fleet-results', 'aria-live': 'polite' }, tableBlock())].filter(Boolean));
@@ -399,6 +611,7 @@
         if (active()) load();
     }
 
+    // 다시 들어올 때마다 집계를 새로 받고, 끝나면 주소의 ?ship= 을 읽는다(load → syncLookupRoute).
     window.addEventListener('hashchange', () => { if (active()) onShow(); });
     window.VOLT_I18N?.onChange?.(() => { if (mount()?.firstChild) draw(); });
     load();
