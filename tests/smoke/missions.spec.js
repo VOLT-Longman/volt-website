@@ -207,7 +207,7 @@ test('등급 길잡이: 평판 값만으로 등급별 반복 횟수를 보여 �
     const start = ranks.reduce((at, rank, index) => (rank.min <= 0 ? index : at), 0);
     await expect(page.locator('.missions-step')).toHaveCount(ranks.length - 1 - start);
     await expect(page.locator('[data-ms-total]')).toHaveText(/반복 임무 합계 [\d,]+회/);
-    await expect(page.locator('.missions-out')).toContainText('임무 장소, 다시 받기 대기 시간');
+    await expect(page.locator('.missions-out')).toContainText('임무 장소, 재수락 대기 시간');
 
     await page.locator('#missions-pto').selectOption(String(start + 1));
     await expect(page.locator('.missions-step')).toHaveCount(1);
@@ -372,7 +372,7 @@ test('주소에 지금 자료에 없는 조건이 있으면 빼고 알려 준다
     const hauling = data.contracts.filter((c) => c.scope === 'ReputationScope_Hauling' || (c.rep || []).some((r) => r.on === undefined && r.s === 'ReputationScope_Hauling'));
     await expect(page.locator('.missions-count')).toHaveText(countText(hauling.length));
     await expect(page.locator('[data-ms-status]')).toHaveText('주소에 있던 조건 3개는 지금 자료에 없어 뺐습니다.');
-    await expect(page.locator('.missions-filters > summary')).toHaveText('걸러 보기 (1개 적용)');
+    await expect(page.locator('.missions-filters > summary')).toHaveText('필터 (1개 적용)');
     await expect(page).toHaveURL(/#missions\?scope=ReputationScope_Hauling$/);
     await expect(page.locator('[data-ms-chip="scope"][data-id="ReputationScope_Hauling"]')).toHaveAttribute('aria-pressed', 'true');
     // 의뢰처 조건은 이름으로 만든 글자라서 자료를 다시 만들어도 같은 주소가 통한다.

@@ -70,7 +70,7 @@ for (const width of [1440, 390]) test(`${width}px 제작 → 채광 → 운송 �
     await page.locator('#journey-crafts input[type="number"]').fill('2');
     await expect(page.locator('[data-journey-resource="Iron"]')).toContainText('0.72 SCU');
     await expect(page.locator('[data-journey-resource="Sadaryx"]')).toContainText('14 개');
-    await page.locator('[data-journey-resource="Iron"]').getByRole('button', { name: '캐는 곳', exact: true }).click();
+    await page.locator('[data-journey-resource="Iron"]').getByRole('button', { name: '채광 위치', exact: true }).click();
     await expect(page.locator('.mining-detail h3')).toContainText('철 (광석)');
     await page.locator('.journey-mining-next').getByRole('button', { name: '팔 곳 찾기' }).click();
     await expect(page).toHaveURL(/#trade-planner$/);

@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection } = require('./helpers');
 
-// "들어가나?" — 시세 › 화물선 고르기(#market?tab=ships) 맨 위의 상자 넣어 보기 (js/cargo-fit.js).
+// "적재 검토" — 시세 › 화물선 선택(#market?tab=ships) 맨 위의 상자 넣어 보기 (js/cargo-fit.js).
 // 게임 자료(data/trade/cargo.json · world.json, data/contracts/hauling.json)는 진짜 파일을 쓴다. /api/uex/* 는 빈 가짜 자료다.
 // 계산 자체는 tests/functions/cargo-fit.test.mjs 가 본다. 여기서는 화면 · 주소 · 초점 · 좁은 화면을 본다.
 
@@ -63,13 +63,13 @@ const panel = (page) => page.locator('#market-app .cargo-fit-panel');
 const row = (page, id) => panel(page).locator(`.cargo-fit-list > [data-ship="${id}"]`);
 
 for (const view of VIEWS) {
-    test.describe(`들어가나? (${view.name} ${view.width}px)`, () => {
+    test.describe(`적재 검토 (${view.name} ${view.width}px)`, () => {
         test.use({ viewport: { width: view.width, height: view.height } });
 
         test('상자를 넣으면 함선마다 결과와 까닭이 나오고, 내 함선이 맨 위에 있다 (ko)', async ({ page }) => {
             const tracker = await prepare(page, { ship: 'c2-hercules' });
             await gotoSection(page, '?lang=ko#market?tab=ships');
-            await expect(panel(page).locator('h3')).toHaveText('들어가나?');
+            await expect(panel(page).locator('h3')).toHaveText('적재 검토');
             // 첫 입력이 스크롤 없이 보인다.
             const first = panel(page).locator('#cargo-fit-box-1');
             await expect(first).toBeVisible();
@@ -99,22 +99,22 @@ for (const view of VIEWS) {
             await expect(mine).toHaveAttribute('data-ship', 'c2-hercules');
             await expect(mine).toHaveClass(/is-mine/);
             await expect(mine.locator('.cargo-fit-mine-tag')).toHaveText('내 함선');
-            await expect(mine.locator('.cargo-fit-verdict')).toHaveText('들어감');
+            await expect(mine.locator('.cargo-fit-verdict')).toHaveText('적재 가능');
             await expect(mine.locator('.cargo-fit-reason')).toContainText('남는 자리 644 SCU');
             // 들어가는 함선이 먼저 나온다.
             const verdicts = await panel(page).locator('.cargo-fit-list > li:not(.is-mine)').evaluateAll((items) => items.map((item) => item.dataset.verdict));
             const order = { yes: 0, maybe: 1, unsure: 2, no: 3, unknown: 4 };
             expect(verdicts.length).toBeGreaterThan(5);
             expect([...verdicts].sort((a, b) => order[a] - order[b])).toEqual(verdicts);
-            await expect(panel(page).locator('[data-fit-summary]')).toContainText('들어감');
+            await expect(panel(page).locator('[data-fit-summary]')).toContainText('적재 가능');
             await expect(panel(page).locator('[data-fit-summary]')).toContainText('알 수 없음 4척');
 
             // 더 보기로 끝까지 펼치면 안 들어가는 함선과 그 까닭, 자료가 없는 함선이 보인다.
             while (await panel(page).locator('[data-k="fit-more"]').count()) await panel(page).locator('[data-k="fit-more"]').click();
-            await expect(row(page, '100i').locator('.cargo-fit-verdict')).toHaveText('안 들어감');
-            await expect(row(page, '100i').locator('.cargo-fit-reason')).toContainText('가장 큰 상자(32 SCU)가 안 들어감');
+            await expect(row(page, '100i').locator('.cargo-fit-verdict')).toHaveText('적재 불가');
+            await expect(row(page, '100i').locator('.cargo-fit-reason')).toContainText('가장 큰 상자(32 SCU) 적재 불가');
             await expect(row(page, 'freelancer').locator('.cargo-fit-verdict')).toHaveText('확인 필요');
-            await expect(row(page, 'polaris').locator('.cargo-fit-verdict')).toHaveText('아마 가능 (확인 필요)');
+            await expect(row(page, 'polaris').locator('.cargo-fit-verdict')).toHaveText('조건부 가능 (확인 필요)');
             await expect(row(page, 'ursa').locator('.cargo-fit-verdict')).toHaveText('알 수 없음');
             await expect(row(page, 'ursa').locator('.cargo-fit-reason')).toContainText('화물칸 치수가 게임 자료에 없음');
 
@@ -145,7 +145,7 @@ for (const view of VIEWS) {
         test('주소로 열면 그대로 채워지고, 2~3척을 나란히 비교한다 (en)', async ({ page }) => {
             const tracker = await prepare(page);
             await gotoSection(page, '?lang=en#market?tab=ships&mix=16x2,2x4&cmp=400i,c2-hercules');
-            await expect(panel(page).locator('h3')).toHaveText('Will it fit?');
+            await expect(panel(page).locator('h3')).toHaveText('Cargo fit check');
             await expect(panel(page).locator('#cargo-fit-box-16')).toHaveValue('2');
             await expect(panel(page).locator('#cargo-fit-box-2')).toHaveValue('4');
             await expect(panel(page).locator('[data-fit-total]')).toContainText('40 SCU');
@@ -258,14 +258,14 @@ test('운송 계약에서 넘어오면 상자 구성(추정) 또는 총량만 �
     await expect(panel(page).locator('#cargo-fit-box-1')).toHaveValue('0');
     const verdicts = await panel(page).locator('.cargo-fit-list > li').evaluateAll((items) => items.map((item) => item.dataset.verdict));
     expect(verdicts.length).toBeGreaterThan(0);
-    // 상자 구성을 모르면 "들어감"이라고 하지 않는다.
+    // 상자 구성을 모르면 "적재 가능"이라고 하지 않는다.
     expect(verdicts.includes('yes')).toBe(false);
     expect(verdicts[0]).toBe('maybe');
     if (SHOTS) await panel(page).screenshot({ path: path.join(SHOTS, 'pc-ko-contract-total-only.png') });
     expect(await tracker.collect()).toEqual([]);
 });
 
-test('화물선 고르기 탭을 열기 전에는 파일을 받지 않는다', async ({ page }) => {
+test('화물선 선택 탭을 열기 전에는 파일을 받지 않는다', async ({ page }) => {
     const asked = [];
     page.on('request', (request) => { if (/cargo-fit\.(js|css)/.test(request.url())) asked.push(request.url()); });
     await prepare(page);

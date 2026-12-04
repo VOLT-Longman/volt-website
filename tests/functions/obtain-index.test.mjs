@@ -1,4 +1,4 @@
-// "구하는 방법 · 어디에 쓰이나" 찾아보기 표 (data/obtain/index.json, scripts/obtain/build-obtain-index.mjs).
+// "획득 경로 · 사용처" 찾아보기 표 (data/obtain/index.json, scripts/obtain/build-obtain-index.mjs).
 // 표가 바탕 자료와 맞는지(최신인지), 그리고 잇는 규칙이 자료에 적힌 것만 쓰는지 본다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

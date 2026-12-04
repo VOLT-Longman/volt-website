@@ -69,8 +69,8 @@
             en: 'Quantum flight time is an estimate from the drive values in the game files and has not been timed in game. Straight-line distance, default quantum drive of the ship.',
         },
         'time.manual': {
-            ko: '출발·착륙·터미널·손으로 싣는 시간은 게임 파일에 없어서 우리가 정한 기본값입니다. 시간 설정에서 바꿀 수 있습니다.',
-            en: 'Take-off, landing, terminal and hand-loading times are not in the game files; these are our own default guesses. You can change them in the time settings.',
+            ko: '출발·착륙·터미널·수동 적재 시간은 게임 파일에 없어서 우리가 정한 기본값입니다. 시간 설정에서 변경할 수 있습니다.',
+            en: 'Take-off, landing, terminal and manual loading times are not in the game files; these are our own default guesses. You can change them in the time settings.',
         },
         'time.autoLoad': {
             ko: '자동 적재 시간은 게임 파일의 상자별 값입니다 (단위를 초로 읽었고 게임에서 확인하지 않았습니다).',
@@ -113,7 +113,7 @@
             en: 'Runs to pay back assume the same route repeated at the same prices and stock. Fuel, repair and insurance are not included.',
         },
         'payback.oneWay': {
-            ko: '본전까지 걸리는 시간은 가는 길만 센 값입니다 (횟수 × 한 번 가는 시간). 빈 배로 돌아오는 시간은 넣지 않았습니다.',
+            ko: '회수 소요 시간은 출발 구간만 센 값입니다 (횟수 × 1회 운항 시간). 공선 귀환 시간은 넣지 않았습니다.',
             en: 'Time to pay back counts the outbound trips only (runs × one trip). Flying back empty is not included.',
         },
         'rent.period': {

@@ -204,16 +204,16 @@ test('상품 하나: 거래소별 표, 오래된 보고 표시, 내 함선 추�
     await expect(ruin).toContainText('7/7 단계');
     await expect(ruin).toContainText('가득 참');
     // 양을 보고하지 않은 판매처는 0 이 아니라 "모름"으로 보인다.
-    await expect(detail.locator('tr', { hasText: '380 aUEC' }).first()).toContainText('얼마나 받아 줄지 모름');
+    await expect(detail.locator('tr', { hasText: '380 aUEC' }).first()).toContainText('수용량 미확인');
 
     const routes = detail.locator('[data-market-routes]');
     await expect(routes).toContainText('에버러스 하버');
     await expect(routes).toContainText('64 SCU');
     await expect(routes).toContainText('5,120 aUEC'); // 64 SCU × (380 − 300)
     await expect(routes.locator('a[href="#routes?c=5&from=25&to=12"]')).toHaveCount(1);
-    await expect(routes.locator('.market-assume')).toContainText('이 계산이 가정한 것');
+    await expect(routes.locator('.market-assume')).toContainText('계산 가정');
     await expect(routes).not.toContainText('불법');
-    // "이 계산이 가정한 것"을 열어 두면 다시 그려도 열려 있다.
+    // "계산 가정"을 열어 두면 다시 그려도 열려 있다.
     await routes.locator('.market-assume summary').click();
     await openSettings(page);
     await app(page).locator('[data-k="max-age"]').selectOption('7');
@@ -320,7 +320,7 @@ for (const width of [375, 1440]) {
         const tracker = await prepare(page);
         await gotoSection(page, '?lang=ko#market?tab=ships');
         const budget = app(page).locator('[data-market-budget]');
-        await expect(budget).toContainText('가진 돈을 적으면');
+        await expect(budget).toContainText('금액을 입력하면');
         // 돈 칸은 맨 위 공용 칸 하나뿐이다. 빈 화면의 단추가 그 칸으로 데려간다.
         await expect(app(page).locator('input[data-change="budget"]')).toHaveCount(1);
         await budget.locator('[data-k="to-money"]').click();
@@ -336,11 +336,11 @@ for (const width of [375, 1440]) {
         await expect(buy).toContainText('5일 전');
         await expect(buy).toContainText('New Deal');
         await expect(buy).toContainText('64 SCU');
-        await expect(buy).toContainText('384,050 aUEC');   // 남는 돈
+        await expect(buy).toContainText('384,050 aUEC');   // 잔여 예산
         // 실제로 싣는 양: 화물칸은 64 SCU 지만 상점 재고가 50 SCU 뿐이다. "가득 싣는 돈"이라고 하지 않는다.
         await expect(buy).toContainText('50 SCU / 화물칸 64 SCU');
-        await expect(buy).toContainText('드는 돈 105,000 aUEC');   // 50 SCU × 2,100
-        await expect(buy).toContainText('상점 재고가 여기까지');
+        await expect(buy).toContainText('투입 자금 105,000 aUEC');   // 50 SCU × 2,100
+        await expect(buy).toContainText('상점 재고 한도');
         await expect(buy).not.toContainText('가득');
         await expect(buy).toContainText('25,000 aUEC');    // 한 번 이익: 50 SCU × (2,600 − 2,100)
         await expect(buy).toContainText('같은 경로 65번');  // ceil(1,615,950 ÷ 25,000)
@@ -373,7 +373,7 @@ for (const width of [375, 1440]) {
         await expect(hold.locator('.market-traits')).toContainText('16 SCU');
         await expect(hold.locator('tr', { hasText: '2 × 4 × 2' })).toContainText('4');
         await expect(hold.locator('tbody tr', { hasText: /^\s*16\sSCU/ })).toContainText('4개 (64 SCU)');
-        await expect(hold.locator('tbody tr', { hasText: /^\s*32\sSCU/ })).toContainText('안 들어감');
+        await expect(hold.locator('tbody tr', { hasText: /^\s*32\sSCU/ })).toContainText('적재 불가');
         await expect(hold.locator('tbody tr', { hasText: /^\s*1\sSCU/ })).toContainText('64개 (64 SCU)');
         await expectNoSidewaysScroll(page);
 

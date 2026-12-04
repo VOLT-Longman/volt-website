@@ -1,11 +1,11 @@
 {
   "schema": "shipdb-client-manifest/v1",
-  "version": "7d9b42ca47a0d8e7",
+  "version": "f7d80ed7fde645f8",
   "files": {
     "canonical": {
       "path": "data/canonical/ships-canonical.json",
       "group": "core",
-      "sha256": "638ebce1dee441b1885a564ead3b30506061039fcf4c4429d1c997c73acc3eb6"
+      "sha256": "e59443f3711ff15a7aa8de2545a208643f6514d287bd0b173c3ab70e3466587a"
     },
     "localization": {
       "path": "data/canonical/localization-ships.json",

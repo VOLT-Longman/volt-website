@@ -222,9 +222,17 @@ for (const lang of ['ko', 'en']) {
         await page.setViewportSize(PC);
         await mockApi(page, { fleet: true });
         await gotoSection(page, `?lang=${lang}`);
-        const menu = await page.locator('.nav-links .nav-panel a[href^="#"], .nav-links > li > a[href="#starmap"], .nav-links a[href="#join"]')
+        // 화면 안의 한 탭으로 가는 링크(data-nav-tool, 예: 채광 › 수익 분배)는 화면 제목이 아니라 그 탭 이름과 같다 — 아래에서 따로 본다.
+        const menu = await page.locator('.nav-links .nav-panel a[href^="#"]:not([data-nav-tool]), .nav-links > li > a[href="#starmap"], .nav-links a[href="#join"]')
             .evaluateAll((nodes) => nodes.map((node) => ({ href: node.getAttribute('href'), name: node.textContent.trim() })));
         expect(menu.length).toBeGreaterThanOrEqual(24);
+        const tools = await page.locator('.nav-links .nav-panel a[data-nav-tool]')
+            .evaluateAll((nodes) => nodes.map((node) => ({ href: node.getAttribute('href'), name: node.textContent.trim() })));
+        expect(tools).toEqual([{ href: '#mining?tab=split', name: lang === 'ko' ? '수익 분배' : 'Payout Split' }]);
+        await page.evaluate(() => { window.location.hash = '#mining?tab=split'; });
+        await expect(page.locator('#mining')).toHaveClass(/active/);
+        await expect(page.locator('#mining-view-split')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('#mining-view-split')).toHaveText(new RegExp(`^${tools[0].name}$`, 'i'));
         for (const { href, name } of menu) {
             await page.evaluate((next) => { window.location.hash = next; }, href);
             const id = href === '#missions?tab=hauling' ? 'hauling' : href.slice(1);
@@ -247,7 +255,7 @@ test('재점검 2차 N19: 휴대폰 무역허브 첫 화면에 허브 안내와 
     expect(discord.y + discord.height).toBeLessThanOrEqual(PHONE.height);
     expect(discord.height).toBeGreaterThanOrEqual(44);
     expect(await top(page, '#hub .hub-launch')).toBeGreaterThan(await top(page, '#hub .hub-notice'));
-    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(14); // wave1:links
+    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(15); // wave1:links · wave1:payout
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 

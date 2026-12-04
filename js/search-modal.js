@@ -135,29 +135,35 @@
 
     // 화면 제목은 메뉴 이름 하나로 통일했다. 예전의 긴 이름으로 검색해도 같은 화면이 나오게 하는 검색용 낱말(화면에 보이지 않는다).
     const SECTION_ALIASES = Object.freeze({
-        missions: '임무찾기|missionfinder', mining: '채광안내|miningguide|수익나누기|이익나누기|수익분배|정산|payout|splitthepayout', // wave1:payout — 채광 화면의 "수익 나누기" 탭
+        missions: '임무찾기|missionfinder', mining: '채광안내|miningguide',
+        // wave1:payout — 채광 화면의 "수익 분배" 탭은 메뉴의 바로가기(data-nav-tool="payout")로 따로 나온다: 고르면 그 탭이 바로 열린다.
+        // (예전 이름 "수익 나누기"도 찾는다)
+        payout: '수익분배|수익나누기|이익나누기|정산|분배|payout|payoutsplit|splitthepayout',
         faq: '자주묻는질문|frequentlyaskedquestions', notices: '공지사항', policy: '운영정책|operatingpolicy',
         schedule: '작전일정|operationsschedule', join: '함대가입|jointhefleet',
         // wave1:links — 화면 이름이 아닌 낱말(사이트 이름 · CCU · 후원)로 찾아도 "공식·외부 도구"가 나온다.
         links: '외부도구|외부사이트|추천도구|공식링크|서버상태|패치노트|로드맵|버그신고|격납고|후원|업그레이드|ccu|rsistatus|devtracker|roadmap|issuecouncil|patchnotes|spectrum|hangarlink|hangar.link|ccugame|adimaps|내부지도|lootverse|stylecitizen|uex|wiki|위키|spviewer|sc-cargo.space|sccargo|scmdb|scminer|sctradetools|externaltools|pledge|조직페이지|orgpage',
-        // wave1:gate — 1차 기능(순위·크기 비교, 들어가나?, 연료 가격, 구하는 방법)을 그 기능 이름으로 찾아도 화면이 나온다.
+        // wave1:gate — 1차 기능(순위·크기 비교, 적재 검토, 연료 가격, 획득 경로)을 그 기능 이름으로 찾아도 화면이 나온다. 예전 이름(들어가나?, 구하는 방법 등)도 숨은 검색어로 남긴다.
         ships: '함선데이터베이스|shipdatabase|순위|랭킹|함선순위|표로비교|크기비교|ranking|shipranking|comparetable|sizecomparison',
-        market: '들어가나|화물칸|화물선고르기|상자|willitfit|cargofit|cargohold',
-        routes: '연료|연료가격|수소|퀀텀연료|관할|착륙장|fuel|fuelprices|jurisdiction|landingpad',
-        loadout: '구하는방법|어디에쓰이나|구하는곳|howtoget|usedby',
-        gear: '구하는방법|어디에쓰이나|howtoget|usedby',
+        market: '적재검토|화물선선택|들어가나|화물칸|화물선고르기|상자|cargofitcheck|willitfit|cargofit|cargohold',
+        routes: '연료|연료가격|수소|퀀텀연료|관할|단일왕복|다중경유|혼합적재|한번왕복|여러곳돌기|섞어싣기|fuel|fuelprices|jurisdiction|multistop|mixedload',
+        loadout: '획득경로|사용처|구하는방법|어디에쓰이나|구하는곳|howtoobtain|howtoget|usedby',
+        gear: '획득경로|사용처|구하는방법|어디에쓰이나|howtoobtain|howtoget|usedby',
     });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];
         // 모바일 메뉴는 모든 화면을 이름 그대로 한 번씩 담고 있다.
-        const links = document.querySelectorAll('#mobileMenu .mobile-menu-scroll a[data-section][href^="#"]');
+        // 화면 안의 한 탭으로 가는 메뉴 링크(data-nav-tool, 예: 수익 분배 #mining?tab=split)는 그 주소를 그대로 연다.
+        const links = document.querySelectorAll('#mobileMenu .mobile-menu-scroll a[href^="#"]:is([data-section], [data-nav-tool])');
         const shortcuts = Array.from(links, link => {
-            const section = link.dataset.section;
+            const tool = link.dataset.navTool || '';
+            const hash = tool ? link.getAttribute('href') : '';
+            const section = link.dataset.section || hash.slice(1).split('?')[0];
             const title = link.textContent.trim();
-            const featuredIndex = featured.indexOf(section);
-            const body = featuredIndex >= 0 ? t(section + '.subtitle') : '';
+            const featuredIndex = tool ? -1 : featured.indexOf(section);
+            const body = featuredIndex >= 0 ? t(section + '.subtitle') : (tool ? t('nav.desc.' + tool, '') : '');
             const item = makeSearchItem('search.shortcut', section, title, body);
-            return { ...item, menuName: (title + '|' + (SECTION_ALIASES[section] || '')).toLowerCase().replace(/\s+/g, ''), featuredIndex };
+            return { ...item, hash, menuName: (title + '|' + (SECTION_ALIASES[tool || section] || '')).toLowerCase().replace(/\s+/g, ''), featuredIndex };
         });
         return shortcuts;
     }
@@ -279,21 +285,26 @@
             return;
         }
         container.innerHTML = results.map((item) => `
-            <button class="search-result" type="button" data-search-section="${escapeHtml(item.section)}" data-search-item-id="${escapeHtml(item.itemId)}">
+            <button class="search-result" type="button" data-search-section="${escapeHtml(item.section)}" data-search-item-id="${escapeHtml(item.itemId)}"${item.hash ? ` data-search-hash="${escapeHtml(item.hash)}"` : ''}>
                 <span class="search-result-type">${escapeHtml(t(item.typeKey, item.typeKey))}</span>
                 <span class="search-result-title">${escapeHtml(item.title)}</span>
                 <span class="search-result-summary">${escapeHtml(searchExcerpt(item.summary, normalized))}</span>
             </button>`).join('');
         container.querySelectorAll('[data-search-section]').forEach((button) => {
-            button.addEventListener('click', () => selectSearchResult(button.getAttribute('data-search-section'), button.getAttribute('data-search-item-id')));
+            button.addEventListener('click', () => selectSearchResult(button.getAttribute('data-search-section'), button.getAttribute('data-search-item-id'), button.getAttribute('data-search-hash')));
         });
     }
 
-    function selectSearchResult(section, itemId = '') {
+    function selectSearchResult(section, itemId = '', hash = '') {
         const overlay = document.getElementById('search-overlay');
         const input = document.getElementById('global-search-input');
         if (overlay && input) closeSearch(overlay, input);
         trackEvent('search_result_select', { section, itemId });
+        // 화면 안의 한 탭(예: 채광 › 수익 분배)으로 가는 바로가기: 그 주소를 연다(hashchange → 라우터 → 그 탭).
+        if (hash) {
+            window.location.hash = hash;
+            return;
+        }
         if (section === 'ships' && itemId) resetShipState();
         showSection(section);
         if (section === 'ships' && itemId) focusShipResult(itemId);

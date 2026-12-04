@@ -69,7 +69,7 @@ function chassis(xml) {
 // Count installed grids per port, including identical grids installed twice.
 // Empty or unresolved definitions are never converted into a manufactured zero.
 function equipment(root) {
-    const result = { cargo: 0, cargoComplete: true, fuel: { hydrogenScu: 0, quantumScu: 0 }, flight: null, armor: null, countermeasures: {} };
+    const result = { cargo: 0, cargoComplete: true, fuel: { hydrogenScu: 0, quantumScu: 0 }, flight: null, flightRecord: null, flightAtRoot: false, armor: null, countermeasures: {} };
     // These unresolved ports were inspected in this build: personal inventory,
     // fuel-access helpers, interior doors, fuses and seat-access helpers, not cargo.
     const nonCargoMissing = new Set(['hardpoint_personal_storage', 'hardpoint_personal_storage_left', 'hardpoint_personal_storage_right', 'hardpoint_fuel_port', 'hardpoint_int_door', 'hardpoint_int', 'hardpoint_seat_access_leg_right', 'hardpoint_dummy_power_state', '$slot_fuse_01', '$slot_fuse_02', '$slot_fuse_03']);
@@ -89,7 +89,13 @@ function equipment(root) {
                 else if (container?.inventoryType?.__type !== 'InventoryOpenContainerType' || !dimensions || !['x', 'y', 'z'].every((key) => dimensions[key] > 0)) { result.cargoComplete = false; if (process.env.SHIP_EXTRACT_DEBUG) console.log('Unresolved grid', r.name); }
                 else result.cargo += dimensions.x * dimensions.y * dimensions.z / (1.25 ** 3);
             }
-            const flight = component(e, 'IFCSParams'); if (flight && !result.flight) result.flight = flight;
+            // The ship's own flight controller sits on a root-level port (hardpoint_controller_flight).
+            // Docked craft (Merlin, Archimedes, Skylark, the Caterpillar/Ironclad command module) bring a second
+            // controller deeper in the loadout, so a root-level controller always wins over a nested one.
+            const flight = component(e, 'IFCSParams');
+            if (flight && !result.flightAtRoot && (!result.flight || ancestry.size === 0)) {
+                result.flight = flight; result.flightRecord = r.name; result.flightAtRoot = ancestry.size === 0;
+            }
             const armor = component(e, 'SCItemVehicleArmorParams'); if (armor && !result.armor) result.armor = armor;
             if (component(e, 'SCItemFuelTankParams')) {
                 const tank = component(e, 'ResourceContainer'); const capacity = tank?.capacity?.standardCargoUnits;
@@ -104,6 +110,16 @@ function equipment(root) {
     };
     walk(loadoutEntries(component(root, 'SEntityComponentDefaultLoadoutParams')?.loadout));
     return result;
+}
+
+// Speed outliers: the values are kept exactly as the game files write them (never replaced by a guess),
+// but a controller whose speeds break the usual IFCS pattern is flagged so the site can say so.
+// Usual pattern for every other ShipDB ship (4.10.200): SCM is at most 36% of NAV max and forward boost stays
+// at least 250 m/s under NAV max. Only misc_fury_lx (SCM 900 = 70% of NAV, forward boost = NAV max) breaks it.
+function speedOutlier(flight) {
+    const scm = flight?.scmSpeed; const max = flight?.maxSpeed; const fwd = flight?.boostSpeedForward;
+    if (![scm, max, fwd].every((v) => typeof v === 'number' && v > 0)) return false;
+    return scm / max > 0.5 || fwd >= max;
 }
 
 const ships = []; const names = []; const localization = []; const operational = []; const roles = {};
@@ -131,12 +147,14 @@ for (const identity of identities) {
         cargoScu: equipmentValues.cargoComplete ? n(equipmentValues.cargo) : null,
         ...(xml ? chassis(xml) : { hp: null, massKg: null }),
         speeds: { scm: n(flight?.scmSpeed), scmBoostForward: n(flight?.boostSpeedForward), scmBoostBackward: n(flight?.boostSpeedBackward), navMax: n(flight?.maxSpeed) },
+        ...(speedOutlier(flight) ? { speedsFlag: 'game-outlier', speedsSource: equipmentValues.flightRecord } : {}),
         rotation: { pitch: n(flight?.maxAngularVelocity?.x), yaw: n(flight?.maxAngularVelocity?.z), roll: n(flight?.maxAngularVelocity?.y) },
         dimensions: { length: n(dim?.y), beam: n(dim?.x), height: n(dim?.z) },
         fuel: { hydrogenScu: n(equipmentValues.fuel.hydrogenScu), quantumScu: n(equipmentValues.fuel.quantumScu) },
         damageReduction: { physical: n(armor?.damageMultiplier?.DamagePhysical), energy: n(armor?.damageMultiplier?.DamageEnergy), distortion: n(armor?.damageMultiplier?.DamageDistortion), fuse: n(vehicle.fusePenetrationDamageMultiplier), component: n(vehicle.componentPenetrationDamageMultiplier) },
         catalogStatus: status?.status === 'flight-ready' ? 'flight-ready' : status ? 'concept' : 'unconfirmed', implemented: status?.status === 'flight-ready', releaseSource: status ? release.source : null,
         descriptions: { en: description }, market: { purchase: shop?.purchase || [], rentals: shop?.rentals || [] } };
+    if (ship.speedsFlag) console.warn(`Speed outlier kept as written in the game files: ${id} (${ship.speedsSource}) scm ${ship.speeds.scm} / nav ${ship.speeds.navMax}`);
     ships.push(ship);
     names.push({ id, name, rsiUrl: prior?.rsiUrl || prior?.sourceUrl || status?.url || null });
     const koDescription = descriptionBody(localize(vehicle.vehicleDescription, ko));

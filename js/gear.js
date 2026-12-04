@@ -49,16 +49,16 @@
             dpsNote: '이론 DPS = 피해 × 산탄 수 × 연사 ÷ 60. 재장전·반동·거리 감소를 뺀 값입니다.',
             sourcePrice: '판매처·가격: UEX',
             uec: 'aUEC', unknown: '—',
-            preset: '세트로 착용', presetBare: '맨몸', presetLight: '라이트 아머 세트', presetMedium: '미디움 아머 세트', presetHeavy: '헤비 아머 세트', headShots: '머리에 맞으면', torsoShots: '몸통에 맞으면', limbShots: '팔다리에 맞으면', legend: '색 구분', legendLow: '6발 이상', legendMid: '3~5발', legendHigh: '2발 이하', legendCovered: '실선 = 방어구로 덮임',
-            fit: '착용·피해 테스트', cart: '장바구니', cartCount: '장바구니 {count}', wear: '이 방어구 착용하기', shootWith: '이 무기로 피해 테스트', addCart: '담기', inCart: '담김 {count}',
+            preset: '세트로 착용', presetBare: '맨몸', presetLight: '라이트 아머 세트', presetMedium: '미디움 아머 세트', presetHeavy: '헤비 아머 세트', headShots: '머리 명중 시', torsoShots: '몸통 명중 시', limbShots: '팔다리 명중 시', legend: '색 구분', legendLow: '6발 이상', legendMid: '3~5발', legendHigh: '2발 이하', legendCovered: '실선 = 방어구로 덮임',
+            fit: '착용·피해 테스트', cart: '장바구니', cartCount: '장바구니 {count}', wear: '이 방어구 착용', shootWith: '이 무기로 피해 테스트', addCart: '담기', inCart: '담김 {count}',
             fitIntro: '가정 계산 · 실전 피해가 아닙니다. 같은 부위에 모두 명중하고 방어구 한 겹만 적용한다고 가정합니다. 아래 발 수는 전체 체력을 단순히 나눈 참고값이며, 실제 기절·사망을 예측하지 않습니다.', mannequin: '착용 상태', wearing: '착용 장비', attacker: '공격 무기', none: '없음', noWeapon: '무기를 고르세요',
             distance: '거리 (m)', fireMode: '발사 방식', head: '머리', torso: '몸통', leftArm: '왼팔', rightArm: '오른팔', leftLeg: '왼다리', rightLeg: '오른다리',
-            bodyPart: '부위', cover: '착용 장비', bare: '맨몸', perShot: '예상 한 발 피해', shotsToDown: '전체 체력 기준 발 수', shots: '{count}발', timeToDown: '이론 시간', seconds: '{time}초', partHealth: '부위 체력',
-            reduction: '받는 피해 배율', takesAll: '피해 없음', poolLine: '계산 기준: 전체 체력 {pool}', clearFit: '모두 벗기기', pickSlot: '{slot} 고르기',
+            bodyPart: '부위', cover: '착용 장비', bare: '맨몸', perShot: '예상 발당 피해', shotsToDown: '전체 체력 기준 발 수', shots: '{count}발', timeToDown: '이론 시간', seconds: '{time}초', partHealth: '부위 체력',
+            reduction: '받는 피해 배율', takesAll: '피해 없음', poolLine: '계산 기준: 전체 체력 {pool}', clearFit: '전체 해제', pickSlot: '{slot} 선택',
             fitNote: '계산 방식: 한 발 피해 × 부위 배율 × 방어구의 피해 종류별 감소. 방어구가 덮지 않은 부위는 맨몸 배율을 씁니다. 방어구 조각이 없고 언더수트만 있으면 언더수트 값을 씁니다.',
             fitLimits: '게임 내 검증 전입니다. 방어구와 언더수트의 중첩, 내구도 저하, 출혈, 기절, 관통, 탄퍼짐, 빗나감은 반영하지 않습니다. 충전·폭발·기절·디스토션 피해는 이 시험에서 계산하지 않습니다. 시간은 일정한 자동 연사만 단순 환산하며 재장전을 제외합니다.',
             upperNote: '이 발사 방식의 연사는 최대 한도라, 실제 걸리는 시간은 더 길 수 있습니다.', summaryCut: '물리 피해 감소', summaryTemp: '견디는 온도', summaryStore: '총 수납공간', summaryMass: '방어구 무게',
-            cartEmpty: '담은 장비가 없습니다. 무기나 방어구의 스킨·버전 목록에서 「담기」를 누르세요.', item: '품목', qty: '수량', unitPrice: '개당 가격', subtotal: '품목 합계', total: '합계', remove: '빼기', clearCart: '장바구니 비우기',
+            cartEmpty: '담은 장비가 없습니다. 무기나 방어구의 스킨·버전 목록에서 「담기」를 누르세요.', item: '품목', qty: '수량', unitPrice: '개당 가격', subtotal: '품목 합계', total: '합계', remove: '제거', clearCart: '장바구니 비우기',
             byShop: '상점별로 살 것', unknownPrice: '가격 미확인 {count}종은 합계에 넣지 않았습니다.', cartNote: '가격은 UEX 기준 최저가입니다. 장바구니는 이 브라우저에만 저장됩니다.', decrease: '수량 줄이기', increase: '수량 늘리기',
             iconCredit: '무기 아이콘 © Cloud Imperium Games', imageBy: '이미지: {author}', imageWiki: 'Star Citizen Wiki', imageCig: '© Cloud Imperium Games', imageSource: '원본 보기',
             imageCredit: '장비 이미지: Star Citizen Wiki 기여자들 (이미지마다 만든 사람과 이용 조건 표시)', imageAlt: '{name} 게임 화면',
@@ -89,12 +89,12 @@
             dpsNote: 'Theoretical DPS = damage × pellets × rate ÷ 60. Reloads, recoil and range drop-off are not included.',
             sourcePrice: 'Shops and prices: UEX',
             uec: 'aUEC', unknown: '—',
-            preset: 'Quick sets', presetBare: 'Bare', presetLight: 'Light set', presetMedium: 'Medium set', presetHeavy: 'Heavy set', headShots: 'Hit in the head', torsoShots: 'Hit in the torso', limbShots: 'Hit in a limb', legend: 'Colours', legendLow: '6+ shots', legendMid: '3–5 shots', legendHigh: '2 or fewer', legendCovered: 'Solid outline = covered by armor',
+            preset: 'Quick sets', presetBare: 'Bare', presetLight: 'Light set', presetMedium: 'Medium set', presetHeavy: 'Heavy set', headShots: 'Head hit', torsoShots: 'Torso hit', limbShots: 'Limb hit', legend: 'Colours', legendLow: '6+ shots', legendMid: '3–5 shots', legendHigh: '2 or fewer', legendCovered: 'Solid outline = covered by armor',
             fit: 'Fitting test', cart: 'Cart', cartCount: 'Cart {count}', wear: 'Put on the mannequin', shootWith: 'Shoot with this weapon', addCart: 'Add', inCart: 'In cart {count}',
             fitIntro: 'Hypothetical calculation, not in-game damage. Assumes every shot hits the same part and applies one armor layer only. Shot counts simply divide the health pool; they do not predict incapacitation or death.', mannequin: 'Fitting', wearing: 'Equipped', attacker: 'Attacking weapon', none: 'None', noWeapon: 'Pick a weapon',
             distance: 'Distance (m)', fireMode: 'Fire mode', head: 'Head', torso: 'Torso', leftArm: 'Left arm', rightArm: 'Right arm', leftLeg: 'Left leg', rightLeg: 'Right leg',
-            bodyPart: 'Body part', cover: 'Covered by', bare: 'Bare', perShot: 'Hypothetical damage/shot', shotsToDown: 'Health-pool equivalent', shots: '{count} shots', timeToDown: 'Theoretical time', seconds: '{time} s', partHealth: 'Part health',
-            reduction: 'Multiplier', takesAll: 'No damage', poolLine: 'Against a health pool of {pool}', clearFit: 'Remove everything', pickSlot: 'Pick {slot}',
+            bodyPart: 'Body part', cover: 'Covered by', bare: 'Bare', perShot: 'Estimated damage per shot', shotsToDown: 'Health-pool equivalent', shots: '{count} shots', timeToDown: 'Theoretical time', seconds: '{time} s', partHealth: 'Part health',
+            reduction: 'Multiplier', takesAll: 'No damage', poolLine: 'Against a health pool of {pool}', clearFit: 'Unequip all', pickSlot: 'Select {slot}',
             fitNote: 'How it is computed: damage per shot × body part multiplier × the armor reduction for each damage type. Uncovered parts use the bare multiplier. With no armor piece but an undersuit, the undersuit values apply.',
             fitLimits: 'Not verified in game. Armor/undersuit stacking, wear, bleeding, stun, penetration, spread and misses are not modeled. Charged, explosive, stun and distortion damage are excluded. Time is shown only for constant automatic fire, without reloads.',
             upperNote: 'The rate of this fire mode is an upper bound, so the real time can be longer.', summaryCut: 'Physical reduction', summaryTemp: 'Temperature range', summaryStore: 'Total storage', summaryMass: 'Armor mass',
@@ -112,15 +112,15 @@
     // 개조 화면. 자리 이름(조준경 부착물 등)과 수치 이름은 자료(attachments.json, 한국어 패치 표기)에서 온다.
     Object.assign(TEXT.ko, {
         modBarrelBallistic: '실탄 무기용', modBarrelEnergy: '에너지 무기용', modBarrelBoth: '실탄·에너지 공용', modBarrelUnknown: '호환 계열 미확인',
-        mod: '개조', modThis: '이 무기 개조하기', modPick: '개조할 무기', modPickHint: '개조할 무기를 고르면 부착물 자리와 그 자리에 맞는 부품이 나옵니다.',
-        modSlots: '부착물 자리', modEmpty: '비어 있음', modClear: '떼기', modFixed: '기본으로 들어가는 것만 보여 줍니다', modNoSlots: '이 무기에는 바꿔 달 수 있는 부착물 자리가 없습니다.',
-        modParts: '{slot} 고르기', modPartsCount: '맞는 부품 {count}개', modFitted: '장착됨', modPartsNote: '목록에는 주요 수치만 나옵니다. 장착하면 수치 표에 전부 나옵니다.',
+        mod: '개조', modThis: '이 무기 개조', modPick: '개조할 무기', modPickHint: '개조할 무기를 고르면 부착물 자리와 그 자리에 맞는 부품이 나옵니다.',
+        modSlots: '부착물 자리', modEmpty: '비어 있음', modClear: '분리', modFixed: '기본으로 들어가는 것만 보여 줍니다', modNoSlots: '이 무기에는 바꿔 달 수 있는 부착물 자리가 없습니다.',
+        modParts: '{slot} 선택', modPartsCount: '맞는 부품 {count}개', modFitted: '장착됨', modPartsNote: '목록에는 주요 수치만 나옵니다. 장착하면 수치 표에 전부 나옵니다.',
         modDesc: '게임 안 설명문', modDescNote: '설명문과 수치 표의 값이 다를 때가 있습니다. 둘 다 게임 파일에 적힌 그대로입니다.',
         modStats: '수치', modBase: '무기 기본 수치', modChanges: '부착물별 기록값', modStat: '항목', modChange: '기록값', modAfter: '부착물',
         modNoChange: '지금 장착한 부품은 수치를 바꾸지 않습니다.', modNothing: '장착한 부착물이 없습니다.',
         modEstimate: '각 부착물의 게임 기록값을 따로 보여 줍니다. 여러 부품의 효과가 겹치는 방식은 확인되지 않아 합산하거나 최종 성능을 추정하지 않습니다.',
         modSiteLabel: '＊ 표시는 게임 설명문에 없는 항목이라 사이트에서 이름을 붙였습니다. 게임에서 실제로 쓰이는 값인지 확인되지 않았습니다.',
-        modDefaults: '게임 기본 상태', modStrip: '모두 떼기', modShare: '공유 주소 복사', modCopied: '주소를 복사했습니다.', modCopyFail: '복사하지 못했습니다. 주소 표시줄의 주소를 직접 복사하세요.',
+        modDefaults: '게임 기본 상태', modStrip: '전체 분리', modShare: '공유 주소 복사', modCopied: '주소를 복사했습니다.', modCopyFail: '복사하지 못했습니다. 주소 표시줄의 주소를 직접 복사하세요.',
         modSaved: '조합은 이 브라우저에 저장됩니다. 주소에도 담기므로 주소를 보내면 같은 조합이 열립니다.',
         mod3dLoading: '3D 모형을 불러오는 중입니다…', modCanvas: '{name} 3D 모형', modCanvasHelp: '끌어서 돌립니다. 모형을 한 번 누른 뒤에는 휠로 확대하고, 화살표 키로 돌리고, +, - 키로 확대·축소할 수 있습니다. 누르지 않았을 때는 Ctrl 을 누른 채 휠을 굴리면 확대됩니다.',
         modWhyLost: '3D 그림이 멈춰서 그림으로 보여 줍니다.', modRetry3d: '3D 다시 불러오기', modShared: '받은 주소의 조합을 보여 주고 있습니다. 저장해 둔 내 조합은 그대로 있고, 여기서 부품을 바꾸면 그때 내 조합으로 저장됩니다.',
@@ -134,14 +134,14 @@
     Object.assign(TEXT.en, {
         modBarrelBallistic: 'Ballistic only', modBarrelEnergy: 'Energy only', modBarrelBoth: 'Ballistic & energy', modBarrelUnknown: 'Weapon family unconfirmed',
         mod: 'Modding', modThis: 'Mod this weapon', modPick: 'Weapon to mod', modPickHint: 'Pick a weapon to see its attachment slots and the parts that fit them.',
-        modSlots: 'Attachment slots', modEmpty: 'Empty', modClear: 'Remove', modFixed: 'Shows the default item only', modNoSlots: 'This weapon has no attachment slots you can change.',
-        modParts: 'Choose: {slot}', modPartsCount: '{count} parts fit', modFitted: 'Fitted', modPartsNote: 'The list shows the main numbers only. Fit a part to see all of them in the stats table.',
+        modSlots: 'Attachment slots', modEmpty: 'Empty', modClear: 'Detach', modFixed: 'Shows the default item only', modNoSlots: 'This weapon has no attachment slots you can change.',
+        modParts: 'Select: {slot}', modPartsCount: '{count} parts fit', modFitted: 'Fitted', modPartsNote: 'The list shows the main numbers only. Fit a part to see all of them in the stats table.',
         modDesc: 'In-game description', modDescNote: 'The description and the stats table sometimes disagree. Both are exactly what the game files say.',
         modStats: 'Stats', modBase: 'Base weapon stats', modChanges: 'Records for each attachment', modStat: 'Stat', modChange: 'Recorded value', modAfter: 'Attachment',
         modNoChange: 'The fitted parts do not change any stats.', modNothing: 'No attachments fitted.',
         modEstimate: 'Game records are shown separately for each attachment. Stacking rules are not verified, so these values are not combined and final weapon performance is not estimated.',
         modSiteLabel: '＊ marks stats that the in-game descriptions do not mention; the names are ours, and it is not confirmed that the game uses these values.',
-        modDefaults: 'Game default', modStrip: 'Remove all', modShare: 'Copy share link', modCopied: 'Link copied.', modCopyFail: 'Could not copy. Copy the address from the address bar instead.',
+        modDefaults: 'Game default', modStrip: 'Detach all', modShare: 'Copy share link', modCopied: 'Link copied.', modCopyFail: 'Could not copy. Copy the address from the address bar instead.',
         modSaved: 'Builds are saved in this browser. The address also carries the build, so sending it opens the same build.',
         mod3dLoading: 'Loading the 3D model…', modCanvas: '3D model of {name}', modCanvasHelp: 'Drag to turn. After clicking the model you can zoom with the wheel, turn it with the arrow keys and zoom with + and -. Without clicking, hold Ctrl and scroll to zoom.',
         modWhyLost: 'The 3D picture stopped, so a picture is shown instead.', modRetry3d: 'Load 3D again', modShared: 'Showing the build from the address you opened. Your own saved build is untouched; it is replaced only when you change a part here.',
@@ -299,7 +299,7 @@
         for (const variant of group.variants) for (const shop of shopsOf(variant) || []) if (!best || shop.price < best.price) best = shop;
         return best;
     }
-    // wave1:obtain — "구하는 방법" 자리(js/obtain.js 가 채운다). 이 화면이 이미 받은 판매처 수 · 최저가를 넘겨준다.
+    // wave1:obtain — "획득 경로" 자리(js/obtain.js 가 채운다). 이 화면이 이미 받은 판매처 수 · 최저가를 넘겨준다.
     function obtainSlot(group) {
         const status = state.priceState[state.view]; const best = cheapest(group);
         const places = new Set(group.variants.flatMap((variant) => (shopsOf(variant) || []).map((shop) => shop.terminalId || [shop.shop, shop.place, shop.system].join('|'))));
@@ -1013,7 +1013,7 @@
         const shown = new Map();
         for (const img of target.querySelectorAll('img[src]')) { const src = img.getAttribute('src'); if (!shown.has(src)) shown.set(src, []); shown.get(src).push(img); }
         window.VOLT_SEARCH_RENDER(target, html);
-        // wave1:obtain — 상세의 "구하는 방법" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 스킨·버전 이름은 이 화면의 자료에서 준다.
+        // wave1:obtain — 상세의 "획득 경로" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 스킨·버전 이름은 이 화면의 자료에서 준다.
         if (target.querySelector('[data-obtain-kind]')) { const names = { variantName: (id, at) => { const variant = (findGroup('weapon', id) || findGroup('armor', id))?.variants?.[at]; return variant ? variantName(variant) : ''; } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(target, names); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(target, names)).catch(() => {}); }
         for (const img of target.querySelectorAll('img[src]')) {
             const kept = shown.get(img.getAttribute('src'))?.find((old) => !old.isConnected);

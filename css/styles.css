@@ -7520,6 +7520,14 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
     text-align: right;
 }
 
+/* 게임 자료 이상값 안내(speedsFlag) */
+.ship-live-detail-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
 @media (max-width: 640px) {
     .ship-live-detail-groups {
         grid-template-columns: 1fr;

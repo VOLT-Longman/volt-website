@@ -706,7 +706,7 @@ const VOLT_DATA = {
             "step": 1,
             "title": "처음이라면 내 함선부터 고르세요",
             "title_en": "Set up your first trip",
-            "content": "무역 경로를 열고 내 조건에서 바꾸기를 누르세요.",
+            "content": "무역 경로를 열고 내 조건에서 변경을 누르세요.",
             "content_en": "Open Trade Routes and expand your trade settings.",
             "steps": [
                 "내 함선을 고르세요. SCU는 화물의 부피 단위입니다. 화물칸이 40 SCU라면 최대 40 SCU를 실을 수 있습니다.",
@@ -722,19 +722,19 @@ const VOLT_DATA = {
         },
         {
             "step": 2,
-            "title": "어디서 사서 어디에 팔까요?",
+            "title": "구매처·판매처 선정",
             "title_en": "Find a place to buy and sell",
-            "content": "무역 경로에서 ‘한 번 왕복’을 고르세요.",
+            "content": "무역 경로에서 ‘단일 왕복’을 선택하세요.",
             "content_en": "Choose the round-trip tab in Trade Routes.",
             "steps": [
-                "결과 한 줄에서 상품, 사는 곳, 파는 곳을 함께 읽으세요. 한 번 운송해서 벌 금액을 보려면 이익을, 시간까지 따져 보려면 시간당 이익을 비교하세요.",
+                "결과 한 줄에서 상품, 구매처, 판매처를 함께 읽으세요. 한 번 운송해서 벌 금액을 보려면 이익을, 시간까지 따져 보려면 시간당 이익을 비교하세요.",
                 "상품 이름을 눌러 가격이 언제 보고됐는지 보세요. 기본은 최근 3일입니다. 결과가 없으면 내 조건에서 행성계 범위를 넓혀 보세요."
             ],
             "steps_en": [
                 "Read the commodity, buying location and selling location in one result. Compare profit for one trip or profit per hour when time matters.",
                 "Select the commodity to check when its price was reported. The default window is three days. If no routes appear, broaden the star system setting."
             ],
-            "action": "한 번 왕복 열기",
+            "action": "단일 왕복 열기",
             "action_en": "Find a round trip",
             "route": "routes"
         },
@@ -745,7 +745,7 @@ const VOLT_DATA = {
             "content": "마음에 드는 경로에서 ‘자세히’를 연 뒤 ‘이 경로를 무역플래너로 보내기’를 누르세요. 고른 상품과 거래소가 플래너에 들어갑니다.",
             "content_en": "Open the details for a route, then choose ‘Send route to trade planner’. Your commodity and trading locations carry over.",
             "steps": [
-                "플래너를 직접 열었다면 ‘내 함선 검색’에서 함선을 고르세요. ‘거래 상품 검색’에서 상품을 고르고 ‘거래 후보 조회’를 누르세요. 매수는 내가 사는 곳, 매도는 내가 파는 곳입니다.",
+                "플래너를 직접 열었다면 ‘내 함선 검색’에서 함선을 고르세요. ‘거래 상품 검색’에서 상품을 고르고 ‘거래 후보 조회’를 누르세요. ‘구매처 후보’에서 살 곳을, ‘판매처 후보’에서 팔 곳을 고릅니다.",
                 "‘이번 운송 계획’에서 ‘예산’과 ‘운송할 양’을 입력하세요. 예를 들어 빈자리가 20 SCU라면 20까지 입력합니다.",
                 "구매 금액과 판매 금액의 차이가 매매 차익입니다. 이미 가진 화물을 파는 경우에는 판매 금액을 확인하세요. 계획을 함께 살펴보려면 ‘AI로 이 운송 계획 검토’를 누르세요."
             ],
@@ -760,35 +760,35 @@ const VOLT_DATA = {
         },
         {
             "step": 4,
-            "title": "여러 곳을 돌거나 화물을 섞어 실으세요",
-            "title_en": "Visit several stops or mix cargo",
-            "content": "거래소를 이어 다니려면 무역 경로에서 ‘여러 곳 돌기’를 고르세요.",
+            "title": "다중 경유와 혼합 적재",
+            "title_en": "Multi-stop routes and mixed loads",
+            "content": "거래소를 이어 다니려면 무역 경로에서 ‘다중 경유’를 선택하세요.",
             "content_en": "To link several trades, open the multi-stop tab in Trade Routes.",
             "steps": [
-                "출발지와 들를 곳 수를 고르고 ‘여러 곳 돌기’를 누르세요. 결과의 첫 구간부터 각 장소에서 살 상품과 다음에 팔 장소를 순서대로 보세요.",
-                "한 번에 여러 상품을 실으려면 ‘섞어 싣기’로 바꾸세요. 화물칸과 거래 조건을 정하고 ‘계산하기’를 누르면 상품별로 몇 SCU를 실을지 볼 수 있습니다."
+                "출발지와 경유지 수를 선택하고 ‘경로 찾기’를 누르세요. 결과의 첫 구간부터 각 장소에서 살 상품과 다음에 팔 장소를 순서대로 보세요.",
+                "한 번에 여러 상품을 실으려면 ‘혼합 적재’로 바꾸세요. 화물칸과 거래 조건을 정하고 ‘계산’을 누르면 상품별로 몇 SCU를 실을지 볼 수 있습니다."
             ],
             "steps_en": [
                 "Select a start and the number of stops, then run the search. Follow each leg in order to see what to buy and where to sell it next.",
-                "For several commodities in one hold, switch to the mixed-cargo tab. Set the cargo and trading conditions and choose ‘Calculate’ to see the quantity of each good."
+                "For several commodities in one hold, switch to the Mixed load tab. Set the cargo and trading conditions and choose ‘Calculate’ to see the quantity of each good."
             ],
-            "action": "여러 곳 돌기 열기",
+            "action": "다중 경유 열기",
             "action_en": "Open multi-stop routes",
             "route": "routes?tab=tour"
         },
         {
             "step": 5,
-            "title": "가격이나 판매 장소만 찾고 싶나요?",
+            "title": "시세·판매처 조회",
             "title_en": "Check a price or find a trading location",
             "content": "시세에서 찾으려는 대상에 맞는 탭을 고르세요.",
             "content_en": "Open Prices and pick the tab for what you want to look up.",
             "steps": [
                 "상품을 알고 있으면 ‘상품 시세’에서 이름을 찾으세요. 장소를 알고 있으면 ‘거래소’에서 그곳이 어떤 물건을 사고파는지 보세요.",
-                "이전 보고와 비교하려면 ‘가격 변동’, 예산에 맞는 함선이 궁금하면 ‘화물선 고르기’를 여세요. 보고 뒤에는 가격과 재고가 달라질 수 있으니 구매 직전 게임 안에서 다시 확인하세요."
+                "이전 보고와 비교하려면 ‘가격 변동’, 예산에 맞는 함선이 궁금하면 ‘화물선 선택’을 여세요. 보고 뒤에는 가격과 재고가 달라질 수 있으니 구매 직전 게임 안에서 다시 확인하세요."
             ],
             "steps_en": [
                 "If you know the commodity, find it in commodity prices. If you know the location, look it up in trading locations to see what is bought and sold there.",
-                "Use price changes to compare reports, or the freighter picker to browse ships within budget. Check in game before buying because prices and stock can change after a report."
+                "Use price changes to compare reports, or Cargo ship selection to browse ships within budget. Check in game before buying because prices and stock can change after a report."
             ],
             "action": "시세 열기",
             "action_en": "Open Prices",

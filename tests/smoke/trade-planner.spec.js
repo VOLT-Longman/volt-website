@@ -52,8 +52,8 @@ test.describe('무역플래너', () => {
         await page.locator('#uex-commodity-results [data-commodity-id="1"]').click();
 
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
-        await expect(page.locator('#uex-results')).toContainText('파는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('구매처 후보');
+        await expect(page.locator('#uex-results')).toContainText('판매처 후보');
         await expect(page.locator('#uex-results .uex-location-list-btn')).toHaveCount(2);
         const clippedMetaCount = await page.locator('#uex-results .uex-candidate-card').evaluateAll((cards) => (
             cards.filter((card) => {
@@ -435,7 +435,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await selectGold(page);
         await page.locator('#uex-refresh').click();
 
-        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('구매처 후보');
         await expect(page.locator('#uex-results .uex-stale')).toBeVisible();
         await expect(page.locator('#uex-results .uex-stale')).toContainText('최신이 아닐 수 있습니다');
     });
@@ -449,7 +449,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await selectGold(page);
         await page.locator('#uex-refresh').click();
 
-        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('구매처 후보');
         await expect(page.locator('#uex-results .uex-stale')).toHaveCount(0);
     });
 
@@ -491,7 +491,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await page.locator('#logistics-cargo').fill('1000');
         await selectGold(page);
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('구매처 후보');
 
         for (const bad of ['0', '-5']) {
             await page.locator('#ledger-qty').fill(bad);
@@ -543,7 +543,7 @@ test.describe('무역플래너 안정화 (P1-2)', () => {
         await page.locator('#logistics-cargo').fill('1000');
         await selectGold(page);
         await page.locator('#uex-refresh').click();
-        await expect(page.locator('#uex-results')).toContainText('사는 곳 후보');
+        await expect(page.locator('#uex-results')).toContainText('구매처 후보');
 
         await page.locator('#ledger-qty').fill('50');
         await page.locator('#ledger-add').click();

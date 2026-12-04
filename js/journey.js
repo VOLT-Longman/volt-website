@@ -101,7 +101,7 @@
         const now = context(), info = now.ship ? tools.shipInfo?.(now.ship) : null, helper = window.VOLT_HELPER;
         ship.name.textContent = tr('내 함선', 'My ship');
         const cargo = info && Number.isFinite(info.cargo) && helper ? helper.scu(info.cargo) : '';
-        ship.value.textContent = now.ship ? info?.name || state.shipLabel || now.ship : tr('고르기', 'Choose');
+        ship.value.textContent = now.ship ? info?.name || state.shipLabel || now.ship : tr('선택', 'Select');
         ship.extra.textContent = now.ship && cargo ? ` · ${cargo}` : '';
         budget.name.textContent = tr('예산', 'Budget');
         budget.value.textContent = now.budget === null || !helper ? tr('제한 없음', 'No limit') : helper.price(now.budget, { compact: now.budget >= 100000 });

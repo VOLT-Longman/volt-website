@@ -218,7 +218,7 @@
     #mining-app .mining-ref-table.mining-cards tbody tr.is-picked { box-shadow: inset 3px 0 0 var(--volt-orange); }
 }
 
-/* wave1:payout — 탭이 다섯 개가 되어 휴대폰에서 마지막 탭(수익 나누기)이 화면 밖으로 밀렸다. 좁은 화면에서는 두 줄로 접어 모두 보이게 한다. */
+/* wave1:payout — 탭이 다섯 개가 되어 휴대폰에서 마지막 탭(수익 분배)이 화면 밖으로 밀렸다. 좁은 화면에서는 두 줄로 접어 모두 보이게 한다. */
 @media (max-width: 720px) {
     #main-content #mining-app .mining-tabs { flex-wrap: wrap; overflow-x: visible; }
 }

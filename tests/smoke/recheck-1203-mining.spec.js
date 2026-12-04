@@ -109,13 +109,13 @@ test('I05 채광 화면 안에서 옮겨 다닌 기록이 남아, 뒤로 가기�
     await openMining(page);
     await page.locator('#mining-search').fill('gold');
     await page.locator('[data-mining-mineral="Ore_Gold"]').first().click();
-    await expect(page.locator('.mining-detail h3')).toContainText('캐는 곳');
+    await expect(page.locator('.mining-detail h3')).toContainText('채광 위치');
     await expect.poll(() => hash(page)).toContain('m=Ore_Gold');
     await page.locator('[data-mining-view="sig"]').click();
     await expect(page.locator('#mining-view-sig')).toHaveAttribute('aria-selected', 'true');
     await page.goBack();
     await expect(page.locator('#mining-view-mineral')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('.mining-detail h3')).toContainText('캐는 곳');
+    await expect(page.locator('.mining-detail h3')).toContainText('채광 위치');
     await expect.poll(() => hash(page)).toContain('m=Ore_Gold');
     // 처음 주소(#mining)까지 돌아가면 첫 화면이다.
     await page.goBack();

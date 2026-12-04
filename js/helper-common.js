@@ -1002,7 +1002,7 @@
         return found ? `${table[found]} [${uex}]` : uex;
     }
 
-    // 가격 보고를 언제 것까지 쓸지: 무역 화면(한 번 왕복 · 여러 곳 돌기 · 시세)이 모두 같은 목록과 같은 말을 쓴다.
+    // 가격 보고 유효 기간: 무역 화면(단일 왕복 · 다중 경유 · 시세)이 모두 같은 목록과 같은 말을 쓴다.
     const PRICE_AGE_CHOICES = [0.25, 1, 3, 7, 15, 30];
     function priceAgeOptions(current) {
         const ko = lang() === 'ko';
@@ -1113,7 +1113,7 @@
         const age = ko ? `${num(state.maxAgeDays, { digits: 1 })}일 이내 가격` : `Prices within ${num(state.maxAgeDays, { digits: 1 })} days`;
         const chips = [['system', systemLabel(state.system)], ['age', age], ...extra]
             .map(([key, label]) => `<span class="helper-cond-chip" data-cond="${esc(key)}">${esc(label)}</span>`).join('');
-        return `<strong>${ko ? '내 조건' : 'My settings'}</strong><span class="helper-condition-values">${chips}</span><span class="helper-condition-edit">${ko ? '바꾸기' : 'Edit'}</span>`;
+        return `<strong>${ko ? '내 조건' : 'My settings'}</strong><span class="helper-condition-values">${chips}</span><span class="helper-condition-edit">${ko ? '변경' : 'Edit'}</span>`;
     }
     document.addEventListener('click', (event) => {
         const chip = event.target.closest?.('summary .helper-cond-chip[data-cond]');

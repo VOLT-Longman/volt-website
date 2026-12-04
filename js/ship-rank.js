@@ -34,7 +34,7 @@
             orderDesc: '큰 값부터',
             orderAsc: '작은 값부터',
             filter: '필터',
-            filterTitle: '함선 거르기',
+            filterTitle: '함선 필터',
             filterClose: '필터 닫기',
             filterReset: '초기화',
             filterShow: '{n}척 보기',
@@ -44,7 +44,7 @@
             makerAll: '모든 제조사',
             flyOnly: '출시된 함선만',
             activeFilters: '적용한 필터',
-            removeFilter: '{name} 필터 지우기',
+            removeFilter: '{name} 필터 해제',
             share: '이 화면 주소 복사',
             shareNote: '복사한 주소에 내 함선은 들어가지 않습니다.',
             rankNo: '{n}위',
@@ -55,15 +55,19 @@
             mineLine: '{name}: {rank}위 / {total}척 · {value}',
             mineNoValue: '{name}: 이 값이 자료에 없어 순위에 없습니다',
             mineFiltered: '{name}: 지금 필터에 맞지 않아 목록에 없습니다',
-            mineGo: '내 함선 줄 보기',
+            mineGo: '내 함선 행으로 이동',
             missingGame: '값이 게임 자료에 없는 함선 {n}척',
             missingUex: '판매처 보고가 없는 함선 {n}척',
             missingNote: '순위에 넣지 않았습니다. 아직 게임에 없는 컨셉 함선이거나, 지상 차량처럼 게임 자료에 이 값이 없는 탈것입니다.',
             missingNoteUex: '순위에 넣지 않았습니다. 게임 안 가게에서 팔거나 빌려준다는 보고가 없는 함선입니다.',
+            outlierTitle: '순위에서 제외한 게임 자료 이상값 {n}척',
+            outlierNote: '게임 자료에 적힌 값 그대로입니다. 같은 계열 함선과 차이가 커서 실제 비행에서는 다를 수 있으므로 순위에는 넣지 않았습니다.',
+            outlierTag: '이상값',
+            mineOutlier: '{name}: {value} · 게임 자료 이상값이라 순위에서 제외했습니다',
             more: '더 보기',
             shown: '{total}척 중 {shown}척 표시',
             empty: '필터에 맞는 함선이 없습니다.',
-            emptyReset: '필터 지우기',
+            emptyReset: '필터 초기화',
             loading: '함선 자료를 불러오는 중…',
             loadFailed: '함선 자료를 불러오지 못했습니다. 다시 시도해 주세요.',
             stockLoading: '기본 장착 자료를 불러오는 중…',
@@ -75,9 +79,9 @@
             sourceGame: '자료: 게임 파일에서 뽑은 함선 제원',
             unitShips: '{n}척',
             // 표
-            columns: '열 고르기',
+            columns: '열 선택',
             columnsTitle: '표에 넣을 열',
-            columnsClose: '열 고르기 닫기',
+            columnsClose: '열 선택 닫기',
             columnsDefault: '기본 열로',
             columnsDone: '열 {n}개 보기',
             csv: 'CSV 내려받기',
@@ -92,15 +96,15 @@
             tableAria: '함선 비교 표. 옆으로 밀어 더 볼 수 있습니다.',
             tableCaption: '함선 비교 표',
             sortBy: '{name} 기준으로 정렬',
-            onlyChosen: '고른 함선 {n}척만',
-            onlyChosenClear: '고른 함선만 보기 끄기',
+            onlyChosen: '선택 함선 {n}척만',
+            onlyChosenClear: '선택 함선만 보기 해제',
             // 크기 비교
             sizePick: '함선 추가',
-            sizePickPlaceholder: '함선 고르기…',
+            sizePickPlaceholder: '함선 선택…',
             sizeFull: '4척까지 고를 수 있습니다. 하나를 빼면 다시 고를 수 있습니다.',
             sizeAddMine: '내 함선 추가',
-            sizeRemove: '{name} 빼기',
-            sizeChosen: '고른 함선',
+            sizeRemove: '{name} 제외',
+            sizeChosen: '선택한 함선',
             sizeEmpty: '함선을 2~4척 고르면 같은 축척의 상자로 크기를 견줍니다.',
             sizeCaption: '실제 모양이 아닌 길이·폭·높이 상자',
             sizeTop: '위에서 본 크기 (길이 × 폭)',
@@ -150,15 +154,19 @@
             mineLine: '{name}: #{rank} of {total} · {value}',
             mineNoValue: '{name}: not ranked, this value is not in the data',
             mineFiltered: '{name}: not in the list with these filters',
-            mineGo: 'Show my ship’s row',
+            mineGo: 'Jump to my ship',
             missingGame: '{n} ships without this value in the game data',
             missingUex: '{n} ships with no shop report',
             missingNote: 'Not ranked. These are concept ships not yet in the game, or vehicles (such as ground vehicles) whose game data has no value for this.',
             missingNoteUex: 'Not ranked. No in-game shop is reported to sell or rent these ships.',
+            outlierTitle: '{n} ships with an outlier game-data value, not ranked',
+            outlierNote: 'This is the value as written in the game data. It differs sharply from its sister ships and may not match actual flight, so it is not ranked.',
+            outlierTag: 'outlier',
+            mineOutlier: '{name}: {value} · an outlier in the game data, not ranked',
             more: 'Show more',
             shown: 'Showing {shown} of {total}',
             empty: 'No ship matches these filters.',
-            emptyReset: 'Clear filters',
+            emptyReset: 'Reset filters',
             loading: 'Loading ship data…',
             loadFailed: 'Could not load the ship data. Please try again.',
             stockLoading: 'Loading stock loadout data…',
@@ -256,6 +264,9 @@
     const COLS_WIDE = ['mfr', 'cls', 'cargo', 'crew', 'hp', 'shield', 'scm', 'nav', 'buy'];
     const COLS_PHONE = ['cargo', 'scm', 'buy'];
     const BADGE_STATS = ['cargo', 'hp', 'scm', 'nav'];
+    // 게임 자료에 적힌 속도가 같은 계열과 크게 다른 함선(speedsFlag: 'game-outlier', 지금은 Fury LX 하나).
+    // 값은 그대로 보여 주되 속도 순위 · 순위 배지에서는 뺀다. scripts/shipdb-rewrite/build-game-ships.mjs 의 speedOutlier 참고.
+    const SPEED_STATS = new Set(['scm', 'boost', 'nav']);
 
     // ── 계산(화면 없이 쓸 수 있다) ────────────────────────────────────────────────
     // 값이 있는 것만 차례를 매긴다. 같은 값은 같은 순위이고 다음 순위는 그만큼 건너뛴다(1 · 2 · 2 · 4).
@@ -358,6 +369,7 @@
         else if (entry.game) value = stat.get(entry.game);
         return typeof value === 'number' && Number.isFinite(value) ? value : null;
     }
+    function isOutlier(stat, entry) { return SPEED_STATS.has(stat.id) && entry?.game?.speedsFlag === 'game-outlier'; }
     function statName(stat) { return t(`s_${stat.id}`); }
     function statUnit(stat) {
         if (stat.kind === 'scu') return 'SCU';
@@ -587,7 +599,8 @@
         if (waiting) { body.replaceChildren(waiting, sourceLines([stat.id])); return; }
         const rows = filtered().map((entry) => ({ entry, value: statValue(stat, entry) }));
         if (!rows.length) { body.replaceChildren(emptyBox(), sourceLines([stat.id])); return; }
-        const ranked = rankList(rows, rankDesc(stat));
+        const outliers = rows.filter((row) => row.value !== null && isOutlier(stat, row.entry));
+        const ranked = rankList(rows.filter((row) => !outliers.includes(row)), rankDesc(stat));
         const missing = rows.filter((row) => row.value === null);
         const max = Math.max(0, ...ranked.map((row) => row.value));
         const mineId = myShipId();
@@ -609,7 +622,8 @@
                     target?.focus({ preventScroll: true });
                 });
                 line.append(' ', go);
-            } else if (rows.some((row) => row.entry.id === mineId)) line.append(t('mineNoValue', { name }));
+            } else if (outliers.some((row) => row.entry.id === mineId)) line.append(t('mineOutlier', { name, value: formatValue(stat, outliers.find((row) => row.entry.id === mineId).value) }));
+            else if (rows.some((row) => row.entry.id === mineId)) line.append(t('mineNoValue', { name }));
             else line.append(t('mineFiltered', { name }));
             nodes.push(line);
         }
@@ -629,6 +643,13 @@
                     el('span', { class: 'ship-rank-track', 'aria-hidden': 'true' }, fill));
             }));
             nodes.push(listNode, pager(shown.length, ranked.length));
+        }
+        if (outliers.length) {
+            nodes.push(el('details', { class: 'ship-rank-missing ship-rank-outlier', open: '' },
+                el('summary', { 'data-rk': 'outlier' }, t('outlierTitle', { n: outliers.length })),
+                el('p', null, t('outlierNote')),
+                el('ul', null, outliers.map((row) => el('li', { class: row.entry.id === mineId ? 'is-mine' : null, 'data-ship-id': row.entry.id },
+                    nameButton(row.entry), row.entry.id === mineId ? mineTag() : null, el('span', { class: 'ship-rank-value' }, formatValue(stat, row.value)))))));
         }
         if (missing.length) {
             nodes.push(el('details', { class: 'ship-rank-missing' },
@@ -751,7 +772,8 @@
                         const stat = STAT_BY_ID.get(id);
                         if (!stat) return el('td', null, textValue(id, entry) || H.unknown('game'));
                         const value = statValue(stat, entry);
-                        return el('td', { class: `is-num${value === null ? ' is-unknown' : ''}` }, formatValue(stat, value));
+                        const flag = value !== null && isOutlier(stat, entry) ? el('span', { class: 'v-tag ship-rank-outtag', title: t('outlierNote') }, t('outlierTag')) : null;
+                        return el('td', { class: `is-num${value === null ? ' is-unknown' : ''}` }, formatValue(stat, value), flag);
                     }));
             })));
         body.replaceChildren(
@@ -984,7 +1006,8 @@
             if (self?.game) {
                 BADGE_STATS.forEach((id) => {
                     const stat = STAT_BY_ID.get(id);
-                    const ranked = rankList(all.map((entry) => ({ id: entry.id, value: statValue(stat, entry) })), true);
+                    if (isOutlier(stat, self)) return;
+                    const ranked = rankList(all.filter((entry) => !isOutlier(stat, entry)).map((entry) => ({ id: entry.id, value: statValue(stat, entry) })), true);
                     const row = ranked.find((item) => item.id === shipId);
                     if (!row || !(row.value > 0)) return;
                     links.push(el('a', { class: 'v-chip', href: H.buildHash('ships', { tab: 'rank', stat: id === 'cargo' ? '' : id }), 'data-ship-rank-link': '' },

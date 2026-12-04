@@ -11,7 +11,7 @@
         ko: {
             loading: '운송 계약 자료를 불러오는 중입니다…', loadError: '운송 계약 자료를 불러오지 못했습니다.', retry: '다시 시도',
             ranksTitle: '운송 평판 등급', rank: '등급', needed: '필요 평판', contractsAt: '이 등급에서 받을 수 있는 계약',
-            filters: '계약 걸러 보기', contractor: '의뢰처', allContractors: '의뢰처 전체', kind: '종류', allKinds: '종류 전체', myRank: '내 등급', anyRank: '등급 무관',
+            filters: '계약 필터', contractor: '의뢰처', allContractors: '의뢰처 전체', kind: '종류', allKinds: '종류 전체', myRank: '내 등급', anyRank: '등급 무관',
             // 종류 이름은 임무 목록과 같게, 게임(한글 패치)의 계약 종류 표기를 따른다: 운송 - 지역내 / 행성내 / 행성간 / 행성계간.
             local: '지역내', planetary: '행성내', solar: '행성간', interstellar: '행성계간', recover: '화물 회수', other: '입문·기타',
             place: '지역', rankRange: '필요 등급', minutes: '예상 소요 시간', cargo: '화물', biggestBox: '가장 큰 상자', rep: '평판 보상', combat: '교전 가능',
@@ -134,7 +134,7 @@
         const amount = (row) => !Number.isFinite(row.min) ? text('unknownAmount') : row.max > row.min ? `${num(row.min)}–${num(row.max)}\u00a0SCU` : row.max === row.min ? `${num(row.min)}\u00a0SCU` : text('atLeast', { n: num(row.min) });
         const shipLink = (contract) => {
             if (!contract.maxBox) return '';
-            // wave1:cargo-fit — "들어가나?"(#market?tab=ships)에 이 계약의 화물을 미리 채운다 (주소 값: js/cargo-fit.js 머리말).
+            // wave1:cargo-fit — "적재 검토"(#market?tab=ships)에 이 계약의 화물을 미리 채운다 (주소 값: js/cargo-fit.js 머리말).
             // 주문마다 상한과 가장 큰 상자가 적혀 있으면: 상한을 가장 큰 상자부터 채운 추정 구성(mix, est=1).
             // "최소 N SCU"만 적힌 주문이 있으면: 상자 구성 없이 총량(capacity, min=1)과 가장 큰 상자(box)만.
             const orders = contract.cargo || [];
@@ -156,7 +156,7 @@
             const mix = bounded && sizes.length && sizes.every((size) => counts[size] <= 999) ? sizes.map((size) => `${size}x${counts[size]}`).join(',') : null;
             const url = window.VOLT_HELPER.buildHash('market', { tab: 'ships', box: contract.maxBox, capacity, mix, est: mix ? 1 : null, min: !bounded && capacity ? 1 : null });
             // /wave1:cargo-fit
-            return ` <a class="hauling-link" href="${esc(url)}">${lang() === 'ko' ? '이 화물이 들어가는 함선' : 'Ships this cargo fits'}</a>`;
+            return ` <a class="hauling-link" href="${esc(url)}">${lang() === 'ko' ? '이 화물 적재 검토' : 'Cargo fit check for this contract'}</a>`;
         };
         const shown = window.VOLT_TABLE_SORT.rows('hauling-contracts', rows, [
             contract => label(contractors[contract.by]), contract => text(contract.kind),

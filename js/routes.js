@@ -14,7 +14,8 @@
  *          (다른 화면이 from·to 만 보내면 d 가 없으므로 그 경로를 바로 연다.)
  *   sort   perHour(기본) | profit | margin | roi
  *   st=1   정거장만 · full=1 가득 싣는 경로만 · fresh=1 24시간 안에 보고된 가격만
- *   law    uee(UEE 법이 적용되는 곳만) | out(UEE 법 밖만) · pad=1 내 함선보다 작은 착륙장뿐인 곳 빼기(추정)   ← wave1:routes
+ *   law    uee(UEE 법이 적용되는 곳만) | out(UEE 법 밖만)   ← wave1:routes
+ *          (예전 주소의 pad=1 은 읽지 않는다. 함선별 착륙장 등급이 게임 자료에 없어 착륙장 필터를 뺐다.)
  *   fuel=1 맨 아래 "연료 가격" 목록을 펼친 채로 연다                                                      ← wave1:routes
  *   setup=1 내 조건을 펼친 채로 연다 (무역가이드 1단계가 보내는 값. 이 화면이 주소를 다시 쓸 때는 싣지 않는다.)
  *   "이 화면 주소 복사"로 만든 주소에만 붙는 값 — 받은 사람이 같은 숫자를 보도록 보낸 사람의 조건을 싣는다.
@@ -55,47 +56,36 @@
     // wave1:routes — 함선을 고르지 않고 화물칸 크기만 넣었을 때 엔진에 넘기는 이름. 함선으로 저장하지 않는다.
     const QUICK_SHIP = 'scu-only';
     const FUEL_PAGE = 12;
-    // 착륙장 · 격납고 등급(게임 자료의 시설 표기)과, 함선 크기 등급을 그 등급에 맞춘 우리 가정(추정으로 표시한다).
-    const PAD_ORDER = ['XS', 'S', 'M', 'L', 'XL'];
-    const SIZE_TO_PAD = { S1: 'S', S2: 'S', S3: 'M', S4: 'L', S5: 'L', S6: 'XL' };
-
     const TEXT = {
         ko: {
-            // wave1:routes — 빠른 시작 · 연료 가격 · 관할/착륙장 좁히기
-            quickTitle: '빠른 시작',
+            // wave1:routes — 간편 검색 · 연료 가격 · 관할 필터
+            quickTitle: '간편 검색',
             quickShip: '내 함선 (화물 SCU)',
-            quickScu: '또는 화물칸 크기만 넣기 (SCU)',
+            quickScu: '또는 화물칸 용량만 입력 (SCU)',
             quickScuLine: '화물칸 {use} 기준으로 계산합니다. 함선을 고르지 않아 비행 시간과 칸 모양 · 상자 크기 제한은 계산하지 못합니다.',
             quickScuBad: '1 이상의 숫자로 적어 주세요.',
             quickGo: '경로 찾기',
-            quickNeed: '함선을 고르거나 화물칸 크기를 넣어 주세요.',
-            typeScu: '화물칸 크기만 넣기',
+            quickNeed: '함선을 선택하거나 화물칸 용량을 입력하세요.',
+            typeScu: '화물칸 용량만 입력',
             flightNoShip: '함선을 고르지 않아 비행 시간을 계산할 수 없습니다.',
             law: '관할',
-            lawAll: '어디든',
+            lawAll: '전체',
             lawUee: 'UEE 법이 적용되는 곳만',
             lawOut: 'UEE 법 밖의 곳만 (무법 지역 등)',
             filterLawUee: 'UEE 법 적용 지역만',
             filterLawOut: 'UEE 법 밖만',
             lawGroupUee: 'UEE 법 적용',
             lawGroupOut: 'UEE 법 밖',
-            padOnly: '내 함선보다 작은 착륙장뿐인 곳 빼기',
-            filterPad: '내 함선이 내릴 수 있는 곳',
-            padNeedShip: '함선 크기 등급을 알 수 없어 착륙장 조건은 적용하지 않았습니다. 크기 등급이 있는 함선을 고르면 적용됩니다.',
-            padNote: '게임 자료에는 곳마다 가장 큰 착륙장 · 격납고 등급만 있습니다. 함선 크기 등급(소형 → 소, 중형 → 중, 대형 → 대, 캐피탈 → 특대)이 그 등급 이하이면 내릴 수 있다고 가정했습니다. 비무장 구역(아미스티스)인지는 게임 자료에 없습니다.',
+            padNote: '게임 자료에는 시설마다 가장 큰 착륙장 · 격납고 등급만 있으며, 함선별 필요 착륙장 등급은 없습니다. 비무장 구역(아미스티스) 여부도 게임 자료에 없습니다.',
             statLawUnknown: '관할을 모르는 곳이 낀 경로 {n}개는 뺐습니다.',
             statLawOther: '관할 조건에 맞지 않는 경로 {n}개는 뺐습니다.',
-            statPadSmall: '착륙장이 내 함선보다 작다고 추정한 경로 {n}개는 뺐습니다.',
-            statPadUnknown: '착륙장 크기를 모르는 곳이 낀 경로 {n}개는 그대로 두었습니다.',
-            placesTitle: '사는 곳 · 파는 곳 정보',
+            placesTitle: '구매처 · 판매처 정보',
             placeFuel: '연료 가격 (UEX 보고)',
             placeLaw: '관할',
             placePad: '착륙장 · 격납고',
             padClass: '착륙장 {v}',
             hangarClass: '격납고 {v}',
             size_S: '소', size_M: '중', size_L: '대', size_XL: '특대', size_XS: '초소',
-            padFit: '내 함선에 맞음',
-            padSmall: '내 함선보다 작을 수 있음',
             fuelH: '수소 연료',
             fuelQ: '퀀텀 연료',
             fuelNoReport: '보고 없음',
@@ -107,7 +97,7 @@
             fuelListSub: 'UEX 보고 · 싼 곳부터',
             fuelSystem: '행성계',
             fuelSystemAll: '전체',
-            fuelSort: '줄 세우기',
+            fuelSort: '정렬',
             fuelSortH: '수소 연료 싼 곳부터',
             fuelSortQ: '퀀텀 연료 싼 곳부터',
             fuelColPlace: '곳',
@@ -116,11 +106,11 @@
             fuelEmpty: '보여 줄 연료 가격 보고가 없습니다.',
             fuelUnitNote: 'UEX에 플레이어가 보고한 단가입니다. 어떤 양에 대한 값인지는 UEX 자료에서 확인하지 못했고, 오래된 보고가 많습니다. 한 번 비행의 연료비는 계산하지 않습니다.',
             fuelAll: '연료 가격 전체 보기',
-            toPayout: '수익 나누기', // wave1:gate — 채광의 "수익 나누기" 탭과 같은 이름
+            toPayout: '수익 분배', // wave1:gate — 채광의 "수익 분배" 탭과 같은 이름
             loading: '자료를 불러오는 중입니다…',
             pricesLoading: '가격을 불러오는 중입니다…',
             retry: '다시 시도',
-            refresh: '가격 새로 받기',
+            refresh: '가격 새로고침',
             contextTitle: '내 조건',
             contextNote: '여기서 고른 함선·예산·행성계·가격 기준은 다른 무역 화면에서도 함께 쓰이고, 이 브라우저에만 저장됩니다.',
             ship: '내 함선',
@@ -135,31 +125,31 @@
             holdNone: '이 함선은 기본 장착에 화물칸이 없거나, 켜 둔 상자 크기가 하나도 들어가지 않습니다.',
             holdPick: '함선을 고르면 실을 수 있는 양을 보여 줍니다.',
             noDrive: '이 함선은 기본 장착에 퀀텀 드라이브가 없어 비행 시간을 계산할 수 없습니다.',
-            capacity: '화물칸 직접 넣기 (SCU, 비워 두면 게임 자료)',
+            capacity: '화물칸 용량 직접 입력 (SCU, 비워 두면 게임 자료)',
             budget: '예산 (aUEC)',
             budgetHint: '예: 500k, 2m, 200만. 비워 두면 돈으로 수량을 줄이지 않습니다.',
             budgetNone: '정하지 않음 — 돈으로 수량을 줄이지 않습니다',
             capacityBad: '읽을 수 없는 값이라 게임 자료의 화물칸으로 계산합니다. 1 이상의 숫자로 적어 주세요.',
             system: '행성계',
             options: '옵션',
-            goods: '한 곳에서 싣는 상품 가짓수',
+            goods: '거래소당 적재 상품 수',
             goodsN: '{n}가지',
             legalOnly: '합법 상품만 (합법 여부를 모르는 상품도 뺌)',
-            returnTrip: '돌아오는 길도 계산',
-            avoidFull: '가득 찼다고 보고된 판매처 빼기',
-            age: '가격 보고를 언제 것까지 쓸지',
-            boxes: '다룰 상자 크기 (SCU)',
+            returnTrip: '귀환 구간 포함',
+            avoidFull: '만재 보고된 판매처 제외',
+            age: '가격 보고 유효 기간',
+            boxes: '사용할 상자 규격 (SCU)',
             boxesNote: '끈 크기의 상자는 싣지 않습니다.',
-            filterTitle: '경로 좁히기',
+            filterTitle: '경로 필터',
             good: '상품',
             goodAll: '모든 상품',
-            from: '사는 곳',
-            to: '파는 곳',
-            anywhere: '어디든',
+            from: '구매처',
+            to: '판매처',
+            anywhere: '전체',
             stationsOnly: '정거장만 (도시·전초기지 제외)',
             fullOnly: '화물칸을 가득 채우는 경로만',
             freshOnly: '최근 보고만 (24시간 이내)',
-            sort: '줄 세우기',
+            sort: '정렬',
             sort_perHour: '시간당 이익',
             sort_profit: '한 번 이익',
             sort_perHourRound: '왕복 시간당 이익',
@@ -170,18 +160,18 @@
             sortZa: '{name} · 가나다 거꾸로',
             filterOn: '{list} ({n}개 적용)',
             filterGood: '상품: {name}',
-            filterFrom: '사는 곳: {name}',
-            filterTo: '파는 곳: {name}',
+            filterFrom: '구매처: {name}',
+            filterTo: '판매처: {name}',
             filterSt: '정거장만',
             filterFull: '가득 싣는 경로만',
             filterFresh: '24시간 이내 보고만',
             countNone: '보여 줄 경로가 없습니다.',
-            emptyFiltered: '경로 좁히기 조건({list})에 맞는 경로가 없습니다. 좁히기를 지우거나 가격 기준을 늘려 보세요.',
+            emptyFiltered: '경로 필터 조건({list})에 맞는 경로가 없습니다. 필터를 초기화하거나 가격 기준을 늘려 보세요.',
             emptyMoney: '예산이 {b}뿐이라 살 수 있는 화물이 없습니다. 예산을 늘리거나 칸을 비워 보세요.',
             shipModuleScu: '카고 모듈을 달면 최대 {n}',
-            pickShip: '함선 고르기',
-            pickModule: '카고 모듈 고르기',
-            typeCapacity: '화물칸 직접 넣기',
+            pickShip: '함선 선택',
+            pickModule: '카고 모듈 선택',
+            typeCapacity: '화물칸 용량 직접 입력',
             legPart: '가는 길 {v}',
             perScu: 'SCU당 이익 {v}',
             smallLast: '화물칸의 {p}%도 채우지 못하는 경로 {n}개는 맨 뒤에 두었습니다.',
@@ -191,14 +181,14 @@
             colPerHourRound: '왕복 시간당 이익 (aUEC)',
             sort_margin: 'SCU당 이익',
             sort_roi: '투자 대비 이익',
-            clearFilters: '좁히기 지우기',
+            clearFilters: '필터 초기화',
             hidden: '숨긴 상품',
             hiddenNote: '숨긴 상품은 모든 계산에서 빠집니다. 누르면 다시 보입니다.',
             unhide: '{name} 다시 보이기',
             hide: '{name} 숨기기',
             hideTitle: '{name}: 모든 경로에서 숨기고 다시 계산',
             count: '경로 {total}개 가운데 {shown}개를 보여 줍니다.',
-            countRound: '돌아오는 길을 켜 두어 이익 · 시간 · 시간당 이익은 왕복(가는 길 + 돌아오는 길) 값입니다.',
+            countRound: '귀환 구간을 포함해 이익 · 시간 · 시간당 이익은 왕복(출발 구간 + 귀환 구간) 값입니다.',
             statOld: '기준보다 오래된 가격 보고 {n}건은 쓰지 않았습니다.',
             statAgeUnknown: '보고 시각을 모르는 가격 {n}건은 쓰지 않았습니다.',
             statSoldOut: '품절로 보고된 곳 {n}건은 뺐습니다.',
@@ -207,19 +197,19 @@
             statNoTime: '시간을 계산할 수 없는 경로 {n}개는 맨 아래에 둡니다.',
             showIllegal: '불법 상품도 보기',
             more: '{n}개 더 보기',
-            empty: '조건에 맞는 경로가 없습니다. 좁히기를 지우거나 가격 기준을 늘려 보세요.',
+            empty: '조건에 맞는 경로가 없습니다. 필터를 초기화하거나 가격 기준을 늘려 보세요.',
             emptyBudget: '예산이 0이라 아무것도 살 수 없습니다. 예산 칸을 비우면 돈으로 수량을 줄이지 않습니다.',
             legalOff: '상품 이름과 합법 여부를 받아 오지 못해 "합법 상품만"을 적용할 수 없습니다. 지금은 모든 상품을 보여 주고 "합법 여부 모름"으로 표시합니다.',
-            namesRetry: '상품 이름 다시 받기',
+            namesRetry: '상품 이름 새로고침',
             refreshFailed: '가격을 새로 받지 못해 앞서 받은 가격을 그대로 보여 줍니다.',
             login: 'Discord 로그인',
             hintWait: '계산 중…',
-            mineTitle: '내가 넣은 가격',
+            mineTitle: '직접 입력한 가격',
             mineNote: '이 가격은 UEX 보고 대신 내가 적은 값으로 계산합니다. 누르면 지워지고 UEX 보고로 돌아갑니다.',
             mineBuy: '{good} · {place} 사는 값 {p}',
             mineSell: '{good} · {place} 파는 값 {p}',
-            mineRemove: '내가 넣은 가격 지우기: {label}',
-            mineLoss: '내가 넣은 가격으로 계산하면 이 경로에는 남는 이익이 없습니다. 값을 잘못 적었다면 아래에서 지울 수 있습니다.',
+            mineRemove: '직접 입력한 가격 삭제: {label}',
+            mineLoss: '직접 입력한 가격으로 계산하면 이 경로에는 남는 이익이 없습니다. 값을 잘못 적었다면 아래에서 지울 수 있습니다.',
             linkBanner: '받은 주소에 들어 있는 조건({what})으로 계산한 화면입니다. 내 함선과 예산은 바뀌지 않았고, 이 조건은 여기서 고칠 수 없습니다.',
             linkDrop: '내 조건으로 보기',
             shareNote: '주소에는 지금 고른 함선·예산·옵션이 함께 들어갑니다.',
@@ -229,24 +219,24 @@
             needShip: '먼저 위에서 내 함선을 골라 주세요. 함선의 화물칸 크기에 맞춰 경로를 계산합니다.',
             unknownShip: '고른 함선이 화물 자료에 없습니다. 다른 함선을 골라 주세요.',
             colRank: '순위',
-            colRoute: '사는 곳 → 파는 곳',
-            colCargo: '싣는 화물',
+            colRoute: '구매처 → 판매처',
+            colCargo: '적재 화물',
             colProfit: '이익 (aUEC)',
-            colTime: '걸리는 시간',
+            colTime: '소요 시간',
             colPerHour: '시간당 이익 (aUEC)',
-            colReturn: '돌아오는 길',
-            colBest: '가장 잘 맞는 함선',
+            colReturn: '귀환 구간',
+            colBest: '최적 함선',
             estimate: '추정',
             fill: '화물칸 {q} / {cap}\u00a0SCU',
             open: '자세히',
-            openHint: '경로 자세히 보기',
+            openHint: '경로 상세 보기',
             timeUnknown: '계산할 수 없음',
-            backEmpty: '빈 배로 돌아옴',
+            backEmpty: '공선 귀환',
             backLoad: '{goods} · 이익 +{profit}',
-            bestMine: '내 함선이 잘 맞습니다',
+            bestMine: '내 함선이 최적',
             bestOther: '{ship} · 시간당 {v} (+{p}%)',
             bestNone: '비교할 수 없음',
-            detailTitle: '경로 자세히',
+            detailTitle: '경로 상세',
             close: '목록으로 돌아가기',
             share: '이 화면 주소 복사',
             illegalTag: '불법',
@@ -255,27 +245,27 @@
             routeGone: '이 경로의 거래소를 가격 자료에서 찾을 수 없습니다.',
             nothingToCarry: '지금 조건으로는 이 경로에 실을 상품이 없습니다. 가격 기준, 합법 옵션, 예산을 확인해 보세요. 비행 시간은 아래에 그대로 보여 줍니다.',
             cardProfit: '이익',
-            cardInvest: '드는 돈',
-            cardTime: '걸리는 시간',
+            cardInvest: '투입 자금',
+            cardTime: '소요 시간',
             perHour: '시간당 {v}',
             lineGood: '{name} {q} × SCU당 {m}',
             whyShip: '화물칸이 꽉 찰 만큼 실었습니다.',
             whyStock: '보고된 재고가 {n}뿐이라 그만큼만 삽니다.',
-            whyBudget: '가진 돈으로 {n}까지 살 수 있습니다.',
+            whyBudget: '예산으로 {n}까지 매입할 수 있습니다.',
             whyBoxes: '상자 크기가 맞지 않아 {n}만 실립니다.',
             whyDestination: '도착지가 {n}까지만 받습니다.',
             whyGoods: '한 곳에서 {n}가지 상품까지 싣도록 되어 있습니다.',
-            changeBudget: '예산 바꾸기',
-            changeGoods: '상품 가짓수 바꾸기',
-            changeBoxes: '상자 크기 바꾸기',
-            changeShip: '함선 바꾸기',
-            changeTime: '시간 설정 바꾸기',
-            investUse: '예산 {b} 가운데 {u} 사용, 남는 돈 {l}.',
+            changeBudget: '예산 변경',
+            changeGoods: '상품 수 변경',
+            changeBoxes: '상자 규격 변경',
+            changeShip: '함선 변경',
+            changeTime: '시간 설정 변경',
+            investUse: '예산 {b} 가운데 {u} 사용, 잔여 예산 {l}.',
             investNoBudget: '예산을 정하지 않아 돈으로 수량을 줄이지 않았습니다.',
             roi: '쓴 돈 대비 이익 {p}',
             partFlight: '비행',
-            partHandling: '싣고 내리기',
-            partGround: '뜨고 내리기 · 터미널',
+            partHandling: '적재 · 하역',
+            partGround: '이착륙 · 터미널',
             flightQuantum: '퀀텀 비행 약 {d}. 드라이브 수치로 계산하면 {a}~{b} 사이입니다.',
             flightQuantumOne: '퀀텀 비행 약 {d}. 드라이브 수치로 계산한 시간은 약 {a}입니다.',
             flightJump: '다른 행성계: 게이트웨이까지 퀀텀 비행 두 번(약 {d}), 여기에 점프 시간 {j} 추가.',
@@ -286,13 +276,13 @@
             flightNoGateway: '두 행성계를 잇는 게이트웨이를 게임 자료에서 찾지 못했습니다.',
             flightUnknown: '비행 시간을 계산할 수 없습니다.',
             loadAuto: '{where}: 자동 적재가 보고된 곳이라 게임 파일의 자동 적재 시간 {v}.',
-            loadManualSetting: '{where}: 항상 손으로 싣도록 설정해서 준비 {b} + 상자 {n}개 × {s} = {v}.',
-            loadManual: '{where}: 자동 적재 보고가 없어 손으로 — 준비 {b} + 상자 {n}개 × {s} = {v}.',
-            loadManualMissing: '{where}: 자동 적재 시간이 게임 자료에 없어 손으로 — 준비 {b} + 상자 {n}개 × {s} = {v}.',
-            whereLoad: '싣기',
-            whereUnload: '내리기',
-            groundLine: '출발 {d} + 도착 {a} + 사고팔기 {t}. 지표면에 있는 곳은 뜨고 내릴 때마다 {atm}씩 더합니다. 모두 우리가 정한 기본값입니다.',
-            planTitle: '사고 · 날고 · 파는 순서',
+            loadManualSetting: '{where}: 항상 수동 적재로 설정 — 준비 {b} + 상자 {n}개 × {s} = {v}.',
+            loadManual: '{where}: 자동 적재 보고가 없어 수동 적재 — 준비 {b} + 상자 {n}개 × {s} = {v}.',
+            loadManualMissing: '{where}: 자동 적재 시간이 게임 자료에 없어 수동 적재 — 준비 {b} + 상자 {n}개 × {s} = {v}.',
+            whereLoad: '적재',
+            whereUnload: '하역',
+            groundLine: '출발 {d} + 도착 {a} + 매매 {t}. 지표면 시설은 이착륙마다 {atm}씩 더합니다. 모두 우리가 정한 기본값입니다.',
+            planTitle: '운항 절차 (매입 · 비행 · 판매)',
             planNote: '표시는 이 브라우저에만 저장됩니다.',
             planDone: '{done} / {all} 완료',
             planClear: '표시 지우기',
@@ -300,16 +290,16 @@
             stepLoad: '화물을 싣습니다 (상자 {n}개)',
             stepFly: '{place}까지 갑니다',
             stepSell: '{place}에서 팝니다',
-            stepBackFly: '빈 배로 {place}까지 돌아갑니다',
-            stepBackBuy: '돌아오는 길: {place}에서 삽니다',
-            stepBackSell: '돌아오는 길: {place}에서 팝니다',
+            stepBackFly: '공선으로 {place}까지 귀환합니다',
+            stepBackBuy: '귀환 구간: {place}에서 삽니다',
+            stepBackSell: '귀환 구간: {place}에서 팝니다',
             buyLine: '{name} {q} · SCU당 {p} · 합계 {sum}',
             sellLine: '{name} {q} · SCU당 {p} · 합계 {sum}',
             boxLine: '상자: {list}',
             boxItem: '{scu}\u00a0SCU × {n}',
             boxesAssumed: '상자 크기 보고가 없어 가정한 값',
             loadAutoShort: '자동 적재 약 {v}',
-            loadManualShort: '손으로 약 {v}',
+            loadManualShort: '수동 약 {v}',
             flyShort: '비행 약 {v}',
             flyUnknown: '비행 시간은 계산할 수 없음',
             destFull: '이 판매처는 가득 찼다고 보고되었습니다. 다 못 팔 수 있습니다.',
@@ -327,15 +317,15 @@
             legalNo: '불법',
             legalUnknown: '모름',
             legalUex: 'UEX 표시 기준',
-            mine: '내가 본 값',
-            diffPrice: '내 터미널에는 다른 값이 보여요',
-            diffTitle: '{name} 가격 직접 넣기',
+            mine: '직접 입력값',
+            diffPrice: '터미널 가격 직접 입력',
+            diffTitle: '{name} 가격 직접 입력',
             diffNote: '넣은 값은 이 브라우저에만 저장되고, 지금 본 값으로 계산에 씁니다. UEX에 더 새로운 보고가 올라오면 그 보고를 씁니다.',
             diffBuy: '{place}에서 사는 값 (aUEC/SCU)',
             diffSell: '{place}에서 파는 값 (aUEC/SCU)',
             save: '저장',
             cancel: '취소',
-            diffClear: '내 값 지우기',
+            diffClear: '입력값 삭제',
             diffBad: '숫자로 적어 주세요.',
             fuelTitle: '퀀텀 연료',
             fuelLine: '이 비행에 {need} · 연료통 {tank}',
@@ -347,47 +337,47 @@
             fuelUnit: 'SCU',
             fuelTiny: '0.01 {unit} 미만',
             fuelAbout: '약 {v} {unit}',
-            compareTitle: '같은 경로를 다른 함선으로',
+            compareTitle: '함선별 비교',
             compareNote: '같은 예산과 옵션으로 화물칸이 있는 모든 함선을 계산했습니다. 살 수 있는 함선인지는 따지지 않았습니다.',
             colShip: '함선',
             colHold: '화물칸',
-            colInvest: '드는 돈',
+            colInvest: '투입 자금',
             useShip: '내 함선으로',
             myShip: '내 함선',
             compareAll: '함선 {n}개 모두 보기',
-            compareLess: '위쪽만 보기',
+            compareLess: '상위만 보기',
             compareUnknown: '화물칸 크기가 게임 자료에 없어 뺀 함선: {list}',
             compareEmpty: '이 경로로 화물을 실을 수 있는 함선이 없습니다.',
-            nextTitle: '도착한 뒤 이어 갈 경로',
+            nextTitle: '연계 경로',
             nextNote: '{place}에서 사서 다른 곳에 파는 경로입니다. 번 돈은 더하지 않고 지금 예산 그대로 계산했습니다.',
-            backBudget: '돌아오는 길은 가는 길에서 번 돈을 예산에 더해 계산했습니다. 그래서 돌아오는 길에 드는 돈이 내 예산({b})보다 클 수 있습니다.',
+            backBudget: '귀환 구간은 출발 구간의 수익을 예산에 더해 계산했습니다. 그래서 귀환 구간의 투입 자금이 내 예산({b})보다 클 수 있습니다.',
             nextEmpty: '도착지에서 사서 이익이 남는 경로를 찾지 못했습니다.',
             nextHome: '출발지로 돌아감',
             nextCloser: '출발지에 가까워짐',
             nextAway: '출발지에서 멀어짐',
-            assumeTitle: '이 계산이 가정한 것',
+            assumeTitle: '계산 가정',
             feeLine: '자동 적재 수수료 {v}(게임 파일 값, 단위 확인 안 됨)는 이익에서 빼지 않았습니다.',
-            handoffTitle: '다른 화면에서 이어 보기',
+            handoffTitle: '연계 화면',
             marketLinks: '이 경로의 시세 · 거래소 바로가기',
             toMarketGood: '{name} 시세 보기',
-            toMarketFrom: '사는 곳 거래소 정보',
-            toMarketTo: '파는 곳 거래소 정보',
-            toTours: '여러 곳 돌기로 이어 짜기',
+            toMarketFrom: '구매처 거래소 정보',
+            toMarketTo: '판매처 거래소 정보',
+            toTours: '다중 경유로 확장',
             toHauling: '운송 계약 보기',
             timeTitle: '시간 설정',
             timeNote: '아래 값은 게임 파일에 없어서 우리가 정한 기본값입니다. 내 플레이에 맞게 바꾸면 모든 무역 화면의 시간이 함께 바뀝니다. 자동 적재 시간과 퀀텀 비행은 게임 파일 수치로 계산한 추정입니다.',
-            timeLoading: '싣고 내리는 방법',
+            timeLoading: '적재 · 하역 방식',
             timeLoadingAuto: '자동 적재가 보고된 곳에서는 자동으로',
-            timeLoadingManual: '항상 손으로',
+            timeLoadingManual: '항상 수동',
             timeDefault: '기본값 {n}초',
             timeReset: '기본값으로 되돌리기',
             seconds: '초',
             t_takeoffSeconds: '출발: 함선에 타서 퀀텀 준비까지',
             t_landingSeconds: '도착: 퀀텀이 끝난 뒤 착륙·도킹까지',
-            t_atmosphereSeconds: '지표면에 있는 곳에서 뜨고 내릴 때 더하는 시간',
+            t_atmosphereSeconds: '지표면 시설 이착륙 추가 시간',
             t_terminalSeconds: '터미널에서 한 번 사거나 파는 시간',
-            t_manualBaseSeconds: '손으로 싣거나 내릴 때 준비 시간',
-            t_manualBoxSeconds: '손으로 옮길 때 상자 하나에 드는 시간',
+            t_manualBaseSeconds: '수동 적재 · 하역 준비 시간',
+            t_manualBoxSeconds: '수동 적재 상자당 시간',
             t_sameBodySeconds: '같은 행성·위성 안의 두 곳 사이 이동',
             t_jumpSeconds: '점프 포인트를 지나는 시간',
             namesMissing: '상품 이름을 받아 오지 못해 번호로 보여 줍니다. 합법 여부도 알 수 없습니다.',
@@ -396,40 +386,33 @@
         },
         en: {
             // wave1:routes
-            quickTitle: 'Quick start',
+            quickTitle: 'Quick search',
             quickShip: 'My ship (cargo SCU)',
-            quickScu: 'Or enter a hold size only (SCU)',
+            quickScu: 'Or enter hold capacity only (SCU)',
             quickScuLine: 'Calculated for a hold of {use}. No ship is chosen, so flight time, hold shape and box size limits cannot be calculated.',
             quickScuBad: 'Enter a number of 1 or more.',
             quickGo: 'Find routes',
             quickNeed: 'Choose a ship or enter a hold size.',
-            typeScu: 'Enter a hold size only',
+            typeScu: 'Hold capacity only',
             flightNoShip: 'No ship is chosen, so flight time cannot be calculated.',
             law: 'Jurisdiction',
-            lawAll: 'Anywhere',
+            lawAll: 'All',
             lawUee: 'Only places under UEE law',
             lawOut: 'Only places outside UEE law (lawless areas etc.)',
             filterLawUee: 'Under UEE law only',
             filterLawOut: 'Outside UEE law only',
             lawGroupUee: 'under UEE law',
             lawGroupOut: 'outside UEE law',
-            padOnly: 'Leave out places whose pads are smaller than my ship',
-            filterPad: 'Places my ship can land at',
-            padNeedShip: 'The size class of the ship is unknown, so the landing pad condition was not applied. Choose a ship that has a size class.',
-            padNote: 'The game data only holds the largest landing pad and hangar class of each place. We assumed a ship can land when its size class (small → S, medium → M, large → L, capital → XL) is not above that class. Armistice zones are not in the game data.',
+            padNote: 'The game data only holds the largest landing pad and hangar class of each place; it has no required pad class per ship. Armistice zones are not in the game data either.',
             statLawUnknown: '{n} routes with a place of unknown jurisdiction were left out.',
             statLawOther: '{n} routes that do not match the jurisdiction condition were left out.',
-            statPadSmall: '{n} routes whose pads were estimated to be smaller than my ship were left out.',
-            statPadUnknown: '{n} routes with a place of unknown pad size were kept.',
-            placesTitle: 'About the buy and sell places',
+            placesTitle: 'Buy and sell locations',
             placeFuel: 'Fuel prices (UEX reports)',
             placeLaw: 'Jurisdiction',
             placePad: 'Landing pad · hangar',
             padClass: 'Pad {v}',
             hangarClass: 'Hangar {v}',
             size_S: 'S', size_M: 'M', size_L: 'L', size_XL: 'XL', size_XS: 'XS',
-            padFit: 'fits my ship',
-            padSmall: 'may be too small for my ship',
             fuelH: 'Hydrogen fuel',
             fuelQ: 'Quantum fuel',
             fuelNoReport: 'no report',
@@ -441,7 +424,7 @@
             fuelListSub: 'UEX reports · cheapest first',
             fuelSystem: 'Star system',
             fuelSystemAll: 'All',
-            fuelSort: 'Sort',
+            fuelSort: 'Sort by',
             fuelSortH: 'Cheapest hydrogen fuel first',
             fuelSortQ: 'Cheapest quantum fuel first',
             fuelColPlace: 'Place',
@@ -450,11 +433,11 @@
             fuelEmpty: 'There are no fuel price reports to show.',
             fuelUnitNote: 'Prices are what players reported to UEX. UEX data did not tell us what amount a price is for, and many reports are old. The fuel cost of a trip is not calculated.',
             fuelAll: 'See all fuel prices',
-            toPayout: 'Split the payout',
+            toPayout: 'Payout split',
             loading: 'Loading data…',
             pricesLoading: 'Loading prices…',
             retry: 'Try again',
-            refresh: 'Fetch prices again',
+            refresh: 'Refresh prices',
             contextTitle: 'My settings',
             contextNote: 'The ship, budget, system and price age chosen here are shared with the other trade screens and stored only in this browser.',
             ship: 'My ship',
@@ -469,31 +452,31 @@
             holdNone: 'This ship has no cargo grid in its default loadout, or none of the enabled box sizes fits.',
             holdPick: 'Choose a ship to see how much it can carry.',
             noDrive: 'This ship has no quantum drive in its default loadout, so flight time cannot be calculated.',
-            capacity: 'Type in hold size (SCU, empty = game data)',
+            capacity: 'Enter hold capacity (SCU, empty = game data)',
             budget: 'Budget (aUEC)',
             budgetHint: 'For example 500k, 2m. Leave empty to not limit quantities by money.',
             budgetNone: 'Not set — quantities are not limited by money',
             capacityBad: 'That value could not be read, so the hold size from the game files is used. Type a number of 1 or more.',
             system: 'Star system',
             options: 'Options',
-            goods: 'Goods loaded per stop',
+            goods: 'Goods per stop',
             goodsN: '{n}',
             legalOnly: 'Legal goods only (also leaves out goods of unknown legality)',
-            returnTrip: 'Also work out the trip back',
+            returnTrip: 'Include return leg',
             avoidFull: 'Leave out sell places reported full',
-            age: 'Use price reports up to',
-            boxes: 'Box sizes I handle (SCU)',
+            age: 'Price report age limit',
+            boxes: 'Box sizes used (SCU)',
             boxesNote: 'Sizes switched off are not loaded.',
-            filterTitle: 'Narrow the routes',
+            filterTitle: 'Route filters',
             good: 'Good',
             goodAll: 'All goods',
             from: 'Buy at',
             to: 'Sell at',
-            anywhere: 'Anywhere',
+            anywhere: 'All',
             stationsOnly: 'Stations only (no cities or outposts)',
             fullOnly: 'Only routes that fill the hold',
             freshOnly: 'Recently reported only (within 24 hours)',
-            sort: 'Order by',
+            sort: 'Sort by',
             sort_perHour: 'Profit per hour',
             sort_profit: 'Profit per trip',
             sort_perHourRound: 'Round-trip profit per hour',
@@ -513,9 +496,9 @@
             emptyFiltered: 'No route matches the filters ({list}). Clear the filters or allow older price reports.',
             emptyMoney: 'With {b} to spend, no cargo can be bought. Raise the budget or leave it empty.',
             shipModuleScu: 'up to {n} with cargo modules',
-            pickShip: 'Choose a ship',
-            pickModule: 'Choose a cargo module',
-            typeCapacity: 'Type in the hold size',
+            pickShip: 'Select a ship',
+            pickModule: 'Select a cargo module',
+            typeCapacity: 'Enter hold capacity',
             legPart: 'Way out {v}',
             perScu: 'Profit per SCU {v}',
             smallLast: 'Routes that fill less than {p}% of the hold are listed last ({n}).',
@@ -525,14 +508,14 @@
             colPerHourRound: 'Round-trip profit per hour (aUEC)',
             sort_margin: 'Profit per SCU',
             sort_roi: 'Return on money spent',
-            clearFilters: 'Clear filters',
+            clearFilters: 'Reset filters',
             hidden: 'Hidden goods',
             hiddenNote: 'Hidden goods are left out of every calculation. Press one to show it again.',
             unhide: 'Show {name} again',
             hide: 'Hide {name}',
             hideTitle: 'Hide {name} on every route and recalculate',
             count: 'Showing {shown} of {total} routes.',
-            countRound: 'The trip back is on, so profit, time and profit per hour are round-trip values (way out + trip back).',
+            countRound: 'The return leg is included, so profit, time and profit per hour are round-trip values (outbound + return leg).',
             statOld: '{n} price reports older than the cut-off were not used.',
             statAgeUnknown: '{n} prices with no report time were not used.',
             statSoldOut: '{n} places reported sold out were left out.',
@@ -544,15 +527,15 @@
             empty: 'No route matches. Clear the filters or allow older price reports.',
             emptyBudget: 'Your budget is 0, so nothing can be bought. Leave the budget empty to not limit quantities by money.',
             legalOff: 'Good names and legality could not be fetched, so "Legal goods only" cannot be applied. All goods are shown for now and marked "Legality unknown".',
-            namesRetry: 'Fetch good names again',
+            namesRetry: 'Refresh commodity names',
             refreshFailed: 'Prices could not be fetched again, so the prices received earlier are still shown.',
             login: 'Log in with Discord',
             hintWait: 'Working it out…',
-            mineTitle: 'Prices I typed in',
+            mineTitle: 'Manually entered prices',
             mineNote: 'These prices are used instead of the UEX report. Press one to remove it and go back to the UEX report.',
             mineBuy: '{good} · {place} buy price {p}',
             mineSell: '{good} · {place} sell price {p}',
-            mineRemove: 'Remove the price I typed in: {label}',
+            mineRemove: 'Clear manually entered price: {label}',
             mineLoss: 'With the prices you typed in, this route leaves no profit. If a value was mistyped, remove it below.',
             linkBanner: 'This view is calculated with the setup in the link you opened ({what}). Your own ship and budget are unchanged, and this setup cannot be edited here.',
             linkDrop: 'Use my own setup',
@@ -566,18 +549,18 @@
             colRoute: 'Buy at → sell at',
             colCargo: 'Cargo',
             colProfit: 'Profit (aUEC)',
-            colTime: 'Time',
+            colTime: 'Duration',
             colPerHour: 'Profit per hour (aUEC)',
-            colReturn: 'Trip back',
-            colBest: 'Best-fitting ship',
+            colReturn: 'Return leg',
+            colBest: 'Best ship',
             estimate: 'estimate',
             fill: 'Hold {q} / {cap}\u00a0SCU',
             open: 'Details',
             openHint: 'Open route details',
             timeUnknown: 'Cannot be calculated',
-            backEmpty: 'Flies back empty',
+            backEmpty: 'Returns empty',
             backLoad: '{goods} · profit +{profit}',
-            bestMine: 'Your ship fits well',
+            bestMine: 'Your ship is the best fit',
             bestOther: '{ship} · {v} per hour (+{p}%)',
             bestNone: 'Cannot be compared',
             detailTitle: 'Route details',
@@ -589,13 +572,13 @@
             routeGone: 'The terminals of this route are not in the price data.',
             nothingToCarry: 'With the current setup there is nothing to carry on this route. Check the price age, the legal option and the budget. The flight time is still shown below.',
             cardProfit: 'Profit',
-            cardInvest: 'Money needed',
-            cardTime: 'Time',
+            cardInvest: 'Capital required',
+            cardTime: 'Duration',
             perHour: '{v} per hour',
             lineGood: '{name} {q} × {m} per SCU',
             whyShip: 'Loaded until the hold is full.',
             whyStock: 'Reported stock is only {n}, so that is all you buy.',
-            whyBudget: 'Your money buys up to {n}.',
+            whyBudget: 'Your budget covers up to {n}.',
             whyBoxes: 'Because of the box sizes only {n} fits.',
             whyDestination: 'The destination takes only {n}.',
             whyGoods: 'Set to load up to {n} goods per stop.',
@@ -620,13 +603,13 @@
             flightNoGateway: 'No gateway between the two systems was found in the game files.',
             flightUnknown: 'Flight time cannot be calculated.',
             loadAuto: '{where}: auto-loading is reported here, so the auto-loading time from the game files, {v}.',
-            loadManualSetting: '{where}: set to always load by hand — {b} preparation + {n} boxes × {s} = {v}.',
-            loadManual: '{where}: no auto-loading reported, so by hand — {b} preparation + {n} boxes × {s} = {v}.',
-            loadManualMissing: '{where}: auto-loading time is not in the game files, so by hand — {b} preparation + {n} boxes × {s} = {v}.',
+            loadManualSetting: '{where}: set to always load manually — {b} preparation + {n} boxes × {s} = {v}.',
+            loadManual: '{where}: no auto-loading reported, so manual loading — {b} preparation + {n} boxes × {s} = {v}.',
+            loadManualMissing: '{where}: auto-loading time is not in the game files, so manual loading — {b} preparation + {n} boxes × {s} = {v}.',
             whereLoad: 'Loading',
             whereUnload: 'Unloading',
             groundLine: 'Departure {d} + arrival {a} + buying and selling {t}. Places on a surface add {atm} per take-off or landing. All of these are our own default guesses.',
-            planTitle: 'Buy, fly, sell — step by step',
+            planTitle: 'Run procedure (buy · fly · sell)',
             planNote: 'Ticks are stored only in this browser.',
             planDone: '{done} of {all} done',
             planClear: 'Clear ticks',
@@ -634,16 +617,16 @@
             stepLoad: 'Load the cargo ({n} boxes)',
             stepFly: 'Fly to {place}',
             stepSell: 'Sell at {place}',
-            stepBackFly: 'Fly back empty to {place}',
-            stepBackBuy: 'Trip back: buy at {place}',
-            stepBackSell: 'Trip back: sell at {place}',
+            stepBackFly: 'Return empty to {place}',
+            stepBackBuy: 'Return leg: buy at {place}',
+            stepBackSell: 'Return leg: sell at {place}',
             buyLine: '{name} {q} · {p} per SCU · total {sum}',
             sellLine: '{name} {q} · {p} per SCU · total {sum}',
             boxLine: 'Boxes: {list}',
             boxItem: '{scu}\u00a0SCU × {n}',
             boxesAssumed: 'box sizes not reported, assumed',
             loadAutoShort: 'auto-loading about {v}',
-            loadManualShort: 'by hand about {v}',
+            loadManualShort: 'manual, about {v}',
             flyShort: 'flight about {v}',
             flyUnknown: 'flight time cannot be calculated',
             destFull: 'This sell place is reported full. You may not be able to sell everything.',
@@ -661,15 +644,15 @@
             legalNo: 'Illegal',
             legalUnknown: 'Unknown',
             legalUex: 'by the UEX flag',
-            mine: 'my value',
-            diffPrice: 'My terminal shows a different price',
-            diffTitle: 'Type in the price of {name}',
+            mine: 'manual value',
+            diffPrice: 'Enter terminal price manually',
+            diffTitle: 'Enter price for {name}',
             diffNote: 'The value is stored only in this browser and used as seen just now. When UEX gets a newer report, that report is used.',
             diffBuy: 'Buy price at {place} (aUEC/SCU)',
             diffSell: 'Sell price at {place} (aUEC/SCU)',
             save: 'Save',
             cancel: 'Cancel',
-            diffClear: 'Remove my value',
+            diffClear: 'Clear manual value',
             diffBad: 'Please type a number.',
             fuelTitle: 'Quantum fuel',
             fuelLine: 'This flight needs {need} · tank {tank}',
@@ -681,38 +664,38 @@
             fuelUnit: 'SCU',
             fuelTiny: 'less than 0.01 {unit}',
             fuelAbout: 'about {v} {unit}',
-            compareTitle: 'The same route with other ships',
+            compareTitle: 'Ship comparison',
             compareNote: 'Every ship with a hold, with the same budget and options. Whether a ship can be bought is not considered.',
             colShip: 'Ship',
             colHold: 'Hold',
-            colInvest: 'Money needed',
+            colInvest: 'Capital required',
             useShip: 'Use as my ship',
             myShip: 'my ship',
             compareAll: 'Show all {n} ships',
             compareLess: 'Show top only',
             compareUnknown: 'Left out because the hold size is not in the game files: {list}',
             compareEmpty: 'No ship can carry cargo on this route.',
-            nextTitle: 'Where to go after arriving',
+            nextTitle: 'Follow-on routes',
             nextNote: 'Routes that buy at {place} and sell elsewhere. Calculated with your current budget, without the profit just made.',
             nextEmpty: 'No profitable route starting at the destination was found.',
-            backBudget: 'The trip back is worked out with the profit of the way out added to your budget, so it can cost more than your budget ({b}).',
+            backBudget: 'The return leg is worked out with the outbound profit added to your budget, so its capital required can be higher than your budget ({b}).',
             nextHome: 'back to the start',
             nextCloser: 'closer to the start',
             nextAway: 'further from the start',
-            assumeTitle: 'What this calculation assumes',
+            assumeTitle: 'Calculation assumptions',
             feeLine: 'The auto-loading fee (game file value, unit not confirmed) of {v} is not subtracted from the profit.',
-            handoffTitle: 'Continue on another screen',
+            handoffTitle: 'Related screens',
             marketLinks: 'Prices and trading locations for this route',
             toMarketGood: '{name} prices',
             toMarketFrom: 'Buy place details',
             toMarketTo: 'Sell place details',
-            toTours: 'Extend under Visit multiple stops',
+            toTours: 'Extend as a multi-stop route',
             toHauling: 'Hauling contracts',
             timeTitle: 'Time settings',
             timeNote: 'The values below are not in the game files; they are our own default guesses. Change them to match how you play and the times on every trade screen follow. Auto-loading and quantum flight times are estimates calculated from game file values.',
-            timeLoading: 'How cargo is loaded',
+            timeLoading: 'Loading method',
             timeLoadingAuto: 'Automatically where auto-loading is reported',
-            timeLoadingManual: 'Always by hand',
+            timeLoadingManual: 'Always manual',
             timeDefault: 'default {n} s',
             timeReset: 'Back to the defaults',
             seconds: 's',
@@ -720,8 +703,8 @@
             t_landingSeconds: 'Arrival: end of quantum to landed or docked',
             t_atmosphereSeconds: 'Extra per take-off or landing at a place on a surface',
             t_terminalSeconds: 'One buy or one sell at the terminal',
-            t_manualBaseSeconds: 'Preparation when loading or unloading by hand',
-            t_manualBoxSeconds: 'Per box when moving by hand',
+            t_manualBaseSeconds: 'Manual loading: setup',
+            t_manualBoxSeconds: 'Manual loading: per box',
             t_sameBodySeconds: 'Between two places on the same planet or moon',
             t_jumpSeconds: 'Passing a jump point',
             namesMissing: 'Good names could not be fetched, so numbers are shown. Legality is unknown too.',
@@ -760,7 +743,7 @@
         prices: 'loading', priceError: null, market: [], terminals: [], commodities: null, names: 'loading', meta: null,
         fuel: 'idle', fuelError: null, fuelRows: [], fuelMeta: null, fuelByPlace: new Map(), // wave1:routes
     };
-    const view = { c: null, from: null, to: null, sort: 'perHour', st: false, full: false, fresh: false, d: null, limit: pageSize, law: '', pad: false, fuel: false };
+    const view = { c: null, from: null, to: null, sort: 'perHour', st: false, full: false, fresh: false, d: null, limit: pageSize, law: '', fuel: false };
     compactList.addEventListener('change', ({ matches }) => {
         const next = matches ? 10 : 20;
         if (view.limit === pageSize) view.limit = next;
@@ -930,7 +913,7 @@
         };
     }
 
-    // ── wave1:routes — 관할 · 착륙장 · 연료 가격 (게임 자료와 UEX 보고를 읽기만 한다) ──────────
+    // ── wave1:routes — 관할 · 연료 가격 (게임 자료와 UEX 보고를 읽기만 한다) ──────────
     // 관할: 'uee'(UEE 이거나 UEE 법을 물려받는 곳) | 'out'(그 밖) | 'unknown'(게임 자료와 잇지 못한 곳)
     function lawGroup(id) {
         const entry = terminal(id);
@@ -951,21 +934,6 @@
         if (group === 'unknown') return H.unknown('game');
         const name = H.name(data.world?.jurisdictions?.[entry.law]?.name) || entry.law;
         return `${name} (${t(group === 'uee' ? 'lawGroupUee' : 'lawGroupOut')})`;
-    }
-
-    // 내 함선에 필요한 착륙장 등급. 함선을 고르지 않았거나, 지상 차량이거나, 크기 등급이 없으면 null(모름).
-    function shipPadNeed() {
-        const ship = window.VOLT_SHIPDB_CANONICAL?.getShip?.(shared().ship);
-        if (!ship || ship.platform === 'ground') return null;
-        return SIZE_TO_PAD[ship.size] || null;
-    }
-
-    // 'fit' | 'small' | 'unknown'. 곳마다 가장 큰 착륙장 · 격납고 등급만 자료에 있다.
-    function padFit(id, need) {
-        const entry = terminal(id);
-        const best = entry ? Math.max(PAD_ORDER.indexOf(entry.pad), PAD_ORDER.indexOf(entry.hangar)) : -1;
-        if (!need || best < 0) return 'unknown';
-        return best >= PAD_ORDER.indexOf(need) ? 'fit' : 'small';
     }
 
     // 상품 터미널과 같은 정거장 · 도시 · 전초기지에 있는 연료 터미널의 가격 줄. 없으면 null.
@@ -1195,9 +1163,8 @@
     function rankAll() {
         const s = E.settings(settings());
         const f = listFilters();
-        // wave1:routes — 관할 · 착륙장 좁히기는 엔진 결과에서 곳의 게임 자료만 보고 거른다.
-        const padNeed = view.pad ? shipPadNeed() : null;
-        const key = JSON.stringify([settingsKey(s), f, view.law, view.pad, padNeed]);
+        // wave1:routes — 관할 좁히기는 엔진 결과에서 곳의 게임 자료만 보고 거른다.
+        const key = JSON.stringify([settingsKey(s), f, view.law]);
         const sig = `${key}|${timeBucket(s)}`;
         if (rankCache && rankCache.sig === sig) {
             sortRoutes(rankCache);
@@ -1214,7 +1181,7 @@
         const routes = [];
         const byKey = new Map();
         let timeUnknown = 0;
-        const place = { lawUnknown: 0, lawOther: 0, padSmall: 0, padUnknown: 0, padSkipped: view.pad && !padNeed };
+        const place = { lawUnknown: 0, lawOther: 0 };
         for (const [id, solos] of forward.pairs) {
             const best = bestLoad(s, solos[0].from, solos[0].to, solos, s.budget, f.fullLoadOnly);
             if (!best) continue;
@@ -1222,11 +1189,6 @@
                 const groups = [lawGroup(best.from), lawGroup(best.to)];
                 if (groups.includes('unknown')) { place.lawUnknown += 1; continue; }
                 if (groups.some((group) => group !== view.law)) { place.lawOther += 1; continue; }
-            }
-            if (padNeed) {
-                const fits = [padFit(best.from, padNeed), padFit(best.to, padNeed)];
-                if (fits.includes('small')) { place.padSmall += 1; continue; }
-                if (fits.includes('unknown')) place.padUnknown += 1;
             }
             const route = { ...best, goodIds: solos.map((solo) => solo.goods[0].c) };
             if (!route.time.known) timeUnknown += 1;
@@ -1506,9 +1468,8 @@
         view.st = source.st === '1';
         view.full = source.full === '1';
         view.fresh = source.fresh === '1';
-        // wave1:routes — law=uee|out 관할 · pad=1 착륙장 · fuel=1 연료 가격 목록을 펼친 채로
+        // wave1:routes — law=uee|out 관할 · fuel=1 연료 가격 목록을 펼친 채로
         view.law = source.law === 'uee' || source.law === 'out' ? source.law : '';
-        view.pad = source.pad === '1';
         if (source.fuel === '1' && !view.fuel) ui.fuelScroll = true;
         view.fuel = source.fuel === '1';
         ui.fuelOpen = view.fuel;
@@ -1530,7 +1491,7 @@
             d: view.d || (view.from && view.to && view.from !== view.to ? '0' : null),
             sort: view.sort === 'perHour' ? null : view.sort,
             st: view.st ? 1 : null, full: view.full ? 1 : null, fresh: view.fresh ? 1 : null,
-            law: view.law || null, pad: view.pad ? 1 : null, fuel: view.fuel ? 1 : null, // wave1:routes
+            law: view.law || null, fuel: view.fuel ? 1 : null, // wave1:routes
         };
     }
 
@@ -1688,7 +1649,6 @@
         if (view.full) list.push(t('filterFull'));
         if (view.fresh) list.push(t('filterFresh'));
         if (view.law) list.push(t(view.law === 'uee' ? 'filterLawUee' : 'filterLawOut')); // wave1:routes
-        if (view.pad) list.push(t('filterPad'));
         return list;
     }
 
@@ -1748,10 +1708,8 @@
                 ${check('routes-st', 'st', t('stationsOnly'), view.st)}
                 ${check('routes-full', 'full', t('fullOnly'), view.full)}
                 ${check('routes-fresh', 'fresh', t('freshOnly'), view.fresh)}
-                <label class="routes-check"><input type="checkbox" id="routes-pad" data-act="pad" aria-describedby="routes-pad-note"${view.pad ? ' checked' : ''}><span>${esc(t('padOnly'))} <span class="routes-est">${esc(t('estimate'))}</span></span></label>
                 ${filtered ? `<button type="button" class="routes-btn" id="routes-clear" data-act="clear">${esc(t('clearFilters'))}</button>` : ''}
             </div>
-            <p class="routes-hint" id="routes-pad-note">${esc(view.pad && !shipPadNeed() ? `${t('padNeedShip')} ` : '')}${esc(t('padNote'))}</p>
             ${hidden}
             ${drawMine('routes-mine', null)}
         </details>`;
@@ -1797,9 +1755,6 @@
         // wave1:routes
         if (stats.lawUnknown) lines.push(t('statLawUnknown', { n: H.num(stats.lawUnknown) }));
         if (stats.lawOther) lines.push(t('statLawOther', { n: H.num(stats.lawOther) }));
-        if (stats.padSmall) lines.push(t('statPadSmall', { n: H.num(stats.padSmall) }));
-        if (stats.padUnknown) lines.push(t('statPadUnknown', { n: H.num(stats.padUnknown) }));
-        if (stats.padSkipped) lines.push(t('padNeedShip'));
         const illegal = (stats.illegal || 0) + (stats.legalUnknown || 0);
         const legal = illegal ? ` ${esc(t('statIllegal', { n: H.num(illegal) }))}${linkSetup ? '' : ` <button type="button" class="routes-link" id="routes-show-illegal" data-act="show-illegal">${esc(t('showIllegal'))}</button>`}` : '';
         const names = o.legalOnly && !namesKnown() && data.market.length
@@ -2180,31 +2135,29 @@
         return row ? fuelPair(row) : `<span class="routes-muted">${esc(t('fuelNoPlace'))}</span>`;
     }
 
-    function padCell(id, need) {
+    // 시설의 착륙장 · 격납고 등급(게임 자료). 함선에 맞는지는 판단하지 않는다 — 함선별 착륙장 등급이 게임 자료에 없다.
+    function padCell(id) {
         const entry = terminal(id);
         const parts = [];
         if (entry?.pad) parts.push(t('padClass', { v: t(`size_${entry.pad}`) }));
         if (entry?.hangar) parts.push(t('hangarClass', { v: t(`size_${entry.hangar}`) }));
         if (!parts.length) return esc(H.unknown('game'));
-        const fit = padFit(id, need);
-        const verdict = fit === 'unknown' ? '' : ` — ${esc(t(fit === 'fit' ? 'padFit' : 'padSmall'))} <span class="routes-est">${esc(t('estimate'))}</span>`;
-        return `${esc(parts.join(' · '))}${verdict}`;
+        return esc(parts.join(' · '));
     }
 
     function drawPlaces(route) {
-        const need = shipPadNeed();
         const card = (id) => `<div class="routes-place">
                 <p class="routes-place-name"><strong>${esc(placeName(id))}</strong> <small class="routes-muted">${esc(placeWhere(id))}</small></p>
                 <dl class="routes-facts">
                     <div><dt>${esc(t('placeFuel'))}</dt><dd>${fuelCell(id)}</dd></div>
                     <div><dt>${esc(t('placeLaw'))}</dt><dd>${esc(lawText(id))}</dd></div>
-                    <div><dt>${esc(t('placePad'))}</dt><dd>${padCell(id, need)}</dd></div>
+                    <div><dt>${esc(t('placePad'))}</dt><dd>${padCell(id)}</dd></div>
                 </dl>
             </div>`;
         return `<section class="routes-block" aria-labelledby="routes-places-title">
             <h4 id="routes-places-title">${esc(t('placesTitle'))}</h4>
             <div class="routes-places">${card(route.from)}${card(route.to)}</div>
-            <details class="routes-fold routes-places-note"><summary>${esc(t('placeFuel'))} · ${esc(t('placePad'))}: ${esc(H.lang() === 'ko' ? '어떻게 읽나요' : 'how to read this')}</summary>
+            <details class="routes-fold routes-places-note"><summary>${esc(t('placeFuel'))} · ${esc(t('placePad'))}: ${esc(H.lang() === 'ko' ? '보는 법' : 'reading guide')}</summary>
                 <p class="routes-hint">${esc(t('fuelUnitNote'))}</p><p class="routes-hint">${esc(t('padNote'))}</p></details>
             <p class="routes-hint"><a class="routes-link" id="routes-fuel-all" href="${esc(H.buildHash(SECTION, { fuel: 1 }))}">${esc(t('fuelAll'))}</a></p>
         </section>`;
@@ -2326,7 +2279,7 @@
         links.push(`<a class="routes-btn" href="${esc(H.buildHash('tours', { stops: `${route.from},${route.to}` }))}">${esc(t('toTours'))}</a>`);
         links.push(mapLink({ route: [route.from, route.to] }, { name: `${placeName(route.from)} → ${placeName(route.to)}` }));
         links.push(`<a class="routes-btn" href="#hauling">${esc(t('toHauling'))}</a>`);
-        // wave1:routes — 수익 나누기(채광 화면의 탭)로 이 경로의 이익을 넘긴다. 돌아오는 길을 켰으면 왕복 이익이다.
+        // wave1:routes — 수익 분배(채광 화면의 탭)로 이 경로의 이익을 넘긴다. 돌아오는 길을 켰으면 왕복 이익이다.
         const share = Math.round(shownTotals(route).profit);
         if (share > 0) links.push(`<a class="routes-btn" id="routes-to-payout" href="${esc(H.buildHash('mining', { tab: 'split', total: share }))}">${esc(t('toPayout'))}</a>`);
         return `<section class="routes-block" aria-labelledby="routes-handoff-title"><h4 id="routes-handoff-title">${esc(t('handoffTitle'))}</h4><div class="routes-actions">${links.join('')}</div></section>`;
@@ -2650,7 +2603,7 @@
             view.limit = Math.min(500, view.limit + pageSize);
             requestDraw();
         } else if (act === 'clear') {
-            Object.assign(view, { c: null, from: null, to: null, st: false, full: false, fresh: false, law: '', pad: false, limit: pageSize });
+            Object.assign(view, { c: null, from: null, to: null, st: false, full: false, fresh: false, law: '', limit: pageSize });
             focusAfterDraw = ui.filtersOpen ? 'routes-good' : 'routes-count'; // 접힌 구역 안의 칸에는 초점을 둘 수 없다
             syncHash(false);
             requestDraw();
@@ -2808,7 +2761,6 @@
             else if (act === 'full') view.full = target.checked;
             else if (act === 'fresh') view.fresh = target.checked;
             else if (act === 'law') view.law = value === 'uee' || value === 'out' ? value : ''; // wave1:routes
-            else if (act === 'pad') view.pad = target.checked;
             else if (act === 'quick-scu') {
                 const raw = String(value).trim();
                 const amount = Number(raw);

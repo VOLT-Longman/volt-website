@@ -184,7 +184,7 @@ test('route 주소: 번호가 붙고 구간마다 실제 거리가 나오며, �
     await expect(legs.nth(2)).toContainText(S.get(link.a.station).name.ko.replace(/\s*\[.*$/, ''));
     await expect(legs.nth(2)).toContainText(gm(metres(S.get(stops[2]).pos, link.a.pos)));
     await expect(legs.nth(2)).toContainText(gm(metres(link.b.pos, P.get(stops[3]).pos)));
-    await expect(card).toContainText('점프 구간의 길이와 걸리는 시간은 게임 자료에 없습니다');
+    await expect(card).toContainText('점프 구간의 길이와 소요 시간은 게임 자료에 없습니다');
 
     // 지도: 이 행성계의 세 곳에 번호, 구간 선 3개(마지막은 점프 포인트까지 점선).
     // 로어빌(1)과 HUR-L1(2)은 멀리서 보면 허스턴 한 점에 겹치므로 번호를 한 표지에 묶는다. 번호 셋이 모두 보여야 한다.
@@ -657,7 +657,7 @@ test('정보 칸: 임시 천체의 크기·그림 없는 천체·숨은 곳 수�
     expect(S.get('RR_JP_StantonPyro').uexLive).toEqual([252]);
     await page.evaluate(() => window.VOLT_STARMAP.open({ focus: 'RR_JP_StantonPyro' }));
     await expect(info.locator('a.starmap-out[href^="#market"]')).toHaveCount(1);
-    await expect(info.locator('a.starmap-out[href="#market?t=252"]')).toHaveText('여기서 사고파는 상품 보기');
+    await expect(info.locator('a.starmap-out[href="#market?t=252"]')).toHaveText('이곳 거래 상품');
     expect(await tracker.problems()).toEqual([]);
 });
 

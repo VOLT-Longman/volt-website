@@ -18,7 +18,7 @@ Set `FLEET_TOOLS_REQUIRE_MEMBERSHIP=true` in Pages and redeploy to restore their
 |---|---|---|---|---|---|
 | `#routes` | 무역 경로 / Trade Routes | 무역 (Trade) | `#routes-app` | `window.VOLT_ROUTES` | `js/routes.js`, `css/routes.css` |
 | `#market` | 시세 / Prices | 무역 (Trade) | `#market-app` | `window.VOLT_MARKET` | `js/market.js`, `css/market.css` |
-| `#tours` | 여러 곳 돌기 / Multi-stop route (Routes tab) | 무역 (Trade) | `#tours-app` | `window.VOLT_TOURS` | `js/tours.js`, `css/tours.css` |
+| `#tours` | 다중 경유 / Multi-stop route (Routes tab) | 무역 (Trade) | `#tours-app` | `window.VOLT_TOURS` | `js/tours.js`, `css/tours.css` |
 | `#missions` | 임무 찾기 / Mission Finder | 임무 · 채광 · 제작 | `#missions-app` | `window.VOLT_MISSIONS` | `js/missions.js`, `css/missions.css` |
 | `#fabricator` | 제작 / Crafting | 임무 · 채광 · 제작 | `#fabricator-app` | `window.VOLT_FABRICATOR` | `js/fabricator.js`, `css/fabricator.css` |
 | `#mining` (existing) | 채광 / Mining | 임무 · 채광 · 제작 | `#mining-app` | `window.VOLT_MINING` (existing shape, see 2.2) | `js/mining.js`, `css/mining-extra.css` |
@@ -194,11 +194,11 @@ Unknown keys and unknown ids must be ignored quietly (show the default view), ne
 | Where | Address | Files | What it is |
 |---|---|---|---|
 | Ship DB tabs | `#ships?tab=rank\|table\|size` · `stat`, `ord`, `cls`, `role`, `mfr`, `fly=1`, `cols`, `sort`, `ids`, `n` | `js/ship-rank.js`, `css/ship-rank.css` (loaded by `js/ships.js` when a `tab` is in the address) | 순위 · 표로 비교 · 크기 비교 (ranking, compare table with CSV, to-scale boxes) |
-| Prices → 화물선 고르기 | `#market?tab=ships` · `mix` = `"<SCU>x<count>,…"`, `est=1`, `min=1`, `fit=1`, `cmp` (up to 3 ship ids) | `js/cargo-fit.js`, `css/cargo-fit.css` (shared entry `cargo-fit`) | "들어가나?" — will this box mix fit each ship's hold |
-| Mining → 수익 나누기 | `#mining?tab=split` · `total`, `cost`, `cut`, `w`, `r`, `u`, `n` (names only in a "주소 공유" link) | `js/payout.js`, `css/payout.css` (shared entry `payout`) | payout splitter; the routes detail links here with `total` only |
-| Routes | `law` = `uee` \| `out` · `pad=1` (estimate) · `fuel=1` opens the fuel price list | `js/routes.js`, `css/routes.css` (blocks marked `wave1:routes`) | jurisdiction / landing pad filters, place info, fuel prices from `/api/uex/fuel` |
+| Prices → 화물선 선택 | `#market?tab=ships` · `mix` = `"<SCU>x<count>,…"`, `est=1`, `min=1`, `fit=1`, `cmp` (up to 3 ship ids) | `js/cargo-fit.js`, `css/cargo-fit.css` (shared entry `cargo-fit`) | "적재 검토" (Cargo fit check) — will this box mix fit each ship's hold |
+| Mining → 수익 분배 | `#mining?tab=split` · `total`, `cost`, `cut`, `w`, `r`, `u`, `n` (names only in a "주소 공유" link) | `js/payout.js`, `css/payout.css` (shared entry `payout`) | payout splitter; the routes detail links here with `total` only. The Trade Hub card, the 활동 (Activities) menu entry (`data-nav-tool="payout"`, also in the mobile menu and footer) and the site search shortcut all open `#mining?tab=split` directly |
+| Routes | `law` = `uee` \| `out` · `fuel=1` opens the fuel price list (an old `pad=1` is ignored) | `js/routes.js`, `css/routes.css` (blocks marked `wave1:routes`) | jurisdiction filter, place info (largest pad / hangar class from game data), fuel prices from `/api/uex/fuel`. The landing pad filter was removed: the game files hold no pad class per ship, and we do not guess one from the size class. |
 | 공식·외부 도구 (Fleet menu) | `#links?g=official\|hangar\|ccu\|maps\|trade\|wiki` | `js/links.js`, `css/links.css` (section entry `links`) | curated official RSI pages and community tools (never Erkul) |
-| Detail blocks | none of its own | `js/obtain.js`, `css/obtain.css`, `data/obtain/index.json` (built by `scripts/obtain/build-obtain-index.mjs`) | "구하는 방법 · 어디에 쓰이나" inside loadout part, gear, attachment and blueprint details |
+| Detail blocks | none of its own | `js/obtain.js`, `css/obtain.css`, `data/obtain/index.json` (built by `scripts/obtain/build-obtain-index.mjs`) | "획득 경로 · 사용처" (How to obtain · Used by) inside loadout part, gear, attachment and blueprint details |
 | Every tool screen + footer | none | `js/helper-common.js` (`dataStamp`, status chip), `data/build-info.json`, `functions/api/status.js` | game-data stamp line and RSI server status chip (see section 4) |
 
 New Functions: `GET /api/status` (`functions/api/status.js`, public, edge cache 5 min, tests `tests/functions/status.test.mjs`) and

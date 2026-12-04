@@ -45,16 +45,16 @@ async function noSidewaysScroll(page) {
 
 const app = (page) => page.locator('#fabricator-app');
 
-test('설계도 찾기: 검색 · 분류 · 얻는 방법 · 재료 포함/제외', async ({ page }) => {
+test('설계도 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제외', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page);
     await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
-    await app(page).getByRole('button', {name:'얻는 법 모름', exact:true}).click();
+    await app(page).getByRole('button', {name:'획득 경로 미확인', exact:true}).click();
     await expect(app(page).locator('.fab-count')).toHaveText('871개 중 60개 표시');
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
 
-    // 처음부터 가진 설계도 8개
+    // 기본 보유 설계도 8개
     await app(page).locator('[data-act="own"][data-id="default"]').click();
     await expect(app(page).locator('.fab-count')).toHaveText('8개');
     await expect(page).toHaveURL(/#fabricator\?own=default$/);
@@ -93,7 +93,7 @@ test('설계도 찾기: 검색 · 분류 · 얻는 방법 · 재료 포함/제�
     await expect(app(page).locator('.fab-list > li')).toHaveCount(2);
     const row = app(page).locator('.fab-list > li').filter({ has: page.locator('[data-act="bp"][data-id="BP_CRAFT_behr_pistol_ballistic_01"]') });
     await expect(row.locator('.fab-rowname')).toHaveText('S-38 권총');
-    await expect(row.locator('.fab-tag')).toHaveText('처음부터 가진 설계도');
+    await expect(row.locator('.fab-tag')).toHaveText('기본 보유 설계도');
     // 검색어와 이름이 똑같은 설계도가 맨 앞에 온다
     await expect(app(page).locator('.fab-list > li').first().locator('.fab-rowname')).toHaveText('S-38 권총');
     // 줄의 ＋ 는 화면을 다시 그리지 않고 탭 숫자와 안내만 바꾼다
@@ -111,8 +111,8 @@ test('설계도 상세: 칸별 재료 · 단위 · 최소 품질 · 품질에 �
     const detail = app(page).locator('.fab-detail');
     await expect(detail.locator('h3')).toHaveText('S-38 권총');
     await expect(detail.locator('.fab-facts')).toContainText('1분 30초');
-    await expect(detail.locator('.fab-headside')).toContainText('처음부터 가진 설계도');
-    await expect(detail).toContainText('처음부터 가지고 있는 설계도입니다.');
+    await expect(detail.locator('.fab-headside')).toContainText('기본 보유 설계도');
+    await expect(detail).toContainText('기본 보유 설계도입니다.');
 
     const slots = detail.locator('.fab-slot');
     await expect(slots).toHaveCount(3);
@@ -180,8 +180,8 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     const rows = app(page).locator('.fab-table tbody tr');
     await expect(rows).toHaveCount(37);
     const carinite = rows.filter({ hasText: '카리나이트' });
-    await expect(rows.filter({ hasText: '요르만디' })).toContainText('얻는 곳이 우리 자료에 없음');
-    await expect(carinite.getByRole('link', { name: '캐는 곳 보기' })).toHaveAttribute('href', '#mining?m=Carinite');
+    await expect(rows.filter({ hasText: '요르만디' })).toContainText('획득처가 우리 자료에 없음');
+    await expect(carinite.getByRole('link', { name: '채광 위치 보기' })).toHaveAttribute('href', '#mining?m=Carinite');
     await expect(carinite).toContainText('낱개');
     await carinite.locator('[data-act="mat-show"]').click();
     await expect(page).toHaveURL(/#fabricator\?mat=Carinite$/);
@@ -355,7 +355,7 @@ test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복�
     // 받은 목록을 내 목록에 더하기
     await page.goto('/?lang=ko#fabricator?tab=cart&list=BP_CRAFT_volt_lmg_energy_01.4');
     await app(page).locator('[data-act="shared-merge"]').click();
-    await expect(app(page).locator('.fab-live')).toHaveText('받은 목록을 내 목록에 더했습니다.');
+    await expect(app(page).locator('.fab-live')).toHaveText('받은 목록을 내 목록에 추가했습니다.');
     await expect(app(page).locator('.fab-shared')).toHaveCount(0);
     expect(await saved()).toBe(`${mine},BP_CRAFT_volt_lmg_energy_01.5`);
 
@@ -457,7 +457,7 @@ test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ pa
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?bp=NOPE&mat=Nothing&cat=zzz&pool=none&sub=x&sz=y&own=q', 'en');
     await expect(app(page).locator('.fab-count')).toHaveText('showing 60 of 762');
-    await expect(app(page).locator('.fab-hint')).toHaveText('Pick a blueprint to see its materials and how to get it.');
+    await expect(app(page).locator('.fab-hint')).toHaveText('Select a blueprint to see its materials and how to obtain it.');
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
     await app(page).locator('#fab-q').fill('S-38 Pistol');
     await app(page).locator('.fab-list [data-act="bp"][data-id="BP_CRAFT_behr_pistol_ballistic_01"]').click();

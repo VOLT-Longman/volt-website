@@ -110,7 +110,7 @@ test('사다릭스 제작 재료에서 손 채광 기록까지 확인한다', as
     await mockApi(page, { fleet: true });
     await gotoSection(page, '#fabricator?tab=mats');
     const row = page.locator('.fab-table tbody tr').filter({ hasText: '사다릭스' });
-    await row.getByRole('link', { name: '캐는 곳 보기' }).click();
+    await row.getByRole('link', { name: '채광 위치 보기' }).click();
     const detail = page.locator('.mining-detail');
     await expect(detail.locator('h3')).toContainText('사다릭스');
     await expect(detail).toContainText('정확한 채광 위치');
@@ -138,7 +138,7 @@ test('장소 상세: 신호 값과 무리 개수, 식물, 잔해, 품질 값, �
     await page.goto('/#mining?tab=location&loc=AaronHalo');
     await expect(detail.locator('h3')).toContainText('아론 헤일로');
     const salvage = detail.locator('.mining-group', { hasText: '잔해 하나에서 나오는 자재 양은 게임 자료에 없습니다' });
-    await expect(salvage.locator('caption').first()).toContainText('통째 잔해');
+    await expect(salvage.locator('caption').first()).toContainText('선체 잔해');
     await expect(salvage).toContainText('고철 더미');
     // 고정 자리 목록(동굴): 어느 동굴인지 모른다고 적는다.
     await page.goto('/#mining?tab=location&loc=Cave_Prison_Harvestables');
@@ -199,7 +199,7 @@ test('표 보기와 CSV: 강한 CSP 에서도 data: 주소로 내려받고, 표 
     expect(csv.charCodeAt(0)).toBe(0xFEFF);
     const lines = csv.slice(1).split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('장소,행성계,종류,할 수 있는 일,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
+    expect(lines[0]).toBe('장소,행성계,종류,활동,게임 안 장소,암석 종류,광물 종류,식물,잔해 묶음,함선 암석 신호 값');
     expect(lines[1]).toContain('글레시엠 고리,닉스,소행성대,함선 채광 / 잔해 수거,');
     expect(lines[1]).toContain('"3,200–4,300"');
     await expect(page.locator('.mining-notice')).toContainText('CSV 파일을 만들었습니다');
@@ -588,7 +588,7 @@ test('광물 목록: 최근 보고 가격에 나이를 적고, 가격 보고 기
     await expect(page.locator('.mining-list thead')).toContainText('(15일 이내)');
 });
 
-test('광물 목록: 시세를 못 받으면 이유와 다시 받기 단추가 나오고, 다시 받으면 시세가 채워진다', async ({ page }) => {
+test('광물 목록: 시세를 못 받으면 이유와 새로고침 단추가 나오고, 새로고침하면 시세가 채워진다', async ({ page }) => {
     await mockApi(page, { fleet: true });
     let status = 401;
     await page.route('**/api/uex/commodities*', (route) => (status ? route.fulfill({ status, json: { error: 'x' } }) : route.fulfill({ json: { status: 'ok', data: [{ id: 33, name: 'Gold', price_sell: 28870 }] } })));
@@ -626,7 +626,7 @@ test('출처 줄과 탭 줄: 정제소 화면은 수율 보너스 출처를 적�
     await page.keyboard.press('Home');
     await expect(page.locator('#mining-view-mineral')).toBeFocused();
     await page.keyboard.press('ArrowLeft');
-    await expect(page.locator('#mining-view-split')).toBeFocused(); // wave1:payout — 마지막 탭은 수익 나누기
+    await expect(page.locator('#mining-view-split')).toBeFocused(); // wave1:payout — 마지막 탭은 수익 분배
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#mining-view-ref')).toBeFocused();
     expect(await page.locator('.mining-tab[tabindex="0"]').count()).toBe(1);

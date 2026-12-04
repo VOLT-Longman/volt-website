@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * "구하는 방법 · 어디에 쓰이나" 찾아보기 표 → data/obtain/index.json
+ * "획득 경로 · 사용처" 찾아보기 표 → data/obtain/index.json
  *
  * 화면(js/obtain.js)이 큰 자료(임무 6 MB, 설계도 0.5 MB, 함선 파일 223개)를 브라우저에서 훑지 않도록,
  * 이미 저장소에 있는 VOLT 자료에서 필요한 것만 미리 묶어 둔다. 게임 파일을 다시 읽지 않고 외부에 접속하지 않는다.

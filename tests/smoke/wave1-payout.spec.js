@@ -4,7 +4,7 @@ const path = require('node:path');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection, trackConsoleErrors, newEnglishContext } = require('./helpers');
 
-// 수익 나누기 (#mining?tab=split, js/payout.js): 적은 숫자만 쓰는 계산기. 게임 자료 · 시세 · 서버 요청이 없다.
+// 수익 분배 (#mining?tab=split, js/payout.js): 적은 숫자만 쓰는 계산기. 게임 자료 · 시세 · 서버 요청이 없다.
 // 화면 사진은 PAYOUT_SHOTS 폴더가 있을 때만 남긴다(없으면 건너뛴다).
 const SHOTS = process.env.PAYOUT_SHOTS || '';
 async function shot(page, name) {
@@ -39,9 +39,9 @@ test('PC 한국어: 총액 · 사람 · 함대 몫을 적으면 한 사람 몫�
     const api = [];
     page.on('request', (request) => { if (/\/api\/|\/data\//.test(request.url()) && /payout/.test(request.url())) api.push(request.url()); });
     await openSplit(page);
-    await expect(page.locator('.mining-tab')).toHaveText(['광물별', '장소별', '신호값으로 찾기', '정제소 찾기', '수익 나누기']);
+    await expect(page.locator('.mining-tab')).toHaveText(['광물별', '장소별', '신호값 검색', '정제소 찾기', '수익 분배']);
     await expect(page.locator('#mining-view-split')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('#payout-title')).toHaveText('수익 나누기');
+    await expect(page.locator('#payout-title')).toHaveText('수익 분배');
     // 첫 필수 입력(총액)이 스크롤 없이 보인다.
     const totalBox = await page.locator('#payout-total').boundingBox();
     expect(totalBox.y + totalBox.height).toBeLessThan(WIDE.height);
@@ -66,7 +66,7 @@ test('PC 한국어: 총액 · 사람 · 함대 몫을 적으면 한 사람 몫�
     await page.locator('#payout-cut').fill('10');
     // 100만 − 함대 10만 = 90만. 비율 1.5 : 1 : 1 → 385,714 · 257,142 · 257,142, 남는 금액 2.
     await expect(page.locator('.payout-fleet')).toHaveText(/함대 몫 10%\s*100,000\saUEC/);
-    await expect(page.locator('#payout-summary')).toHaveText(/나눌 금액 900,000\saUEC · 3명/);
+    await expect(page.locator('#payout-summary')).toHaveText(/분배 금액 900,000\saUEC · 3명/);
     await expect(page.locator('.payout-list .payout-amount')).toHaveText([/^385,714\saUEC$/, /^257,142\saUEC$/, /^257,142\saUEC$/]);
     await expect(page.locator('.payout-list .payout-who-name')).toHaveText(['길동', '춘향', '3번']);
     await expect(page.locator('.payout-list .payout-role-tag')).toHaveText(['채광', '호위']);
@@ -82,7 +82,7 @@ test('PC 한국어: 총액 · 사람 · 함대 몫을 적으면 한 사람 몫�
     await expect(page.locator('#payout-status')).toHaveText('글을 복사했습니다. 디스코드에 붙여 넣으세요.');
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied.split(/\r?\n/)).toEqual([ // Windows 클립보드는 줄 끝을 CRLF 로 돌려준다
-        '**수익 나누기**', '총액 1,000,000 aUEC', '함대 몫 10% → 100,000 aUEC', '나눌 금액 900,000 aUEC · 3명',
+        '**수익 분배**', '총액 1,000,000 aUEC', '함대 몫 10% → 100,000 aUEC', '분배 금액 900,000 aUEC · 3명',
         '1. 길동 (채광 · 비율 1.5) — 385,714 aUEC', '2. 춘향 (비율 1) — 257,142 aUEC', '3. 3번 (호위 · 비율 1) — 257,142 aUEC', '남는 금액 2 aUEC',
     ]);
     await page.locator('#payout-share').click();
@@ -183,7 +183,7 @@ test('휴대폰 390px 한국어: 옆으로 넘치지 않고, 판매액에서 비
     await page.locator('#payout-name-0').fill('아주긴이름을가진함대원입니다정말로길어요');
     await page.locator('#payout-role-1').selectOption('s');
     await expect(page.locator('.payout-list li')).toHaveCount(5);
-    await expect(page.locator('#payout-summary')).toHaveText(/나눌 금액 116,488,000\saUEC · 5명/);
+    await expect(page.locator('#payout-summary')).toHaveText(/분배 금액 116,488,000\saUEC · 5명/);
     await expect(page.locator('.payout-list .payout-amount').first()).toHaveText(/^23,297,600\saUEC$/);
     expect(await noSideScroll(page)).toBeLessThanOrEqual(1);
     // 한 사람이 한 묶음: 이름이 한 줄, 역할과 비율은 그 아래.
@@ -215,7 +215,7 @@ test('휴대폰 390px 한국어: 옆으로 넘치지 않고, 판매액에서 비
     await expect(page.locator('#payout-out')).toContainText('위에 표시한 칸을 고치면');
     await expect(page.locator('#payout-copy')).toBeDisabled();
     await page.locator('#payout-other').fill('2억');
-    await expect(page.locator('#payout-total-note')).toHaveText('비용이 판매액보다 많습니다. 나눌 돈이 없습니다.');
+    await expect(page.locator('#payout-total-note')).toHaveText('비용이 판매액보다 많습니다. 분배할 금액이 없습니다.');
     await shot(page, 'phone-ko-error');
     await page.locator('#payout-other').fill('');
     for (let index = 0; index < 5; index += 1) await page.locator(`#payout-weight-${index}`).fill('0');
@@ -243,8 +243,8 @@ for (const [label, viewport] of [['PC', WIDE], ['phone', PHONE]]) {
         const page = await context.newPage();
         const errors = trackConsoleErrors(page);
         await openSplit(page);
-        await expect(page.locator('#mining-view-split')).toHaveText('Split the payout');
-        await expect(page.locator('#payout-title')).toHaveText('Split the payout');
+        await expect(page.locator('#mining-view-split')).toHaveText('Payout split');
+        await expect(page.locator('#payout-title')).toHaveText('Payout split');
         await page.locator('#payout-mode-sale').click();
         await page.locator('#payout-total').fill('750k');
         await page.locator('#payout-refine').fill('50,000');
@@ -270,8 +270,8 @@ for (const [label, viewport] of [['PC', WIDE], ['phone', PHONE]]) {
         await shot(page, `${label.toLowerCase()}-en-result`);
         // 화면에서 언어를 바꿔도 적은 값이 남는다.
         await page.evaluate(() => window.VOLT_I18N.setLang('ko'));
-        await expect(page.locator('#payout-title')).toHaveText('수익 나누기');
-        await expect(page.locator('#mining-view-split')).toHaveText('수익 나누기');
+        await expect(page.locator('#payout-title')).toHaveText('수익 분배');
+        await expect(page.locator('#mining-view-split')).toHaveText('수익 분배');
         await expect(page.locator('#payout-name-1')).toHaveValue('Ada');
         await expect(page.locator('.payout-list .payout-role-tag')).toHaveText(['운반']);
         expect(errors).toEqual([]);
@@ -356,7 +356,7 @@ test('엄격한 CSP 아래에서도 위반 없이 열리고, 계산은 정수로
 });
 
 // 검증에서 더한 확인.
-test('휴대폰 채광 첫 화면에서 "수익 나누기" 탭이 밀지 않아도 보이고, 이름의 @ 는 디스코드 호출이 되지 않는다', async ({ page }) => {
+test('휴대폰 채광 첫 화면에서 "수익 분배" 탭이 밀지 않아도 보이고, 이름의 @ 는 디스코드 호출이 되지 않는다', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await mockApi(page, { fleet: true });
     await gotoSection(page, '#mining');
@@ -380,4 +380,68 @@ test('휴대폰 채광 첫 화면에서 "수익 나누기" 탭이 밀지 않아�
     expect(text).not.toContain('@everyone');
     await page.locator('#payout-cut').fill('0.55');
     await expect(page.locator('#payout-cut-note')).toHaveText('0에서 100 사이의 숫자를 적어 주세요(소수 첫째 자리까지).');
+});
+
+test('바로가기: 무역허브 카드 · 상단 메뉴(활동) · 모바일 메뉴 · 사이트 검색이 모두 수익 분배 탭을 바로 연다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.setViewportSize(WIDE);
+    await mockApi(page, { fleet: true });
+    // 무역허브의 "활동" 묶음 카드
+    await gotoSection(page, '#hub');
+    const card = page.locator('#hub .hub-launch a.hub-tool[href="#mining?tab=split"]');
+    await expect(card).toHaveCount(1);
+    await expect(card.locator('strong')).toHaveText('수익 분배');
+    await expect(card.locator('span')).toHaveText('작전 수익을 참여 인원별로 정산');
+    await expect(page.locator('#hub-group-work + .hub-tools a.hub-tool[href="#mining?tab=split"]')).toHaveCount(1);
+    await card.click();
+    await expect(page).toHaveURL(/#mining\?tab=split(&|$)/);
+    await expect(page.locator('#payout-total')).toBeVisible({ timeout: 20000 });
+    await expect(page.locator('#mining-view-split')).toHaveAttribute('aria-selected', 'true');
+
+    // 상단 메뉴 › 활동 › 수익 분배 (다른 화면에서 열어도 첫 탭이 아니라 수익 분배 탭)
+    await gotoSection(page, '#missions');
+    await page.locator('#nav-work-toggle').click();
+    const navLink = page.locator('#nav-work-menu a[href="#mining?tab=split"]');
+    await expect(navLink).toHaveText('수익 분배');
+    await navLink.click();
+    await expect(page.locator('#nav-work-menu')).toBeHidden();
+    await expect(page).toHaveURL(/#mining\?tab=split(&|$)/);
+    await expect(page.locator('#payout-total')).toBeVisible({ timeout: 20000 });
+
+    // 사이트 검색: "수익 분배" 바로가기를 고르면 채광 첫 탭이 아니라 수익 분배 탭이 열린다.
+    await gotoSection(page, '#home');
+    for (const query of ['수익 분배', 'payout']) {
+        await page.locator('#search-toggle').click();
+        await page.locator('#global-search-input').fill(query);
+        const result = page.locator('#search-results .search-result[data-search-hash="#mining?tab=split"]');
+        await expect(result).toHaveCount(1);
+        await expect(result.locator('.search-result-title')).toHaveText('수익 분배');
+        await result.click();
+        await expect(page.locator('#search-overlay')).not.toHaveClass(/active/);
+        await expect(page).toHaveURL(/#mining\?tab=split(&|$)/);
+        await expect(page.locator('#payout-total')).toBeVisible({ timeout: 20000 });
+        await gotoSection(page, '#home');
+    }
+    expect(errors).toEqual([]);
+});
+
+test('바로가기 (휴대폰 · 영어): 모바일 메뉴의 Payout Split 이 수익 분배 탭을 열고, 허브 카드가 넘치지 않는다', async ({ browser }) => {
+    const context = await newEnglishContext(browser, { viewport: PHONE });
+    const page = await context.newPage();
+    await mockApi(page, { fleet: true });
+    await gotoSection(page, '#hub');
+    const card = page.locator('#hub .hub-launch a.hub-tool[href="#mining?tab=split"]');
+    await expect(card.locator('strong')).toHaveText('Payout Split');
+    await expect(card.locator('span')).toHaveText('Split operation earnings among the crew');
+    expect(await noSideScroll(page)).toBeLessThanOrEqual(1);
+    await page.locator('#hamburger').click();
+    const link = page.locator('#mobileMenu a[href="#mining?tab=split"]');
+    await expect(link).toHaveText('Payout Split');
+    await link.scrollIntoViewIfNeeded();
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(48);
+    await link.click();
+    await expect(page.locator('#mobileMenu')).not.toHaveClass(/active/);
+    await expect(page).toHaveURL(/#mining\?tab=split(&|$)/);
+    await expect(page.locator('#payout-total')).toBeVisible({ timeout: 20000 });
+    await context.close();
 });

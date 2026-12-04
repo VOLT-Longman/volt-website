@@ -113,7 +113,7 @@ test('개조: 휴대폰 너비에서는 그림으로 보여 주고, 자리·부�
     await slotRow(page, 'barrel_attach').click();
     await expect(slotRow(page, 'barrel_attach')).toBeFocused();
     await expect(slotRow(page, 'barrel_attach')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#gear-mod-parts-title')).toContainText('총열 부착물 고르기');
+    await expect(page.locator('#gear-mod-parts-title')).toContainText('총열 부착물 선택');
     await expect(page.locator('[data-gear-mod-part^="arma_barrel_"]').first()).toBeVisible();
     await expect(page.locator('[data-gear-mod-part*="optics"]')).toHaveCount(0);
     // 소음기를 단다 → 자리와 수치 표가 바뀐다.

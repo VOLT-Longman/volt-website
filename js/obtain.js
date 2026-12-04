@@ -1,5 +1,5 @@
 /**
- * VOLT "구하는 방법 · 어디에 쓰이나" 묶음 (화면이 아니라, 상세 화면 안에 들어가는 한 칸)
+ * VOLT "획득 경로 · 사용처" 묶음 (화면이 아니라, 상세 화면 안에 들어가는 한 칸)
  *
  * 쓰는 곳: 함선 로드아웃의 부품 상세(js/loadout.js), 개인 장비의 장비 상세 · 무기 개조의 부착물(js/gear.js), 제작의 설계도 상세(js/fabricator.js).
  * 자료: /data/obtain/index.json — scripts/obtain/build-obtain-index.mjs 가 저장소의 게임 자료에서 미리 묶어 둔 작은 표.
@@ -37,20 +37,20 @@
 
     const TEXT = {
         ko: {
-            title: '구하는 방법', titleItem: '이 설계도로 만드는 물건을 구하는 방법', usedTitle: '어디에 쓰이나',
-            loading: '구하는 방법을 불러오는 중입니다…', failed: '구하는 방법 자료를 불러오지 못했습니다.', retry: '다시 시도',
+            title: '획득 경로', titleItem: '제작품 획득 경로', usedTitle: '사용처',
+            loading: '획득 경로를 불러오는 중입니다…', failed: '획득 경로 자료를 불러오지 못했습니다.', retry: '다시 시도',
             buy: '구매', craft: '제작', mission: '임무 보상',
             buyFact: '판매처 {n}곳 · 최저 {price}', buyFactOne: '판매처 1곳 · {price}', buyLoading: '판매처 확인 중', buyHere: '판매처 목록으로 가기', buyGear: '개인 장비 화면에서 판매처 보기',
             buyFailed: '판매처를 확인하지 못했습니다. 판매처가 없다는 뜻은 아닙니다.',
-            craftHas: '설계도 있음', craftMany: '설계도 {n}개', craftDefault: '처음부터 가진 설계도', craftCurrent: '지금 보는 설계도',
+            craftHas: '설계도 있음', craftMany: '설계도 {n}개', craftDefault: '기본 보유 설계도', craftCurrent: '지금 보는 설계도',
             craftOpen: '제작 화면에서 이 설계도 보기',
             missionCount: '임무 {n}개', missionOne: '임무 1개', missionToggle: '임무 목록 펼치기',
-            none: '구할 방법이 자료에 없음',
+            none: '획득 경로가 자료에 없음',
             noneNote: '전리품으로 얻는 물건은 아직 자료가 없어 여기에 나오지 않습니다.',
-            lootNote: '전리품으로 얻는 방법은 아직 자료가 없어 여기에 나오지 않습니다.',
+            lootNote: '전리품 획득 경로는 아직 자료가 없어 여기에 나오지 않습니다.',
             noShopData: '이 종류는 판매처 자료가 없습니다.',
             cheapest: '최저가: {shop} — {price}', priceSource: '판매처 · 가격 출처: UEX',
-            bpList: '스킨·버전별 설계도 {n}개', bpNoName: '이름이 자료에 없는 스킨·버전', bpDefaultTag: '처음부터 가짐',
+            bpList: '스킨·버전별 설계도 {n}개', bpNoName: '이름이 자료에 없는 스킨·버전', bpDefaultTag: '기본 보유',
             bpMissionsList: '이 설계도를 주는 임무 {n}개', itemMissionsList: '이 물건을 바로 주는 임무 {n}개',
             poolNote: '임무는 설계도 묶음을 줍니다. 묶음에서 이 설계도가 꼭 나오는지, 하나만 나오는지는 게임 자료에 없습니다.',
             noTitle: '제목이 게임 자료에 없는 임무', sameTitle: '같은 이름 {n}건', missionOpen: '임무 화면에서 보기',
@@ -59,20 +59,20 @@
             usedNote: '출시가 확인된 함선의 기본 장착만 셉니다.', perShip: '{n}개 장착', shipOpen: '함선DB에서 보기',
         },
         en: {
-            title: 'How to get it', titleItem: 'How to get the item this blueprint makes', usedTitle: 'Used by',
-            loading: 'Loading ways to get this…', failed: 'Could not load the ways to get this.', retry: 'Retry',
+            title: 'How to obtain', titleItem: 'How to obtain the crafted item', usedTitle: 'Used by',
+            loading: 'Loading acquisition sources…', failed: 'Could not load acquisition sources.', retry: 'Retry',
             buy: 'Buy', craft: 'Craft', mission: 'Mission reward',
             buyFact: '{n} shops · from {price}', buyFactOne: '1 shop · {price}', buyLoading: 'Checking shops', buyHere: 'Go to the shop list', buyGear: 'See shops on the Gear screen',
             buyFailed: 'Shops could not be checked. That does not mean there are none.',
-            craftHas: 'Blueprint', craftMany: '{n} blueprints', craftDefault: 'Blueprint owned from the start', craftCurrent: 'The blueprint you are viewing',
+            craftHas: 'Blueprint', craftMany: '{n} blueprints', craftDefault: 'Default blueprint', craftCurrent: 'The blueprint you are viewing',
             craftOpen: 'Open this blueprint in Crafting',
             missionCount: '{n} missions', missionOne: '1 mission', missionToggle: 'Show the mission list',
-            none: 'No way to get this is in the data',
+            none: 'No acquisition source in the data',
             noneNote: 'Items that only drop as loot are not listed here yet: there is no data for them.',
             lootNote: 'Loot sources are not listed here yet: there is no data for them.',
             noShopData: 'There is no shop data for this kind of item.',
             cheapest: 'Lowest price: {shop} — {price}', priceSource: 'Shops and prices: UEX',
-            bpList: '{n} blueprints, one per variant', bpNoName: 'Variant with no name in the data', bpDefaultTag: 'Owned from the start',
+            bpList: '{n} blueprints, one per variant', bpNoName: 'Variant with no name in the data', bpDefaultTag: 'Default',
             bpMissionsList: '{n} missions give this blueprint', itemMissionsList: '{n} missions give this item directly',
             poolNote: 'Missions give a blueprint pool. Whether this blueprint always comes out of the pool, or only one of them does, is not in the game data.',
             noTitle: 'Mission with no title in the game data', sameTitle: '{n} with the same name', missionOpen: 'Open in Missions',
@@ -299,7 +299,7 @@
         parts.push(...extra);
         if (chips.length && price.state !== 'error') parts.push(el('p', { class: 'obtain-note' }, [price.state === 'none' ? t('noShopData') : '', t('lootNote')].filter(Boolean).join(' ')));
 
-        // 어디에 쓰이나 (함선 부품만: 기본으로 달고 나오는 함선)
+        // 사용처 (함선 부품만: 기본으로 달고 나오는 함선)
         if (found.ships) {
             parts.push(el('h4', { class: 'obtain-title' }, t('usedTitle')));
             if (!found.ships.length) parts.push(el('p', { class: 'obtain-note' }, t('usedNone')));

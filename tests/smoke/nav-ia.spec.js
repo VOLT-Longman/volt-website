@@ -207,7 +207,7 @@ test('휴대폰 메뉴: 묶음별 목록에 모든 화면이 한 번씩 있고, 
 
     // 묶음마다 제목(h2)이 목록의 이름이다.
     await expect(menu.locator('.mobile-menu-group-label')).toHaveText(['함대', '함선', '무역', '활동', '지도', '함대 더 알아보기']);
-    await expect(menu.getByRole('list', { name: '활동' }).getByRole('link')).toHaveText(['임무', '채광', '제작', '운송 계약']);
+    await expect(menu.getByRole('list', { name: '활동' }).getByRole('link')).toHaveText(['임무', '채광', '수익 분배', '제작', '운송 계약']);
 
     // 현재 화면
     await expect(menu.locator('a[data-section="loadout"]')).toHaveAttribute('aria-current', 'page');

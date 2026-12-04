@@ -136,7 +136,7 @@ test('순회 무역: 돌아오기·도착지·오래된 보고 제외', async ({
     await expect(first.locator('.tours-stop')).toHaveCount(4);
     await first.locator('[data-act="open"]').click();
     await expect(app.locator('.tours-leg')).toHaveCount(3);
-    await expect(app.locator('.tours-leg').nth(2)).toContainText('돌아오는 길');
+    await expect(app.locator('.tours-leg').nth(2)).toContainText('귀환 구간');
     await expect(app.locator('.tours-leg').nth(2)).toContainText('강철');
     // 도착지를 정하면 그곳에서 끝나는 순회만.
     await app.locator('[data-act="back"]').click();
@@ -169,7 +169,7 @@ test('순회 무역: 주소의 stops 로 계획을 바로 열고, 모르는 값�
     expect(errors).toEqual([]);
 });
 
-test('섞어 싣기: 꼭 실을 상품과 남는 칸 채우기, 한 곳·상품마다 다른 곳', async ({ page }) => {
+test('혼합 적재: 필수 적재 상품과 잔여 공간 채우기, 한 곳·상품마다 다른 곳', async ({ page }) => {
     const errors = await open(page);
     const app = page.locator('#tours-app');
     await app.locator('[data-tab="mix"]').click();
@@ -180,7 +180,7 @@ test('섞어 싣기: 꼭 실을 상품과 남는 칸 채우기, 한 곳·상품�
     await app.locator('[data-act="run-mix"]').click();
     const card = app.locator('.tours-card').first();
     await expect(card).toContainText('40 SCU');
-    await expect(card).toContainText('꼭 실을 상품');
+    await expect(card).toContainText('필수 적재 상품');
     await expect(card).toContainText('정해 둔 양');
     await expect(card).toContainText('+3,200 aUEC');
     await expect(page).toHaveURL(/tab=mix/);
@@ -196,7 +196,7 @@ test('섞어 싣기: 꼭 실을 상품과 남는 칸 채우기, 한 곳·상품�
     expect(errors).toEqual([]);
 });
 
-test('섞어 싣기: 이미 실은 화물을 어디에 팔지와 가는 김에 실을 것', async ({ page }) => {
+test('혼합 적재: 적재 화물 판매처와 경유 추가 적재', async ({ page }) => {
     const errors = await open(page, { hash: '#tours?tab=mix&mix=board&at=1&cg=5:100,109:50:60' });
     const app = page.locator('#tours-app');
     // 주소에 화물이 있으면 바로 계산한다. 알루미늄과 강철을 함께 사 주는 곳은 없다.
@@ -205,8 +205,8 @@ test('섞어 싣기: 이미 실은 화물을 어디에 팔지와 가는 김에 �
     await expect(cards.first()).toContainText('100 SCU');
     await expect(cards.first()).toContainText('15,000 aUEC');
     await expect(cards.first()).toContainText('여기서는 못 파는 상품');
-    await expect(cards.first()).toContainText('산 값을 적으면 계산');
-    await expect(cards.first()).toContainText('가는 김에');
+    await expect(cards.first()).toContainText('매입가 입력 시 계산');
+    await expect(cards.first()).toContainText('경유 추가 적재');
     await expect(cards.nth(1)).toContainText('가득 찼다고 보고됨');
     await expect(app.locator('.tours-pergood')).toContainText('SCU당 150 aUEC');
     await expect(app.locator('.tours-pergood')).toContainText('가격 보고 2시간 전');
@@ -339,7 +339,7 @@ test('순회 무역: 상품 목록만 못 받아도 계산은 되고, 다시 시
     await expect(app.locator('[data-k="tour.legal"]')).toBeChecked();
 });
 
-test('섞어 싣기: 화물칸 크기를 모르는 함선이면 그렇게 말하고, 작은 글씨도 12px 이상이다', async ({ page }) => {
+test('혼합 적재: 화물칸 크기를 모르는 함선이면 그렇게 말하고, 작은 글씨도 12px 이상이다', async ({ page }) => {
     const errors = await open(page, { hash: '#tours?tab=mix&mix=board&at=1&cg=5:100', state: { ...SHIP_STATE, ship: 'ursa' } });
     const app = page.locator('#tours-app');
     await expect(app.locator('.tours-card').first()).toBeVisible();
@@ -358,7 +358,7 @@ for (const width of [375, 1440]) {
         await page.setViewportSize({ width, height: 900 });
         const errors = await open(page, { lang: 'en' });
         const app = page.locator('#tours-app');
-        await expect(app.locator('[data-tab="tour"]')).toHaveText('Visit multiple stops');
+        await expect(app.locator('[data-tab="tour"]')).toHaveText('Multi-stop route');
         await app.locator('[data-k="tour.start"]').selectOption('1');
         await app.locator('[data-act="run-tour"]').focus();
         await page.keyboard.press('Enter');
@@ -373,12 +373,12 @@ for (const width of [375, 1440]) {
             .filter((node) => node.offsetParent !== null && node.getBoundingClientRect().height < 43.5).map((node) => node.outerHTML.slice(0, 80)));
         expect(small, '누르는 곳은 44px 이상').toEqual([]);
         await app.locator('[data-tab="mix"]').click();
-        await expect(app.locator('[data-tab="mix"]')).toHaveText('Mixed cargo');
+        await expect(app.locator('[data-tab="mix"]')).toHaveText('Mixed load');
         await expect(app.locator('[data-act="run-mix"]')).toHaveText('Calculate');
         await expectNoSidewaysScroll(page);
         // 언어를 바꾸면 화면 글자가 바뀐다.
         await page.evaluate(() => window.VOLT_I18N.setLang('ko'));
-        await expect(app.locator('[data-act="run-mix"]')).toHaveText('계산하기');
+        await expect(app.locator('[data-act="run-mix"]')).toHaveText('계산');
         expect(errors).toEqual([]);
     });
 }

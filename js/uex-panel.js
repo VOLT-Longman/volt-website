@@ -405,7 +405,7 @@
 
     function renderUexCandidateCards(model) {
         const stale = renderUexStaleBanner(model);
-        if (!model.buyOptions.length && !model.sellOptions.length) return `${stale}<div class="uex-empty">${escapeHtml(t('planner.uex.emptyCandidates', '현재 표시할 사는 곳·파는 곳 후보가 없습니다.'))}</div>`;
+        if (!model.buyOptions.length && !model.sellOptions.length) return `${stale}<div class="uex-empty">${escapeHtml(t('planner.uex.emptyCandidates', '현재 표시할 구매처·판매처 후보가 없습니다.'))}</div>`;
         const warning = model.bestBuy && model.bestSell && model.profitPerScu <= 0
             ? `<p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.lossWarning', '현재 선택 조합은 수익이 없거나 손실이 발생할 수 있습니다.'))}</p>`
             : '';
@@ -421,12 +421,12 @@
     }
 
     function renderUexSummaryGrid(model) {
-        const buyPrice = model.bestBuy ? `${formatCredits(model.bestBuy.price_buy)} / SCU` : t('planner.uex.noBuy', '사는 곳 후보 없음');
-        const sellPrice = model.bestSell ? `${formatCredits(model.bestSell.price_sell)} / SCU` : t('planner.uex.noSell', '파는 곳 후보 없음');
+        const buyPrice = model.bestBuy ? `${formatCredits(model.bestBuy.price_buy)} / SCU` : t('planner.uex.noBuy', '구매처 후보 없음');
+        const sellPrice = model.bestSell ? `${formatCredits(model.bestSell.price_sell)} / SCU` : t('planner.uex.noSell', '판매처 후보 없음');
         return `<div class="uex-summary-grid">
             ${renderUexSummaryCard(t('planner.uex.summaryCommodity', '선택 상품'), model.commodityLabel, formatUexLastUpdated(model))}
-            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '고른 사는 곳'), formatUexLocation(model.bestBuy), `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}`)}
-            ${renderUexSummaryCard(t('planner.uex.summarySell', '고른 파는 곳'), formatUexLocation(model.bestSell), `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}`)}
+            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '선택한 구매처'), formatUexLocation(model.bestBuy), `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}`)}
+            ${renderUexSummaryCard(t('planner.uex.summarySell', '선택한 판매처'), formatUexLocation(model.bestSell), `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}`)}
             ${renderUexSummaryCard(t('planner.uex.summaryProfit', '예상 수익'), formatCredits(model.estimatedProfit), t('planner.uex.profitRate', '{amount} / SCU · 이익률 {rate}', { amount: formatCredits(model.profitPerScu), rate: formatPercent(model.profitRate) }))}
         </div>`;
     }
@@ -443,11 +443,11 @@
         const isBuy = side === 'buy';
         const rows = isBuy ? model.buyOptions : model.sellOptions;
         const selectedKey = isBuy ? currentUexSelection.buyKey : currentUexSelection.sellKey;
-        const title = isBuy ? t('planner.uex.buyColumn', '사는 곳 후보') : t('planner.uex.sellColumn', '파는 곳 후보');
+        const title = isBuy ? t('planner.uex.buyColumn', '구매처 후보') : t('planner.uex.sellColumn', '판매처 후보');
         const filtered = (model.locationFilter && model.locationFilter !== 'all') || (Array.isArray(model.systemFilter) && model.systemFilter.length > 0);
         const empty = filtered
             ? t('planner.uex.emptyFiltered', '선택한 필터 조건에 해당하는 후보가 없습니다.')
-            : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 사는 곳 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 파는 곳 후보가 없습니다.'));
+            : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 구매처 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 판매처 후보가 없습니다.'));
         const summary = isBuy
             ? t('planner.uex.buySummary', '선택 화물량 {scu}\u00a0SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
             : t('planner.uex.sellSummary', '선택 화물량 {scu}\u00a0SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
@@ -726,8 +726,8 @@
                 <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이익률'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.profitPerScu', 'SCU당 예상 수익'))}</dt><dd>${escapeHtml(formatCredits(model.profitPerScu))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu}\u00a0SCU 기준 예상 수익', { scu: formatCount(projectedScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.buy', '사는 곳'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.sell', '파는 곳'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.buy', '구매처'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.sell', '판매처'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.availableQty', '거래 가능 수량'))}</dt><dd>${escapeHtml(formatUexQuantity(model.bestBuy, 'buy') || '-')} / ${escapeHtml(formatUexQuantity(model.bestSell, 'sell') || '-')}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.updated', '최근 갱신'))}</dt><dd>${escapeHtml(formatUexLastUpdated(model, 'time'))}</dd></div>
             </dl>

@@ -271,8 +271,8 @@ test('C09: 용어집 낱말은 무역 경로·무역플래너 화면의 낱말�
     await page.locator('.guide-glossary summary').click();
     const label = term => page.locator('.guide-glossary-item', { has: page.locator('strong', { hasText: new RegExp(`^${term}$`) }) }).locator('span');
     await expect(label('Route')).toHaveText('무역 경로');
-    await expect(label('Buy')).toHaveText('사는 곳 · 매수');
-    await expect(label('Sell')).toHaveText('파는 곳 · 매도');
+    await expect(label('Buy')).toHaveText('구매처 · 매수');
+    await expect(label('Sell')).toHaveText('판매처 · 매도');
     await expect(label('Profit')).toHaveText('이익 · 수익');
     await expect(label('Commodity')).toHaveText('상품 · 무역품');
     await expect(page.locator('#guide')).not.toContainText('무역 루트');

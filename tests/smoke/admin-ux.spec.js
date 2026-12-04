@@ -43,7 +43,7 @@ test('목록: 불러오는 중·비어 있음·검색 결과 없음·오류(다�
 
   await page.locator('#cms-search').fill('없는 검색어');
   await expect(list).toContainText('조건에 맞는 항목이 없습니다');
-  await list.getByRole('button', { name: '검색·거르기 지우기' }).click();
+  await list.getByRole('button', { name: '검색·필터 초기화' }).click();
   await expect(page.locator('#cms-search')).toHaveValue('');
   await expect(list).toContainText('아직 등록된 항목이 없습니다');
 

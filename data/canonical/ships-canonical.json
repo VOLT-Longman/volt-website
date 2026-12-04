@@ -6450,6 +6450,8 @@
         "scmBoostBackward": 900,
         "navMax": 1280
       },
+      "speedsFlag": "game-outlier",
+      "speedsSource": "EntityClassDefinition.Controller_Flight_MISC_Fury_LX",
       "rotation": {
         "pitch": 72,
         "yaw": 72,

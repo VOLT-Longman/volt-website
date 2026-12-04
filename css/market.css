@@ -230,7 +230,7 @@
    2026-12-03 다시 점검: 표 머리글 줄 맞춤, 화물선 표가 틀 안에 들어오게, 휴대폰 표는 두 칸짜리 낮은 카드로.
    ========================================================================== */
 #market-app .market-table thead th { vertical-align: middle; }
-/* 화물선 고르기: 머리글과 작은 글씨(경로 이름 · 드는 돈)는 줄을 바꿔 표가 틀보다 넓어지지 않게 한다. 굵은 값은 한 줄로 둔다. */
+/* 화물선 선택: 머리글과 작은 글씨(경로 이름 · 드는 돈)는 줄을 바꿔 표가 틀보다 넓어지지 않게 한다. 굵은 값은 한 줄로 둔다. */
 #market-app .market-budget .market-table thead th { white-space: normal; }
 #market-app .market-budget .market-table :is(th, td).is-num { white-space: normal; }
 #market-app .market-budget .market-table :is(th, td) small { white-space: normal; overflow-wrap: anywhere; }
@@ -248,7 +248,7 @@
     #market-app .market-table tbody tr:not(.market-historyrow) > th { grid-column: 1 / -1; }
     #market-app .market-table tbody tr:not(.market-historyrow) > th::before { content: none; }
     #market-app .market-table tbody tr:not(.market-historyrow) > td::before { display: block; margin-bottom: 2px; color: var(--text-3); font-size: 12px; }
-    /* 화물선 고르기: 싣는 양 · 한 번 이익 · 함선 값을 버는 데는 글이 길어 한 줄 전체를 쓴다. */
+    /* 화물선 선택: 싣는 양 · 한 번 이익 · 함선 값을 버는 데는 글이 길어 한 줄 전체를 쓴다. */
     #market-app .market-budget .market-table tbody td:nth-child(n+6) { grid-column: 1 / -1; }
     #market-app .market-table tbody td:has([data-act="history"])::before { content: none; }
     /* 상품 시세 카드: 이름과 1 SCU 차익을 첫 줄에 나란히, 차익률은 이름표와 한 줄로. 거래소 수는 상품을 누르면 나오는 목록에서 본다. */
@@ -258,7 +258,7 @@
     #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(5)::before { margin-bottom: 0; }
     #market-app .market-table[data-sort-source="market-prices"] tbody td:nth-child(6) { display: none; }
     #market-app .market-table[data-sort-source="market-prices"] .market-place-link { min-height: 0; padding-block: 5px; }
-    /* 화물선 고르기 카드: 값 · 화물칸 · 남는 돈을 한 줄에 셋, 싣는 양과 한 번 이익을 나란히 둔다. */
+    /* 화물선 선택 카드: 값 · 화물칸 · 남는 돈을 한 줄에 셋, 싣는 양과 한 번 이익을 나란히 둔다. */
     #market-app .market-table[data-sort-source="market-ships"] tbody tr { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); }
     #market-app .market-table[data-sort-source="market-ships"] tbody tr > th { grid-column: 1 / -1; }
     #market-app .market-table[data-sort-source="market-ships"] tbody td:is(:nth-child(2), :nth-child(4), :nth-child(5)) { grid-column: span 2; grid-row: 2; }

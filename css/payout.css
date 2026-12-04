@@ -1,4 +1,4 @@
-/* 수익 나누기 (js/payout.js) — 채광 화면의 "수익 나누기" 탭 안에 그린다.
+/* 수익 분배 (js/payout.js) — 채광 화면의 "수익 분배" 탭 안에 그린다.
    모든 선택자는 .payout-app 로 시작한다. 버튼 · 입력 · 세그먼트 · 꼬리표의 모양은 공용 층(css/styles.css)이 정하고
    여기에는 배치(grid · 너비 · 순서)와 이 화면의 면 · 글자 단계만 둔다. 값은 토큰만 쓴다. */
 .payout-app { display: grid; gap: var(--space-5); min-width: 0; color: var(--text-1); font-size: var(--text-md); }

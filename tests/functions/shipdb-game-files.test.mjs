@@ -48,3 +48,19 @@ test('newly mapped loadouts use exact ship images and flagged localization keys 
     const canonical = await read('data/canonical/ships-canonical.json');
     for (const id of ['pitbull', 'tiburon']) assert.ok(canonical.ships.find(s => s.id === id).descriptions.en);
 });
+
+test('speed outliers keep the game-file values and are flagged, never replaced', async () => {
+    const catalog = await read('data/canonical/ships-canonical.json');
+    const flagged = catalog.ships.filter((s) => s.speedsFlag);
+    // misc_fury_lx uses Controller_Flight_MISC_Fury_LX: IFCSParams scmSpeed 900, boostSpeedForward 1280,
+    // boostSpeedBackward 900, maxSpeed 1280. Same rule as speedOutlier() in scripts/shipdb-rewrite/build-game-ships.mjs.
+    assert.deepEqual(flagged.map((s) => s.id), ['fury-lx']);
+    assert.equal(flagged[0].speedsFlag, 'game-outlier');
+    assert.equal(flagged[0].speedsSource, 'EntityClassDefinition.Controller_Flight_MISC_Fury_LX');
+    assert.deepEqual(flagged[0].speeds, { scm: 900, scmBoostForward: 1280, scmBoostBackward: 900, navMax: 1280 });
+    for (const ship of catalog.ships) {
+        const { scm, navMax, scmBoostForward } = ship.speeds || {};
+        const outlier = [scm, navMax, scmBoostForward].every((v) => typeof v === 'number' && v > 0) && (scm / navMax > 0.5 || scmBoostForward >= navMax);
+        assert.equal(Boolean(ship.speedsFlag), outlier, ship.id);
+    }
+});

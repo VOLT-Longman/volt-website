@@ -110,14 +110,14 @@ test('H04 · H08 · N46 제작: 임무 줄은 사람이 읽는 말로 적고, �
     // 누른 단추가 잠깐 '복사했습니다'로 바뀐다 (안내 줄이 화면 밖이어도 알 수 있게).
     await expect(copy).toHaveText('복사했습니다');
     expect((await page.evaluate(() => navigator.clipboard.readText())).split(/\r?\n/)[0]).toBe('VOLT 모을 재료 목록');
-    await expect(copy).toHaveText('글자로 복사', { timeout: 5000 });
+    await expect(copy).toHaveText('텍스트로 복사', { timeout: 5000 });
     expect(problems).toEqual([]);
 });
 
-test('H05 · H06 제작: "얻는 법 모름" 탭 이름과, 탭 안의 두 보기 단추에 선택 표시가 있다', async ({ page }) => {
+test('H05 · H06 제작: "획득 경로 미확인" 탭 이름과, 탭 안의 두 보기 단추에 선택 표시가 있다', async ({ page }) => {
     await open(page, PC, '?lang=ko#fabricator');
     await expect(fab(page).locator('.fab-tabs')).toBeVisible({ timeout: 20000 });
-    await expect(fab(page).getByRole('button', { name: '얻는 법 모름', exact: true })).toBeVisible();
+    await expect(fab(page).getByRole('button', { name: '획득 경로 미확인', exact: true })).toBeVisible();
     await expect(fab(page).getByRole('button', { name: '제작 불가' })).toHaveCount(0);
     const sub = fab(page).locator('.fab-subtabs');
     await expect(sub.locator('[data-id="list"]')).toHaveAttribute('aria-pressed', 'true');

@@ -147,7 +147,7 @@ function syncStatusFilter() {
     statusFilterRow = el('div', 'filter-row');
     statusFilterRow.id = 'status-filter';
     statusFilterRow.setAttribute('role', 'group');
-    statusFilterRow.setAttribute('aria-label', '게시 상태로 목록 거르기');
+    statusFilterRow.setAttribute('aria-label', '게시 상태 필터');
     const seg = el('div', 'seg');
     for (const [value, label] of STATUS_FILTERS) {
       const button = el('button', '', label);

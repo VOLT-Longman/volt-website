@@ -154,7 +154,7 @@
             panel.replaceChildren();
             const header = el('div', undefined, 'journey-heading'), title = el('h3', tr('제작 계획 · 필요한 재료', 'Craft plan · required materials')); title.tabIndex = -1;
             header.append(title, button(tr('접기', 'Collapse'), () => { panel.hidden = true; document.getElementById('journey-mining')?.querySelector('button')?.focus(); })); panel.append(header);
-            if (!state.crafts.length) { panel.append(note('로드아웃의 부품 상세 → 제작에서 부품을 추가하세요. 여러 부품에 필요한 재료를 함께 모아 보여줍니다.', 'Add parts from Loadout → component details → Crafting. Required materials are combined across parts.'), button(tr('로드아웃에서 부품 고르기', 'Choose components in Loadout'), () => open('loadout'))); return; }
+            if (!state.crafts.length) { panel.append(note('로드아웃의 부품 상세 → 제작에서 부품을 추가하세요. 여러 부품에 필요한 재료를 함께 모아 보여줍니다.', 'Add parts from Loadout → component details → Crafting. Required materials are combined across parts.'), button(tr('로드아웃에서 부품 선택', 'Select components in Loadout'), () => open('loadout'))); return; }
             const list = el('div', undefined, 'journey-craft-items');
             for (const row of state.crafts) {
                 const line = el('div', undefined, 'journey-craft-item'), label = recipeName(row.id);
@@ -165,7 +165,7 @@
                     update({ crafts: state.crafts.map(item => item.id === row.id ? { ...item, count } : item) }); renderCraftMaterials(panel);
                 });
                 input.addEventListener('blur', () => { input.value = state.crafts.find(item => item.id === row.id)?.count || row.count; });
-                line.append(input, button(tr('빼기', 'Remove'), () => { update({ crafts: state.crafts.filter(item => item.id !== row.id) }); renderCrafts(); panel.querySelector('h3')?.focus(); })); list.append(line);
+                line.append(input, button(tr('제거', 'Remove'), () => { update({ crafts: state.crafts.filter(item => item.id !== row.id) }); renderCrafts(); panel.querySelector('h3')?.focus(); })); list.append(line);
             }
             panel.append(list);
             renderCraftMaterials(panel);
@@ -178,7 +178,7 @@
                 const row = el('article', undefined, 'journey-material'); row.dataset.journeyResource = material.id;
                 row.append(el('strong', resource(material.id)), el('b', `${number(material.amount)}${NBSP}${material.unit === 'SCU' ? 'SCU' : tr('개', 'pieces')}`));
                 const mineral = findMineral(material.id), links = el('div', undefined, 'journey-links');
-                if (mineral) links.append(button(tr('캐는 곳', 'Where to mine'), () => { update({ mineralId: mineral.id, locationId: '' }); useTool('mining', 'VOLT_MINING', (mining) => mining.open?.(mineral.id)); panel.hidden = true; }));
+                if (mineral) links.append(button(tr('채광 위치', 'Mining locations'), () => { update({ mineralId: mineral.id, locationId: '' }); useTool('mining', 'VOLT_MINING', (mining) => mining.open?.(mineral.id)); panel.hidden = true; }));
                 else row.append(note('채집 장소 자료 없음', 'No verified gathering locations'));
                 links.append(button(tr('판매처 확인', 'Check market'), () => marketResource(material.id, 'buy'))); row.append(links); rows.append(row);
             }

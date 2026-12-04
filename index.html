@@ -33,9 +33,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
-  <script src="js/theme-init.js?v=20261204-01"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261204-01">
-  <link rel="stylesheet" href="css/motion.css?v=20261204-01">
+  <script src="js/theme-init.js?v=20261204-02"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261204-02">
+  <link rel="stylesheet" href="css/motion.css?v=20261204-02">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261204-01">
+   <link rel="stylesheet" href="css/noscript.css?v=20261204-02">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -148,7 +148,8 @@
       <div class="nav-panel" id="nav-work-menu">
        <ul class="nav-panel-list" aria-labelledby="nav-work-toggle">
         <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a><small data-i18n="nav.desc.missions">보상·조건·평판 등급</small></li>
-        <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a><small data-i18n="nav.desc.mining">캐는 곳과 정제 후 시세</small></li>
+        <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a><small data-i18n="nav.desc.mining">채광 위치와 정제 후 시세</small></li>
+        <li><a href="#mining?tab=split" data-nav-tool="payout" data-i18n="nav.payout">수익 분배</a><small data-i18n="nav.desc.payout">작전 수익을 참여 인원별로 정산</small></li>
         <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a><small data-i18n="nav.desc.fabricator">설계도와 필요한 재료</small></li>
         <li><a href="#missions?tab=hauling" data-section="hauling" data-i18n="nav.hauling">운송 계약</a><small data-i18n="nav.desc.hauling">운송 임무와 등급별 보수</small></li>
        </ul>
@@ -209,6 +210,7 @@
      <ul class="mobile-menu-group" aria-labelledby="mobile-group-work">
       <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a></li>
       <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a></li>
+      <li><a href="#mining?tab=split" data-nav-tool="payout" data-i18n="nav.payout">수익 분배</a></li>
       <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a></li>
       <li><a href="#missions?tab=hauling" data-section="hauling" data-i18n="nav.hauling">운송 계약</a></li>
      </ul>
@@ -355,7 +357,7 @@
      </figure>
     </div>
     <div class="about-intro">
-     <h3 data-i18n="about.introHeading">VOLT란?</h3>
+     <h3 data-i18n="about.introHeading">VOLT 소개</h3>
      <p data-i18n="about.introBody">VOLT는 전략적 작전과 자율적 참여를 기반으로 한 한국 커뮤니티 Star Citizen 함대입니다. 물류·무역을 중심으로 전투, 정보, 커뮤니티 운영을 아우르는 통합된 체계적 구조를 갖추고 있으며, 대규모 작전에서도 충돌과 혼란을 최소화하도록 설계되었습니다.</p>
      <p class="about-intro-secondary" data-i18n="about.introSecondary">"자율적으로 참여하되, 기준은 명확하다" — VOLT는 강압이 아닌 구조적 리더십을 통해, 구성원들이 예측 가능한 규칙 안에서 안정적으로 협업하는 환경을 추구합니다.</p>
     </div>
@@ -413,7 +415,7 @@
      <p data-i18n="hub.subtitle">함대 전용 통합 교역 시스템</p>
     </div>
     <div class="hub-content">
-     <h3 data-i18n="hub.about">VOLT-무역허브란?</h3>
+     <h3 data-i18n="hub.about">VOLT-무역허브 소개</h3>
      <p class="hub-description" data-i18n="hub.description">
       무역허브는 함대 내부 거래, 임무 모집, 자산 흐름 관리를 위한 운영 플랫폼입니다.
       무역플래너가 개별 작전의 수익과 운송 조건을 계산하는 도구라면, 무역허브는 함대 단위의 거래와 인력 매칭을 관리하는 공간입니다.
@@ -448,7 +450,8 @@
       <h4 id="hub-group-work" data-i18n="nav.activity">활동</h4>
       <ul class="hub-tools">
        <li><a class="hub-tool" href="#missions"><strong data-i18n="nav.missions">임무</strong><span data-i18n="nav.desc.missions">보상·조건·평판 등급</span></a></li>
-       <li><a class="hub-tool" href="#mining"><strong data-i18n="nav.mining">채광</strong><span data-i18n="nav.desc.mining">캐는 곳과 정제 후 시세</span></a></li>
+       <li><a class="hub-tool" href="#mining"><strong data-i18n="nav.mining">채광</strong><span data-i18n="nav.desc.mining">채광 위치와 정제 후 시세</span></a></li>
+       <li><a class="hub-tool" href="#mining?tab=split"><strong data-i18n="nav.payout">수익 분배</strong><span data-i18n="nav.desc.payout">작전 수익을 참여 인원별로 정산</span></a></li>
        <li><a class="hub-tool" href="#fabricator"><strong data-i18n="nav.fabricator">제작</strong><span data-i18n="nav.desc.fabricator">설계도와 필요한 재료</span></a></li>
        <li><a class="hub-tool" href="#missions?tab=hauling"><strong data-i18n="nav.hauling">운송 계약</strong><span data-i18n="nav.desc.hauling">운송 임무와 등급별 보수</span></a></li>
       </ul>
@@ -570,7 +573,7 @@
      <h2 data-i18n-html="ships.titleHtml">함선<span class="accent">DB</span></h2>
      <p data-i18n="ships.subtitle">Star Citizen 주요 함선 정보</p>
      <div class="v-context" data-context-bar hidden></div>
-     <a class="helper-ship-link section-action v-btn" href="#market?tab=ships" data-i18n="helper.chooseShip">내 예산으로 살 수 있는 화물선 보기</a>
+     <a class="helper-ship-link section-action v-btn" href="#market?tab=ships" data-i18n="helper.chooseShip">예산 내 화물선 보기</a>
     </div>
     <!-- wave1:ranking -->
     <nav class="tool-view-links" id="ship-view-tabs" aria-label="이 화면의 보기" data-i18n-aria-label="helper.view.aria"><a href="#ships" aria-current="page" data-i18n="helper.view.ships">함선 목록</a><a href="#ships?tab=rank" data-i18n="helper.view.ships.rank">순위</a><a href="#ships?tab=table" data-i18n="helper.view.ships.table">표로 비교</a><a href="#ships?tab=size" data-i18n="helper.view.ships.size">크기 비교</a></nav>
@@ -770,7 +773,7 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="mining.titleHtml"><span class="accent">채광</span></h2>
-     <p data-i18n="mining.subtitle">광물마다 캐는 곳과 암석 함량, 정제 후 시세를 확인합니다.</p>
+     <p data-i18n="mining.subtitle">광물별 채광 위치와 암석 함량, 정제 후 시세를 확인합니다.</p>
      <div class="v-context" data-context-bar hidden></div>
     </div>
     <div class="mining-app" id="mining-app"></div>
@@ -795,9 +798,9 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="routes.titleHtml">무역 <span class="accent">경로</span></h2>
-     <p data-i18n="routes.subtitle">내 함선과 가진 돈으로 어디서 사서 어디에 팔면 좋은지 찾아봅니다.</p>
+     <p data-i18n="routes.subtitle">내 함선과 예산 기준으로 수익성 높은 구매처와 판매처를 찾습니다.</p>
     </div>
-    <nav class="tool-view-links" aria-label="이 화면의 보기" data-i18n-aria-label="helper.view.aria"><a href="#routes" data-i18n="helper.view.routes">한 번 왕복</a><a href="#routes?tab=tour" data-i18n="helper.view.routes.tour">여러 곳 돌기</a><a href="#routes?tab=mix" data-i18n="helper.view.routes.mix">섞어 싣기</a></nav>
+    <nav class="tool-view-links" aria-label="이 화면의 보기" data-i18n-aria-label="helper.view.aria"><a href="#routes" data-i18n="helper.view.routes">단일 왕복</a><a href="#routes?tab=tour" data-i18n="helper.view.routes.tour">다중 경유</a><a href="#routes?tab=mix" data-i18n="helper.view.routes.mix">혼합 적재</a></nav>
     <div class="helper-app routes-app" id="routes-app"></div>
    </div>
   </section>
@@ -807,7 +810,7 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="market.titleHtml">시세 · <span class="accent">거래소</span></h2>
-     <p data-i18n="market.subtitle">상품 가격과 거래소 정보, 가진 돈으로 살 수 있는 화물선을 확인합니다.</p>
+     <p data-i18n="market.subtitle">상품 가격과 거래소 정보, 예산 내 구매·대여 가능한 화물선을 확인합니다.</p>
     </div>
     <div class="helper-app market-app" id="market-app"></div>
    </div>
@@ -818,7 +821,7 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="tours.titleHtml">순회 <span class="accent">무역</span></h2>
-     <p data-i18n="tours.subtitle">여러 곳을 차례로 들르며 여러 상품을 함께 싣는 계획을 세웁니다.</p>
+     <p data-i18n="tours.subtitle">여러 거래소를 차례로 경유하는 다중 경유 경로와, 여러 상품을 함께 싣는 혼합 적재 계획을 세웁니다.</p>
     </div>
     <div class="helper-app tours-app" id="tours-app"></div>
    </div>
@@ -829,7 +832,7 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="missions.titleHtml"><span class="accent">임무</span></h2>
-     <p data-i18n="missions.subtitle">임무의 보상과 조건을 찾아보고, 평판 등급을 올리는 길을 계산합니다.</p>
+     <p data-i18n="missions.subtitle">임무의 보상과 조건을 찾아보고, 평판 등급 상승 경로를 계산합니다.</p>
     </div>
     <div class="helper-app missions-app" id="missions-app"></div>
    </div>
@@ -840,7 +843,7 @@
    <div class="section-content">
     <div class="section-header">
      <h2 data-i18n-html="fabricator.titleHtml">제작 <span class="accent">설계도</span></h2>
-     <p data-i18n="fabricator.subtitle">설계도마다 필요한 재료와 얻는 방법을 확인합니다.</p>
+     <p data-i18n="fabricator.subtitle">설계도마다 필요한 재료와 획득 경로를 확인합니다.</p>
     </div>
     <div class="helper-app fabricator-app" id="fabricator-app"></div>
    </div>
@@ -922,7 +925,7 @@
       <div class="uex-live-header">
        <div>
          <h3 id="uex-live-title"><span class="planner-step-num">2</span><span data-i18n="planner.uexTitle">UEX 실시간 거래 후보</span></h3>
-         <p data-i18n="planner.uexDescription">상품을 검색해 사는 곳·파는 곳 후보와 선택 화물량 기준 예상 수익을 확인합니다.</p>
+         <p data-i18n="planner.uexDescription">상품을 검색해 구매처·판매처 후보와 선택 화물량 기준 예상 수익을 확인합니다.</p>
        </div>
        <span class="uex-live-badge" data-i18n="planner.uexBadge">UEX 이용자 보고</span>
       </div>
@@ -954,7 +957,7 @@
         <div class="profit-selection-header">
          <div>
           <span class="profit-selection-eyebrow" data-i18n="ledger.selectionEyebrow">선택 요약</span>
-          <p data-i18n="ledger.selectionHint">사는 곳과 파는 곳을 고르면 예상 수익을 바로 확인할 수 있습니다.</p>
+          <p data-i18n="ledger.selectionHint">구매처와 판매처를 선택하면 예상 수익을 바로 확인할 수 있습니다.</p>
          </div>
          <strong id="profit-selection-status" data-i18n="ledger.selectionWaiting">후보 선택 대기</strong>
         </div>
@@ -965,12 +968,12 @@
           <small id="profit-selected-commodity-detail"></small>
          </div>
          <div class="profit-selection-item">
-          <span data-i18n="ledger.selectionBuy">사는 곳</span>
+          <span data-i18n="ledger.selectionBuy">구매처</span>
           <strong id="profit-selected-buy">-</strong>
           <small id="profit-selected-buy-detail"></small>
          </div>
          <div class="profit-selection-item">
-          <span data-i18n="ledger.selectionSell">파는 곳</span>
+          <span data-i18n="ledger.selectionSell">판매처</span>
           <strong id="profit-selected-sell">-</strong>
           <small id="profit-selected-sell-detail"></small>
          </div>
@@ -986,7 +989,7 @@
           <input id="ledger-qty" data-i18n-placeholder="audit.quantity" type="number" min="1" step="1" placeholder="예: 100" inputmode="numeric">
          </label>
          <button class="btn btn-primary" id="ledger-add" type="button" data-i18n="ledger.add">수익표에 추가</button>
-         <p class="ledger-add-hint" id="ledger-add-hint" data-i18n="ledger.addHint">사는 곳과 파는 곳을 고르고 수량을 입력하면 수익표에 저장됩니다.</p>
+         <p class="ledger-add-hint" id="ledger-add-hint" data-i18n="ledger.addHint">구매처와 판매처를 선택하고 수량을 입력하면 수익표에 저장됩니다.</p>
         </div>
        </div>
        <details class="uex-recommend-panel trade-secondary-block" aria-labelledby="uex-recommend-title">
@@ -998,7 +1001,7 @@
         </div>
         <button class="btn btn-secondary" id="uex-recommend-refresh" type="button" disabled data-i18n="planner.rec.refresh">추천 무역품 조회</button>
        </div>
-        <p class="uex-recommend-disclaimer" data-i18n="planner.rec.disclaimer">추천 무역품은 UEX 기준 사는 곳·파는 곳 후보를 바탕으로 계산한 참고용 결과입니다. 실제 출발 전에는 재고, 수요, 서버 상태를 UEX Corp와 SC Trade Tools에서 다시 확인하세요.</p>
+        <p class="uex-recommend-disclaimer" data-i18n="planner.rec.disclaimer">추천 무역품은 UEX 기준 구매처·판매처 후보를 바탕으로 계산한 참고용 결과입니다. 실제 출발 전에는 재고, 수요, 서버 상태를 UEX Corp와 SC Trade Tools에서 다시 확인하세요.</p>
         <p class="uex-live-status" id="uex-recommend-status" aria-live="polite"></p>
         <div class="uex-recommend-results" id="uex-recommend-results"></div>
        </details>
@@ -1122,7 +1125,7 @@
      </ul></div>
     </details>
     <div class="comms-final-cta reveal">
-     <h3 data-i18n="comms.contact">접속 안내가 필요하신가요?</h3>
+     <h3 data-i18n="comms.contact">접속 안내</h3>
      <p data-i18n="comms.contactBody">VOLT Comms는 함대 지휘망용 앱입니다. 서버 접속 정보와 인증 토큰은 Discord에서 운영진을 통해 안내받으세요.</p>
      <div class="comms-final-actions">
       <a class="btn btn-primary" href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" data-i18n="comms.discord">Discord에서 접속 안내받기</a>
@@ -1192,6 +1195,7 @@
       <ul>
        <li><a href="#missions" data-section="missions" data-i18n="nav.missions">임무</a></li>
        <li><a href="#mining" data-section="mining" data-i18n="nav.mining">채광</a></li>
+       <li><a href="#mining?tab=split" data-nav-tool="payout" data-i18n="nav.payout">수익 분배</a></li>
        <li><a href="#fabricator" data-section="fabricator" data-i18n="nav.fabricator">제작</a></li>
        <li><a href="#missions?tab=hauling" data-section="hauling" data-i18n="nav.hauling">운송 계약</a></li>
       </ul>
@@ -1243,32 +1247,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261204-01" defer></script>
-<script src="js/shipdb-canonical.js?v=20261204-01" defer></script>
-<script src="data/volt-data.js?v=20261204-01" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261204-02" defer></script>
+<script src="js/shipdb-canonical.js?v=20261204-02" defer></script>
+<script src="data/volt-data.js?v=20261204-02" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261204-01" defer></script>
-<script src="js/i18n.js?v=20261204-01" defer></script>
-<script src="js/helper-common.js?v=20261204-01" defer></script>
-<script src="js/table-sort.js?v=20261204-01" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261204-01" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261204-01" defer></script>
-<script src="js/cinematic-motion.js?v=20261204-01" defer></script>
-<script src="js/motion.js?v=20261204-01" defer></script>
-<script src="js/navigation.js?v=20261204-01" defer></script>
-<script src="js/notices.js?v=20261204-01" defer></script>
-<script src="js/schedule.js?v=20261204-01" defer></script>
-<script src="js/leadership.js?v=20261204-01" defer></script>
-<script src="js/landing.js?v=20261204-01" defer></script>
-<script src="js/site-content.js?v=20261204-01" defer></script>
-<script src="js/journey.js?v=20261204-01" defer></script>
-<script src="js/search-render.js?v=20261204-01" defer></script>
+<script src="data/volt-localization.js?v=20261204-02" defer></script>
+<script src="js/i18n.js?v=20261204-02" defer></script>
+<script src="js/helper-common.js?v=20261204-02" defer></script>
+<script src="js/table-sort.js?v=20261204-02" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261204-02" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261204-02" defer></script>
+<script src="js/cinematic-motion.js?v=20261204-02" defer></script>
+<script src="js/motion.js?v=20261204-02" defer></script>
+<script src="js/navigation.js?v=20261204-02" defer></script>
+<script src="js/notices.js?v=20261204-02" defer></script>
+<script src="js/schedule.js?v=20261204-02" defer></script>
+<script src="js/leadership.js?v=20261204-02" defer></script>
+<script src="js/landing.js?v=20261204-02" defer></script>
+<script src="js/site-content.js?v=20261204-02" defer></script>
+<script src="js/journey.js?v=20261204-02" defer></script>
+<script src="js/search-render.js?v=20261204-02" defer></script>
 
-<script src="js/starmap-links.js?v=20261204-01" defer></script>
-<script src="js/search-modal.js?v=20261204-01" defer></script>
-<script src="js/community-access.js?v=20261204-01" defer></script>
- <script src="js/auth-ui.js?v=20261204-01" defer></script>
-<script src="js/mypage.js?v=20261204-01" defer></script>
-<script src="js/main.js?v=20261204-01" defer></script>
+<script src="js/starmap-links.js?v=20261204-02" defer></script>
+<script src="js/search-modal.js?v=20261204-02" defer></script>
+<script src="js/community-access.js?v=20261204-02" defer></script>
+ <script src="js/auth-ui.js?v=20261204-02" defer></script>
+<script src="js/mypage.js?v=20261204-02" defer></script>
+<script src="js/main.js?v=20261204-02" defer></script>
  </body>
 </html>

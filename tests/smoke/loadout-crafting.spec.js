@@ -29,7 +29,7 @@ test('부품 상세의 제작 탭: 재료와 시간을 보여 주고 채광 안�
     const material = (await detail.locator('.loadout-craft-list li span').first().innerText()).trim();
     await detail.locator('[data-loadout-mining]').first().click();
     await expect(page.locator('#mining')).toBeVisible();
-    await expect(page.locator('.mining-detail h3')).toContainText('캐는 곳');
+    await expect(page.locator('.mining-detail h3')).toContainText('채광 위치');
     await expect(page.locator('.mining-detail h3')).toContainText(material.slice(0, 2));
     await expect(page.locator('.mining-detail h3')).toBeFocused();
     await expect(page.locator('#loadout-app')).not.toHaveClass(/has-drawer/);

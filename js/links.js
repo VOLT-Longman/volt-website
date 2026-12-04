@@ -258,7 +258,7 @@
                         ko: '함선 화물칸의 칸 배치를 그림으로 보고 싶을 때 씁니다. 큰 상자를 어떻게 놓을지 미리 그려 볼 수 있습니다. VOLT에는 화물칸 그림이 없습니다.',
                         en: 'For seeing a ship\'s cargo grid as a picture and working out where large containers go. VOLT has no picture of the hold.',
                     },
-                    volt: { hash: '#market?tab=ships', label: { ko: '화물 함선 고르기', en: 'Choose a cargo ship' } },
+                    volt: { hash: '#market?tab=ships', label: { ko: '화물선 선택', en: 'Cargo ship selection' } },
                 },
             ],
         },

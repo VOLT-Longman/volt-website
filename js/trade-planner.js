@@ -248,7 +248,7 @@
         const panel = window.VOLT_UEX_PANEL;
         const model = panel && panel.getCurrentModel ? panel.getCurrentModel() : null;
         if (!model || !model.bestBuy || !model.bestSell) {
-            showToast(i18nT('ledger.errNoModel', '먼저 UEX에서 상품과 사는 곳·파는 곳 후보를 선택하세요.'));
+            showToast(i18nT('ledger.errNoModel', '먼저 UEX에서 상품과 구매처·판매처 후보를 선택하세요.'));
             return;
         }
         if (!hasValidPrices(model)) {
@@ -362,7 +362,7 @@
         const t = totals();
         const totalProfit = t.sell - t.buy;
         if (!items.length) {
-            list.innerHTML = `${renderTotalCards(t, totalProfit)}<div class="ledger-empty">${escapeHtml(i18nT('ledger.empty', '아직 추가한 상품이 없습니다. 위에서 사는 곳·파는 곳 후보를 선택한 뒤 수익표에 추가하세요.'))}</div>`;
+            list.innerHTML = `${renderTotalCards(t, totalProfit)}<div class="ledger-empty">${escapeHtml(i18nT('ledger.empty', '아직 추가한 상품이 없습니다. 위에서 구매처·판매처 후보를 선택한 뒤 수익표에 추가하세요.'))}</div>`;
             if (actions) actions.hidden = true;
             return;
         }
@@ -437,11 +437,11 @@
         return `<div class="ledger-table-wrap"><table class="ledger-table" data-sort-source="planner-ledger">
             <thead><tr>
                 <th>${escapeHtml(i18nT('ledger.col.commodity', '품목'))}</th>
-                <th>${escapeHtml(i18nT('ledger.col.buy', '사는 곳'))}</th>
-                <th>${escapeHtml(i18nT('ledger.col.sell', '파는 곳'))}</th>
+                <th>${escapeHtml(i18nT('ledger.col.buy', '구매처'))}</th>
+                <th>${escapeHtml(i18nT('ledger.col.sell', '판매처'))}</th>
                 <th class="ledger-num">${escapeHtml(i18nT('ledger.col.qty', '수량'))}</th>
-                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.buyTotal', '드는 돈'))}</th>
-                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.sellTotal', '받는 돈'))}</th>
+                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.buyTotal', '매입 총액'))}</th>
+                <th class="ledger-num">${escapeHtml(i18nT('ledger.col.sellTotal', '판매 총액'))}</th>
                 <th class="ledger-num">${escapeHtml(i18nT('ledger.col.profit', '이익'))}</th>
                 <th></th>
             </tr></thead>
@@ -482,8 +482,8 @@
             return `<article class="ledger-mobile-card">
                 <div><strong>${escapeHtml(it.commodity)}</strong><button class="ledger-remove" type="button" data-ledger-remove="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.col.remove', '삭제'))}">×</button></div>
                 <dl>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.buy', '사는 곳'))}</dt><dd>${escapeHtml(it.buyLoc)} · ${escapeHtml(formatCredits(it.buyPrice))}/SCU</dd></div>
-                    <div><dt>${escapeHtml(i18nT('ledger.col.sell', '파는 곳'))}</dt><dd>${escapeHtml(it.sellLoc)} · ${escapeHtml(formatCredits(it.sellPrice))}/SCU</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.buy', '구매처'))}</dt><dd>${escapeHtml(it.buyLoc)} · ${escapeHtml(formatCredits(it.buyPrice))}/SCU</dd></div>
+                    <div><dt>${escapeHtml(i18nT('ledger.col.sell', '판매처'))}</dt><dd>${escapeHtml(it.sellLoc)} · ${escapeHtml(formatCredits(it.sellPrice))}/SCU</dd></div>
                     <div><dt>${escapeHtml(i18nT('ledger.col.qty', '수량'))}</dt><dd>${renderQtyField(it)}</dd></div>
                     <div><dt>${escapeHtml(i18nT('ledger.col.profit', '이익'))}</dt><dd class="ledger-profit${profitClass(profit)}">${escapeHtml(formatCredits(profit))}</dd></div>
                 </dl>

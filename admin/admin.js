@@ -732,7 +732,7 @@ function buildStandardRows() {
   if (state.listLoading && !state.items.length) return [buildListState('loading', '목록을 불러오는 중…')];
   if (!state.items.length) {
     return state.listQuery || state.listStatus
-      ? [buildListState('empty', '조건에 맞는 항목이 없습니다.', '검색어나 게시 상태를 바꿔 보세요.', '검색·거르기 지우기', 'clear-filter')]
+      ? [buildListState('empty', '조건에 맞는 항목이 없습니다.', '검색어나 게시 상태를 바꿔 보세요.', '검색·필터 초기화', 'clear-filter')]
       : [buildListState('empty', '아직 등록된 항목이 없습니다.', '‘새로 작성’을 눌러 첫 항목을 만들어 보세요.')];
   }
   return state.items.map(buildStandardRow);
@@ -832,7 +832,7 @@ function buildShipTools() {
 
   const row = el('div', 'filter-row');
   row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', '함선 목록 거르기와 정렬');
+  row.setAttribute('aria-label', '함선 목록 필터와 정렬');
   const seg = el('div', 'seg');
   for (const [value, text] of [['all', '전체'], ['renamed', '이름 변경'], ['hidden', '숨김']]) {
     const button = el('button', '', text);
@@ -861,7 +861,7 @@ function buildShipRows() {
   }
   if (state.listLoading && !state.items.length) return [buildListState('loading', '함선 목록을 불러오는 중…')];
   if (!state.items.length) {
-    return [buildListState('empty', '검색 결과가 없습니다.', '검색어나 거르기 조건을 바꿔 보세요.', '검색·거르기 지우기', 'clear-filter')];
+    return [buildListState('empty', '검색 결과가 없습니다.', '검색어나 필터 조건을 바꿔 보세요.', '검색·필터 초기화', 'clear-filter')];
   }
   return state.items.slice((state.listPage - 1) * 20, state.listPage * 20).map((item) => {
     const ship = item.merged;

@@ -2,7 +2,8 @@ const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 
-// 무역 경로(#routes) 1단계 묶음: 빠른 시작(함선 · 예산 → 경로 찾기), 연료 가격(UEX 보고), 관할 · 착륙장 좁히기.
+// 무역 경로(#routes) 1단계 묶음: 간편 검색(함선 · 예산 → 경로 찾기), 연료 가격(UEX 보고), 관할 좁히기.
+// 착륙장 필터는 뺐다 (함선별 착륙장 등급이 게임 자료에 없다). 시설의 착륙장 · 격납고 등급은 자세히에 그대로 보인다.
 // 터미널 번호는 data/trade/world.json 의 joins.terminals 에 있는 실제 번호다 (게임 자료의 관할 · 착륙장과 이어진다).
 //   1 ARC-L1 (UEE, 착륙장 중 · 격납고 대) · 4 ARC-L4 · 12 Area18 (아크콥, 격납고 특대) · 85 Shubin SMCa-8 (착륙장 자료 없음)
 //   436 Checkmate · 443 Orbituary (파이로, 러프 & 레디 관할 = UEE 법 밖)
@@ -86,19 +87,19 @@ async function openFilters(page) {
     if (!(await panel.evaluate((node) => node.open))) await panel.locator(':scope > summary').click();
 }
 
-test('빠른 시작 (PC · 한국어): 함선 없이 화물칸 크기만 넣어도 경로가 나오고, 함선으로 저장되지 않는다', async ({ page }) => {
+test('간편 검색 (PC · 한국어): 함선 없이 화물칸 크기만 넣어도 경로가 나오고, 함선으로 저장되지 않는다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     const calls = await prepare(page);
     await gotoSection(page, '#routes');
-    await expect(app(page).getByRole('heading', { name: '빠른 시작' })).toBeVisible();
+    await expect(app(page).getByRole('heading', { name: '간편 검색' })).toBeVisible();
     await expect(page.getByLabel('내 함선 (화물 SCU)')).toBeVisible();
     await expect(page.locator('#routes-budget')).toBeVisible();
     await expect(app(page).locator('[data-routes-problem="no-ship"]')).toContainText('내 함선을 골라 주세요');
 
     // 아무것도 고르지 않고 누르면: 까닭을 말하고 함선 칸으로 간다.
     await page.locator('#routes-go').click();
-    await expect(page.locator('#routes-quick-need')).toContainText('함선을 고르거나 화물칸 크기를 넣어 주세요');
+    await expect(page.locator('#routes-quick-need')).toContainText('함선을 선택하거나 화물칸 용량을 입력하세요');
     await expect(page.locator('#routes-ship')).toBeFocused();
 
     // 못 읽는 값은 알린다.
@@ -139,7 +140,7 @@ test('빠른 시작 (PC · 한국어): 함선 없이 화물칸 크기만 넣어�
     expect(errors).toEqual([]);
 });
 
-test('빠른 시작: 키보드만으로 함선 → 예산 → 경로 찾기', async ({ page }) => {
+test('간편 검색: 키보드만으로 함선 → 예산 → 경로 찾기', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepare(page, { state: C2 });
     await gotoSection(page, '#routes');
@@ -167,13 +168,14 @@ test('경로 자세히: 사는 곳 · 파는 곳의 연료 가격(보고 나이)
     await page.locator('#routes-open-1-12').click();
     const places = page.locator('#routes-detail .routes-place');
     await expect(places).toHaveCount(2);
-    // ARC-L1: 두 연료 모두 보고됨, 나이도 보인다. 관할은 UEE, 착륙장 중 · 격납고 대 → C2(대형)에 맞음(추정).
+    // ARC-L1: 두 연료 모두 보고됨, 나이도 보인다. 관할은 UEE, 착륙장 중 · 격납고 대 (게임 자료, 함선에 맞는지는 판단하지 않는다).
     await expect(places.nth(0)).toContainText('수소 연료 799 aUEC');
     await expect(places.nth(0)).toContainText('12일 전');
     await expect(places.nth(0)).toContainText('퀀텀 연료 1,799 aUEC');
     await expect(places.nth(0)).toContainText('UEE (UEE 법 적용)');
-    await expect(places.nth(0)).toContainText('착륙장 중 · 격납고 대 — 내 함선에 맞음');
-    await expect(places.nth(0).locator('.routes-est')).toHaveText('추정');
+    await expect(places.nth(0)).toContainText('착륙장 중 · 격납고 대');
+    await expect(places.nth(0)).not.toContainText('내 함선에 맞음');
+    await expect(places.nth(0).locator('.routes-est')).toHaveCount(0);
     // Area18: 연료 보고가 없다 (0으로 적지 않는다).
     await expect(places.nth(1)).toContainText('이 곳의 연료 가격 보고가 UEX에 없습니다');
     await expect(places.nth(1)).toContainText('아크콥 (UEE 법 적용)');
@@ -261,7 +263,7 @@ test('연료 가격을 받지 못하면 까닭과 다시 시도 단추를 보여
     await expect(page.locator('#routes-fuel-table tbody tr')).toHaveCount(12);
 });
 
-test('좁히기: 관할(UEE 법 적용 / 밖)과 착륙장(추정) — 모르는 곳은 숨기지 않고 센다', async ({ page }) => {
+test('좁히기: 관할(UEE 법 적용 / 밖) — 모르는 곳은 숨기지 않고 센다, 착륙장 필터는 없다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepare(page, { state: C2 });
@@ -283,38 +285,35 @@ test('좁히기: 관할(UEE 법 적용 / 밖)과 착륙장(추정) — 모르는
     await expect(page.locator('#routes-count')).toContainText('관할 조건에 맞지 않는 경로');
     await page.locator('#routes-law').selectOption('');
 
-    // 착륙장: C2(대형)는 격납고 대 이상이면 맞는다고 추정 → 아무것도 빠지지 않고, 착륙장 자료가 없는 Shubin 경로는 그대로 두고 센다.
-    await page.locator('#routes-pad').check();
-    await expect(page).toHaveURL(/pad=1/);
-    await expect(row(page, '1-12')).toBeVisible();
-    await expect(row(page, '85-12')).toBeVisible();
-    await expect(page.locator('#routes-count')).toContainText('착륙장 크기를 모르는 곳이 낀 경로 1개는 그대로 두었습니다');
-    await expect(page.locator('#routes-pad-note')).toContainText('가정했습니다');
-    await expect(page.locator('#routes-pad-note')).toContainText('비무장 구역');
+    // 착륙장 필터는 없다: 함선 크기 등급으로 짐작하지 않는다. 캐피탈(폴라리스)로 바꿔도 경로가 빠지지 않는다.
+    await expect(page.locator('#routes-pad')).toHaveCount(0);
+    await expect(page.locator('#routes-pad-note')).toHaveCount(0);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/filters-1440-ko.png` });
     await axe(page);
-
-    // 캐피탈(폴라리스)은 특대가 필요하다고 추정: 격납고 대뿐인 ARC-L1 · ARC-L4 · 파이로 정거장을 지나는 경로 5개가 빠지고, 까닭을 센다.
+    await page.locator('#routes-law').selectOption('uee');
+    await expect(page).toHaveURL(/law=uee/);
     await page.locator('#routes-ship').selectOption('polaris');
-    await expect(row(page, '85-12')).toBeVisible();
-    await expect(row(page, '1-12')).toHaveCount(0);
-    await expect(page.locator('#routes-count')).toContainText('착륙장이 내 함선보다 작다고 추정한 경로 5개는 뺐습니다');
+    await expect(row(page, '1-12')).toBeVisible();
+    await expect(page.locator('#routes-count')).not.toContainText('착륙장');
 
-    // 좁히기 지우기는 두 조건도 지운다.
+    // 좁히기 지우기는 관할 조건도 지운다.
     await page.locator('#routes-clear').click();
-    await expect(page).not.toHaveURL(/pad=1|law=/);
+    await expect(page).not.toHaveURL(/law=/);
     await expect(row(page, '1-12')).toBeVisible();
     expect(errors).toEqual([]);
 });
 
-test('착륙장 좁히기: 함선 크기를 모르면(화물칸 크기만 넣음) 적용하지 않았다고 말한다', async ({ page }) => {
+test('예전 주소의 pad=1 은 무시한다: 경로가 빠지지 않고, 주소에도 다시 쓰지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await prepare(page);
+    await prepare(page, { state: C2 });
     await gotoSection(page, '#routes?pad=1');
-    await page.locator('#routes-quick-scu').fill('64');
-    await page.locator('#routes-quick-scu').press('Enter');
     await expect(row(page, '1-12')).toBeVisible();
-    await expect(page.locator('#routes-count')).toContainText('함선 크기 등급을 알 수 없어 착륙장 조건은 적용하지 않았습니다');
+    await expect(row(page, '85-12')).toBeVisible();
+    await expect(page.locator('#routes-count')).not.toContainText('착륙장');
+    await openFilters(page);
+    await page.locator('#routes-law').selectOption('uee');
+    await expect(page).toHaveURL(/law=uee/);
+    await expect(page).not.toHaveURL(/pad=1/);
 });
 
 for (const lang of ['ko', 'en']) {
@@ -324,7 +323,7 @@ for (const lang of ['ko', 'en']) {
         await prepare(page, { lang, state: C2 });
         await gotoSection(page, '#routes');
         await expect(rows(page).first()).toBeVisible();
-        await expect(app(page).getByRole('heading', { name: lang === 'ko' ? '빠른 시작' : 'Quick start' })).toBeVisible();
+        await expect(app(page).getByRole('heading', { name: lang === 'ko' ? '간편 검색' : 'Quick search' })).toBeVisible();
         for (const id of ['routes-ship', 'routes-budget', 'routes-go']) {
             const box = await page.locator(`#${id}`).boundingBox();
             expect(box.height, id).toBeGreaterThanOrEqual(44);
@@ -341,8 +340,8 @@ for (const lang of ['ko', 'en']) {
         const places = page.locator('#routes-detail .routes-place');
         await expect(places.nth(0)).toContainText(lang === 'ko' ? '수소 연료 799 aUEC' : 'Hydrogen fuel 799 aUEC');
         await expect(places.nth(1)).toContainText(lang === 'ko' ? '보고가 UEX에 없습니다' : 'no fuel price report');
-        await expect(places.nth(0)).toContainText(lang === 'ko' ? '내 함선에 맞음' : 'fits my ship');
-        await expect(page.locator('#routes-to-payout')).toHaveText(lang === 'ko' ? '수익 나누기' : 'Split the payout');
+        await expect(places.nth(0)).toContainText(lang === 'ko' ? '착륙장 중 · 격납고 대' : 'Pad M · Hangar L');
+        await expect(page.locator('#routes-to-payout')).toHaveText(lang === 'ko' ? '수익 분배' : 'Payout split');
         expect(await sideways(page)).toBeLessThanOrEqual(0);
         await page.locator('#routes-places-title').scrollIntoViewIfNeeded();
         if (SHOTS) await page.screenshot({ path: `${SHOTS}/detail-places-390-${lang}.png` });
@@ -361,20 +360,20 @@ for (const lang of ['ko', 'en']) {
         // 좁히기의 새 칸도 44px, 넘치지 않는다.
         await openFilters(page);
         expect((await page.locator('#routes-law').boundingBox()).height).toBeGreaterThanOrEqual(44);
-        await expect(page.locator('label:has(#routes-pad)')).toContainText(lang === 'ko' ? '추정' : 'estimate');
+        await expect(page.locator('#routes-pad')).toHaveCount(0);
         expect(await sideways(page)).toBeLessThanOrEqual(0);
         expect(errors).toEqual([]);
     });
 }
 
-test('PC · 영어: 빠른 시작, 좁히기, 연료 가격의 글이 모두 영어로 나온다', async ({ page }) => {
+test('PC · 영어: 간편 검색, 경로 필터, 연료 가격의 글이 모두 영어로 나온다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepare(page, { lang: 'en' });
     await gotoSection(page, '#routes?fuel=1');
-    await expect(app(page).getByRole('heading', { name: 'Quick start' })).toBeVisible();
+    await expect(app(page).getByRole('heading', { name: 'Quick search' })).toBeVisible();
     await expect(page.getByLabel('My ship (cargo SCU)')).toBeVisible();
-    await expect(page.getByLabel('Or enter a hold size only (SCU)')).toBeVisible();
+    await expect(page.getByLabel('Or enter hold capacity only (SCU)')).toBeVisible();
     await page.locator('#routes-quick-scu').fill('100');
     await page.locator('#routes-go').click();
     await expect(page.locator('#routes-quick-line')).toContainText('Calculated for a hold of 100 SCU');
@@ -390,7 +389,7 @@ test('PC · 영어: 빠른 시작, 좁히기, 연료 가격의 글이 모두 영
     await page.locator('#routes-law').selectOption('out');
     await expect(page.locator('#routes-filter-title')).toContainText('Outside UEE law only');
     await expect(row(page, '436-443')).toBeVisible();
-    await expect(page.locator('#routes-pad-note')).toContainText('Armistice zones are not in the game data');
+    await expect(page.locator('#routes-pad')).toHaveCount(0);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/quick-fuel-1440-en.png`, fullPage: true });
     await axe(page);
     expect(errors).toEqual([]);

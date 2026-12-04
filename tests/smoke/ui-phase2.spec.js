@@ -133,7 +133,7 @@ test.describe('2단계: 로드아웃 편집기', () => {
 });
 
 test.describe('2단계: 무역 화면의 내 함선 · 예산 첫 줄과 조건 칩', () => {
-    for (const [name, hash, root] of [['한 번 왕복', '#routes', '#routes-app .routes-mine'], ['여러 곳 돌기', '#routes?tab=tour', '#tours-app .tours-mine'], ['시세', '#market', '#market-app .market-mine']]) {
+    for (const [name, hash, root] of [['단일 왕복', '#routes', '#routes-app .routes-mine'], ['다중 경유', '#routes?tab=tour', '#tours-app .tours-mine'], ['시세', '#market', '#market-app .market-mine']]) {
         for (const width of [1440, 390]) {
             test(`${name} ${width}px: 함선과 예산이 첫 화면에 바로 보이고, 조건 칩 줄이 넘치지 않는다`, async ({ page }) => {
                 const errors = trackConsoleErrors(page);

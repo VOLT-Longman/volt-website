@@ -239,6 +239,11 @@
                 closeNavMenus();
             });
         });
+        // 화면 안의 한 탭으로 바로 가는 메뉴 링크(data-nav-tool, 예: #mining?tab=split 수익 분배)는 주소를 그대로 따라가고
+        // (hashchange → 라우터), 열린 묶음 메뉴만 닫는다.
+        document.querySelectorAll('.nav-panel a[data-nav-tool]').forEach((link) => {
+            link.addEventListener('click', () => closeNavMenus());
+        });
         setupNavGroups();
     }
 

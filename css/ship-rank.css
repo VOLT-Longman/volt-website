@@ -95,6 +95,10 @@
 .ship-rank-app .ship-rank-missing ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0 0 var(--space-4); list-style: none; }
 .ship-rank-app .ship-rank-missing li { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 32px; }
 .ship-rank-app .ship-rank-missing .ship-rank-open { color: var(--text-2); font-weight: 400; }
+/* 게임 자료 이상값(speedsFlag): 값은 그대로 보이고 순위에서만 뺀다. */
+.ship-rank-app .ship-rank-outlier { margin-block-end: var(--space-3); }
+.ship-rank-app .ship-rank-outlier .ship-rank-open { color: var(--text-1); }
+.ship-rank-app .ship-rank-outtag { margin-inline-start: var(--space-2); padding: 1px 6px; border: 1px solid var(--line-3); color: var(--text-2); font-size: 12px; font-weight: 400; white-space: nowrap; }
 .ship-rank-app .ship-rank-source { display: grid; gap: 2px; color: var(--text-3); font-size: 13px; line-height: 1.6; }
 .ship-rank-app .ship-rank-source p { margin: 0; }
 .ship-rank-app .ship-rank-error { box-shadow: inset 3px 0 0 var(--danger); color: var(--text-1); }

@@ -210,12 +210,12 @@ test('무역 경로: 경로 자세히 — 이익·돈·시간, 순서 표시, �
 
     // 이익 · 드는 돈 · 시간과 그 까닭
     await expect(detail.locator('.routes-part').nth(0)).toContainText('427,500 aUEC');
-    await expect(detail.locator('.routes-part').nth(0)).toContainText('가진 돈으로 285 SCU까지');
+    await expect(detail.locator('.routes-part').nth(0)).toContainText('예산으로 285 SCU까지');
     await expect(detail.locator('.routes-part').nth(1)).toContainText('1,995,000 aUEC');
     await expect(detail.locator('.routes-part').nth(2)).toContainText('추정');
     await expect(detail.locator('.routes-part').nth(2)).toContainText('자동 적재');
     // 까닭 옆의 링크는 그 설정으로 데려간다.
-    await detail.locator('.routes-part').nth(2).getByRole('button', { name: '시간 설정 바꾸기' }).last().click();
+    await detail.locator('.routes-part').nth(2).getByRole('button', { name: '시간 설정 변경' }).last().click();
     await expect(page.locator('#routes-time')).toHaveAttribute('open', '');
     await expect(page.locator('#routes-time-takeoffSeconds')).toBeFocused();
 
@@ -236,7 +236,7 @@ test('무역 경로: 경로 자세히 — 이익·돈·시간, 순서 표시, �
     await page.locator('#routes-my-sell').fill('9000');
     await page.locator('#routes-my-save').click();
     await expect(detail.locator('.routes-part').nth(0)).toContainText('570,000 aUEC');
-    await expect(detail.locator('.routes-tag.is-mine').first()).toContainText('내가 본 값');
+    await expect(detail.locator('.routes-tag.is-mine').first()).toContainText('직접 입력값');
     expect(Object.keys(await page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-routes-myprices-v1'))))).toEqual(['12:47:s']);
     await page.locator('#routes-diff-1-12-47').click();
     await page.locator('#routes-my-clear').click();
@@ -290,7 +290,7 @@ test('무역 경로: 시간 설정을 바꾸면 걸리는 시간이 바뀌고 �
     await expect(time).not.toHaveText(before);
     expect((await sharedState(page)).time).toEqual({ landingSeconds: 1800 });
     await page.locator('#routes-time-loading').selectOption('manual');
-    await expect(page.locator('#routes-detail .routes-part').nth(2)).toContainText('항상 손으로');
+    await expect(page.locator('#routes-detail .routes-part').nth(2)).toContainText('항상 수동');
     await page.locator('#routes-time-reset').click();
     await expect(time).toHaveText(before);
     expect((await sharedState(page)).time).toEqual({});
@@ -367,8 +367,8 @@ test('Trade routes: English at 375px, no sideways scroll, keyboard reaches the d
     await page.locator('#routes-open-1-12').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#routes-detail-title')).toBeFocused();
-    await expect(page.locator('#routes-detail')).toContainText('Money needed');
-    await expect(page.locator('#routes-detail')).toContainText('What this calculation assumes');
+    await expect(page.locator('#routes-detail')).toContainText('Capital required');
+    await expect(page.locator('#routes-detail')).toContainText('Calculation assumptions');
     await expandControls(page, 'context');
     await page.locator('#routes-options > summary').click();
     await page.locator('#routes-time > summary').click();
@@ -434,7 +434,7 @@ test('무역 경로: 잘못 넣은 내 가격으로 경로가 사라져도 화�
     await page.locator('#routes-diff-1-12-47').click();
     await page.locator('#routes-my-buy').fill('99999'); // 사는 값이 파는 값보다 비싸다: 이익이 없어진다
     await page.locator('#routes-my-save').click();
-    await expect(page.locator('#routes-detail [data-routes-nothing]')).toContainText('내가 넣은 가격으로 계산하면');
+    await expect(page.locator('#routes-detail [data-routes-nothing]')).toContainText('직접 입력한 가격으로 계산하면');
     await expect(page.locator('#routes-dmine-0')).toBeFocused();
     await expect(page.locator('#routes-mine-0')).toContainText('라라나이트');
     await expect(page.locator('#routes-mine-0')).toContainText('99,999');

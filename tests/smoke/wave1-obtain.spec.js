@@ -5,7 +5,7 @@ const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 const { mockPrivateModelsWhenAbsent } = require('./gear-model-fixture');
 
-// "구하는 방법 · 어디에 쓰이나" 묶음 (js/obtain.js) — 로드아웃 부품 상세, 개인 장비 상세 · 부착물, 제작 설계도 상세.
+// "획득 경로 · 사용처" 묶음 (js/obtain.js) — 로드아웃 부품 상세, 개인 장비 상세 · 부착물, 제작 설계도 상세.
 // 실제 data/obtain/index.json 을 쓰고, 판매처(UEX)만 가짜 응답으로 바꾼다.
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -65,7 +65,7 @@ test.describe('로드아웃 부품 상세', () => {
         const errors = trackConsoleErrors(page);
         await setup(page, { prices: { 32: { [PANTHER]: shops([15800, 12500, 14000]) } } });
         const block = await openGladiusPart(page, PANTHER);
-        await expect(block.locator('.obtain-title').first()).toHaveText('구하는 방법');
+        await expect(block.locator('.obtain-title').first()).toHaveText('획득 경로');
         const buy = block.locator('[data-obtain-way="buy"]');
         await expect(buy).toContainText('구매');
         await expect(buy).toContainText('판매처 3곳 · 최저 12,500');
@@ -76,8 +76,8 @@ test.describe('로드아웃 부품 상세', () => {
         const mission = block.locator('button[data-obtain-way="mission"]');
         await expect(mission).toContainText(/임무 \d+개/);
         await expect(mission).toHaveAttribute('aria-expanded', 'false');
-        // 어디에 쓰이나: 글라디우스가 들어 있고, 다섯 척 뒤는 접혀 있다
-        await expect(block.locator('.obtain-title').nth(1)).toHaveText('어디에 쓰이나');
+        // 사용처: 글라디우스가 들어 있고, 다섯 척 뒤는 접혀 있다
+        await expect(block.locator('.obtain-title').nth(1)).toHaveText('사용처');
         await expect(block.locator('.obtain-count')).toContainText(/기본 장착 함선 \d+척/);
         await expect(block.locator('.obtain-ships').first().locator('li')).toHaveCount(5);
         await expect(block.locator('.obtain-fold > summary', { hasText: /외 \d+척/ })).toBeVisible();
@@ -115,7 +115,7 @@ test.describe('로드아웃 부품 상세', () => {
     test('구할 방법이 없으면 막다른 길 대신 "자료에 없음"을 적고, 쓰이는 함선은 그대로 보여 준다', async ({ page }) => {
         await setup(page);
         const block = await openGladiusPart(page, DECOY);
-        await expect(block.locator('.obtain-empty')).toHaveText('구할 방법이 자료에 없음');
+        await expect(block.locator('.obtain-empty')).toHaveText('획득 경로가 자료에 없음');
         await expect(block).toContainText('전리품으로 얻는 물건은 아직 자료가 없어');
         await expect(block.locator('[data-obtain-way]')).toHaveCount(0);
         await expect(block.locator('.obtain-count')).toContainText('기본 장착 함선');
@@ -136,7 +136,7 @@ test.describe('로드아웃 부품 상세', () => {
         const errors = trackConsoleErrors(page);
         await setup(page, { viewport: PHONE, lang: 'en', prices: { 32: { [PANTHER]: shops([15800, 12500]) } } });
         const block = await openGladiusPart(page, PANTHER);
-        await expect(block.locator('.obtain-title').first()).toHaveText('How to get it');
+        await expect(block.locator('.obtain-title').first()).toHaveText('How to obtain');
         await expect(block.locator('[data-obtain-way="buy"]')).toContainText('2 shops · from 12,500');
         await expect(block.locator('[data-obtain-way="craft"]')).toContainText('Blueprint');
         await expect(block.locator('[data-obtain-way="mission"]')).toContainText(/\d+ missions/);
@@ -177,7 +177,7 @@ test.describe('개인 장비 상세', () => {
         await expect(list.locator('.obtain-list a').first()).toHaveText('아크라이트 권총');
         await expect(list.locator('.obtain-list a').nth(1)).toHaveAttribute('href', /^#fabricator\?bp=/);
         await expect(block.locator('[data-obtain-way="mission"]')).toContainText(/임무 \d+개/);
-        await expect(block.locator('.obtain-title')).toHaveCount(1); // 개인 장비에는 "어디에 쓰이나"가 없다
+        await expect(block.locator('.obtain-title')).toHaveCount(1); // 개인 장비에는 "사용처"가 없다
         await block.scrollIntoViewIfNeeded();
         await shot(page, 'gear-pc-ko');
         await axe(page, '.gear-detail .obtain');
@@ -194,7 +194,7 @@ test.describe('개인 장비 상세', () => {
         await setup(page, { viewport: PHONE, lang: 'en' });
         await gotoSection(page, `#gear?view=armor&item=${NO_WAY_HELMET}`);
         const block = page.locator('.gear-detail .obtain');
-        await expect(block.locator('.obtain-empty')).toHaveText('No way to get this is in the data');
+        await expect(block.locator('.obtain-empty')).toHaveText('No acquisition source in the data');
         await expect(block).toContainText('loot');
         await block.scrollIntoViewIfNeeded();
         await noSidewaysScroll(page);
@@ -209,7 +209,7 @@ test.describe('개인 장비 상세', () => {
         // 고른 부품이 있는 칸이면 묶음이 나온다. 없으면 부품 하나를 끼운다.
         if (!(await page.locator('.gear-mod-parts .obtain').count())) await page.locator('[data-gear-mod-part]').first().click();
         const block = page.locator('.gear-mod-parts .obtain');
-        await expect(block.locator('.obtain-title').first()).toHaveText('구하는 방법');
+        await expect(block.locator('.obtain-title').first()).toHaveText('획득 경로');
         await expect(block.locator('.obtain-empty, [data-obtain-way]').first()).toBeVisible();
         await expect(block).toContainText('이 종류는 판매처 자료가 없습니다');
         await shot(page, 'gear-mod-pc-ko', page.locator('.gear-mod-parts'));
@@ -223,7 +223,7 @@ test.describe('제작 설계도 상세', () => {
         await setup(page, { prices: { 32: { [PANTHER]: shops([15800, 12500, 14000]) } } });
         await gotoSection(page, '#fabricator?bp=BP_CRAFT_KLWE_LaserRepeater_S3');
         const block = page.locator('.fab-detail .obtain');
-        await expect(block.locator('.obtain-title').first()).toHaveText('이 설계도로 만드는 물건을 구하는 방법');
+        await expect(block.locator('.obtain-title').first()).toHaveText('제작품 획득 경로');
         await expect(block.locator('[data-obtain-way="buy"]')).toContainText('판매처 3곳 · 최저 12,500');
         await expect(block).toContainText('최저가: Test Shop 2 · Area18 · Stanton');
         const craft = block.locator('[data-obtain-way="craft"]');
@@ -287,7 +287,7 @@ test('표를 받지 못하면 다시 시도 단추를 보여 주고, 다시 받�
     await page.route('**/data/obtain/index.json*', (route) => (fail ? route.fulfill({ status: 500, body: 'no' }) : route.fallback()));
     await gotoSection(page, `#gear?item=${ARCLIGHT}`);
     const block = page.locator('.gear-detail .obtain');
-    await expect(block.locator('[role="alert"]')).toContainText('구하는 방법 자료를 불러오지 못했습니다');
+    await expect(block.locator('[role="alert"]')).toContainText('획득 경로 자료를 불러오지 못했습니다');
     fail = false;
     await block.locator('.obtain-retry').click();
     await expect(block.locator('[data-obtain-way="craft"]')).toBeVisible();

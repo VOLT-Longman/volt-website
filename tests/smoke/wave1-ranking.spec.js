@@ -256,7 +256,7 @@ test.describe('wave1 순위 (PC)', () => {
         await page.locator('#global-modal a[data-ship-rank-link]', { hasText: '표로 비교' }).click();
         await expect(page.locator('#global-modal.active')).toHaveCount(0);
         await expect(app(page).locator('.ship-rank-table tbody tr')).toHaveCount(3);
-        await expect(app(page).locator('.ship-rank-active .v-chip').first()).toContainText('고른 함선 3척만');
+        await expect(app(page).locator('.ship-rank-active .v-chip').first()).toContainText('선택 함선 3척만');
         await app(page).locator('[data-rk="rm:ids"]').click();
         await expect(app(page).locator('.ship-rank-table tbody tr')).toHaveCount(30);
         // 뒤로 가기는 앞의 보기로 돌아간다.
@@ -269,9 +269,41 @@ test.describe('wave1 순위 (PC)', () => {
         expect(await state.problems()).toEqual([]);
     });
 
+    test('게임 자료 이상값(Fury LX 속도): 값은 그대로 보이고 속도 순위 · 순위 배지에서는 뺀다', async ({ page }) => {
+        const flagged = canonical.ships.filter((ship) => ship.speedsFlag);
+        expect(flagged.map((ship) => ship.id)).toEqual(['fury-lx']);
+        // 게임 파일(Controller_Flight_MISC_Fury_LX IFCSParams)에 적힌 그대로다. 다른 값으로 바꾸지 않는다.
+        expect(flagged[0].speeds).toEqual({ scm: 900, scmBoostForward: 1280, scmBoostBackward: 900, navMax: 1280 });
+        const state = await open(page, '#ships?tab=rank&stat=scm', { mine: 'fury-lx' });
+        const rows = app(page).locator('.ship-rank-row');
+        const others = canonical.ships.filter((ship) => !ship.speedsFlag && Number.isFinite(ship.speeds?.scm));
+        const top = others.reduce((best, ship) => (ship.speeds.scm > best.speeds.scm ? ship : best));
+        await expect(rows.first().locator('.ship-rank-value')).toHaveText(`${top.speeds.scm.toLocaleString('ko-KR')} m/s`);
+        await expect(app(page).locator('.ship-rank-row[data-ship-id="fury-lx"]')).toHaveCount(0);
+        const outlier = app(page).locator('.ship-rank-outlier');
+        await expect(outlier).toContainText('순위에서 제외한 게임 자료 이상값 1척');
+        await expect(outlier).toContainText('게임 자료에 적힌 값 그대로입니다');
+        await expect(outlier.locator('li[data-ship-id="fury-lx"] .ship-rank-value')).toHaveText('900 m/s');
+        await expect(app(page).locator('.ship-rank-mine')).toContainText('게임 자료 이상값이라 순위에서 제외했습니다');
+        // 회전처럼 속도가 아닌 기준에서는 그대로 순위에 든다.
+        await app(page).locator('#ship-rank-stat').selectOption('pitch');
+        await expect(app(page).locator('.ship-rank-outlier')).toHaveCount(0);
+        await expect(app(page).locator('.ship-rank-mine')).toContainText('위 /');
+        // 함선 상세: 속도 배지는 없고, 상세 스펙의 속도 묶음에 안내가 붙는다.
+        await page.locator('#ship-view-tabs a', { hasText: '함선 목록' }).click();
+        await page.locator('#ship-search').fill('Fury LX');
+        await page.locator('#ships-grid [data-ship-id="fury-lx"] .ship-name-btn').click();
+        const badges = page.locator('#global-modal [data-ship-rank-badges] a');
+        await expect(badges.first()).toBeVisible();
+        await expect(badges.filter({ hasText: '항행 최고 속도' })).toHaveCount(0);
+        await expect(badges.filter({ hasText: '전투 속도' })).toHaveCount(0);
+        await expect(page.locator('#global-modal [data-speeds-flag]')).toContainText('같은 계열 함선과 차이가 커서');
+        expect(await state.problems()).toEqual([]);
+    });
+
     test('영어: 세 보기의 글이 영어로 나오고 언어를 바꾸면 다시 그린다', async ({ page }) => {
         const state = await open(page, '#ships?tab=rank', { lang: 'en' });
-        await expect(page.locator('#ship-view-tabs a')).toHaveText(['Ship list', 'Ranking', 'Compare table', 'Size comparison']);
+        await expect(page.locator('#ship-view-tabs a')).toHaveText(['Ship list', 'Ranking', 'Compare', 'Sizes']);
         await expect(app(page).locator('label[for="ship-rank-stat"]')).toHaveText('Rank by');
         await expect(app(page).locator('.ship-rank-row').first().locator('.ship-rank-no')).toHaveText('#1');
         await expect(app(page).locator('.ship-rank-mine')).toContainText(/My ship.*Cutlass Black: #\d+ of \d+/);

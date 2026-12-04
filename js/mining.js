@@ -1,5 +1,5 @@
 /**
- * 채광 안내 — 광물별로 캐는 곳을, 장소별로 나오는 광물을 보여 준다.
+ * 채광 안내 — 광물별로 채광 위치를, 장소별로 나오는 광물을 보여 준다.
  * - 광물·암석·장소: /data/mining/helper.json (출처: 게임 파일, scripts/mining/build-mining-data.mjs)
  * - 시세: /api/uex/commodities (출처 UEX). 받지 못해도 나머지는 그대로 보인다.
  * 비중과 함량은 게임 파일 값이며 게임 안 실측값이 아니다.
@@ -11,7 +11,7 @@
  * - 표 내려받기(CSV, data: 주소 — CSP 가 blob: 을 막는다), 표 복사, 주소 복사.
  *
  * 주소(해시) 키 — #mining?key=value
- *   m 광물 id · loc 장소 id (다른 화면이 쓰는 연결 키) · tab = location | sig | ref | split(수익 나누기 — 나머지 키는 js/payout.js) · q 검색어 · mode 방식
+ *   m 광물 id · loc 장소 id (다른 화면이 쓰는 연결 키) · tab = location | sig | ref | split(수익 분배 — 나머지 키는 js/payout.js) · q 검색어 · mode 방식
  *   lay = table | matrix · type, sys 포함/제외 칩 · sv 신호 값 · sm = approx | range · st 오차 · sv2 범위 끝 · ores UEX 광물 id 목록
  */
 (function () {
@@ -27,8 +27,8 @@
             modeAll: '전체', ship: '함선 채광', vehicle: '지상 차량 채광', hand: '손 채광', modes: '채광 방식',
             mineral: '광물', method: '방식', refined: '정제 후', price: 'UEX 판매 시세', instability: '불안정성', resistance: '저항',
             noRefine: '정제 없음', priceUnknown: '시세 정보 없음', priceLoading: '시세 확인 중', priceFailed: '시세를 불러오지 못했습니다',
-            noResult: '맞는 항목이 없습니다.', pick: '광물을 고르면 캐는 곳이 나옵니다.', pickLocation: '장소를 고르면 나오는 광물이 나옵니다.',
-            whereTitle: '{name} — 캐는 곳', place: '장소', rock: '암석', rockShare: '스폰 확률', content: '함량',
+            noResult: '맞는 항목이 없습니다.', pick: '광물을 선택하면 채광 위치가 나옵니다.', pickLocation: '장소를 고르면 나오는 광물이 나옵니다.',
+            whereTitle: '{name} — 채광 위치', place: '장소', rock: '암석', rockShare: '스폰 확률', content: '함량',
             placesCount: '{count}곳', system: '행성계', whatTitle: '{name} — 나오는 광물', rocksCount: '암석 {count}종',
             areaNote: '이 이름은 게임에 표시되는 이름이 아니라 내부 구분을 풀어 쓴 것입니다.',
             traits: '채광 특성', window: '최적 구간 위치', windowThinness: '최적 구간 좁기', explosion: '폭발 보정값',
@@ -39,8 +39,8 @@
             sameParts: '× {count}부분', offMap: '{count}곳은 지도에 위치 자료 없음', sigBad: '0보다 큰 숫자만 넣어 주세요. 쉼표는 써도 됩니다.',
             traitsVary: '암석에 따라 특성 정의가 다릅니다. 하나로 확정할 수 없는 값은 —로 표시합니다.',
             // ── 추가 화면 ──
-            bySig: '신호값으로 찾기', byRef: '정제소 찾기', bySplit: '수익 나누기', splitLoading: '수익 나누기를 불러오는 중입니다…', splitFailed: '수익 나누기를 불러오지 못했습니다.', harvest: '채집', salvage: '잔해 수거', activities: '할 수 있는 일',
-            layout: '목록 모양', layTiles: '묶음', layTable: '표', layMatrix: '광물 × 장소',
+            bySig: '신호값 검색', byRef: '정제소 찾기', bySplit: '수익 분배', splitLoading: '수익 분배를 불러오는 중입니다…', splitFailed: '수익 분배를 불러오지 못했습니다.', harvest: '채집', salvage: '잔해 수거', activities: '활동',
+            layout: '목록 형식', layTiles: '묶음', layTable: '표', layMatrix: '광물 × 장소',
             typeChips: '장소 종류', sysChips: '행성계', chipHelp: '누를 때마다 포함 → 제외 → 상관없음으로 바뀝니다.',
             tPlanet: '행성', tMoon: '위성', tBelt: '소행성대', tLagrange: '라그랑주 포인트', tCluster: '소행성 무리', tCave: '동굴', tEvent: '행사', tSite: '시설',
             goneMineral: '주소에 있던 광물을 지금 자료에서 찾지 못했습니다.', goneLocation: '주소에 있던 장소를 지금 자료에서 찾지 못했습니다.',
@@ -59,7 +59,7 @@
             also: '같은 암석·식물 구성을 쓰는 다른 기록 {count}개',
             harvestTitle: '채집할 수 있는 식물', plant: '이름', gives: '얻는 것', notPlant: '식물 아님', slotChanceShort: '열매가 달릴 확률 (파일 값)',
             salvageTitle: '잔해', salvageNote: '잔해 하나에서 나오는 자재 양은 게임 자료에 없습니다.',
-            sFresh: '통째 잔해', sPoor: '부품 잔해 (낮음)', sNormal: '부품 잔해 (보통)', sElite: '부품 잔해 (높음)', salvageKind: '종류',
+            sFresh: '선체 잔해', sPoor: '부품 잔해 (낮음)', sNormal: '부품 잔해 (보통)', sElite: '부품 잔해 (높음)', salvageKind: '종류',
             wShip: '함선 잔해', wDebrisS: '부품 조각 (소)', wDebrisM: '부품 조각 (중)', wDebrisXl: '부품 조각 (특대)', wScrap: '고철 더미',
             qualityTitle: '품질 분포 (게임 파일 값)', qMin: '최소', qMax: '최대', qMean: '평균값', qDev: '값이 퍼진 정도 (표준편차)', qSystem: '{system} 전용 값', qDefault: '기본 값',
             qualityNote: '품질이 이 숫자들에서 어떻게 정해지는지는 게임 자료에 없습니다. 그래서 범위를 따로 계산하지 않고 파일에 적힌 값만 그대로 보여 줍니다(평균값이 최소보다 낮게 적힌 것도 그대로입니다).',
@@ -70,9 +70,9 @@
             matrixNote: '칸의 글자: 함 = 함선 채광, 차 = 지상 차량 채광, 손 = 손 채광, 채 = 채집. 빈칸은 게임 파일에 없다는 뜻입니다.', mShip: '함', mVehicle: '차', mHand: '손', mHarvest: '채',
             resource: '자원',
             sigIntro: '스캐너에 뜬 숫자를 적으면, 게임 파일의 암석 신호 값과 무리 개수로 가능한 후보를 모두 보여 줍니다.',
-            sigUnverified: '확인 전: "스캐너 숫자 = 암석 하나의 신호 값 × 무리의 암석 수"라는 규칙은 게임 파일에 적혀 있지 않습니다. 게임 안에서 확인이 필요한 추정입니다.',
+            sigUnverified: '확인 전: "스캐너 신호값 = 암석 하나의 신호 값 × 무리의 암석 수"라는 규칙은 게임 파일에 적혀 있지 않습니다. 게임 안에서 확인이 필요한 추정입니다.',
             sigShared: '손 채광 암석은 모두 3,000, 지상 차량 채광 암석은 모두 4,000이라 숫자만으로는 어떤 광물인지 가릴 수 없습니다. 함선 채광 암석만 광물마다 값이 다릅니다. 지표와 소행성의 같은 광물도 값이 같습니다.',
-            sigValue: '스캐너 숫자', sigHow: '찾는 방법', sigExact: '정확히', sigApprox: '비슷한 값', sigRange: '범위', sigTol: '오차 (±)', sigTo: '범위 끝',
+            sigValue: '스캐너 신호값', sigHow: '검색 방식', sigExact: '정확히', sigApprox: '비슷한 값', sigRange: '범위', sigTol: '오차 (±)', sigTo: '범위 끝',
             sigPlaceholder: '예: 7170', sigEmpty: '숫자를 적으면 후보가 나옵니다.', sigNone: '게임 파일의 신호 값에 1~{max}개를 곱해서는 이 숫자가 나오지 않습니다.', sigNoneListed: '게임 파일에 적힌 무리 개수와 맞는 후보는 없습니다. 아래 참고 후보를 보세요.',
             sigOne: '암석 하나(× 1)는 언제나 후보에 넣습니다. 무리로 뭉칠 확률(파일 값)이 100이 아닌 암석이 있고, 그 값의 단위도 확인되지 않았기 때문입니다.',
             sigFound: '후보 {count}개', sigMore: '후보가 많아 {shown}개만 보여 줍니다. 범위를 좁혀 주세요.',
@@ -84,9 +84,9 @@
             refGameNote: 'UEX에 정제 단말이 등록된 장소를 보여 줍니다.',
             refYieldsFailed: '정제 수율 보고를 불러오지 못했습니다.',
             refAgeNote: '칸마다 보고가 얼마나 오래됐는지 함께 적습니다. 수율 보너스 보고는 몇 주 전 것이 많습니다(가격이 아니므로 3일 기준으로 걸러 내지 않습니다).',
-            refOres: '광물 고르기', refClear: '모두 해제', refLoading: 'UEX 정제 보고를 받는 중입니다…', refRetry: '다시 받기', refEmpty: 'UEX 정제 보고가 없습니다.',
+            refOres: '광물 선택', refClear: '모두 해제', refLoading: 'UEX 정제 보고를 받는 중입니다…', refRetry: '다시 시도', refEmpty: 'UEX 정제 보고가 없습니다.',
             refinery: '정제소', refCheck: '확인', refListed: '정제 단말 확인', refSaved: '저장된 정제소 목록', refNoDesks: '현재 목록에 이용 가능한 정제 단말이 없습니다.',
-            refAvg: '고른 광물 평균', refBestTitle: '고른 광물에 가장 좋은 정제소', refBest: '{name} — 평균 {value} ({known}/{total}개 광물 보고)',
+            refAvg: '선택 광물 평균', refBestTitle: '선택 광물 최적 정제소', refBest: '{name} — 평균 {value} ({known}/{total}개 광물 보고)',
             refBestNone: '고른 광물의 보고가 있는 정제소가 없습니다.', refBestNote: '추정: 고른 광물의 보너스를 단순 평균한 값입니다. 광물마다 양이 같다고 가정하며, 보고가 없는 광물은 빼고 계산합니다. 보고가 모두 있는 정제소를 먼저 놓습니다.',
             refPick: '광물을 고르면 그 광물에 가장 좋은 정제소를 찾아 줍니다.', refMethods: '정제 방식 등급 (UEX)', refMethod: '방식', refYield: '수율', refCost: '비용', refSpeed: '속도',
             refMethodNote: '등급은 UEX의 1~3 표기이며 실제 배율이 아닙니다. 어느 쪽 숫자가 좋은지는 UEX가 밝히지 않았습니다. 방식 이름은 UEX 영어 표기입니다.',
@@ -95,7 +95,7 @@
             refFind: '정제소 찾기',
             marketBest: '최근 보고 최고 판매가 ({days}일 이내)', marketNone: '{days}일 이내 보고 없음', marketLoading: '확인 중', marketFailed: '최근 보고를 받지 못했습니다',
             avgNote: 'UEX 평균 판매 시세는 여러 거래소 보고의 평균이라 보고 시각이 따로 없습니다. 그래서 보고 시각이 있는 "최근 보고 최고 판매가"를 함께 적습니다.',
-            priceAvg: 'UEX 평균 판매 시세', ageLabel: '가격 보고 기준', ageOption: '{n}일 이내 보고만', priceRetry: '시세 다시 받기',
+            priceAvg: 'UEX 평균 판매 시세', ageLabel: '가격 보고 기준', ageOption: '{n}일 이내 보고만', priceRetry: '시세 새로고침',
             shareOf: '비중', sameRows: '× {count}종', rocksUnknown: '암석 종류: 게임 자료에 없음', qPlace: '{place} 전용 값', slotInternal: '내부 이름 {name}',
             unknownGame: '게임 자료에 없음', unknownUex: '보고 없음',
         },
@@ -106,7 +106,7 @@
             mineral: 'Mineral', method: 'Method', refined: 'Refines to', price: 'UEX sell price', instability: 'Instability', resistance: 'Resistance',
             noRefine: 'Not refined', priceUnknown: 'No price data', priceLoading: 'Checking price', priceFailed: 'Prices could not be loaded',
             noResult: 'Nothing matches.', pick: 'Pick a mineral to see where it is mined.', pickLocation: 'Pick a location to see its minerals.',
-            whereTitle: '{name} — where to mine', place: 'Location', rock: 'Rock', rockShare: 'Spawn chance', content: 'Content',
+            whereTitle: '{name} — mining locations', place: 'Location', rock: 'Rock', rockShare: 'Spawn chance', content: 'Content',
             placesCount: '{count} places', system: 'System', whatTitle: '{name} — minerals found', rocksCount: '{count} rock types',
             areaNote: 'This name is not shown in game; it spells out an internal label.',
             traits: 'Mining traits', window: 'Optimal window position', windowThinness: 'Optimal window thinness', explosion: 'Explosion modifier',
@@ -116,7 +116,7 @@
             detailNote: 'Rocks are sorted by spawn chance. A row with two content ranges means the rock holds this mineral in two parts (a small one and a large one). The game file values are shown as written.',
             sameParts: '× {count} parts', offMap: '{count} not placed on the map', sigBad: 'Type a number above 0. Commas are fine.',
             traitsVary: 'Traits vary between rock definitions. Values without a single confirmed definition are shown as —.',
-            bySig: 'Signature finder', byRef: 'Refinery finder', bySplit: 'Split the payout', splitLoading: 'Loading the payout splitter…', splitFailed: 'The payout splitter could not be loaded.', harvest: 'Harvesting', salvage: 'Salvage', activities: 'What you can do here',
+            bySig: 'Signature finder', byRef: 'Refinery finder', bySplit: 'Payout split', splitLoading: 'Loading the payout split…', splitFailed: 'The payout split could not be loaded.', harvest: 'Harvesting', salvage: 'Salvage', activities: 'Activities',
             layout: 'List layout', layTiles: 'Tiles', layTable: 'Table', layMatrix: 'Mineral × location',
             typeChips: 'Location type', sysChips: 'System', chipHelp: 'Each press cycles include → exclude → any.',
             tPlanet: 'Planet', tMoon: 'Moon', tBelt: 'Asteroid belt', tLagrange: 'Lagrange point', tCluster: 'Asteroid cluster', tCave: 'Cave', tEvent: 'Event', tSite: 'Facility',
@@ -147,9 +147,9 @@
             matrixNote: 'Cell letters: S = ship mining, V = ground vehicle mining, H = hand mining, P = plant harvesting. Blank means not in the game files.', mShip: 'S', mVehicle: 'V', mHand: 'H', mHarvest: 'P',
             resource: 'Resource',
             sigIntro: 'Type the number your scanner shows to see every candidate allowed by the rock signatures and cluster sizes in the game files.',
-            sigUnverified: 'Unverified: the rule "scanner number = signature of one rock × rocks in the cluster" is not written in the game files. It is an estimate that still needs an in-game check.',
+            sigUnverified: 'Unverified: the rule "scanner signal value = signature of one rock × rocks in the cluster" is not written in the game files. It is an estimate that still needs an in-game check.',
             sigShared: 'All hand-mining rocks share 3,000 and all ground-vehicle rocks share 4,000, so the number alone cannot tell those minerals apart. Only ship-mining rocks differ per mineral. Surface and asteroid versions of a mineral also share a value.',
-            sigValue: 'Scanner number', sigHow: 'Match', sigExact: 'Exact', sigApprox: 'Approximate', sigRange: 'Range', sigTol: 'Tolerance (±)', sigTo: 'Range end',
+            sigValue: 'Scanner signal value', sigHow: 'Match mode', sigExact: 'Exact', sigApprox: 'Approximate', sigRange: 'Range', sigTol: 'Tolerance (±)', sigTo: 'Range end',
             sigPlaceholder: 'e.g. 7170', sigEmpty: 'Type a number to see candidates.', sigNone: 'No game-file signature multiplied by 1 to {max} gives this number.', sigNoneListed: 'No candidate matches the cluster sizes written in the game files. See the reference candidates below.',
             sigOne: 'A single rock (× 1) is always kept as a candidate: some rocks have a clustering chance (file value) below 100, and the unit of that value is unverified.',
             sigFound: '{count} candidates', sigMore: 'Too many candidates; showing {shown}. Narrow the range.',
@@ -161,7 +161,7 @@
             refGameNote: 'Locations are listed when UEX records a live refinery terminal.',
             refYieldsFailed: 'Refining yield reports could not be loaded.',
             refAgeNote: 'Each cell shows how old the report is. Yield bonus reports are often weeks old (they are not prices, so the 3-day cut-off is not applied).',
-            refOres: 'Pick minerals', refClear: 'Clear all', refLoading: 'Loading UEX refinery reports…', refRetry: 'Reload', refEmpty: 'No UEX refinery reports.',
+            refOres: 'Select minerals', refClear: 'Clear all', refLoading: 'Loading UEX refinery reports…', refRetry: 'Retry', refEmpty: 'No UEX refinery reports.',
             refinery: 'Refinery', refCheck: 'Listing', refListed: 'Refinery terminal listed', refSaved: 'Saved refinery listing', refNoDesks: 'No active refinery terminals in the current directory.',
             refAvg: 'Average for selection', refBestTitle: 'Best refinery for the selection', refBest: '{name} — average {value} ({known}/{total} minerals reported)',
             refBestNone: 'No refinery has a report for the selected minerals.', refBestNote: 'Estimate: a plain average of the bonuses of the selected minerals. It assumes equal amounts of each mineral and leaves out minerals with no report. Refineries with every report come first.',
@@ -172,14 +172,14 @@
             refFind: 'Find a refinery',
             marketBest: 'Best recent sell report (within {days} d)', marketNone: 'No report within {days} d', marketLoading: 'Checking', marketFailed: 'Recent reports could not be loaded',
             avgNote: 'The UEX average sell price is an average over many shops, so it has no single report time. The "best recent sell report" shown with it carries its report time.',
-            priceAvg: 'UEX average sell price', ageLabel: 'Price report cut-off', ageOption: 'Reports up to {n} d old', priceRetry: 'Reload prices',
+            priceAvg: 'UEX average sell price', ageLabel: 'Price report cut-off', ageOption: 'Reports up to {n} d old', priceRetry: 'Refresh prices',
             shareOf: 'Share', sameRows: '× {count} kinds', rocksUnknown: 'Rock types: not in the game files', qPlace: '{place} only', slotInternal: 'internal name {name}',
             unknownGame: 'Not in the game files', unknownUex: 'Not reported',
         },
     };
     const MODES = ['ship', 'vehicle', 'hand'];
     const ACTS = ['ship', 'vehicle', 'hand', 'harvest', 'salvage'];
-    const VIEWS = ['mineral', 'location', 'sig', 'ref', 'split']; // wave1:payout — split = 수익 나누기(js/payout.js)
+    const VIEWS = ['mineral', 'location', 'sig', 'ref', 'split']; // wave1:payout — split = 수익 분배(js/payout.js)
     const LAYOUTS = ['tiles', 'table', 'matrix'];
     const TYPES = ['planet', 'moon', 'belt', 'lagrange', 'cluster', 'cave', 'event', 'site'];
     const SITE_TYPES = ['cave', 'event', 'site'];
@@ -1193,7 +1193,7 @@
     function syncHash() {
         const push = pushNext;
         pushNext = false;
-        // wave1:payout — 수익 나누기 탭의 주소 값은 js/payout.js 가 적는다. 탭에 처음 들어올 때만 tab=split 을 적는다.
+        // wave1:payout — 수익 분배 탭의 주소 값은 js/payout.js 가 적는다. 탭에 처음 들어올 때만 tab=split 을 적는다.
         if (state.view === 'split') {
             if (onMining() && H.readHash('mining').tab !== 'split') H.writeHash('mining', { tab: 'split', ...(window.VOLT_PAYOUT?.params?.() || {}) }, { push });
             return;
@@ -1356,7 +1356,7 @@
             showTop(side, side?.nextElementSibling?.matches('.mining-list') ? 0.4 : 0.75);
         }
     }
-    // wave1:payout — 수익 나누기 탭. 채광 자료가 없어도(받는 중 · 실패) 열린다: 입력한 숫자만 쓰는 계산기다.
+    // wave1:payout — 수익 분배 탭. 채광 자료가 없어도(받는 중 · 실패) 열린다: 입력한 숫자만 쓰는 계산기다.
     // 계산기는 한 번 만든 자리(splitHost)에 그대로 두고 탭 줄만 다시 그린다 — 가격이 뒤늦게 와서 다시 그려도 입력 중인 칸이 지워지지 않는다.
     let splitHost = null;
     let splitLang = '';
@@ -1523,7 +1523,7 @@
     // 붙여 넣은 주소나 뒤로 가기로 값이 바뀌면 그 값대로 다시 그린다.
     // 값 없는 #mining 은 채광 화면 안에서 닿았으면 첫 화면으로 돌리고, 다른 화면에서 왔으면 지금 화면을 그대로 둔다.
     function onHashChange(event) {
-        // wave1:payout — 수익 나누기 탭은 채광 자료 없이도 주소를 따라간다.
+        // wave1:payout — 수익 분배 탭은 채광 자료 없이도 주소를 따라간다.
         if ((!state.data && state.view !== 'split' && H.readHash('mining').tab !== 'split') || !onMining()) return;
         const within = H.parseHash(new URL(event.oldURL).hash).section === 'mining';
         const before = drawnDetail;

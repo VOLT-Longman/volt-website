@@ -391,8 +391,8 @@ test('무역플래너: 장소 · 상품 · 행성계는 다른 무역 화면과 
     await expect(page.locator('.uex-live-badge')).toHaveText('UEX 이용자 보고');
     await pickGold(page);
     const columns = page.locator('#uex-results .uex-candidate-column');
-    await expect(columns.first()).toContainText('사는 곳 후보');
-    await expect(columns.last()).toContainText('파는 곳 후보');
+    await expect(columns.first()).toContainText('구매처 후보');
+    await expect(columns.last()).toContainText('판매처 후보');
     await expect(columns.first().locator('.uex-candidate-card').first()).toContainText('에어리어 18 [Area 18]');
     await expect(columns.first().locator('.uex-candidate-card').first()).toContainText('아크콥 [ArcCorp] · 스탠턴');
     await expect(columns.last().locator('.uex-candidate-card').first()).toContainText('레브스키 [Levski]');

@@ -818,7 +818,7 @@
                 : '내 격납고에 담은 함선 가운데 맞는 함선이 없습니다. 함선의 ☆ 를 누르면 격납고에 담깁니다.';
             const empty = el('div', { class: 'ships-empty' }, el('p', null, shipState.hangarOnly ? hangarHint : i18nT('ships.empty', '검색 결과가 없습니다.')));
             if (activeShipFilters().length || shipState.query.trim()) {
-                empty.append(el('button', { class: 'btn btn-secondary', type: 'button', 'data-ship-reset': '' }, currentLang() === 'en' ? 'Clear search and filters' : '검색·필터 지우기'));
+                empty.append(el('button', { class: 'btn btn-secondary', type: 'button', 'data-ship-reset': '' }, currentLang() === 'en' ? 'Clear search and filters' : '검색·필터 초기화'));
             }
             container.replaceChildren(empty);
             finishShipRender(0);
@@ -1736,13 +1736,14 @@
                 ${body}
             </section>`;
     }
-    function liveDetailGroup(title, rows) {
+    function liveDetailGroup(title, rows, note) {
         const items = rows
             .filter(([, value]) => value !== null && value !== undefined && value !== '')
             .map(([label, value]) => `<div class="ship-live-detail-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`)
             .join('');
         if (!items) return '';
-        return `<div class="ship-live-detail-group"><h4>${escapeHtml(title)}</h4>${items}</div>`;
+        const noteHtml = note ? `<p class="ship-live-detail-note" data-speeds-flag>${escapeHtml(note)}</p>` : '';
+        return `<div class="ship-live-detail-group"><h4>${escapeHtml(title)}</h4>${items}${noteHtml}</div>`;
     }
     function renderShipLiveDetails(live) {
         if (!live) return '';
@@ -1756,7 +1757,7 @@
                 [i18nT('ships.live.scmBoostFwd', '전투 부스트 속도(전진)'), fmtSpeed(live.speeds?.scmBoostForward)],
                 [i18nT('ships.live.scmBoostBack', '전투 부스트 속도(후진)'), fmtSpeed(live.speeds?.scmBoostBackward)],
                 [i18nT('ships.live.nav', '항행 최고 속도(NAV)'), fmtSpeed(live.speeds?.navMax)]
-            ]),
+            ], live.speedsFlag === 'game-outlier' ? i18nT('ships.live.speedsOutlier', '게임 자료에 적힌 값 그대로입니다. 같은 계열 함선과 차이가 커서 실제 비행에서는 다를 수 있습니다. 속도 순위에서는 제외했습니다.') : null),
             liveDetailGroup(i18nT('ships.live.rotation', '회전'), [
                 [currentLang() === 'en' ? 'Pitch' : '상하 회전(Pitch)', fmtDegSec(live.rotation?.pitch)],
                 [currentLang() === 'en' ? 'Yaw' : '좌우 회전(Yaw)', fmtDegSec(live.rotation?.yaw)],

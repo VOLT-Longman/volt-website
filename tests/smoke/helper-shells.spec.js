@@ -144,7 +144,7 @@ test('모바일 메뉴: 도구 묶음은 한 칸 목록이고 누를 자리는 4
         const rect = link.getBoundingClientRect();
         return { left: Math.round(rect.left), width: rect.width, height: rect.height, clipped: link.scrollWidth > link.clientWidth + 1 };
     }));
-    expect(boxes).toHaveLength(11);   // 무역 5 + 활동 4(임무 · 채광 · 제작 · 운송 계약) + 지도 2(성계지도 · VOLT AI)
+    expect(boxes).toHaveLength(12);   // 무역 5 + 활동 5(임무 · 채광 · 수익 분배 · 제작 · 운송 계약) + 지도 2(성계지도 · VOLT AI)
     expect(new Set(boxes.map((box) => box.left)).size).toBe(1);
     for (const box of boxes) {
         expect(box.height).toBeGreaterThanOrEqual(44);
