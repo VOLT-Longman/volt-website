@@ -30,7 +30,7 @@
     // mount 가 없는 탭(함선DB·무역플래너)은 본문이 index.html 에 있다. 받는 동안의 안내 자리는 main.js 가 만든다.
     const TABS = Object.freeze({
         ai: { global: 'VOLT_AI', files: ['volt-ai'], needs: ['journey'] },
-        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey'] },
+        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout-account', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey'] }, // wave2a:account-save (loadout-account)
         mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine', 'journey'] },
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
