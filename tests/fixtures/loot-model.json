@@ -1,0 +1,43 @@
+{
+  "note": "Hand-written model for tests/functions/loot-index.test.mjs (shape of extractModel in scripts/loot/build-loot-index.mjs). Not game data.",
+  "gameVersion": "9.9.9.1",
+  "builtAt": "2026-12-01",
+  "items": [
+    { "id": "00000000-0000-4000-8000-000000000001", "cls": "test_rifle_01", "type": "WeaponPersonal", "tags": ["T_FPS", "T_Rifle", "T_Common", "T_Loot"], "loot": true, "en": "Test Rifle", "ko": "테스트 소총" },
+    { "id": "00000000-0000-4000-8000-000000000002", "cls": "test_rifle_event", "type": "WeaponPersonal", "tags": ["T_FPS", "T_Rifle", "T_Event", "T_Rare", "T_Loot"], "loot": true, "en": "Test Rifle Event" },
+    { "id": "00000000-0000-4000-8000-000000000003", "cls": "test_medpen", "type": "FPS_Consumable", "tags": ["T_Medical", "T_Loot"], "loot": true, "en": "Test MedPen", "ko": "테스트 메드펜" },
+    { "id": "00000000-0000-4000-8000-000000000004", "cls": "test_rifle_template", "type": "WeaponPersonal", "tags": ["T_FPS", "T_Rifle", "T_Common"], "loot": false, "en": "Template" },
+    { "id": "00000000-0000-4000-8000-000000000005", "cls": "test_helmet_faction", "type": "Char_Armor_Helmet", "tags": ["T_Helmet", "T_Faction", "T_Common", "T_Loot"], "loot": true, "en": "Faction Helmet" },
+    { "id": "00000000-0000-4000-8000-000000000006", "cls": "test_quantum_drive", "type": "QuantumDrive", "tags": ["T_Ship"], "loot": false, "en": "Listed Drive" }
+  ],
+  "tables": {
+    "LootTable.Weapons": [ { "w": 1, "entries": [ { "w": 1, "sel": { "all": ["T_FPS"], "none": [], "groups": [["T_Common", "T_Rare"]] } } ] } ],
+    "LootTableV3Record.Medical": [ { "w": 1, "entries": [ { "w": 1, "sel": { "all": ["T_Medical"], "none": [] } } ] } ],
+    "LootTableV3Record.Helmets": [ { "w": 1, "entries": [ { "w": 1, "sel": { "all": ["T_Helmet"], "none": [] } } ] } ],
+    "LootTableV3Record.ShipParts": [ { "w": 1, "entries": [ { "w": 1, "sel": { "classes": ["00000000-0000-4000-8000-000000000006"] } } ] } ],
+    "LootTable.Nothing": [ { "w": 1, "entries": [ { "w": 1, "sel": { "all": ["T_DoesNotExist"], "none": [] } } ] } ]
+  },
+  "filters": {
+    "PoolFilterRecord.NoEventsButEventAdded": { "seq": [
+      { "mode": "Cumulative", "f": { "tags": { "all": [], "none": ["T_Event"] } } },
+      { "mode": "Additive", "f": { "tags": { "all": ["T_Event"], "none": [] } } }
+    ] },
+    "PoolFilterRecord.NoEvents": { "seq": [ { "mode": "Cumulative", "f": { "tags": { "all": [], "none": ["T_Event"] } } } ] }
+  },
+  "layers": {
+    "Layer.Faction": [ { "name": "Faction", "w": 0.1, "all": ["T_Faction"], "none": [] }, { "name": "Non-faction", "w": 1, "all": [], "none": ["T_Faction"] } ],
+    "Layer.Rarity_Common": [ { "name": "Common", "w": 100, "all": ["T_Common"], "none": [] }, { "name": "Rare", "w": 1, "all": ["T_Rare"], "none": [] } ]
+  },
+  "sources": [
+    { "preset": "Loot_Caves_Occupied_Rock", "slot": "Weapons", "kind": "crate", "container": "Crate", "table": "LootTable.Weapons", "filter": "PoolFilterRecord.NoEventsButEventAdded", "layers": ["Layer.Rarity_Common"] },
+    { "preset": "V3SlotPreset_DistributionCentres_LowSecurity", "slot": "Weapons", "kind": "crate", "container": "Crate", "table": "LootTable.Weapons", "filter": "PoolFilterRecord.NoEvents", "layers": [] },
+    { "preset": "V3SlotPreset_DistributionCentres_LowSecurity", "slot": "Helmets", "kind": "crate", "container": "Crate", "table": "LootTableV3Record.Helmets", "filter": "", "layers": ["Layer.Faction"] },
+    { "preset": "V3SubHarvestableConfig_Loose_Medpen", "slot": "", "kind": "loose", "item": "00000000-0000-4000-8000-000000000003" },
+    { "preset": "PU_Human_Enemy_GroundCombat_NPC_Grunt", "slot": "", "kind": "npc", "container": "", "table": "LootTableV3Record.Medical", "filter": "", "layers": [] },
+    { "preset": "HPP_Stanton1", "slot": "", "kind": "crate", "container": "Box", "table": "LootTableV3Record.ShipParts", "filter": "", "layers": [] },
+    { "preset": "LootGeneration_MultiSlotpreset_Kareah", "slot": "", "kind": "crate", "container": "Crate", "table": "LootTable.Nothing", "filter": "", "layers": [] }
+  ],
+  "rarity": { "T_Common": "common", "T_Rare": "rare" },
+  "tierNames": { "common": ["Common", "커먼"], "uncommon": ["Uncommon", "언커먼"], "rare": ["Rare", "레어"], "epic": ["Epic", "에픽"], "legendary": ["Legendary", "전설"] },
+  "places": { "HPP_Stanton1": [["Hurston", "허스턴 [Hurston]"]] }
+}
