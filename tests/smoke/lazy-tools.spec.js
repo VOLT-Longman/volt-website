@@ -6,7 +6,7 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 
 // 홈이 받는 스크립트 수 상한. 탭 화면 파일을 다시 첫 화면에 올리면 이 수가 늘어 실패한다.
 const HOME_SCRIPT_BUDGET = 26;
-const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'mining.js', 'gear.js',
+const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'loadout-account.js' /* wave2a:account-save */, 'mining.js', 'gear.js',
     'ships.js', 'ship-imagery.js', 'trade-engine.js', 'uex.js', 'uex-panel.js', 'trade-planner.js', 'journey-ui.js', 'journey-calc.js'];
 
 function scriptLog(page) {

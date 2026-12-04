@@ -53,7 +53,7 @@ The registry is three tables in `js/helper-common.js`:
 - helper screens (`SECTIONS`): `js/<section>.js`;
 - other tab screens (`TABS`): `ai` → `volt-ai.js`; `loadout` → `loadout-calc.js`, `loadout-planner.js`, `loadout-layout.js`, `loadout.js`; `mining` → `mining.js`; `gear` → `gear.js`;
   `ships` → `ships.js`; `trade-planner` → `uex.js`, `uex-panel.js`, `trade-planner.js`;
-- shared files that are not a screen (`SHARED`): `trade-engine` → `trade-engine.js`; `ship-imagery` → `ship-imagery.js` (`optional`);
+- shared files that are not a screen (`SHARED`): `trade-engine` → `trade-engine.js`; `ship-imagery` → `ship-imagery.js` (`optional`); `loadout-account` → `loadout-account.js` (`optional`, a `needs` of `loadout`) <!-- wave2a:account-save -->;
   `journey` → `journey-calc.js`, `journey-ui.js` (the "continue with your selection" screens; `contract: 'renderTrade'`, see below).
 
 An entry may list `needs: [...]` — other entries that must have run before its own files. `loadTool` loads them first (in parallel with each other, and while

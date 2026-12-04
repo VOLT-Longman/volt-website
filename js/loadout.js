@@ -1683,7 +1683,8 @@ ${section(text('cost'), `
         return `<section class="loadout-builds" aria-label="${esc(text('builds'))}">
             <div class="loadout-buildsave"><input type="text" id="loadout-build-name" maxlength="40" placeholder="${esc(text('buildName'))}" aria-label="${esc(text('buildName'))}" value="${esc(state.buildName || '')}"><button type="button" class="btn btn-secondary" data-loadout-build-save>${esc(text('buildSave'))}</button></div>
             ${builds.length ? `<ul class="loadout-buildlist">${builds.map(row).join('')}</ul>` : `<p class="loadout-note">${esc(text('buildsEmpty'))}</p>`}
-        </section>`;
+            ${window.VOLT_LOADOUT_ACCOUNT?.html?.() || ''}
+        </section>`; // wave2a:account-save (계정 저장 목록은 js/loadout-account.js)
     }
 
     function drawTabs() {
@@ -1905,6 +1906,7 @@ ${section(text('cost'), `
             if (row) setOverride(row.dataset.loadoutPath, row.dataset.loadoutCandidate);
             return;
         }
+        if (window.VOLT_LOADOUT_ACCOUNT?.handleClick?.(target)) return; // wave2a:account-save
         if (target.hasAttribute('data-loadout-ship-market-retry')) { loadShipMarket(true); return; }
         if (target.hasAttribute('data-loadout-jump')) {
             closePicker(); state.tab = 'slots'; draw();
@@ -2272,8 +2274,20 @@ ${section(text('cost'), `
 
     // 로그인 확인이 끝나 손님 여부가 바뀌었으면 AI 단추의 '멤버 전용' 꼬리표를 맞춘다(바뀌지 않았으면 다시 그리지 않는다).
     function onAuthChange() {
+        // wave2a:account-save — 로그인·로그아웃하면 계정 저장 목록을 맞춘다(저장·불러오기 패널이 열려 있을 때만 다시 그림).
+        if (window.VOLT_LOADOUT_ACCOUNT?.authChanged?.() && state.buildsOpen && state.ship) { draw(); return; }
         const button = root()?.querySelector('.volt-tool-links .is-ai');
         if (button && Boolean(button.querySelector('.loadout-ai-members')) !== (deps.isLoggedIn?.() === false)) draw();
     }
+    // wave2a:account-save — 계정 저장 모듈에 지금 구성을 읽고 불러오는 통로만 넘긴다.
+    window.VOLT_LOADOUT_ACCOUNT?.attach?.({
+        lang, esc, redraw: draw, toast: (message) => deps.showToast?.(message),
+        shipLabel: (cls) => { const ship = state.index?.find((entry) => entry.cls === canonicalShip(cls)); return ship ? shipName(ship) : cls; },
+        snapshot: () => (state.ship ? { ship: state.shipCls, overrides: { ...state.overrides }, off: { ...state.off }, operation: copyOperation() } : null),
+        defaultName: () => (state.ship ? `${shipName(state.ship)} ${new Date().toLocaleDateString(lang() === 'en' ? 'en-US' : 'ko-KR')}` : ''),
+        nameInput: () => document.getElementById('loadout-build-name'),
+        localBuilds: () => readBuilds(),
+        open: (build) => { state.tab = 'slots'; state.buildsOpen = false; closePicker(); selectShip(build.ship, build.overrides || {}, build.off || {}, build.operation); },
+    });
     window.VOLT_LOADOUT = { init, render, openShip, followContext, aiContext, onLanguageChange: draw, onAuthChange };
 })();
