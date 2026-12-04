@@ -177,7 +177,9 @@ export async function replaceMyShips(request, env) {
       await db.batch([
         db.prepare('DELETE FROM member_ships WHERE user_sub = ?').bind(session.sub),
         ...items.map((item) => db.prepare('INSERT INTO member_ships (user_sub, ship_id, units, note, show_name, display_name, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(session.sub, item.ship, item.units, item.note, flag, name, timestamp))
+          .bind(session.sub, item.ship, item.units, item.note, flag, name, timestamp)),
+        // 목록에서 빠진 함선으로 잡아 둔 작전 배치도 뺀다(DELETE ?ship= 와 같은 규칙).
+        db.prepare('DELETE FROM event_ship_assignments WHERE user_sub = ? AND ship_id NOT IN (SELECT ship_id FROM member_ships WHERE user_sub = ?)').bind(session.sub, session.sub)
       ]);
     } else {
       await setShowName(db, session, showName, timestamp);
@@ -273,8 +275,11 @@ export async function fleetRoster(request, env) {
     rows = (await db.prepare('SELECT ship_id, count(*) AS owners, sum(units) AS units FROM member_ships GROUP BY ship_id ORDER BY units DESC, ship_id LIMIT 1000').all()).results || [];
     totals = await db.prepare('SELECT count(DISTINCT user_sub) AS members, COALESCE(sum(units), 0) AS units FROM member_ships').first();
     if (viewer === 'member') {
-      named = (await db.prepare(`SELECT ship_id, display_name FROM member_ships
-        WHERE show_name = 1 AND display_name IS NOT NULL AND display_name <> '' ORDER BY ship_id, display_name COLLATE NOCASE LIMIT 5000`).all()).results || [];
+      // 함선마다 앞의 MAX_NAMES_PER_SHIP명만 받는다(전체 LIMIT으로 자르면 뒤쪽 함선의 이름이 빠진다).
+      named = (await db.prepare(`SELECT ship_id, display_name FROM (
+          SELECT ship_id, display_name, row_number() OVER (PARTITION BY ship_id ORDER BY display_name COLLATE NOCASE) AS rank FROM member_ships
+          WHERE show_name = 1 AND display_name IS NOT NULL AND display_name <> '')
+        WHERE rank <= ? ORDER BY ship_id, rank LIMIT 20000`).bind(MAX_NAMES_PER_SHIP).all()).results || [];
     }
   } catch (caught) {
     if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE, viewer, items: [] });

@@ -151,6 +151,8 @@ test('멤버: 내 보유 함선 등록 · 이름 공개 · 내 함선 선택 · 
     const deploy = await openSchedule(page);
     await expect(deploy.locator('[data-deploy-ship="c2-hercules"]')).toContainText('화물 운송 1 · 호위 1');
     await expect(deploy.locator('[data-deploy-ship="c2-hercules"]')).toContainText('이름 공개: 앨리스');
+    // wave2b:roster review — 운영진에게는 이름이 늘 보인다는 점을 저장 전에 알린다.
+    await expect(deploy.locator('[data-deploy-staff-note]')).toContainText('운영진은 작전 배치를 짜기 위해');
     await deploy.locator('[data-deploy-pick="prospector"]').check();
     await deploy.locator('[data-deploy-role="prospector"]').fill('채광');
     await deploy.locator('button[type="submit"]').click();

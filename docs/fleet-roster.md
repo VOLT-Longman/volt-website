@@ -10,7 +10,8 @@
 - 적용 전 동작: 조회(`GET`)는 `200 { available: false, code: "fleet_roster_unavailable" }`, 쓰기는 `503` 같은 코드. 화면은 "준비 중" 한 줄만 두고, 일정의 작전 배치는 숨긴다.
 - 저장하는 값: Discord 계정 식별자(sub), 함선 id, 수량(1~99), 짧은 메모(60자), 역할(30자), 이름 공개 선택, 표시 이름 사본.
   - `member_ships.display_name`은 이름 공개를 고른 동안만 저장한다. 숨김으로 바꾸면 지운다.
-  - `event_ship_assignments.display_name`은 운영진이 배치를 짜는 데 쓰므로 늘 저장한다. 다른 멤버에게는 공개를 고른 경우만 보인다.
+  - `event_ship_assignments.display_name`은 운영진이 배치를 짜는 데 쓰므로 늘 저장한다. 다른 멤버에게는 공개를 고른 경우만 보인다. 배치 저장 칸에 이 점을 안내한다.
+  - 보유 함선 목록에서 빠진 함선(PUT 목록 바꾸기, DELETE ?ship=)의 작전 배치는 함께 지운다.
 
 ## 권한과 이름 공개
 

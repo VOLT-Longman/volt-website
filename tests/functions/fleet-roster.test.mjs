@@ -185,6 +185,20 @@ test('작전 배치: 보유 함선에서만 고르고, 손님은 수만, 멤버�
   // 보유 함선에서 빼면 그 함선의 배치도 빠진다.
   await call(mine, env, del(`${ME}?ship=c2-hercules`, bob));
   assert.equal((await call(eventShipsRoute, env, get(EVENT_URL), params)).data.totals.ships, 0);
+  // wave2b:roster review — 목록을 통째로 바꿔 빠진 함선의 배치도 빠진다.
+  await call(eventShipsRoute, env, send(EVENT_URL, 'PUT', alice, { items: [{ ship: 'c2-hercules' }, { ship: 'prospector' }] }), params);
+  await call(mine, env, send(ME, 'PUT', alice, { items: [{ ship: 'c2-hercules' }] }));
+  assert.deepEqual((await call(eventShipsRoute, env, get(EVENT_URL, alice), params)).data.mine, [{ ship: 'c2-hercules', role: '' }]);
+});
+
+test('함대 집계: 이름은 함선마다 정해진 수까지 주고, 뒤쪽 함선의 이름도 빠지지 않는다', async () => {
+  const env = freshEnv();
+  const insert = env.DB.sqlite.prepare("INSERT INTO member_ships (user_sub, ship_id, units, show_name, display_name, updated_at) VALUES (?, ?, 1, 1, ?, 'x')");
+  for (let index = 0; index < 25; index += 1) insert.run(`sub-${index}`, 'aaa-ship', `멤버${String(index).padStart(2, '0')}`);
+  insert.run('sub-z', 'zzz-ship', '마지막');
+  const member = await call(roster, env, get(ROSTER, await memberCookie(BOB, env)));
+  assert.equal(member.data.items.find((item) => item.ship === 'aaa-ship').names.length, 20);
+  assert.deepEqual(member.data.items.find((item) => item.ship === 'zzz-ship').names, ['마지막']);
 });
 
 test('작전 배치: 없는 일정·비공개 일정, 일정이 지워지면 배치도 지워진다', async () => {

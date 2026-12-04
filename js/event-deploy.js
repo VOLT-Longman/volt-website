@@ -38,6 +38,7 @@
             roleLabel: '{name} 역할 (선택, 30자 이하)',
             rolePlaceholder: '예: 화물 운송, 호위, 채광',
             showName: '다른 커뮤니티 멤버에게 내 이름 표시',
+            staffNote: '운영진은 작전 배치를 짜기 위해 이름 표시 선택과 관계없이 배치한 멤버의 디스코드 표시 이름을 봅니다. 내 배치를 빼면 함께 지워집니다.',
             save: '배치 저장',
             clear: '내 배치 빼기',
             saved: '작전 배치를 저장했습니다.',
@@ -70,6 +71,7 @@
             roleLabel: '{name} role (optional, up to 30 characters)',
             rolePlaceholder: 'e.g. cargo, escort, mining',
             showName: 'Show my name to other community members',
+            staffNote: 'Staff see the Discord display name of every deployed member, whatever you choose here, so they can plan the operation. Removing your deployment deletes it.',
             save: 'Save deployment',
             clear: 'Remove my deployment',
             saved: 'Saved your deployment.',
@@ -141,6 +143,7 @@
             el('p', { class: 'deploy-hint' }, t('mineHint', { limit })),
             el('ul', { class: 'deploy-picks' }, rows),
             el('label', { class: 'deploy-option', for: show.id }, show, ' ', t('showName')),
+            el('p', { class: 'deploy-hint', 'data-deploy-staff-note': true }, t('staffNote')),
             el('div', { class: 'deploy-actions' }, save, clear),
             el('p', { class: 'deploy-status', role: 'status', 'aria-live': 'polite' }, entry.status || ''));
         form.addEventListener('submit', (event) => {
