@@ -35,6 +35,7 @@
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
         patch: { global: 'VOLT_PATCH', files: ['patch'], mount: 'patch-app', styles: ['patch'] }, // wave2a:patch-changes
+        'fleet-ships': { global: 'VOLT_FLEET_SHIPS', files: ['fleet-ships'], mount: 'fleet-ships-app', styles: ['fleet-ships'], needs: ['fleet-core'] }, // wave2b:roster
         ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
         'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine', 'journey'] },
     });
@@ -51,6 +52,9 @@
         'cargo-fit': { global: 'VOLT_CARGO_FIT', files: ['cargo-fit'], styles: ['cargo-fit'] }, // wave1:cargo-fit
         'ship-rank': { global: 'VOLT_SHIP_RANK', files: ['ship-rank'], styles: ['ship-rank'] }, // wave1:ranking
         obtain: { global: 'VOLT_OBTAIN', files: ['obtain'], styles: ['obtain'] }, // wave1:obtain
+        // wave2b:roster — 함대 보유 함선 공용 도구와 일정의 작전 배치(일정 설명을 펼칠 때 받는다).
+        'fleet-core': { global: 'VOLT_FLEET_CORE', files: ['fleet-core'] },
+        'event-deploy': { global: 'VOLT_EVENT_DEPLOY', files: ['event-deploy'], styles: ['fleet-ships'], needs: ['fleet-core'] },
     });
 
     // 소유자 결정(2026-11-19): 기본으로 3일 이내 가격 보고만 쓴다. 이용자가 바꿀 수 있고 나이는 항상 보여 준다.

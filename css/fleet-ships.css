@@ -1,0 +1,122 @@
+/* 함대 보유 함선 (#fleet-ships)과 일정의 작전 배치 — js/fleet-ships.js · js/event-deploy.js 가 그린다 (wave2b:roster).
+   버튼 · 입력 · 빈 상태의 모양은 공용 층(.v-btn · .v-field · .v-empty)이 정한다. 여기에는 배치와 이 화면만의 표시만 둔다. 색 · 크기는 토큰만 쓴다. */
+
+#fleet-ships { --section-measure: 1080px; }
+.fleet-ships-app {
+    display: grid;
+    gap: var(--space-5);
+    max-width: 1080px;
+    margin-inline: auto;
+    min-width: 0;
+}
+.fleet-ships-app p { margin: 0; }
+
+.fleet-ships-app .fleet-notice,
+.fleet-ships-app .fleet-mine-note {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    box-shadow: inset 3px 0 0 var(--line-3);
+    color: var(--text-2);
+    font-size: var(--text-md);
+    line-height: 1.6;
+}
+.fleet-ships-app .fleet-unavailable { color: var(--text-2); font-size: var(--text-md); }
+.fleet-ships-app .fleet-totals { color: var(--text-1); font-size: var(--text-lg); font-weight: 600; }
+.fleet-ships-app .fleet-result-count { color: var(--text-3); font-size: var(--text-sm); }
+
+/* 필터: 넓은 화면 네 칸, 좁은 화면 한 칸. */
+.fleet-ships-app .fleet-filters,
+.fleet-ships-app .fleet-add {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-3) var(--space-4);
+    align-items: end;
+}
+.fleet-ships-app .fleet-field { display: grid; gap: var(--space-1); min-width: 0; color: var(--text-2); font-size: var(--text-sm); }
+.fleet-ships-app .fleet-field .v-field { width: 100%; min-width: 0; }
+.fleet-ships-app .fleet-results { display: grid; gap: var(--space-3); min-width: 0; }
+
+/* 집계 표. 좁은 화면에서는 표 안에서만 옆으로 민다. */
+.fleet-table-wrap { max-width: 100%; overflow-x: auto; }
+.fleet-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.fleet-table :is(th, td) {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--line-1);
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+.fleet-table thead th { color: var(--text-2); font-weight: 600; white-space: nowrap; }
+.fleet-table tbody th { color: var(--text-1); font-weight: 600; }
+.fleet-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fleet-table .fleet-names { color: var(--text-2); }
+
+/* 내 보유 함선 */
+.fleet-ships-app .fleet-mine {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    min-width: 0;
+}
+.fleet-ships-app .fleet-mine-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.fleet-ships-app .fleet-mine-head h3 { margin: 0; color: var(--text-1); font-size: var(--text-h3); }
+.fleet-ships-app .fleet-mine-count,
+.fleet-ships-app .fleet-mine-hint { color: var(--text-3); font-size: var(--text-sm); }
+.fleet-ships-app .fleet-field.is-narrow { max-width: 120px; }
+.fleet-ships-app .fleet-mine-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.fleet-ships-app .fleet-mine-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px auto;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line-1);
+    border-radius: var(--radius-card);
+}
+.fleet-ships-app .fleet-mine-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.fleet-ships-app .fleet-mine-name small { color: var(--text-3); font-size: var(--text-xs); }
+.fleet-ships-app .fleet-mine-units { width: 100%; }
+.fleet-ships-app .fleet-mine-option { display: grid; gap: var(--space-1); color: var(--text-1); font-size: var(--text-sm); }
+.fleet-ships-app .fleet-clear-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--text-2); font-size: var(--text-sm); }
+.fleet-ships-app .fleet-status { min-height: 1.4em; color: var(--text-2); font-size: var(--text-sm); }
+.fleet-ships-app [data-fleet-clear] { justify-self: start; }
+
+/* 일정 설명 아래의 작전 배치 */
+.schedule-deploy {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-1);
+    min-width: 0;
+}
+.schedule-deploy p { margin: 0; }
+.schedule-deploy .deploy-title { margin: 0; color: var(--text-1); font-size: var(--text-md); }
+.schedule-deploy .deploy-subtitle { margin: var(--space-2) 0 0; color: var(--text-2); font-size: var(--text-sm); }
+.schedule-deploy .deploy-counts { color: var(--text-1); }
+.schedule-deploy .deploy-hint,
+.schedule-deploy .deploy-status { color: var(--text-3); font-size: var(--text-sm); }
+.schedule-deploy .deploy-ships,
+.schedule-deploy .deploy-picks { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.schedule-deploy .deploy-ships li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); overflow-wrap: anywhere; }
+.schedule-deploy :is(.deploy-roles, .deploy-names, .deploy-units) { color: var(--text-2); font-size: var(--text-sm); }
+.schedule-deploy .deploy-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.schedule-deploy .deploy-pick label,
+.schedule-deploy .deploy-option { color: var(--text-1); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.schedule-deploy .deploy-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.schedule-deploy .deploy-mine { display: grid; gap: var(--space-2); }
+.schedule-deploy .deploy-staff summary { cursor: pointer; color: var(--text-2); font-size: var(--text-sm); }
+
+@media (max-width: 640px) {
+    .fleet-ships-app .fleet-mine-item { grid-template-columns: minmax(0, 1fr) 72px; }
+    .fleet-ships-app .fleet-mine-item .v-btn { grid-column: 1 / -1; justify-self: start; }
+    .schedule-deploy .deploy-pick { grid-template-columns: 1fr; }
+}

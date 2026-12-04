@@ -351,8 +351,11 @@
             const ships = (window.VOLT_TOOLS?.ships?.() || []).sort((a, b) => a.name.localeCompare(b.name));
             if (now.ship && !ships.some((ship) => ship.id === now.ship)) ships.unshift({ id: now.ship, name: shipLabel() || now.ship, cargo: null });
             const select = find('#v-context-ship');
+            const option = (ship) => H.el('option', { value: ship.id }, ship.cargo > 0 ? `${ship.name} · ${H.scu(ship.cargo)}` : ship.name);
+            // wave2b:roster — 커뮤니티 멤버는 함대 보유 함선 화면에 등록한 "내 보유 함선"에서 먼저 고를 수 있다.
+            const owned = rosterShipIds().map((id) => ships.find((ship) => ship.id === id)).filter(Boolean);
             select.replaceChildren(H.el('option', { value: '' }, tr('함선 고르지 않음', 'No ship chosen')),
-                ...ships.map((ship) => H.el('option', { value: ship.id }, ship.cargo > 0 ? `${ship.name} · ${H.scu(ship.cargo)}` : ship.name)));
+                ...(owned.length ? [H.el('optgroup', { label: tr('내 보유 함선', 'My ships') }, owned.map(option)), H.el('optgroup', { label: tr('모든 함선', 'All ships') }, ships.map(option))] : ships.map(option)));
             select.value = now.ship || '';
             const bad = panel.dataset.budgetError === '1', input = find('#v-context-budget');
             if (!bad) input.value = now.budget === null ? '' : H.num(now.budget);
@@ -367,6 +370,18 @@
             if (bad) hint.setAttribute('role', 'alert'); else hint.removeAttribute('role');
             find('[data-context-clear]').textContent = tr('모두 지우기', 'Clear both');
             find('.v-sheet-foot [data-sheet-close]').textContent = tr('완료', 'Done');
+        }
+        // wave2b:roster — 내 보유 함선 id 목록(커뮤니티 멤버만). 처음에는 빈 목록을 주고, 받아 오면 열린 창을 다시 채운다.
+        let rosterWatched = false;
+        function rosterShipIds() {
+            if (window.VOLT_APP?.getAuth?.()?.communityMember !== true) return [];
+            const refill = () => { if (contextPanel?.hasAttribute('data-open')) fillContext(); };
+            if (!rosterWatched) { rosterWatched = true; window.addEventListener('volt:my-ships', refill); }
+            const fleet = window.VOLT_FLEET_CORE;
+            if (!fleet) { window.VOLT_HELPER?.loadTool?.('fleet-core').then(refill).catch(() => { /* 내 보유 함선 없이 전체 목록만 쓴다 */ }); return []; }
+            const cached = fleet.cachedShips();
+            if (!cached) { fleet.myShips().then((data) => { if (data?.items?.length) refill(); }); return []; }
+            return cached.available ? cached.items.map((item) => item.ship) : [];
         }
         function openContext(opener) {
             const H = window.VOLT_HELPER;

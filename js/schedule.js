@@ -159,6 +159,7 @@
         if (focusedToggle) {
             container.querySelector(`[data-schedule-event-id="${CSS.escape(focusedToggle)}"] .schedule-item-toggle`)?.focus({ preventScroll: true });
         }
+        container.querySelectorAll('.schedule-item-detail:not([hidden])').forEach(mountDeploy); // wave2b:roster
         const revision = ++renderRevision;
         window.requestAnimationFrame(() => { if (revision === renderRevision) loadScheduleRsvps(); });
     }
@@ -312,7 +313,16 @@
             const isExpanded = button.getAttribute('aria-expanded') === 'true';
             button.setAttribute('aria-expanded', String(!isExpanded));
             detail.hidden = isExpanded;
+            mountDeploy(detail); // wave2b:roster
         });
+    }
+
+    // wave2b:roster — 펼친 일정 설명 아래에 작전 배치(js/event-deploy.js)를 그린다. 지난 일정(참가 버튼이 없는 일정)에는 그리지 않는다.
+    function mountDeploy(detail) {
+        const item = detail?.closest('[data-schedule-event-id]');
+        if (!item || detail.hidden || !item.querySelector('[data-rsvp-event-id]')) return;
+        const eventId = item.getAttribute('data-schedule-event-id');
+        window.VOLT_HELPER?.loadTool?.('event-deploy').then((deploy) => deploy.mount(detail, eventId)).catch(() => { /* 배치 없이도 일정은 그대로 쓴다 */ });
     }
 
     window.VOLT_SCHEDULE = {
