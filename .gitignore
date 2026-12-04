@@ -22,3 +22,6 @@ data/rsi-ship-matrix-index.json
 /assets/models/gear/
 # Private star-map planet textures (game art): same private R2 bucket, never Git.
 /assets/models/starmap/
+
+# Game-data refresh cache (Game2.dcb, global.ini, vehicle XML): never commit. scripts/gamedata/refresh-all.mjs
+/.cache/

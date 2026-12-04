@@ -7,7 +7,7 @@ const { mockApi, gotoSection } = require('./helpers');
 // 현재 화면과 그 묶음이 함께 표시되며, 묶음 메뉴는 키보드와 스크린 리더로 쓸 수 있어야 한다.
 const GROUPS = {
     fleet: ['about', 'notices', 'schedule', 'leadership', 'timeline', 'policy', 'partner-fleets', 'streamers', 'gallery', 'faq', /* wave1:links */ 'links', 'comms'],
-    ships: ['ships', 'loadout', 'gear'],
+    ships: ['ships', 'loadout', 'gear', /* wave2a:patch-changes */ 'patch'],
     trade: ['trade-planner', 'routes', 'market', 'hub', 'guide'],
     work: ['missions', 'mining', 'fabricator', 'hauling'],
 };
@@ -101,11 +101,11 @@ test('묶음 메뉴는 키보드로 쓸 수 있다 (화살표 · Home/End · Esc
     await page.keyboard.press('ArrowDown');
     await expect(links.nth(1)).toBeFocused();
     await page.keyboard.press('End');
-    await expect(links.nth(2)).toBeFocused();
+    await expect(links.last()).toBeFocused(); // wave2a:patch-changes — 묶음의 마지막 링크(패치 변경 사항)
     await page.keyboard.press('ArrowDown');
     await expect(links.nth(0)).toBeFocused();   // 끝에서 처음으로
     await page.keyboard.press('ArrowUp');
-    await expect(links.nth(2)).toBeFocused();
+    await expect(links.last()).toBeFocused(); // wave2a:patch-changes — 묶음의 마지막 링크(패치 변경 사항)
     await page.keyboard.press('Home');
     await expect(links.nth(0)).toBeFocused();
 
@@ -115,7 +115,7 @@ test('묶음 메뉴는 키보드로 쓸 수 있다 (화살표 · Home/End · Esc
 
     // 열린 채로 → 를 누르면 옆 묶음이 열린다 (한 번에 하나만 열림)
     await page.keyboard.press('ArrowUp');
-    await expect(links.nth(2)).toBeFocused();
+    await expect(links.last()).toBeFocused(); // wave2a:patch-changes — 묶음의 마지막 링크(패치 변경 사항)
     await toggle.focus();
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#nav-trade-toggle')).toBeFocused();

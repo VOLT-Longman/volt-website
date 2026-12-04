@@ -149,6 +149,8 @@
         routes: '연료|연료가격|수소|퀀텀연료|관할|단일왕복|다중경유|혼합적재|한번왕복|여러곳돌기|섞어싣기|fuel|fuelprices|jurisdiction|multistop|mixedload',
         loadout: '획득경로|사용처|구하는방법|어디에쓰이나|구하는곳|howtoobtain|howtoget|usedby',
         gear: '획득경로|사용처|구하는방법|어디에쓰이나|howtoobtain|howtoget|usedby',
+        // wave2a:patch-changes — 패치 · 업데이트 · 변경 내역 같은 낱말로 찾아도 "패치 변경 사항"이 나온다.
+        patch: '패치|패치변경|패치변경사항|변경사항|변경내역|업데이트|빌드|버전|너프|버프|patch|patchchanges|changes|changelog|update|build|nerf|buff',
     });
     function menuShortcuts() {
         const featured = ['routes', 'market', 'missions', 'mining', 'fabricator', 'starmap'];

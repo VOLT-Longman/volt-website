@@ -1,9 +1,9 @@
 {
   "source": "Star Citizen game files / VOLT extraction",
-  "gameVersion": "4.10.200.58746",
-  "gameChangelist": "13165946",
+  "gameVersion": "4.10.201.48085",
+  "gameChangelist": "13220821",
   "sourceSha256": "005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4",
-  "researchCommit": "d25e75d5c6e1881749779e680177aa8bb22f149c",
+  "researchCommit": "sha256:43aa04f66144bc9d1c3242c38fff159cd58ffdf4b122504a5cdcb681e037f70c",
   "sourceFields": [
     "SCItemRadarComponentParams",
     "SEntityComponentMiningLaserParams",
@@ -656,6 +656,12 @@
       "powerLimits": {
         "max": 6,
         "min": 5
+      }
+    },
+    "7775ba87-03ef-4df0-84ca-7222848ceac3": {
+      "powerLimits": {
+        "max": 6,
+        "min": 3
       }
     },
     "6ed772d7-ba17-4bf1-ae49-0a6ff82be1a9": {
@@ -6904,6 +6910,35 @@
         "min": 0
       }
     },
+    "1c2bab01-941b-4515-a6a4-5845aaa95696": {
+      "powerLimits": {
+        "max": 1,
+        "min": 1
+      },
+      "miningHead": {
+        "power": 0.8,
+        "extraction": null,
+        "effects": {
+          "laserInstability": {
+            "kind": "FloatModifierMultiplicative",
+            "value": 30
+          },
+          "optimalChargeWindowSizeModifier": {
+            "kind": "FloatModifierMultiplicative",
+            "value": 40
+          },
+          "resistanceModifier": {
+            "kind": "FloatModifierMultiplicative",
+            "value": -40
+          },
+          "optimalChargeWindowRateModifier": {
+            "kind": "FloatModifierMultiplicative",
+            "value": 20
+          }
+        },
+        "throttleMinimum": 0.2
+      }
+    },
     "0982203d-579f-4c3c-8b7a-c5f1c4a7ddd6": {
       "powerLimits": {
         "max": 1,
@@ -6948,6 +6983,27 @@
           }
         },
         "throttleMinimum": 0.2
+      }
+    },
+    "8c95c978-9e47-46ec-88e3-a0662c13d76a": {
+      "powerLimits": {
+        "max": 1,
+        "min": 1
+      },
+      "miningHead": {
+        "power": 1,
+        "extraction": null,
+        "effects": {
+          "optimalChargeWindowSizeModifier": {
+            "kind": "FloatModifierMultiplicative",
+            "value": -40
+          },
+          "optimalChargeWindowRateModifier": {
+            "kind": "FloatModifierMultiplicative",
+            "value": 20
+          }
+        },
+        "throttleMinimum": 0.15
       }
     },
     "5a704f96-c339-43e7-b918-7fc9957673ed": {
@@ -7601,35 +7657,6 @@
         "min": 0
       }
     },
-    "1c2bab01-941b-4515-a6a4-5845aaa95696": {
-      "powerLimits": {
-        "max": 1,
-        "min": 1
-      },
-      "miningHead": {
-        "power": 0.8,
-        "extraction": null,
-        "effects": {
-          "laserInstability": {
-            "kind": "FloatModifierMultiplicative",
-            "value": 30
-          },
-          "optimalChargeWindowSizeModifier": {
-            "kind": "FloatModifierMultiplicative",
-            "value": 40
-          },
-          "resistanceModifier": {
-            "kind": "FloatModifierMultiplicative",
-            "value": -40
-          },
-          "optimalChargeWindowRateModifier": {
-            "kind": "FloatModifierMultiplicative",
-            "value": 20
-          }
-        },
-        "throttleMinimum": 0.2
-      }
-    },
     "1c7cba80-f570-4b4b-ba6d-35a2a121c78c": {
       "radar": {
         "signatures": {
@@ -7688,12 +7715,6 @@
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
-      }
-    },
-    "7775ba87-03ef-4df0-84ca-7222848ceac3": {
-      "powerLimits": {
-        "max": 6,
-        "min": 3
       }
     },
     "14654fe3-7093-4d6d-b033-9474709e5611": {
@@ -14520,6 +14541,68 @@
           "count": 1,
           "max": 2,
           "min": 2
+        }
+      ]
+    },
+    "drak_pitbull": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 4,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": 2
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "FlightController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "d0068842-b011-47e9-b01a-b98528adb36a",
+          "type": "FlightController",
+          "count": 1,
+          "max": 4,
+          "min": 1
+        },
+        {
+          "id": "e947b002-e65e-4637-90b7-c894925d6625",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
         }
       ]
     },

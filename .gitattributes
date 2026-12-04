@@ -29,3 +29,5 @@ data/contracts/mission-list.json text eol=lf
 # Compared byte-for-byte (build-stock-comparison --check) or hashed (gear:models:verify).
 data/loadout/stock-comparison.json text eol=lf
 data/gear/models.json text eol=lf
+# wave2a:patch-changes review: tests/functions/obtain-index.test.mjs compares this file byte-for-byte with a fresh rebuild (LF).
+data/obtain/index.json text eol=lf

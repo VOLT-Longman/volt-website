@@ -7,7 +7,7 @@ test('game-file catalog retains exact identities, source build, verified release
     const catalog = await read('data/canonical/ships-canonical.json');
     const identities = await read('data/canonical/ship-identities.json');
     const byId = new Map(catalog.ships.map(s => [s.id, s]));
-    assert.equal(catalog.gameVersion, '4.10.200.58746');
+    assert.equal(catalog.gameVersion, '4.10.201.48085'); // wave2a:patch-changes — same Game2.dcb SHA-256 as 4.10.200
     assert.equal(catalog.sourceSha256, '005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4');
     for (const identity of identities.records) {
         const ship = byId.get(identity.id);

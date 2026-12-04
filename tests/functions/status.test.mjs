@@ -165,8 +165,10 @@ test('the status route is public and the build table is a public, confirmed mapp
   for (const [gameVersion, row] of Object.entries(info.builds)) {
     assert.match(gameVersion, /^\d+\.\d+\.\d+\.\d+$/);
     assert.equal(gameVersion.split('.').pop(), row.build);
-    assert.match(row.patch, /^\d+\.\d+(\.\d+)?$/);
     assert.equal(typeof row.confirmed, 'boolean');
+    // wave2a:patch-changes — the refresh runner adds a row with no public name (patch: null, needsName: true) for the owner to fill.
+    if (row.patch === null) { assert.equal(row.confirmed, false); assert.equal(row.needsName, true); assert.match(row.changelist, /^\d+$/); }
+    else assert.match(row.patch, /^\d+\.\d+(\.\d+)?$/);
     if (row.confirmed) assert.match(row.confirmedFrom, /^https:\/\/(?:[a-z]+\.)?robertsspaceindustries\.com\//, 'a confirmed name cites an official RSI page');
   }
   // Every game-file dataset on the site is covered by the table.

@@ -34,6 +34,7 @@
         mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine', 'journey'] },
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
+        patch: { global: 'VOLT_PATCH', files: ['patch'], mount: 'patch-app', styles: ['patch'] }, // wave2a:patch-changes
         ships: { global: 'VOLT_SHIPS', files: ['ships'], needs: ['ship-imagery'] },
         'trade-planner': { global: 'VOLT_TRADE_PLANNER', files: ['uex', 'uex-panel', 'trade-planner'], needs: ['trade-engine', 'journey'] },
     });
@@ -82,7 +83,8 @@
             sourceUexAt: '{age} 받아 옴',
             sourceStale: 'UEX 연결이 안 되어 이전에 받아 둔 자료를 보여 줍니다',
             // wave1:patch-status
-            stampPatch: '게임 자료 기준: {patch} (빌드 {build})', stampBuild: '게임 자료 기준: 빌드 {build}', stampDate: '{date} 추출',
+            stampPatch: '게임 자료 기준: {patch} (빌드 {build})', stampDate: '{date} 추출',
+            stampBuild: '게임 자료 기준: 빌드 {version} (공개 패치 이름 확인 전)', // wave2a:patch-changes — 이름이 없으면 전체 빌드 번호
             statusName: 'RSI 서버', statusOperational: '정상', statusPartial: '일부 장애', statusMaintenance: '점검·공지 있음', statusMajor: '장애',
             statusUnknown: '상태 확인 못 함', statusChecking: '상태 확인 중', statusAt: '{time} 확인', statusOpens: '공식 상태 페이지 열기 (새 탭)',
             errLogin: '가격을 보려면 로그인이 필요합니다.',
@@ -120,7 +122,8 @@
             sourceUexAt: 'fetched {age}',
             sourceStale: 'UEX could not be reached, showing the copy fetched earlier',
             // wave1:patch-status
-            stampPatch: 'Game data: {patch} (build {build})', stampBuild: 'Game data: build {build}', stampDate: 'extracted {date}',
+            stampPatch: 'Game data: {patch} (build {build})', stampDate: 'extracted {date}',
+            stampBuild: 'Game data: build {version} (public patch name not confirmed yet)', // wave2a:patch-changes
             statusName: 'RSI servers', statusOperational: 'Operational', statusPartial: 'Partial outage', statusMaintenance: 'Maintenance or notice', statusMajor: 'Major outage',
             statusUnknown: 'Could not check', statusChecking: 'Checking', statusAt: 'checked {time}', statusOpens: 'opens the official status page in a new tab',
             errLogin: 'Log in to see prices.',
@@ -339,8 +342,9 @@
         if (!gameVersion) return '';
         const row = buildInfo?.builds?.[gameVersion];
         const build = String(row?.build || gameVersion.split('.').pop());
-        const patch = row?.confirmed === true && typeof row.patch === 'string' ? row.patch : '';
-        const parts = [text(patch ? 'stampPatch' : 'stampBuild', { patch, build })];
+        const patch = row?.confirmed === true && typeof row.patch === 'string' && row.patch ? row.patch : '';
+        // wave2a:patch-changes — 이름이 없으면 끝 번호(58746)만이 아니라 전체 빌드(4.10.201.48085)를 적어 어느 패치인지 알아볼 수 있게 한다.
+        const parts = [text(patch ? 'stampPatch' : 'stampBuild', { patch, build, version: gameVersion })];
         const built = Date.parse(builtAt);
         if (Number.isFinite(built)) {
             // 추출 날짜는 한국 시간 날짜로 적는다.
