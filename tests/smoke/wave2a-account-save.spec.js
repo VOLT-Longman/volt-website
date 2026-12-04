@@ -143,6 +143,17 @@ test('멤버: 브라우저 로드아웃 가져오기 → 계정 저장 → 이�
     expect(errors).toEqual([]);
 });
 
+test('계정 저장 파일을 받지 못해도 로드아웃 화면과 브라우저 저장은 그대로 쓴다', async ({ page }) => {
+    await openAsgard(page);
+    await page.route('**/js/loadout-account.js**', (route) => route.abort());
+    await pickAsgard(page);
+    await openBuilds(page);
+    await page.locator('#loadout-build-name').fill('대체 구성');
+    await page.locator('[data-loadout-build-save]').click();
+    await expect(page.locator('[data-loadout-build-load="0"]')).toContainText('대체 구성');
+    await expect(page.locator('[data-loadout-account]')).toHaveCount(0);
+});
+
 test('멤버: 저장 한도·미적용 응답은 안내만 하고 브라우저 저장을 막지 않는다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openAsgard(page);

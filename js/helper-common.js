@@ -30,7 +30,7 @@
     // mount 가 없는 탭(함선DB·무역플래너)은 본문이 index.html 에 있다. 받는 동안의 안내 자리는 main.js 가 만든다.
     const TABS = Object.freeze({
         ai: { global: 'VOLT_AI', files: ['volt-ai'], needs: ['journey'] },
-        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout-account', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey'] }, // wave2a:account-save (loadout-account)
+        loadout: { global: 'VOLT_LOADOUT', files: ['loadout-calc', 'loadout-planner', 'loadout-layout', 'loadout'], mount: 'loadout-app', styles: ['loadout'], needs: ['ship-imagery', 'journey', 'loadout-account'] }, // wave2a:account-save (loadout-account: optional need)
         mining: { global: 'VOLT_MINING', files: ['mining'], mount: 'mining-app', styles: ['mining-extra'], needs: ['trade-engine', 'journey'] },
         gear: { global: 'VOLT_GEAR', files: ['gear'], mount: 'gear-app', styles: ['gear'] },
         links: { global: 'VOLT_LINKS', files: ['links'], mount: 'links-app', styles: ['links'] }, // wave1:links
@@ -42,6 +42,8 @@
     const SHARED = Object.freeze({
         'trade-engine': { global: 'VOLT_TRADE_ENGINE', files: ['trade-engine'] },
         'ship-imagery': { global: 'VOLT_SHIP_IMAGERY', files: ['ship-imagery'], optional: true },
+        // wave2a:account-save — 로드아웃 계정 저장. 받지 못해도 로드아웃 화면은 브라우저 저장만으로 열린다(optional).
+        'loadout-account': { global: 'VOLT_LOADOUT_ACCOUNT', files: ['loadout-account'], optional: true },
         // "이어서 보기" 화면. 선택 상태(js/journey.js)는 첫 화면에 있고 같은 전역을 쓰므로, 화면 메서드(renderTrade)가 있어야 받은 것이다.
         journey: { global: 'VOLT_JOURNEY', files: ['journey-calc', 'journey-ui'], contract: 'renderTrade' },
         payout: { global: 'VOLT_PAYOUT', files: ['payout'], styles: ['payout'] }, // wave1:payout
