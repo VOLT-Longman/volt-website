@@ -24,7 +24,7 @@ function buildRow(item) {
   row.append(head, el('p', 'build-admin-meta', meta.join(' · ')));
   if (item.description) row.append(el('p', 'build-admin-desc', item.description));
 
-  const noteLabel = el('label', 'build-admin-note', '추천 한마디 (200자까지, 공개 목록에 보입니다)');
+  const noteLabel = el('label', 'build-admin-note', '추천 메모 (200자까지, 공개 목록에 보입니다)');
   const note = document.createElement('input');
   note.type = 'text';
   note.maxLength = 200;
@@ -34,7 +34,7 @@ function buildRow(item) {
   const pick = el('button', item.staffPick ? 'quiet' : 'primary', item.staffPick ? '추천 해제' : '임원진 추천으로 고르기');
   pick.type = 'button';
   pick.addEventListener('click', () => updateBuild(item, { staffPick: !item.staffPick, ...(item.staffPick ? {} : { pickNote: note.value }) }, row));
-  const saveNote = el('button', 'quiet', '한마디 저장');
+  const saveNote = el('button', 'quiet', '메모 저장');
   saveNote.type = 'button';
   saveNote.hidden = !item.staffPick;
   saveNote.addEventListener('click', () => updateBuild(item, { pickNote: note.value }, row));
@@ -55,7 +55,7 @@ async function updateBuild(item, change, row) {
   try {
     const data = await api(`/api/admin/builds/${encodeURIComponent(item.id)}`, { method: 'PUT', body: JSON.stringify(change) });
     if (data.item) row.replaceWith(buildRow(data.item));
-    const message = change.hidden === true ? '숨겼습니다.' : change.hidden === false ? '다시 보이게 했습니다.' : change.staffPick === true ? '임원진 추천으로 골랐습니다.' : change.staffPick === false ? '추천을 해제했습니다.' : '추천 한마디를 저장했습니다.';
+    const message = change.hidden === true ? '숨겼습니다.' : change.hidden === false ? '다시 보이게 했습니다.' : change.staffPick === true ? '임원진 추천으로 골랐습니다.' : change.staffPick === false ? '추천을 해제했습니다.' : '추천 메모를 저장했습니다.';
     setBuildsResult(`「${item.title}」 ${message}`, 'success');
     toolsToast(message);
   } catch (caught) {

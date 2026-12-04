@@ -303,7 +303,7 @@ export async function adminUpdateBuild(request, env, id) {
     if (body.staffPick !== undefined) { if (typeof body.staffPick !== 'boolean') throw new InputError('staffPick must be true or false'); staffPick = body.staffPick ? 1 : 0; }
     if (body.hidden !== undefined) { if (typeof body.hidden !== 'boolean') throw new InputError('hidden must be true or false'); hidden = body.hidden ? 1 : 0; }
     if (body.pickNote !== undefined) pickNote = cleanText(body.pickNote, 'pickNote', MAX_PICK_NOTE_LENGTH);
-    // 추천을 풀면 추천 한마디도 지운다.
+    // 추천을 풀면 추천 메모도 지운다.
     if (staffPick === 0) pickNote = '';
     if (staffPick === null && pickNote === null && hidden === null) throw new InputError('Nothing to update');
   } catch (caught) { return inputFailure(caught); }

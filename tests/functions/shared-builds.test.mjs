@@ -105,6 +105,14 @@ test('빌드 모음: 공개 → 손님 목록(이름 없음) → 멤버 목록(�
   // 이름 표시를 고르지 않았으면 이름 자체를 저장하지 않는다.
   assert.equal((await env.DB.prepare('SELECT author_name FROM shared_builds WHERE user_sub = ?').bind(BOB.sub).first()).author_name, null);
 
+  // 로그인했지만 커뮤니티 멤버 역할이 없는 계정도 손님과 같다(이름 없음).
+  const carol = await memberCookie(NO_COMMUNITY, env);
+  const outsider = await list(env, '', carol);
+  assert.equal(outsider.data.member, false);
+  assert.ok(outsider.data.items.every((item) => item.author === null && !('mine' in item)));
+  assert.ok(!JSON.stringify(outsider.data).includes('앨리스'));
+  assert.equal((await detail(env, first.data.item.id, carol)).data.item.author, null);
+
   const shown = await detail(env, first.data.item.id);
   assert.equal(shown.status, 200);
   assert.deepEqual(shown.data.item.payload.overrides, BUILD.overrides);
@@ -224,7 +232,7 @@ test('빌드 모음: 임원진 추천·숨김은 관리자만, 숨긴 빌드는 
   await adminSingle({ env, request: adminPut(id, staff, { staffPick: true }), params: { id } });
   const retitled = (await (await single({ env, request: put(id, alice, { title: '제목만 변경' }), params: { id } })).json()).item;
   assert.equal(retitled.staffPick, true);
-  // 추천을 풀면 한마디도 지운다.
+  // 추천을 풀면 추천 메모도 지운다.
   await adminSingle({ env, request: adminPut(id, staff, { staffPick: true, pickNote: '메모' }), params: { id } });
   const unpicked = (await (await adminSingle({ env, request: adminPut(id, staff, { staffPick: false }), params: { id } })).json()).item;
   assert.deepEqual([unpicked.staffPick, unpicked.pickNote], [false, '']);
