@@ -73,6 +73,19 @@ test('손님: 브라우저 저장은 그대로이고, 로그인하면 계정에 
     expect(errors).toEqual([]);
 });
 
+test('로그인했지만 커뮤니티 멤버 역할이 없음: 가입·역할 안내만 보이고 계정 API를 부르지 않는다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    const calls = [];
+    page.on('request', (request) => { if (LOADOUT_API.test(new URL(request.url()).pathname)) calls.push(request.url()); });
+    await openAsgard(page, { loggedIn: true, community: true, communityMember: false });
+    await pickAsgard(page);
+    await openBuilds(page);
+    await expect(page.locator('[data-loadout-account="nonmember"]')).toContainText('커뮤니티 멤버 역할');
+    await expect(page.locator('[data-loadout-acct-save]')).toHaveCount(0);
+    expect(calls).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
 test('멤버 · 서버 테이블 미적용: 계정 목록을 숨기고 브라우저 저장만 쓴다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openAsgard(page);

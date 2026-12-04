@@ -2192,6 +2192,7 @@
                     const changedAccount = authState.user?.sub !== payload.user.sub;
                     authState = { loggedIn: true, user: payload.user, roles: Array.isArray(payload.user.roles) ? payload.user.roles : [],
                         communityTools: payload.features?.communityTools === true, communityConfigured: payload.features?.communityConfigured,
+                        communityMember: payload.features?.communityMember === true,
                         helperTools: payload.features?.helperTools === true, gunModding: payload.features?.gunModding === true, fleetConfigured: payload.features?.fleetConfigured };
                     if (changedAccount) {
                         window.clearTimeout(preferencesSaveTimer);
@@ -2907,5 +2908,5 @@
 
     window.VOLT_APP = { showSection, renderAll,
         // 다른 모듈(VOLT AI)이 /auth/me 를 다시 부르지 않도록 마지막 확인 결과를 읽기 전용 사본으로 준다.
-        getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])] }) };
+        getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])], communityMember: authState.communityMember === true }) };
 })();

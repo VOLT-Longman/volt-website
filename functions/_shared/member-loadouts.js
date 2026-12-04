@@ -1,8 +1,8 @@
 // wave2a:account-save
-// 멤버 계정에 저장하는 로드아웃(/api/me/loadouts). 로그인·멤버 확인은 기존 requireMember를 그대로 쓴다.
+// 멤버 계정에 저장하는 로드아웃(/api/me/loadouts). 로그인·멤버 확인은 requireCommunityMember(함대 Discord 커뮤니티 멤버 역할)를 쓴다.
 // 테이블(member_loadouts)은 migrations/0020_member_loadouts.sql이 만든다. 운영 D1에 아직 적용하지 않은 상태로
 // 이 코드가 먼저 배포될 수 있으므로, 테이블이 없으면 "아직 사용할 수 없음"으로 답하고 화면은 브라우저 저장만 쓴다.
-import { requireMember } from './rbac.js';
+import { requireCommunityMember } from './rbac.js';
 import { createId, error, isJsonRequest, json, nowIso, requireDb } from './http.js';
 import { enforceRateLimit } from './rate-limit.js';
 
@@ -125,7 +125,7 @@ async function listRows(db, sub) {
 }
 
 export async function listLoadouts(request, env) {
-  const session = await requireMember(request, env);
+  const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;
   try {
     return listResponse(session.sub, await listRows(requireDb(env), session.sub));
@@ -145,7 +145,7 @@ const UPSERT_SQL = `INSERT INTO member_loadouts (id, user_sub, name, ship_id, pa
   RETURNING id, created_at, updated_at`;
 
 export async function saveLoadout(request, env) {
-  const session = await requireMember(request, env);
+  const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;
   const limited = await enforceRateLimit(env, `member-loadouts:${session.sub}`, WRITE_RATE_LIMIT);
   if (limited) return limited;
@@ -171,7 +171,7 @@ export async function saveLoadout(request, env) {
 }
 
 export async function updateLoadout(request, env, id) {
-  const session = await requireMember(request, env);
+  const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;
   if (!LOADOUT_ID.test(String(id || ''))) return error('Not found', 404);
   const limited = await enforceRateLimit(env, `member-loadouts:${session.sub}`, WRITE_RATE_LIMIT);
@@ -200,7 +200,7 @@ export async function updateLoadout(request, env, id) {
 }
 
 export async function deleteLoadout(request, env, id) {
-  const session = await requireMember(request, env);
+  const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;
   if (!LOADOUT_ID.test(String(id || ''))) return error('Not found', 404);
   const limited = await enforceRateLimit(env, `member-loadouts:${session.sub}`, WRITE_RATE_LIMIT);
@@ -219,7 +219,7 @@ export async function deleteLoadout(request, env, id) {
 // 브라우저에 저장된 로드아웃을 계정으로 옮겨 적는다. 브라우저 사본은 화면이 지우지 않는다.
 // 계정에 같은 함선·같은 이름이 이미 있으면 계정 쪽을 덮어쓰지 않고 건너뛴다.
 export async function importLoadouts(request, env) {
-  const session = await requireMember(request, env);
+  const session = await requireCommunityMember(request, env);
   if (session instanceof Response) return session;
   const limited = await enforceRateLimit(env, `member-loadouts-import:${session.sub}`, IMPORT_RATE_LIMIT);
   if (limited) return limited;

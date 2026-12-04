@@ -33,6 +33,8 @@ export async function onRequestGet({ request, env }) {
   return json({ logged_in: true, user: createUserPayload(session), features: {
     communityTools: publicTools || session.communityAccess.allowed,
     communityConfigured: session.communityAccess.configured,
+    // 계정 저장처럼 도구 공개 여부와 무관하게 커뮤니티 멤버 역할이 필요한 기능용.
+    communityMember: session.communityAccess.allowed === true,
     helperTools: publicHelpers || session.fleetAccess.allowed, gunModding: publicHelpers || session.fleetAccess.allowed, starmap: publicHelpers || session.fleetAccess.allowed,
     fleetConfigured: session.fleetAccess.configured
   } }, { cacheControl: 'no-store' });

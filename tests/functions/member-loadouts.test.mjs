@@ -12,8 +12,11 @@ import { createSqliteDb } from './sqlite-d1.mjs';
 import { TEST_ENV, jsonRequest, memberCookie } from './helpers.mjs';
 
 const BASE = 'https://volt.ceo/api/me/loadouts';
-const ALICE = { sub: 'member-alice', username: 'alice', roles: ['member'] };
-const BOB = { sub: 'member-bob', username: 'bob', roles: ['member'] };
+// 계정 저장은 함대 Discord 커뮤니티 멤버 역할(공개 role ID)이 있어야 한다.
+const COMMUNITY = '1150059971887771718';
+const ALICE = { sub: 'member-alice', username: 'alice', roles: ['member', COMMUNITY] };
+const BOB = { sub: 'member-bob', username: 'bob', roles: ['member', COMMUNITY] };
+const NO_COMMUNITY = { sub: 'member-carol', username: 'carol', roles: ['member'] };
 const GUEST_NO_ROLE = { sub: 'no-role', username: 'outsider', roles: [] };
 const BUILD = { name: '헌팅 구성', ship: 'aegs_gladius', overrides: { 'hardpoint_weapon_left': 'BEHR_LaserCannon_S2', 'hardpoint_shield': '' }, off: { hardpoint_radar: true }, operation: { power: { weapons: 4 }, activeModules: {} } };
 
@@ -35,11 +38,12 @@ async function save(env, cookie, body = BUILD) {
   return { status: response.status, data: await response.json() };
 }
 
-test('계정 로드아웃: 비로그인 401, 역할 없는 계정 403 (조회·저장·수정·삭제·가져오기)', async () => {
+test('계정 로드아웃: 비로그인 401, 역할 없는 계정·커뮤니티 멤버 역할 없는 계정 403 (조회·저장·수정·삭제·가져오기)', async () => {
   const env = freshEnv();
   const noRole = await memberCookie(GUEST_NO_ROLE, env);
+  const noCommunity = await memberCookie(NO_COMMUNITY, env);
   const id = 'loadout-00000000-0000-0000-0000-000000000000';
-  for (const [cookie, status] of [['', 401], [noRole, 403]]) {
+  for (const [cookie, status] of [['', 401], [noRole, 403], [noCommunity, 403]]) {
     assert.equal((await collection({ env, request: get(cookie) })).status, status);
     assert.equal((await collection({ env, request: post(cookie, BUILD) })).status, status);
     assert.equal((await single({ env, request: put(id, cookie, { name: 'x' }), params: { id } })).status, status);

@@ -21,7 +21,7 @@
         ko: {
             section: '계정 저장',
             guestNote: '로그인하면 저장한 로드아웃을 계정에 보관해 다른 기기에서도 불러올 수 있습니다. 지금은 이 브라우저에만 저장됩니다.',
-            nonMember: '계정 저장은 함대 Discord 멤버 역할이 있는 계정에서 사용할 수 있습니다.',
+            nonMember: '계정 저장은 VOLT 디스코드에 가입해 커뮤니티 멤버 역할을 받은 계정에서 사용할 수 있습니다. 지금은 이 브라우저에만 저장됩니다.',
             title: '계정에 저장한 로드아웃', count: '{count} / {limit}개',
             hint: '로그인한 계정에 보관되어 다른 기기에서도 불러올 수 있습니다. 이름은 위의 이름 칸을 함께 사용합니다.',
             save: '현재 구성을 계정에 저장', saved: '계정에 저장했습니다.', updated: '계정에 있던 같은 이름의 로드아웃을 현재 구성으로 바꿨습니다.',
@@ -42,7 +42,7 @@
         en: {
             section: 'Account storage',
             guestNote: 'Log in to keep saved loadouts in your account and open them on other devices. For now they are stored in this browser only.',
-            nonMember: 'Account saving is available to accounts with the fleet Discord member role.',
+            nonMember: 'Account saving is available to accounts that joined the VOLT Discord and have the community member role. For now loadouts are stored in this browser only.',
             title: 'Loadouts saved to your account', count: '{count} of {limit}',
             hint: 'Kept in your account so you can open them on other devices. Uses the name field above.',
             save: 'Save current setup to account', saved: 'Saved to your account.', updated: 'Replaced the account loadout with the same name with the current setup.',
@@ -70,12 +70,12 @@
         if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
     };
 
-    // 서버 isMember와 같은 기준: 로그인했고 역할이 하나 이상 있으면 멤버다. 확인 전이면 아무것도 그리지 않는다.
+    // 서버 requireCommunityMember와 같은 기준: 로그인했고 함대 Discord 커뮤니티 멤버 역할이 있어야 한다. 확인 전이면 아무것도 그리지 않는다.
     function authView() {
         const auth = window.VOLT_APP?.getAuth?.();
         if (!auth || auth.status !== 'ready') return 'unknown';
         if (!auth.loggedIn) return 'guest';
-        return Array.isArray(auth.roles) && auth.roles.length ? 'member' : 'nonmember';
+        return auth.communityMember === true ? 'member' : 'nonmember';
     }
     function syncAuth() {
         const view = authView();
