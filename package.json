@@ -28,7 +28,9 @@
     "starmap:textures:check": "node scripts/starmap/upload-textures.mjs",
     "starmap:textures:upload": "node scripts/starmap/upload-textures.mjs --upload",
     "starmap:textures:verify": "node scripts/starmap/upload-textures.mjs --verify",
-    "shipdb:sources:refresh": "node scripts/shipdb-rewrite/fetch-ship-sources.mjs"
+    "shipdb:sources:refresh": "node scripts/shipdb-rewrite/fetch-ship-sources.mjs",
+    "gamedata:refresh": "node scripts/gamedata/refresh-all.mjs",
+    "gamedata:patch-changes": "node scripts/gamedata/patch-changes.mjs"
   },
   "devDependencies": {
     "@aws-sdk/client-s3": "3.1178.0",

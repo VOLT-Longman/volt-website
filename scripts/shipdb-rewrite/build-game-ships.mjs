@@ -167,7 +167,9 @@ p4k?.close();
 write('data/canonical/presentation-ships.json', { ...presentation, count: names.length, records: names });
 write('data/canonical/localization-ships.json', { schema: 'shipdb-localization/v1', count: localization.length, records: localization });
 write('data/canonical/operational-ships.json', { schema: 'shipdb-operational/v1', count: operational.length, records: operational });
-const oldRoles = read('data/canonical/localization-roles.json'); write('data/canonical/localization-roles.json', { ...oldRoles, note: 'Game-file role strings use the Korean game patch. Official-only catalog labels retain the existing display translations.', roles: { ...oldRoles.roles, ...roles } });
+// A role already in the table keeps its reviewed wording (the Korean patch has two words for some roles, e.g. Racing:
+// vehicle_class_racing 레이싱 / item_ShipFocus_Racing 경주; the 2026-12-03 review chose one). Only new roles are added from the patch.
+const oldRoles = read('data/canonical/localization-roles.json'); write('data/canonical/localization-roles.json', { ...oldRoles, note: 'Game-file role strings use the Korean game patch. Official-only catalog labels retain the existing display translations.', roles: { ...oldRoles.roles, ...Object.fromEntries(Object.entries(roles).filter(([key]) => !Object.hasOwn(oldRoles.roles, key))) } });
 const promoted = new Set(ships.map((s) => s.id));
 official.records = official.records.filter((r) => !promoted.has(r.id)); official.count = official.records.length;
 official.byStatus = Object.fromEntries(['concept', 'flight-ready'].map((status) => [status, official.records.filter((r) => r.catalogStatus === status).length]));
