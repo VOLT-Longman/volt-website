@@ -92,7 +92,8 @@ test('재점검 A06 · N20 · A14: 바닥글은 위 메뉴와 같은 묶음이�
     for (const href of menu) expect(links.filter((link) => link === href), href).toHaveLength(1);
 
     await page.setViewportSize(PHONE);
-    expect(await footer.evaluate((node) => node.offsetHeight)).toBeLessThan(1300);
+    // 두 휴대폰 화면(844px × 2) 안. 메뉴에 새 화면(패치 변경 사항 · 함대 보유 함선 · 빌드 모음)이 늘어 리눅스 글꼴 기준 약 1,360px.
+    expect(await footer.evaluate((node) => node.offsetHeight)).toBeLessThan(1450);
     const credit = footer.locator('.footer-image-credit a').first();
     expect(await credit.evaluate((node) => node.getBoundingClientRect().height + 2 * Number.parseFloat(getComputedStyle(node).paddingBlockStart))).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
