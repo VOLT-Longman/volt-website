@@ -1,11 +1,11 @@
 {
   "schema": "shipdb-client-manifest/v1",
-  "version": "f7d80ed7fde645f8",
+  "version": "a7cb4190a4cacff5",
   "files": {
     "canonical": {
       "path": "data/canonical/ships-canonical.json",
       "group": "core",
-      "sha256": "e59443f3711ff15a7aa8de2545a208643f6514d287bd0b173c3ab70e3466587a"
+      "sha256": "780b397a7770004998486ffb5fd71c315cf244abf25b1a42fb1d9789c3d1296e"
     },
     "localization": {
       "path": "data/canonical/localization-ships.json",
@@ -15,7 +15,7 @@
     "operational": {
       "path": "data/canonical/operational-ships.json",
       "group": "core",
-      "sha256": "a4282662c6554d4ae1502f01133ebcd3b3f38f5ab52ea66f788818fbfc8edbfd"
+      "sha256": "ff162296733a38a2c76becb845763401f5bec1b700c4084416176c5c62c42257"
     },
     "editionAliases": {
       "path": "data/canonical/edition-aliases.json",
@@ -30,7 +30,7 @@
     "filterTaxonomy": {
       "path": "data/canonical/ship-filter-taxonomy.json",
       "group": "core",
-      "sha256": "5771ac9ba0ee96ce47cda2ed3dd801aacde10cae842ada75f79bc6a606504a0f"
+      "sha256": "99a31dd8928e3113515e0f4ef5de564e62d8197b47c391984f470892ffbfcb68"
     },
     "rsiOfficial": {
       "path": "data/canonical/ships-rsi-official.json",

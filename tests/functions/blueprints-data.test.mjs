@@ -258,7 +258,8 @@ test('the earlier loadout crafting file agrees with the full blueprint data', ()
         assert.deepEqual(sorted(pieces.map(([id, amount]) => [id === 'Ore_Saldynium' ? 'Harvestable_Ore_1H_SaldyniumOre' : id, amount])), sorted(old.p || []), cls);
         compared += 1;
     }
-    assert.equal(compared, 465);
+    // wave2a:patch-changes — 466: the 4.10.201 refresh also covers Mining_Laser_THCN_Helix_S0, which was added to items.json after the old crafting.json was built.
+    assert.equal(compared, 466);
 });
 
 test('fabricators and trades carry only values read from the files', () => {
