@@ -36,6 +36,10 @@
 .patch-app .patch-field { display: grid; gap: var(--space-1); min-width: 0; color: var(--text-2); font-size: var(--text-sm); }
 .patch-app .patch-field .v-field { width: 100%; min-width: 0; }
 .patch-app .patch-kinds { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* wave2a:patch-changes (integration) — 넓은 화면에서는 변경 종류 칩 네 개가 한 줄에 들어가도록 마지막 칸을 내용 너비로 둔다. */
+@media (min-width: 1024px) {
+    .patch-app .patch-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
+}
 
 /* 분류별 요약 카드. 누르면 그 분류만 본다. */
 .patch-app .patch-summary {

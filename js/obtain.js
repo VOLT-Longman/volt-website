@@ -399,7 +399,8 @@
                 npcs.length ? el('p', { class: 'obtain-note' }, t('lootNpcNote')) : null,
                 el('p', { class: 'obtain-note', 'data-obtain-loot-basis': '' }, t('lootBasis')),
                 // 전리품 표는 획득 경로 표와 따로 뽑으므로 게임 빌드를 따로 적는다.
-                (() => { const stamp = H.dataStamp?.(lootIndex); return stamp instanceof Node ? stamp : null; })()));
+                // wave2a:loot (integration) — 같은 빌드면 아래 획득 경로 기준 줄과 겹치므로 따로 적지 않는다.
+                (() => { if (lootIndex?.gameVersion && lootIndex.gameVersion === index?.gameVersion) return null; const stamp = H.dataStamp?.(lootIndex); return stamp instanceof Node ? stamp : null; })()));
         }
 
         const parts = [el('h4', { class: 'obtain-title' }, t(asBlueprint ? 'titleItem' : 'title'))];
