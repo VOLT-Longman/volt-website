@@ -116,7 +116,7 @@ test.describe('로드아웃 부품 상세', () => {
         await setup(page);
         const block = await openGladiusPart(page, DECOY);
         await expect(block.locator('.obtain-empty')).toHaveText('획득 경로가 자료에 없음');
-        await expect(block).toContainText('전리품으로 얻는 물건은 아직 자료가 없어');
+        await expect(block).toContainText('게임 파일의 전리품 표에서 이 물건을 찾지 못했습니다'); // wave2a:loot (예전: "전리품 … 아직 자료가 없어")
         await expect(block.locator('[data-obtain-way]')).toHaveCount(0);
         await expect(block.locator('.obtain-count')).toContainText('기본 장착 함선');
         await shot(page, 'loadout-pc-ko-none', page.locator('.loadout-detail'));
