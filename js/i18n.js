@@ -218,6 +218,12 @@
             'links.subtitle': 'RSI 공식 페이지와, VOLT가 만들지 않는 커뮤니티 도구를 언제 쓰면 좋은지 정리했습니다.',
             'guide.toolsAll': '공식·외부 도구 전체 보기',
             // /wave1:links
+            // wave2a:patch-changes
+            'nav.patch': '패치 변경 사항',
+            'nav.desc.patch': '게임 빌드별 추가·삭제·변경 값',
+            'patch.title': '패치 변경 사항',
+            'patch.subtitle': '게임 빌드가 바뀔 때 함선 · 부품 · 개인 장비 · 설계도 · 채광 · 임무 · 상품 자료에서 추가 · 삭제 · 변경된 값을 이전 빌드와 비교해 보여 줍니다.',
+            // /wave2a:patch-changes
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord 로그인',
             // 인증(헤더/모바일 auth UI)
@@ -989,6 +995,12 @@
             'links.subtitle': 'Official RSI pages and the community tools VOLT does not build, with a note on when each one helps.',
             'guide.toolsAll': 'See all official & community tools',
             // /wave1:links
+            // wave2a:patch-changes
+            'nav.patch': 'Patch changes',
+            'nav.desc.patch': 'Values added, removed or changed per game build',
+            'patch.title': 'Patch changes',
+            'patch.subtitle': 'What was added, removed or changed in ship, component, personal gear, blueprint, mining, mission and commodity data when the game build changed, compared with the previous build.',
+            // /wave2a:patch-changes
             'nav.comms': 'VOLT Comms',
             'nav.discordLogin': 'Discord Login',
             // auth (header/mobile auth UI)

@@ -617,7 +617,8 @@ test('출처 줄과 탭 줄: 정제소 화면은 수율 보너스 출처를 적�
     const sources = page.locator('.mining-sources');
     await expect(sources).toContainText('정제 수율 보너스: UEX 이용자 보고');
     await expect(sources).not.toContainText('가격·재고');
-    expect((await sources.innerText())).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+    // wave2a:patch-changes — 이름이 확인되기 전의 자료 기준 줄만 전체 빌드를 적는다.
+    expect((await sources.innerText()).replace(/빌드 \d+\.\d+\.\d+\.\d+ \(공개 패치 이름 확인 전\)/, '')).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
     await page.locator('#mining-view-ref').focus();
     await page.keyboard.press('ArrowLeft');
     await expect(page.locator('#mining-view-sig')).toBeFocused();

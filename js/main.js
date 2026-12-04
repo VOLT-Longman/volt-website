@@ -128,6 +128,7 @@
         notices: 'nav.notices', ships: 'nav.ships', loadout: 'nav.loadout', 'trade-planner': 'nav.tradePlanner', schedule: 'nav.schedule',
         policy: 'nav.policy', faq: 'nav.faq', guide: 'nav.tradeGuide', mining: 'nav.mining', hauling: 'nav.hauling', gear: 'nav.gear', ai: 'VOLT AI', comms: 'nav.comms',
         links: 'nav.links', // wave1:links
+        patch: 'nav.patch', // wave2a:patch-changes
     });
     function updateDocumentTitle(section) {
         const baseTitle = i18nT('meta.title', 'VOLT - Voyagers of Logistics and Trade');

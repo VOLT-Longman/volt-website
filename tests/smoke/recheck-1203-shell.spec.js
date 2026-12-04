@@ -255,7 +255,7 @@ test('재점검 2차 N19: 휴대폰 무역허브 첫 화면에 허브 안내와 
     expect(discord.y + discord.height).toBeLessThanOrEqual(PHONE.height);
     expect(discord.height).toBeGreaterThanOrEqual(44);
     expect(await top(page, '#hub .hub-launch')).toBeGreaterThan(await top(page, '#hub .hub-notice'));
-    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(15); // wave1:links · wave1:payout
+    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(16); // wave1:links · wave1:payout · wave2a:patch-changes
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 

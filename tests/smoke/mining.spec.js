@@ -118,7 +118,8 @@ test('채광 안내: 새 보기 탭이 더해져도 기존 화면이 그대로�
     await expect(page.locator('.mining-chips [data-mining-mode]')).toHaveCount(4);
     await expect(page.locator('.mining-sources')).not.toContainText('게임 버전 4.');
     await expect(page.locator('.mining-sources')).not.toContainText('자료: 게임 파일');
-    expect((await page.locator('.mining-sources').innerText())).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
+    // wave2a:patch-changes — 공개 패치 이름이 확인되기 전에는 자료 기준 줄에만 "빌드 4.10.201.48085 (공개 패치 이름 확인 전)" 꼴로 전체 빌드를 적는다.
+    expect((await page.locator('.mining-sources').innerText()).replace(/빌드 \d+\.\d+\.\d+\.\d+ \(공개 패치 이름 확인 전\)/, '')).not.toMatch(/\d+\.\d+\.\d+\.\d+/);
     await page.locator('#mining-search').fill('gold');
     await page.locator('[data-mining-mineral="Ore_Gold"]').first().click();
     await expect(page.locator('.mining-detail thead')).toContainText('신호 값 (1개)');

@@ -243,7 +243,7 @@ test('무역허브: 허브 안내와 Discord 단추가 먼저, 그 아래 상단
     await expect(groups).toHaveCount(4);
     await expect(groups.locator('h4')).toHaveText(['함선', '무역', '활동', '지도 · AI']);
     const tools = page.locator('#hub .hub-launch .hub-tool');
-    await expect(tools).toHaveCount(15); // wave1:links — 공식·외부 도구 카드 1장 추가 · wave1:payout — 수익 분배 카드 1장 추가
+    await expect(tools).toHaveCount(16); // wave1:links — 공식·외부 도구 카드 1장 추가 · wave1:payout — 수익 분배 카드 1장 추가 · wave2a:patch-changes — 패치 변경 사항 카드 1장 추가
     // 카드마다 이름과 한 줄 설명이 있고, 상단 메뉴가 가는 곳과 같은 주소다.
     const cards = await tools.evaluateAll((nodes) => nodes.map((node) => ({ href: node.getAttribute('href'), name: node.querySelector('strong').textContent.trim(), desc: node.querySelector('span').textContent.trim() })));
     for (const card of cards) { expect(card.name.length, card.href).toBeGreaterThan(0); expect(card.desc.length, card.href).toBeGreaterThan(3); }
@@ -271,7 +271,7 @@ test('무역허브: 허브 안내와 Discord 단추가 먼저, 그 아래 상단
 test('무역허브: 로그인하지 않은 방문자에게도 허브 안내와 도구 바로가기가 보이고 좁은 화면에서 넘치지 않는다', async ({ page }) => {
     await mockApi(page, { loggedIn: false });
     await gotoSection(page, '#hub');
-    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(15); // wave1:links · wave1:payout
+    await expect(page.locator('#hub .hub-launch .hub-tool')).toHaveCount(16); // wave1:links · wave1:payout · wave2a:patch-changes
     await expect(page.locator('#hub .hub-content h3')).toBeVisible();
     for (const width of [390, 360]) {
         await page.setViewportSize({ width, height: 800 });

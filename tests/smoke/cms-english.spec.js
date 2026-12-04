@@ -15,8 +15,8 @@ test('English headings and content use real public CMS response mappings, and sw
     await page.locator('.nav-lang [data-set-lang="en"]').click();
     await expect(page.locator('#leadership-grid')).toContainText('Test Leader');
     const headings = await page.locator('main .section-header h2').allTextContents();
-    // 29 = 28 + wave1 "공식·외부 도구"(#links) 화면 제목.
-    expect(headings.length).toBe(29);
+    // 29 = 28 + wave1 "공식·외부 도구"(#links) 화면 제목. 30 = + wave2a:patch-changes "패치 변경 사항"(#patch).
+    expect(headings.length).toBe(30);
     for (const heading of headings) expect(heading).not.toMatch(/[가-힣]/);
     await page.locator('#leadership-grid [data-leader-id="ceo"]').click();
     await expect(page.locator('.modal-backdrop')).toContainText('Translated philosophy');
