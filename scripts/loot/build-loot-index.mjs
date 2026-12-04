@@ -73,11 +73,12 @@ export const FAMILIES = [
     ['covalex', '코발렉스 시설', 'Covalex facilities', /Covalex/i],
     ['junk', '고철 처리장 · 판자촌', 'Junk sites and shanty towns', /Junksite/i],
     ['druglab', '불법 제조 시설', 'Illicit labs', /Jumptown/i],
-    ['orison', '오리슨 플랫폼', 'Orison platforms', /(FloatingIslands|FoodandDrink)/i],
-    ['nyx', '닉스 성계 지역', 'Nyx system sites', /(Levski|WelcomeToNyx|VanduulInc|Battaglia)/i],
+    // FoodandDrink 은 이름에 장소가 없어 오리슨으로 묶지 않는다(기타).
+    ['orison', '오리슨 플랫폼', 'Orison platforms', /FloatingIslands/i],
+    // Kaboos: 게임 자료의 StarMapObject Nyx_Kaboos* · 한국어 패치 "QV" 정거장 — 닉스 성계의 장소다(함선 임무가 아니다).
+    ['nyx', '닉스 성계 지역', 'Nyx system sites', /(Levski|WelcomeToNyx|VanduulInc|Battaglia|Kaboos)/i],
     ['event', '이벤트 지역', 'Event sites', /(Orbageddon|Orb_|ORB_|_SOO$|Special_)/i],
     ['shipping', '화물 컨테이너', 'Shipping containers', /ShippingContainer/i],
-    ['ship_mission', '임무용 함선 내부', 'Mission ships (boarding)', /^(LootGeneration_SlotPreset|LootGeneration_SlotPreset_Kaboos)$/i],
     ['generic', '여러 장소의 일반 보관함', 'General-purpose containers', /^(V3SlotPreset_Loot_|LootGeneration_SlotPreset_Generic|V3SubHarvestableConfig_)/i],
     ['other', '기타 장소', 'Other locations', /./],
 ];
@@ -294,7 +295,8 @@ export function resolveLoot(model) {
         const key = FAMILIES[family][0];
         report.familySources[key] = (report.familySources[key] || 0) + 1;
         if (source.kind === 'loose') { const item = byId.get(source.item); if (item) add(item, source, family, FLAG.loose); continue; }
-        const flag = source.kind === 'npc' ? FLAG.npc : FLAG.crate;
+        // 전리품 칸이 달린 물건(예: 들고 옮기는 보관함)은 NPC 가 아니므로 보관함으로 친다.
+        const flag = source.kind === 'npc' && FAMILIES[family][4]?.npc ? FLAG.npc : FLAG.crate;
         const candidates = tableItems(source.table);
         const filter = source.filter ? model.filters[source.filter] : null;
         const layers = (source.layers || []).map((name) => model.layers[name] || []);

@@ -42,6 +42,12 @@ The probe (`C:\VOLT\fix-1203\loot-probe`) had 338 crate sources that selected no
 
 If CIG documents these behaviours differently, change the rule in the script header and here together.
 
+Family names are hand-written from preset names, so a family is only named after a place when the game data ties the name to that
+place. Review fix (2026-12-04): `LootGeneration_SlotPreset_Kaboos` is the Nyx station `Nyx_Kaboos` (StarMapObject; "QV" in the Korean
+patch), so it belongs to 닉스 성계 지역, not to a "mission ship" family; the bare `LootGeneration_SlotPreset` and
+`LootGeneration_SlotPreset_FoodandDrink` name no place and go to 기타 장소. A loot entity that is not an NPC (a carryable box) counts as a
+container, never under NPC.
+
 ## Coverage (build 4.10.201.48085)
 
 - 3,982 items have at least one family; 3,730 of the 3,898 `CanGenerateAsLoot` items are reached.

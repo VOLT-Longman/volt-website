@@ -79,6 +79,11 @@ test('family rules: NPC bodies, planets and caves land in the right family; unkn
     assert.equal(FAMILIES[familyOf('LootGeneration_SlotPreset_DerelictOutpost')][0], 'outpost_derelict');
     assert.equal(FAMILIES[familyOf('V3SlotPreset_DistributionCentres_HighSecurtiy')][0], 'distribution');
     assert.equal(FAMILIES[familyOf('SomethingNew_2027')][0], 'other');
+    // 검토 뒤 고침: Kaboos 는 닉스 성계의 정거장(StarMapObject Nyx_Kaboos*), 이름에 장소가 없는 묶음은 기타.
+    assert.equal(FAMILIES[familyOf('SubHarvestableMultiConfigRecord.LootGeneration_SlotPreset_Kaboos')][0], 'nyx');
+    assert.equal(FAMILIES[familyOf('LootGeneration_SlotPreset')][0], 'other');
+    assert.equal(FAMILIES[familyOf('LootGeneration_SlotPreset_FoodandDrink')][0], 'other');
+    assert.equal(FAMILIES.some((row) => row[0] === 'ship_mission'), false);
     assert.ok(FAMILIES.length >= 20 && FAMILIES.length <= 32);
 });
 
