@@ -11,6 +11,8 @@
 // - 추천·추천 취소는 커뮤니티 멤버만, 자기 빌드·숨겨진 빌드는 안 된다. 같은 요청을 다시 보내도 결과는 같다.
 // - 목록·상세는 추천 수(votes)와, 로그인한 멤버에게는 내가 추천했는지(voted)를 싣는다. 누가 추천했는지는 내보내지 않는다.
 // - build_votes가 아직 없으면(0023 미적용) 목록·상세는 추천 없이 예전과 똑같이 답하고 추천 쓰기는 503 + code.
+// wave5:build-comments — 멤버 댓글(build_comments, migrations/0024_build_comments.sql). 댓글 읽기·쓰기 규칙은 build-comments.js.
+// - 목록·상세는 댓글 테이블이 있을 때만 commenting:true와 빌드별 commentCount(숨긴 댓글 제외)를 싣는다.
 import { readUserSession } from './discord-auth.js';
 import { requireCommunityMember } from './rbac.js';
 import { createId, error, isJsonRequest, json, nowIso, requireDb } from './http.js';
@@ -27,7 +29,7 @@ const MAX_AUTHOR_LENGTH = 40;
 const MAX_PAGE = 100;
 const MAX_BODY_LENGTH = 20000;
 const MAX_SHIP_FACETS = 400;
-const BUILD_ID = /^build-[0-9a-f-]{36}$/u;
+export const BUILD_ID = /^build-[0-9a-f-]{36}$/u;
 const LOADOUT_ID = /^loadout-[0-9a-f-]{36}$/u;
 const SHIP_ID = /^[a-z0-9_]{1,80}$/u;
 const GAME_BUILD = /^\d{1,4}\.\d{1,4}\.\d{1,6}\.\d{1,12}$/u;
@@ -39,7 +41,7 @@ const VOTE_RATE_LIMIT = { limit: 30, windowSeconds: 60 };
 export const POPULAR_LIMIT = 3;
 const SORTS = Object.freeze(['new', 'votes']);
 // 손님 응답에는 이름·내 빌드 표시가 없으므로 브라우저가 잠깐(30초) 다시 쓰게 한다. 로그인한 멤버 응답은 저장하지 않는다.
-const GUEST_CACHE = 'private, max-age=30';
+export const GUEST_CACHE = 'private, max-age=30';
 const COLUMNS = 'id, user_sub, author_name, ship_id, title, description, purpose, changed_count, game_build, staff_pick, pick_note, hidden, created_at, updated_at';
 
 export function isMissingTable(caught) {
@@ -48,6 +50,34 @@ export function isMissingTable(caught) {
 
 export function isMissingVotes(caught) {
   return /no such table:?\s*build_votes/iu.test(String(caught?.message || caught || ''));
+}
+
+export function isMissingComments(caught) {
+  return /no such table:?\s*build_comments/iu.test(String(caught?.message || caught || ''));
+}
+
+// 보이는 댓글(숨김 제외) 수를 빌드 묶음에 한 번에 센다(GROUP BY 한 번, 빌드마다 따로 묻지 않는다).
+// build_comments가 아직 없으면(0024 미적용) null → 응답에 싣지 않고 예전과 똑같이 답한다.
+async function commentCounts(db, ids) {
+  const unique = [...new Set(ids)];
+  try {
+    if (!unique.length) {
+      // 빈 목록이어도 테이블이 있는지는 알아야 화면이 댓글을 켤 수 있다(주 키로 한 행만 본다).
+      await db.prepare('SELECT 1 FROM build_comments LIMIT 1').all();
+      return new Map();
+    }
+    const rows = (await db.prepare(`SELECT build_id, count(*) AS n FROM build_comments WHERE build_id IN (${unique.map(() => '?').join(', ')}) AND hidden = 0 GROUP BY build_id`)
+      .bind(...unique).all()).results || [];
+    return new Map(rows.map((row) => [row.build_id, Number(row.n) || 0]));
+  } catch (caught) {
+    if (isMissingComments(caught)) return null;
+    throw caught;
+  }
+}
+
+function withCommentCount(item, counts) {
+  if (counts) item.commentCount = counts.get(item.id) || 0;
+  return item;
 }
 
 // 추천 수와 (로그인한 멤버면) 내가 추천했는지를 함께 고르는 열. 기본 키(build_id, user_sub)로 센다.
@@ -103,13 +133,13 @@ function cleanGameBuild(value) {
 }
 
 // 이름 표시를 고른 경우에만 세션의 Discord 표시 이름을 잘라 저장한다(제어 문자는 뺀다).
-function authorSnapshot(session) {
+export function authorSnapshot(session) {
   const name = [...String(session.display_name || session.username || '')].filter((character) => !hasControl(character)).join('').trim().slice(0, MAX_AUTHOR_LENGTH);
   return name || null;
 }
 
 // 손님·커뮤니티 멤버가 아닌 계정은 null. 세션을 읽지 못해도 목록은 손님으로 보여 준다.
-async function readViewer(request, env) {
+export async function readViewer(request, env) {
   try {
     const session = await readUserSession(request, env);
     return session?.communityAccess?.allowed === true ? session : null;
@@ -186,9 +216,12 @@ export async function listBuilds(request, env) {
     if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE, items: [] }, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
     throw caught;
   }
-  const body = { available: true, member: Boolean(viewer), page, pageSize: PAGE_SIZE, hasMore: rows.length > PAGE_SIZE, items: rows.slice(0, PAGE_SIZE).map((row) => itemOf(row, viewer)) };
+  const shown = rows.slice(0, PAGE_SIZE);
+  const counts = await commentCounts(db, [...shown, ...(popular || [])].map((row) => row.id));
+  const body = { available: true, member: Boolean(viewer), page, pageSize: PAGE_SIZE, hasMore: rows.length > PAGE_SIZE, items: shown.map((row) => withCommentCount(itemOf(row, viewer), counts)) };
   if (voting) Object.assign(body, { voting: true, sort });
-  if (popular) body.popular = popular.map((row) => itemOf(row, viewer));
+  if (counts) body.commenting = true;
+  if (popular) body.popular = popular.map((row) => withCommentCount(itemOf(row, viewer), counts));
   if (ships) body.ships = ships;
   if (mine) Object.assign(body, { count, limit: SHARED_BUILD_LIMIT });
   return json(body, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
@@ -199,8 +232,8 @@ export async function getBuild(request, env, id) {
   if (!BUILD_ID.test(String(id || ''))) return error('Not found', 404);
   const viewer = await readViewer(request, env);
   let row; let voting = false;
+  const db = requireDb(env);
   try {
-    const db = requireDb(env);
     ({ voting, value: row } = await withVotes((votes) => {
       const extra = votes ? voteColumns(viewer) : { sql: '', binds: [] };
       return db.prepare(`SELECT ${COLUMNS}, payload_json${extra.sql} FROM shared_builds WHERE id = ?`).bind(...extra.binds, id).first();
@@ -210,8 +243,10 @@ export async function getBuild(request, env, id) {
     throw caught;
   }
   if (!row || (Number(row.hidden) === 1 && row.user_sub !== viewer?.sub)) return error('Not found', 404);
-  const body = { available: true, item: itemOf(row, viewer, { payload: true }) };
+  const counts = await commentCounts(db, [row.id]);
+  const body = { available: true, item: withCommentCount(itemOf(row, viewer, { payload: true }), counts) };
   if (voting) body.voting = true;
+  if (counts) body.commenting = true;
   return json(body, { cacheControl: viewer ? 'no-store' : GUEST_CACHE });
 }
 

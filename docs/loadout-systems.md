@@ -10,7 +10,7 @@
 node scripts/loadout/build-systems-data.mjs --cache-dir <Game2.dcb와 build_manifest.id가 있는 폴더> [--research <power-profiles.json>]
 ```
 
-`--research`로 자료 파일을 직접 넘기면 research 브랜치 커밋이 없는 클론에서도 생성할 수 있다. 이때 결과의 `researchCommit`에는 커밋 대신 그 파일의 `sha256:` 해시가 기록된다. 생략하면 위 고정 커밋을 git에서 읽는다.
+`--research`로 자료 파일을 직접 넘기면 research 브랜치 커밋이 없는 클론에서도 생성할 수 있다. 생략하면 위 고정 커밋을 git에서 읽는다. 어느 쪽이든 자료 파일은 같은 게임 빌드인지 검사만 하고, 결과에는 자료 파일의 위치(커밋·파일 해시)를 남기지 않고 `gameVersion`과 `gameChangelist`만 기록한다.
 
 기존 `build-comparison-data.mjs` 진입점도 같은 생성기를 호출한다. Erkul 코드·데이터·이미지를 제품에 가져오지 않는다.
 

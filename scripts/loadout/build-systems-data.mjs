@@ -23,12 +23,13 @@ if (researchArg) {
     }
 }
 const research = JSON.parse(researchText);
-const researchSource = researchArg ? `sha256:${createHash('sha256').update(researchText).digest('hex')}` : ref;
 const bytes = fs.readFileSync(resolve(cache, 'Game2.dcb'));
 const df = new DataForge(bytes);
 if (!df.consistent) throw new Error('DataForge layout mismatch');
 const build = JSON.parse(fs.readFileSync(resolve(cache, 'build_manifest.id'), 'utf8')).Data;
 const meta = JSON.parse(fs.readFileSync('data/loadout/meta.json', 'utf8'));
+// The research file must come from this same game build (checked here). The output records only the game build and
+// changelist, not where the research file was kept (no local file or branch reference).
 if (build.Version !== meta.gameVersion || research.meta.gameBuild !== build.Version) throw new Error('Game builds do not match');
 const catalog = JSON.parse(fs.readFileSync('data/loadout/items.json', 'utf8')).items;
 const comp = (entity, type) => entity.Components?.find((entry) => entry?.__type === type);
@@ -108,7 +109,7 @@ for (const [cls, ship] of Object.entries(research.ships)) {
 }
 const result = {
     source: 'Star Citizen game files / VOLT extraction', gameVersion: build.Version, gameChangelist: build.RequestedP4ChangeNum,
-    sourceSha256: createHash('sha256').update(bytes).digest('hex'), researchCommit: researchSource,
+    sourceSha256: createHash('sha256').update(bytes).digest('hex'),
     sourceFields: ['SCItemRadarComponentParams', 'SEntityComponentMiningLaserParams', 'EntityComponentAttachableModifierParams', 'ItemResourceComponentParams.states[Online].deltas', 'SItemPortContainerComponentParams.resourceNetworkPowerPools', 'SWeaponActionFireSalvageRepairParams', 'SSalvageModifier'],
     limitations: { miningCombination: 'Only a single non-neutral power multiplier per channel is evaluated; overlapping modifiers remain separate.', radarDetectionDistance: 'unverified', partialPowerPerformance: 'unverified; allocation is a budget plan, not an ammo/regen simulation', salvageCombination: 'Head and module values are raw; the game files give no formula for a combined salvage rate, so none is calculated.' },
     items, ships,

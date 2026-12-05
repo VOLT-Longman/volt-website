@@ -2337,6 +2337,21 @@ select[aria-invalid="true"] {
 .build-admin-desc {
 	white-space: pre-line;
 }
+.build-admin-ship {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--space-2);
+	overflow-wrap: anywhere;
+}
+.build-admin-ship-name {
+	font-weight: 600;
+}
+.build-admin-ship-id {
+	color: var(--text-3);
+	font-size: var(--text-xs);
+	font-family: ui-monospace, monospace;
+}
 .build-admin-note {
 	display: grid;
 	gap: 4px;

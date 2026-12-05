@@ -109,6 +109,36 @@
 .builds-app .builds-popular-meta { grid-column: 1; color: var(--text-3); font-size: var(--text-sm); }
 .builds-app .builds-popular-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 
+/* 빌드 댓글 (wave5:build-comments). 본문은 글자로만 넣고 줄바꿈은 pre-wrap 으로 지킨다. 긴 낱말 · 주소는 줄을 넘겨 가로 스크롤을 막는다. */
+.builds-app .builds-comments-toggle { display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
+.builds-app .builds-comments-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.builds-app .builds-comments-toggle[aria-expanded="true"] { border-color: var(--line-3); background: var(--surface-4); }
+.builds-app .builds-comments {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--line-1);
+    min-width: 0;
+}
+.builds-app .builds-comment-list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.builds-app .builds-comment { display: grid; gap: var(--space-1); min-width: 0; }
+.builds-app .builds-comment.is-hidden { padding: var(--space-2); border: 1px dashed var(--danger, var(--line-3)); border-radius: var(--radius-xs); }
+.builds-app .builds-comment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin: 0; color: var(--text-3); font-size: var(--text-xs); }
+.builds-app .builds-comment-author { color: var(--text-2); font-weight: 700; overflow-wrap: anywhere; }
+.builds-app .builds-comment-body { margin: 0; color: var(--text-1); font-size: var(--text-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.builds-app .builds-comment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.builds-app :is(.builds-comment-note, .builds-comment-message) { margin: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.6; }
+.builds-app .builds-comment-message { color: var(--text-1); }
+.builds-app .builds-comment-message:focus { outline: none; }
+.builds-app .builds-comment-form { display: grid; gap: var(--space-2); min-width: 0; }
+.builds-app .builds-comment-label { color: var(--text-2); font-size: var(--text-sm); }
+.builds-app .builds-comment-input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; resize: vertical; font: inherit; font-size: var(--text-sm); line-height: 1.5; }
+.builds-app .builds-comment-submit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.builds-app .builds-comment-name { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-2); font-size: var(--text-sm); line-height: 1.5; cursor: pointer; }
+.builds-app .builds-comment-name input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+.builds-app .builds-comment-counter { color: var(--text-3); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+
 @media (max-width: 768px) {
     .builds-app .builds-filters { grid-template-columns: 1fr; }
     .builds-app .builds-list { grid-template-columns: 1fr; }
@@ -119,4 +149,8 @@
     .builds-app .builds-popular-item { grid-template-columns: minmax(0, 1fr); }
     .builds-app .builds-popular-actions { grid-column: 1; grid-row: auto; }
     .builds-app .builds-vote { min-height: 44px; }
+    .builds-app .builds-comments-toggle { min-height: 44px; }
+    .builds-app .builds-comment-name { min-height: 44px; align-items: center; }
+    .builds-app .builds-comment-name input { margin-top: 0; }
+    .builds-app .builds-comment-input { font-size: 16px; }
 }

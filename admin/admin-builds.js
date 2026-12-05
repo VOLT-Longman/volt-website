@@ -6,6 +6,34 @@
 const BUILDS_PURPOSES = { combat: '전투', cargo: '화물', mining: '채광', exploration: '탐사', rescue: '구조', racing: '레이싱', other: '기타' };
 let buildsPage = 1;
 
+// 함선 이름: 공개 빌드 모음(js/builds.js shipName)과 같은 자료와 규칙을 쓴다.
+// data/loadout/index.json(영어 이름 · 옛 id 별칭) + data/loadout/ko.json(한국어 이름). 못 받으면 내부 id 를 그대로 보여 준다.
+let buildShipNames = null;
+let buildShipNamesRequest = null;
+function loadBuildShipNames() {
+  if (buildShipNames) return Promise.resolve(buildShipNames);
+  buildShipNamesRequest ??= Promise.all([
+    fetch('/data/loadout/index.json', { credentials: 'same-origin' }).then((response) => (response.ok ? response.json() : null)),
+    fetch('/data/loadout/ko.json', { credentials: 'same-origin' }).then((response) => (response.ok ? response.json() : null)).catch(() => null)
+  ]).then(([index, ko]) => {
+    const names = {};
+    for (const ship of Array.isArray(index?.ships) ? index.ships : []) names[ship.cls] = { en: ship.name, ko: ko?.ships?.[ship.cls] || '' };
+    buildShipNames = { names, aliases: index?.aliases || {} };
+    return buildShipNames;
+  }).catch(() => {
+    buildShipNamesRequest = null;
+    return null;
+  });
+  return buildShipNamesRequest;
+}
+function buildShipName(id) {
+  const cls = buildShipNames?.aliases?.[id] || id;
+  const entry = buildShipNames?.names?.[cls];
+  if (!entry) return id;
+  const english = document.documentElement.lang === 'en';
+  return (!english && entry.ko) || entry.en || id;
+}
+
 function setBuildsResult(message, tone = '') {
   const node = $('#builds-result');
   node.textContent = message;
@@ -20,8 +48,16 @@ function buildRow(item) {
   if (item.staffPick) head.append(el('span', 'badge badge-info', '운영진 추천'));
   if (item.hidden) head.append(el('span', 'badge badge-danger', '숨김'));
   head.append(el('strong', '', item.title));
-  const meta = [item.ship, BUILDS_PURPOSES[item.purpose] || item.purpose, item.author || '이름 표시 안 함', item.gameBuild ? `게임 빌드 ${item.gameBuild}` : '게임 빌드 기록 없음', `${String(item.createdAt || '').slice(0, 10)} 공개`];
-  row.append(head, el('p', 'build-admin-meta', meta.join(' · ')));
+  const meta = [BUILDS_PURPOSES[item.purpose] || item.purpose, item.author || '이름 표시 안 함', item.gameBuild ? `게임 빌드 ${item.gameBuild}` : '게임 빌드 기록 없음', `${String(item.createdAt || '').slice(0, 10)} 공개`];
+  const shipLine = el('p', 'build-admin-ship');
+  const shipLabel = buildShipName(item.ship);
+  shipLine.append(el('span', 'build-admin-ship-name', shipLabel));
+  if (shipLabel !== item.ship) {
+    // 내부 id 는 운영진이 찾아볼 때만 필요하니 작게 덧붙인다.
+    shipLine.title = item.ship;
+    shipLine.append(el('span', 'build-admin-ship-id', item.ship));
+  }
+  row.append(head, shipLine, el('p', 'build-admin-meta', meta.join(' · ')));
   if (item.description) row.append(el('p', 'build-admin-desc', item.description));
 
   const noteLabel = el('label', 'build-admin-note', '추천 메모 (200자까지, 공개 목록에 보입니다)');
@@ -70,7 +106,7 @@ async function loadBuilds(more = false) {
   setBuildsResult('빌드 모음을 불러오는 중…', 'busy');
   try {
     const params = new URLSearchParams({ filter: $('#builds-filter').value, page: String(buildsPage) });
-    const data = await api(`/api/admin/builds?${params}`);
+    const [data] = await Promise.all([api(`/api/admin/builds?${params}`), loadBuildShipNames()]);
     const list = $('#builds-list');
     if (!more) list.replaceChildren();
     if (data.available === false) {

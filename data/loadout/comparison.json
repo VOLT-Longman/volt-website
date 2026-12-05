@@ -3,7 +3,6 @@
   "gameVersion": "4.10.201.48085",
   "gameChangelist": "13220821",
   "sourceSha256": "005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4",
-  "researchCommit": "sha256:43aa04f66144bc9d1c3242c38fff159cd58ffdf4b122504a5cdcb681e037f70c",
   "sourceFields": [
     "SCItemRadarComponentParams",
     "SEntityComponentMiningLaserParams",
