@@ -1544,6 +1544,8 @@
     window.VOLT_TOOLS = { open: openTool, canPlan: (id) => Boolean(shipById.has(id) && isPlannerEligibleShip(shipById.get(id))),
         // 현재 언어의 함선 표시명. 목록에 없으면 ''(호출부가 자기 대체값을 쓴다).
         shipName: (id) => (shipById.has(id) ? getShipDisplayName(shipById.get(id)) : ''),
+        // 제조사 원문 → 현재 언어의 표시 이름(함선DB 필터와 같은 표). 함대 통계(js/fleet-core.js)가 쓴다.
+        manufacturerLabel: (raw) => shipManufacturerMeta({ manufacturer: raw }).label,
         // "내 함선 · 예산"(js/journey.js)이 쓰는 값. 목록을 아직 받지 않았거나 목록에 없으면 null.
         canUse: () => canUseCommunityTools(),
         shipInfo: (id) => (shipById.has(id) ? { name: getShipDisplayName(shipById.get(id)), cargo: shipCargoValue(shipById.get(id)) } : null),

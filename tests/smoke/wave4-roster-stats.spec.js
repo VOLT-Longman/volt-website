@@ -70,6 +70,8 @@ test('함대 통계: 합계와 역할 · 규모 · 제조사별 묶음은 함선
     // 함선DB에 없는 함선은 "분류 없음"으로 묶인다.
     await expect(stats.locator('[data-fleet-stat="size"] [data-fleet-stat-group="none"] .fleet-stat-label')).toHaveText('분류 없음');
     await expect(stats.locator(`[data-fleet-stat="size"] [data-fleet-stat-group="${expected.hercules.sizeKey}"] .fleet-stat-label`)).toHaveText(expected.hercules.sizeLabel);
+    // 한국어 화면의 제조사 이름은 함선DB 필터와 같은 한글 표기다(영어 원문 "Crusader"가 아니다).
+    await expect(stats.locator('[data-fleet-stat="maker"] [data-fleet-stat-group="crusader-industries"] .fleet-stat-label')).toHaveText('크루세이더 인더스트리');
     expect(errors).toEqual([]);
 });
 

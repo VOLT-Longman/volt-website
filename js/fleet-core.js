@@ -92,7 +92,7 @@
         const role = ship?.role || '';
         const roleLabel = role ? (lang() === 'ko' ? window.VOLT_SHIPDB_CANONICAL?.roleKo?.(role) || role : role) : '';
         const size = shipSize(ship);
-        return { id, known: Boolean(ship), name: shipName(id), makerKey: maker?.key || '', maker: maker?.label || '', role, roleLabel, sizeKey: size.key, sizeLabel: size.label, sizeRank: size.rank };
+        return { id, known: Boolean(ship), name: shipName(id), makerKey: maker?.key || '', maker: (ship?.manufacturer && window.VOLT_TOOLS?.manufacturerLabel?.(ship.manufacturer)) || maker?.label || '', role, roleLabel, sizeKey: size.key, sizeLabel: size.label, sizeRank: size.rank };
     }
     // 규모(소형·중형·대형·캐피탈·지상)는 함선DB 필터와 같은 분류표(ship-filter-taxonomy.json)를 쓴다.
     function shipSize(ship) {
