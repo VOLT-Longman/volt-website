@@ -34,6 +34,7 @@ test('all active catalog layers exclude the eight entries and each remaining shi
   assert.equal(live.count + official.count, 248);
   const reviews = await read('data/ship-imagery-review.json');
   const held = reviews.records.filter(r => r.status === 'held');
-  assert.deepEqual(held.map(r => r.id).sort(), ['hyun', 'marauder']);
+  // 2026-12-06: 보류였던 hyun·marauder도 공식 제품 사진을 검수해 연결했다. 지금은 보류가 없다.
+  assert.deepEqual(held.map(r => r.id).sort(), []);
   assert.deepEqual([...live.ships, ...official.records].map(row => row.id).sort(), [...imagery.records, ...held].map(row => row.id).sort());
 });

@@ -2,8 +2,8 @@
   "schema": "volt-ship-imagery-review/v1",
   "reviewedAt": "2026-10-18",
   "catalogCountAtReview": 256,
-  "verifiedCount": 246,
-  "heldCount": 2,
+  "verifiedCount": 248,
+  "heldCount": 0,
   "records": [
     {
       "id": "100i",
@@ -2778,16 +2778,26 @@
     {
       "id": "marauder",
       "catalogName": "Marauder",
-      "status": "held",
-      "reviewedAt": "2026-11-18",
-      "reviewNote": "New game-file identity; exact official product photo not yet verified. No other model image substituted."
+      "status": "verified",
+      "reviewedAt": "2026-12-06",
+      "reviewNote": "Official product page (RSI Ship Matrix entry) JSON-LD primary image; ship identity and representative scene visually reviewed",
+      "officialProductName": "Marauder",
+      "sourcePage": "https://robertsspaceindustries.com/en/pledge/ships/marauder/Marauder",
+      "sourceUrl": "https://robertsspaceindustries.com/i/cd24842e4dc484fc40537f1bffab9637d0df279f/resize(1820,1024,cover,ADdPNihJzmPbNuTnFsH1DqUeqBRpXdSXVVtgJTyDDgscGKrzJuoFjReskwEiEdYN6XMaZt7LnRjmz53SawsAVAkzi)/source.webp",
+      "originalSha256": "758c0706d808f4b77db984a939a1b82c0df379f39f2edf03fc17c23f1c095aa1",
+      "pageSha256": "c89e502dd02e9eb680e717640cccbbc717707eaf8db9513fc27b644c04026046"
     },
     {
       "id": "hyun",
       "catalogName": "Hyun",
-      "status": "held",
-      "reviewedAt": "2026-11-18",
-      "reviewNote": "New game-file identity; exact official product photo not yet verified. No other model image substituted."
+      "status": "verified",
+      "reviewedAt": "2026-12-06",
+      "reviewNote": "Official product page (RSI Ship Matrix entry) JSON-LD primary image; ship identity and representative scene visually reviewed",
+      "officialProductName": "Hyūn",
+      "sourcePage": "https://robertsspaceindustries.com/en/pledge/ships/hyun/Hy-n",
+      "sourceUrl": "https://robertsspaceindustries.com/i/984b20556f7cc5467c417866703d938b773cd4bb/resize(1820,1024,cover,ADdPNihJzmPbNuTnFsH1DqUeqBRpXdSXVVtgJTyDDgscGKrzJuoFjResjZjbHtbSMmWEs659o45QUJKnEuPZ4QeqC)/source.webp",
+      "originalSha256": "6693c4e0e122e90a2ca0ac70e9ab804ff5433a6c5cc30b14a3df2a07d078e6e5",
+      "pageSha256": "cc5524cce56e9e408baf0d890bee11837317bbdc72b7efe4d1a7a7889964f0df"
     }
   ],
   "excludedCount": 8

@@ -3627,6 +3627,35 @@
       }
     },
     {
+      "id": "hyun",
+      "productName": "Hyun",
+      "sourcePage": "https://robertsspaceindustries.com/en/pledge/ships/hyun/Hy-n",
+      "sourceUrl": "https://robertsspaceindustries.com/i/984b20556f7cc5467c417866703d938b773cd4bb/resize(1820,1024,cover,ADdPNihJzmPbNuTnFsH1DqUeqBRpXdSXVVtgJTyDDgscGKrzJuoFjResjZjbHtbSMmWEs659o45QUJKnEuPZ4QeqC)/source.webp",
+      "original": {
+        "width": 1820,
+        "height": 1024,
+        "sha256": "6693c4e0e122e90a2ca0ac70e9ab804ff5433a6c5cc30b14a3df2a07d078e6e5"
+      },
+      "reviewedAt": "2026-12-06",
+      "reviewStatus": "verified",
+      "altKo": "가탁 현 대표 이미지",
+      "altEn": "Hyun representative image",
+      "thumbnail": {
+        "path": "/assets/images/ships/hyun-thumbnail.webp",
+        "width": 640,
+        "height": 360,
+        "bytes": 17746,
+        "sha256": "b8f33d9a72beccc0a7c82cf54698cc50e4305ada60f0c8b455b94588adfbc14a"
+      },
+      "detail": {
+        "path": "/assets/images/ships/hyun-detail.webp",
+        "width": 1280,
+        "height": 720,
+        "bytes": 50776,
+        "sha256": "0e6888189bc6ef2de0131d8b69df8edc044a429b082443bac6879eb847c24db6"
+      }
+    },
+    {
       "id": "idris-m",
       "productName": "Idris-M",
       "sourcePage": "https://robertsspaceindustries.com/en/pledge/ships/aegis-idris/Idris-M",
@@ -4146,6 +4175,35 @@
         "height": 720,
         "bytes": 80868,
         "sha256": "3a83f087bdd8a112ec55663721e9150e9e6d564d6e8fdc4d29009d90a2d70459"
+      }
+    },
+    {
+      "id": "marauder",
+      "productName": "Marauder",
+      "sourcePage": "https://robertsspaceindustries.com/en/pledge/ships/marauder/Marauder",
+      "sourceUrl": "https://robertsspaceindustries.com/i/cd24842e4dc484fc40537f1bffab9637d0df279f/resize(1820,1024,cover,ADdPNihJzmPbNuTnFsH1DqUeqBRpXdSXVVtgJTyDDgscGKrzJuoFjReskwEiEdYN6XMaZt7LnRjmz53SawsAVAkzi)/source.webp",
+      "original": {
+        "width": 1820,
+        "height": 1024,
+        "sha256": "758c0706d808f4b77db984a939a1b82c0df379f39f2edf03fc17c23f1c095aa1"
+      },
+      "reviewedAt": "2026-12-06",
+      "reviewStatus": "verified",
+      "altKo": "드레이크 머로더 대표 이미지",
+      "altEn": "Marauder representative image",
+      "thumbnail": {
+        "path": "/assets/images/ships/marauder-thumbnail.webp",
+        "width": 640,
+        "height": 360,
+        "bytes": 14878,
+        "sha256": "dc4330ba5db8528b984bf819a4a9bf3e20d20766047ed8d10c0c4b2156b388a0"
+      },
+      "detail": {
+        "path": "/assets/images/ships/marauder-detail.webp",
+        "width": 1280,
+        "height": 720,
+        "bytes": 41982,
+        "sha256": "5cf9a9538854509d6f31a9173fb96b386b1df65b579d215968bbdd158bd3d09b"
       }
     },
     {
