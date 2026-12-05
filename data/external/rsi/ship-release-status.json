@@ -1543,6 +1543,12 @@
       "manufacturer": "Drake Interplanetary",
       "status": "flight-ready",
       "url": "https://robertsspaceindustries.com/pledge/ships/marauder/Marauder"
+    },
+    {
+      "name": "Hyūn",
+      "manufacturer": "Gatac Manufacture",
+      "status": "flight-ready",
+      "url": "https://robertsspaceindustries.com/pledge/ships/hyun/Hy-n"
     }
   ]
 }

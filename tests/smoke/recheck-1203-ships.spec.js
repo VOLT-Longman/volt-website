@@ -163,8 +163,9 @@ test.describe('재점검 1203 · 함선 상세 창', () => {
         await expect(dialog.locator('[data-volt-open="loadout"]')).toHaveCount(0);
         await expect(dialog.locator('.ship-reader-actions [data-hangar-ship-id="javelin"]')).toBeVisible();
         await page.keyboard.press('Escape');
+        // Hyun은 2026-12-06 공식 출시가 확인되어 로드아웃 단추가 생긴다.
         dialog = await openDetail(page, 'hyun', 'Hyun');
-        await expect(dialog.locator('[data-volt-open="loadout"]')).toHaveCount(0);
+        await expect(dialog.locator('.ship-reader-actions [data-volt-open="loadout"]')).toBeVisible();
         await page.keyboard.press('Escape');
         dialog = await openDetail(page, 'cutlass-black', 'Cutlass Black');
         await expect(dialog.locator('.ship-reader-actions [data-volt-open="loadout"]')).toBeVisible();

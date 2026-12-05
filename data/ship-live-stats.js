@@ -6208,9 +6208,9 @@ window.VOLT_SHIP_LIVE_STATS = {
       "fuse": 0.7,
       "component": 1
     },
-    "catalogStatus": "unconfirmed",
-    "implemented": false,
-    "releaseSource": null,
+    "catalogStatus": "flight-ready",
+    "implemented": true,
+    "releaseSource": "https://robertsspaceindustries.com/ship-matrix/index",
     "syncedAt": "2026-11-18T00:00:00.000Z",
     "descriptions": {
       "en": "A proper ship shouldn’t be about limits, but about meeting the new possibilities that arise each day. From the renowned Xi’an manufacturer House Gatac comes the Hyun, an industrial vessel whose specialization is adaptability; coming standard with equipment for both mining and salvaging.",

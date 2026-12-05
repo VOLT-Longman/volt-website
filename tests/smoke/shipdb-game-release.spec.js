@@ -23,11 +23,15 @@ for (const [id, cls, name] of [['galaxy', 'rsi_galaxy', '갤럭시'], ['liberato
     });
 }
 
-test('게임 파일 DB: Hyun 출시 미확인과 한국어 설명 미제공은 명시한다', async ({ page }) => {
+test('게임 파일 DB: Hyun은 공식 출시 함선으로 출시 필터에 남고, 한국어 설명 미제공은 명시한다', async ({ page }) => {
     await mockApi(page);
     await gotoSection(page, '#ships');
     await page.locator('#ship-search').fill('Hyun');
-    await expect(page.locator('[data-ship-id="hyun"]')).toContainText('출시 미확인');
+    await page.locator('#ship-advanced-toggle').click();
+    await page.locator('#ship-hide-unreleased').check();
+    await expect(page.locator('[data-ship-id="hyun"]')).toBeVisible();
+    await expect(page.locator('[data-ship-id="hyun"]')).not.toContainText('출시 미확인');
+    await page.locator('#ship-hide-unreleased').uncheck();
     await page.locator('#ship-search').fill('Constellation Aquila');
     await expect(page.locator('[data-ship-id="constellation-aquila"]')).toContainText('한국어 패치에 설명이 없어');
 });

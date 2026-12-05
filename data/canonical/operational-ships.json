@@ -1016,7 +1016,7 @@
       "sourceVersion": "4.10.0-LIVE.13220821",
       "sourceGeneratedAt": null,
       "gameClass": "gama_hyun",
-      "implemented": false,
+      "implemented": true,
       "anomalies": []
     },
     {

@@ -118,6 +118,7 @@
     "vncl_stinger",
     "espr_talon",
     "espr_talon_shrike",
+    "gama_hyun",
     "gama_railen",
     "gama_syulen",
     "gama_tyilui",
@@ -226,10 +227,6 @@
   "excluded": [
     {
       "cls": "aegs_javelin",
-      "reason": "unverified-release"
-    },
-    {
-      "cls": "gama_hyun",
       "reason": "unverified-release"
     },
     {

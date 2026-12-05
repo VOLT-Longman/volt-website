@@ -23,12 +23,11 @@ test('game-file catalog retains exact identities, source build, verified release
     // Installed grids include sub-loadout XMLs and repeated grids on distinct ports.
     for (const [id, cargo] of [['135c', 6], ['890-jump', 388], ['nomad', 24], ['hull-a', 64], ['galaxy', 64], ['liberator', 400], ['hyun', 32]]) assert.equal(byId.get(id).cargoScu, cargo, id);
     assert.equal(byId.get('f7c-hornet-mk-i').cargoScu, null, 'Unresolved container must not become zero');
-    for (const id of ['galaxy', 'liberator', 'marauder']) {
+    // 2026-12-06: RSI 공식 목록에 Hyūn이 출시(flight-ready)로 올라와 출시 함선이 되었다.
+    for (const id of ['galaxy', 'liberator', 'marauder', 'hyun']) {
         assert.equal(byId.get(id).catalogStatus, 'flight-ready');
         assert.equal(byId.get(id).implemented, true);
     }
-    assert.equal(byId.get('hyun').catalogStatus, 'unconfirmed');
-    assert.equal(byId.get('hyun').implemented, false);
 });
 
 test('newly mapped loadouts use exact ship images and flagged localization keys are parsed', async () => {
@@ -43,8 +42,8 @@ test('newly mapped loadouts use exact ship images and flagged localization keys 
     }
     assert.ok(index.ships.some(s => s.cls === 'drak_pitbull'));
     const availability = await read('data/loadout/availability.json');
-    for (const cls of ['drak_pitbull','drak_marauder','rsi_skylark']) assert.ok(availability.released.includes(cls));
-    for (const cls of ['aegs_javelin','gama_hyun','vncl_mauler']) assert.ok(!availability.released.includes(cls));
+    for (const cls of ['drak_pitbull','drak_marauder','rsi_skylark','gama_hyun']) assert.ok(availability.released.includes(cls));
+    for (const cls of ['aegs_javelin','vncl_mauler']) assert.ok(!availability.released.includes(cls));
     const canonical = await read('data/canonical/ships-canonical.json');
     for (const id of ['pitbull', 'tiburon']) assert.ok(canonical.ships.find(s => s.id === id).descriptions.en);
 });

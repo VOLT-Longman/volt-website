@@ -1,11 +1,11 @@
 {
   "schema": "shipdb-client-manifest/v1",
-  "version": "a7cb4190a4cacff5",
+  "version": "f58c348ae3e8b603",
   "files": {
     "canonical": {
       "path": "data/canonical/ships-canonical.json",
       "group": "core",
-      "sha256": "780b397a7770004998486ffb5fd71c315cf244abf25b1a42fb1d9789c3d1296e"
+      "sha256": "e30edb9eeb3c5abff6740b03efcc2397d66d0407890875ad92c49945cf1d99b1"
     },
     "localization": {
       "path": "data/canonical/localization-ships.json",
@@ -15,7 +15,7 @@
     "operational": {
       "path": "data/canonical/operational-ships.json",
       "group": "core",
-      "sha256": "ff162296733a38a2c76becb845763401f5bec1b700c4084416176c5c62c42257"
+      "sha256": "e3ad775712ca47b067784fb50f6ad5d689c0cde69cad63ac7c763333b124e3e6"
     },
     "editionAliases": {
       "path": "data/canonical/edition-aliases.json",

@@ -145,6 +145,22 @@ function buildLayout(system, reachM) {
     }
     // 천체를 먼저(부모가 앞에 오는 자료 순서 그대로), 그다음 나머지.
     system.objects.filter((object) => BODY_KINDS.includes(object.kind)).forEach(add);
+    // 행성 둘레 거리를 압축해 그리므로, 실제로 가까운 위성 둘(Clio·Euterpe 약 1.5만 km)은 그린 구가 겹칠 수 있다.
+    // 겹치는 짝만 같은 비율로 줄여(크기 차이는 유지) 두 구 사이를 그린 거리의 20% 이상 비운다.
+    // 멀리서 최소 크기로 키울 때도 그 거리의 95%를 넘지 않게 maxScale을 남긴다. 표면 장소는 줄인 크기를 기준으로 놓인다.
+    const moons = [...nodes.values()].filter((node) => node.kind === 'moon');
+    const fit = new Map(moons.map((node) => [node, 1]));
+    for (const a of moons) for (const b of moons) {
+        if (a === b) continue;
+        const gap = a.p.distanceTo(b.p);
+        if (gap > 0) fit.set(a, Math.min(fit.get(a), 0.8 * gap / (a.rd + b.rd)));
+    }
+    for (const node of moons) node.rd *= fit.get(node);
+    for (const a of moons) for (const b of moons) {
+        if (a === b) continue;
+        const gap = a.p.distanceTo(b.p);
+        if (gap > 0 && fit.get(a) < 1) a.maxScale = Math.min(a.maxScale || Infinity, 0.95 * gap / (a.rd + b.rd));
+    }
     system.objects.forEach(add);
 
     // 천체가 계 좌표에서 얼마나 돌아가 있는지(z 축 기준)를 표면 장소의 두 좌표(pos, rel)에서 구한다.
@@ -691,7 +707,7 @@ export function createViewer(host, options = {}) {
             const distance = camera.position.distanceTo(body.p);
             body.px0 = body.rd / (distance * tan) * (size.h / 2);
             const min = body.kind === 'star' ? 10 : body.kind === 'planet' ? 7 : 4;
-            body.scale = body.px0 < min ? min / body.px0 : 1;
+            body.scale = Math.min(body.px0 < min ? min / body.px0 : 1, body.maxScale || Infinity);
             body.px = body.px0 * body.scale;
             body.shown = !body.anchor || body.kind === 'planet' || body.anchor.zoneOn;
             body.zoneOn = body.shown && body.px0 >= (body.kind === 'planet' ? 5 : 6);

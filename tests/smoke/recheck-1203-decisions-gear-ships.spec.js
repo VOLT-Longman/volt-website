@@ -129,7 +129,7 @@ for (const [name, viewport] of [['PC', PC], ['휴대폰', PHONE]]) {
     });
 }
 
-test('함선 상세: 출시된 RSI 공식 함선은 "출시", 출시 미확인 함선은 "출시 미확인", 보통 함선은 표시가 없다', async ({ page }) => {
+test('함선 상세: 출시된 RSI 공식 함선은 "출시", 공식 출시가 확인된 게임 파일 함선(Hyun)과 보통 함선은 표시가 없다', async ({ page }) => {
     let dialog = await openShip(page, 'atls', 'ATLS');
     await expect(dialog.locator('.ship-reader-status .ship-rsi-status-flight-ready')).toHaveText('출시 · RSI 공식 사양');
     await expect(dialog.locator('.ship-reader-status')).not.toContainText('컨셉');
@@ -138,7 +138,8 @@ test('함선 상세: 출시된 RSI 공식 함선은 "출시", 출시 미확인 �
     await page.locator('#ship-search').fill('현');
     await page.locator('#ships-grid [data-ship-id="hyun"] .ship-name-btn').click();
     dialog = page.locator('#global-modal.active .modal-card');
-    await expect(dialog.locator('.ship-reader-status .ship-rsi-status')).toHaveText('출시 미확인 · 게임 파일 수록');
+    await expect(dialog.locator('.modal-title')).toBeVisible();
+    await expect(dialog.locator('.ship-reader-status')).toHaveCount(0);
     await dialog.locator('.modal-close').click();
 
     await page.locator('#ship-search').fill('Aurora');
