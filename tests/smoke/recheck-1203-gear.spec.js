@@ -48,8 +48,7 @@ test('재점검 N07·F04 (휴대폰): 탭 줄이 한 줄에 들어오고, 담으
     await openGear(page, { viewport: PHONE });
     const tabs = await edges(page.locator('.gear-tabs'));
     expect(tabs.scrollWidth).toBeLessThanOrEqual(tabs.clientWidth + 1);
-    await expect(page.locator('[data-gear-view="fit"]')).toHaveText('착용·피해 테스트');
-    await expect(page.locator('[data-gear-view="fit"] .gear-tab-cut')).toBeHidden();
+    await expect(page.locator('[data-gear-view="fit"]')).toHaveText('착용해 보기');
     await page.locator(`[data-gear-pick="${ARCLIGHT}"]`).click();
     await page.locator(`[data-gear-add="${ARCLIGHT_BASE}"]`).click();
     const bar = page.locator('.gear-cartbar');
@@ -171,7 +170,7 @@ test('재점검 F06: 탭 · 상세 · 필터가 주소와 방문 기록에 남�
     await page.locator('[data-gear-back]').click();
     await expect(page.locator('.gear-detail')).toHaveCount(0);
     await expect(page).toHaveURL(/#gear\?view=armor&q=ADP&slot=core$/);
-    // 피해 테스트 탭도 새로 고침 뒤에 남는다.
+    // 착용해 보기 탭도 새로 고침 뒤에 남는다.
     await page.locator('[data-gear-view="fit"]').click();
     await expect(page).toHaveURL(/#gear\?view=fit$/);
     await page.reload();
@@ -215,36 +214,28 @@ test('재점검 F06·F11·F07 (휴대폰 개조): 총을 바꾸면 기록이 쌓
     await expect(list.locator('.gear-mod-part')).toHaveCount(all);
 });
 
-test('재점검 F09·F12·N08 (휴대폰 피해 테스트): 고르는 칸이 결과보다 먼저 오고, 카드와 요약이 같은 발 수를 말하며, 표의 발 수가 화면 안에 있다', async ({ page }) => {
+test('재점검 F09·F12 (휴대폰 착용해 보기): 고르는 칸이 마네킹·결과보다 먼저 오고, 카드와 표가 같은 장비·감소율을 말한다', async ({ page }) => {
     await openGear(page, { viewport: PHONE });
     await page.locator('[data-gear-view="fit"]').click();
     await page.locator('[data-gear-preset="heavy"]').click();
-    await page.locator('#gear-fit-weapon').selectOption(P4AR);
     const top = (selector) => page.locator(selector).first().evaluate((node) => node.getBoundingClientRect().top + window.scrollY);
-    const weaponTop = await top('#gear-fit-weapon');
-    expect(await top('[data-gear-preset]')).toBeLessThan(weaponTop);
-    expect(weaponTop).toBeLessThan(await top('.gear-fit-body'));
-    expect(await top('.gear-fit-body')).toBeLessThan(await top('.gear-fit-table'));
+    expect(await top('[data-gear-preset]')).toBeLessThan(await top('[data-gear-slot="backpack"]'));
+    expect(await top('[data-gear-slot="backpack"]')).toBeLessThan(await top('.gear-fit-body'));
+    expect(await top('.gear-fit-body')).toBeLessThan(await top('.gear-worn'));
+    expect(await top('.gear-worn')).toBeLessThan(await top('.gear-fit-table'));
     // 문서 순서도 같다(초점 이동 순서 = 보이는 순서).
     expect(await page.evaluate(() => [...document.querySelector('.gear-fit').children].map((node) => node.className.replace('gear-fit-main ', '')))).toEqual(['gear-fit-pick', 'gear-fit-body', 'gear-fit-result']);
-    // 머리: 카드 · 요약 · 표가 같은 값.
-    const headline = await page.locator('.gear-fit-headline dd').first().innerText();
-    expect(headline).toMatch(/^\d+발$/);
+    // 머리: 카드와 표가 같은 장비·물리 감소율. 휴대폰 표에서는 장비 이름 칸을 빼고 감소율 6칸만 남긴다.
     const head = page.locator('[data-gear-part="head"]');
-    await expect(head.locator('.gear-body-label strong')).toHaveText(headline);
-    await expect(head).toContainText('전체 체력 70 기준');
-    await expect(head).toContainText('부위 체력 10');
-    await expect(head).not.toContainText('HP');
-    await expect(head.locator('meter')).toHaveCount(0);
+    const helmet = await page.locator('[data-gear-slot="helmet"] option:checked').innerText();
+    await expect(head).toContainText(helmet);
+    await expect(head).toContainText('물리 피해 감소 40%');
     const row = page.locator('.gear-fit-table tbody tr').first();
-    await expect(row.locator('td:visible')).toHaveCount(2);
-    await expect(row.locator('td:visible').last()).toHaveText(headline);
+    await expect(row.locator('td:visible')).toHaveCount(6);
+    await expect(row.locator('td:visible').first()).toHaveText('40%');
     const wrap = await edges(page.locator('.gear-fit-result .gear-tablewrap'));
     expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth + 1);
-    // 거리 칸을 비우면 0 이 아니라 기본값 10 으로 돌아간다.
-    await page.locator('#gear-fit-distance').fill('');
-    await page.locator('#gear-fit-distance').press('Tab');
-    await expect(page.locator('#gear-fit-distance')).toHaveValue('10');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     // 선택 상자에 똑같은 이름이 두 번 나오지 않는다.
     for (const select of await page.locator('.gear-fit select').all()) {
         const names = await select.locator('option').allTextContents();
@@ -252,12 +243,11 @@ test('재점검 F09·F12·N08 (휴대폰 피해 테스트): 고르는 칸이 결
     }
 });
 
-test('재점검 N36 (PC 피해 테스트): 결과 표 7열이 틀 안에 다 들어온다', async ({ page }) => {
+test('재점검 N36 (PC 착용해 보기): 부위별 피해 감소 표 8열이 틀 안에 다 들어온다', async ({ page }) => {
     await openGear(page);
     await page.locator('[data-gear-view="fit"]').click();
     await page.locator('[data-gear-preset="heavy"]').click();
-    await page.locator('#gear-fit-weapon').selectOption(P4AR);
-    await expect(page.locator('.gear-fit-table thead th:visible')).toHaveCount(7);
+    await expect(page.locator('.gear-fit-table thead th:visible')).toHaveCount(8);
     const wrap = await edges(page.locator('.gear-fit-result .gear-tablewrap'));
     expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth + 1);
 });
@@ -282,8 +272,8 @@ test('재점검 F07: 목록과 스킨·버전 표에서 이름이 같은 줄은 
 
 test('재점검 F06 (무기 탭): 상세를 닫으면 초점이 보던 줄로 돌아가고, 필터를 바꾼 뒤 닫아도 필터가 남으며, 긴 탭 이름이 벌어지지 않는다', async ({ page }) => {
     await openGear(page);
-    // 탭 이름의 토막 사이에 틈(단추의 gap)이 끼지 않는다.
-    expect(await page.locator('[data-gear-view="fit"]').evaluate((tab) => tab.children.length)).toBe(1);
+    // 탭 이름은 토막 없이 글 하나다(단추의 gap이 끼지 않는다).
+    expect(await page.locator('[data-gear-view="fit"]').evaluate((tab) => tab.children.length)).toBe(0);
     const row = page.locator(`[data-gear-pick="${ARCLIGHT}"]`);
     // 값 없는 #gear 로 돌아가는 경우: 브라우저가 초점을 지운 뒤에도 보던 줄에 초점이 있다.
     await row.click();
@@ -319,7 +309,7 @@ test('재점검 2차 F07·F13: 묶음 이름은 색 이름을 뺀 기본 이름�
     await expect(countLine(page)).toContainText('488');
     const data = await page.evaluate(() => fetch('/data/gear/armor.json').then((response) => response.json()));
     expect(data.groups.filter((group) => !group.name.ko).map((group) => group.name.en)).toEqual([]);
-    // 착용·피해 테스트 선택 상자: 같은 글이 두 번 나오지 않고 영어뿐인 이름이 없다.
+    // 착용해 보기 선택 상자: 같은 글이 두 번 나오지 않고 영어뿐인 이름이 없다.
     await page.locator('[data-gear-view="fit"]').click();
     for (const slot of ['helmet', 'core', 'arms', 'legs', 'undersuit']) {
         const names = await page.locator(`select[data-gear-slot="${slot}"] option`).allTextContents();
@@ -402,7 +392,7 @@ test('재점검 2차: 묶어 그린 표도 표로 읽히고, 휴대폰 장바구
 });
 
 for (const width of [820, 1024, 1200, 1280]) {
-    test(`재점검 2차 (${width}px): 목록과 피해 테스트 표가 틀 안에서 옆으로 밀리지 않는다`, async ({ page }) => {
+    test(`재점검 2차 (${width}px): 목록과 착용해 보기 표가 틀 안에서 옆으로 밀리지 않는다`, async ({ page }) => {
         await openGear(page, { viewport: { width, height: 900 } });
         for (const view of ['weapon', 'armor']) {
             await page.locator(`[data-gear-view="${view}"]`).click();
@@ -411,7 +401,7 @@ for (const width of [820, 1024, 1200, 1280]) {
             expect(list.scrollWidth, view).toBeLessThanOrEqual(list.clientWidth + 1);
         }
         await page.locator('[data-gear-view="fit"]').click();
-        await page.locator('#gear-fit-weapon').selectOption(ARCLIGHT);
+        await page.locator('[data-gear-preset="heavy"]').click();
         const fit = await edges(page.locator('.gear-special .gear-tablewrap'));
         expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth + 1);
     });

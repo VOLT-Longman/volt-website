@@ -156,48 +156,47 @@ for (const width of [1280, 390]) {
     });
 }
 
-test('착용 시험: 방어구를 입히면 부위별 한 발 피해가 게임 파일 배율대로 바뀐다', async ({ page }) => {
+test('착용해 보기: 방어구를 입히면 덮인 부위와 부위별 피해 감소가 게임 파일 값대로 바뀐다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openGear(page);
-    await page.locator('#gear-search').fill('P4-AR');
-    await page.locator('.gear-list [data-gear-pick]').first().click();
-    await page.locator('[data-gear-shoot]').click();
-    await expect(page.locator('.gear-tab.is-active')).toHaveText('착용·피해 테스트');
-    await expect(page.locator('#gear-fit-weapon')).toHaveValue('behr_rifle_ballistic_01');
+    await page.locator('[data-gear-view="fit"]').click();
+    await expect(page.locator('.gear-tab.is-active')).toHaveText('착용해 보기');
+    // 피해 테스트는 없앴다: 공격 무기·거리 칸과 무기 상세의 단추가 없다.
+    await expect(page.locator('#gear-fit-weapon, #gear-fit-distance, [data-gear-shoot]')).toHaveCount(0);
+    await expect(page.locator('.gear-empty')).toContainText('아직 입은 장비가 없습니다');
     const row = (name) => page.locator('.gear-fit-table tbody tr').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
-    // 맨몸, 거리 10m: P4-AR 한 발 12. 머리 ×4 = 48, 몸통 ×2 = 24, 팔다리 ×1.5 = 18. 전체 체력 70.
-    await expect(row('머리')).toContainText('맨몸');
-    await expect(row('머리').locator('td').nth(1)).toHaveText('48');
-    await expect(row('몸통').locator('td').nth(1)).toHaveText('24');
-    await expect(row('몸통')).toContainText('3발');
-    await expect(row('왼팔').locator('td').nth(1)).toHaveText('18');
-    // 중(重)장갑 코어(피해 감소 40%)를 입히면 몸통은 12 × 1 × 0.6 = 7.2, 10발.
+    await expect(row('몸통')).toContainText('맨몸');
+    await expect(row('몸통').locator('td').nth(1)).toHaveText('없음');
+    // 중(重)장갑 코어: 물리·에너지·디스토션·열·생화학 40%, 기절 60% (data/gear/armor.json cut).
     await page.locator('[data-gear-slot="core"]').selectOption('cds_armor_heavy_core_01');
     await expect(page.locator('[data-gear-slot="core"]')).toBeFocused();
-    await expect(row('몸통').locator('td').nth(1)).toHaveText('7.2');
-    await expect(row('몸통')).toContainText('10발');
+    await expect(row('몸통').locator('td').nth(1)).toHaveText('40%');
+    await expect(row('몸통').locator('td').nth(6)).toHaveText('60%');
+    await expect(row('머리').locator('td').nth(1)).toHaveText('없음');
     await expect(page.locator('.gear-silhouette-part.is-protected')).toHaveCount(1);
-    // 거리 60m: 40m부터 미터당 0.05 감소 → 11. 몸통 6.6.
-    await page.locator('#gear-fit-distance').fill('60');
-    await page.locator('#gear-fit-distance').dispatchEvent('change');
-    await expect(row('몸통').locator('td').nth(1)).toHaveText('6.6');
+    await expect(page.locator('.gear-silhouette-part.is-heavy')).toHaveCount(1);
+    await expect(page.locator('.gear-body-heading')).toContainText('덮은 부위 1/6');
+    await expect(page.locator('.gear-worn > li')).toHaveCount(1);
+    await expect(page.locator('.gear-fit-summary')).toContainText('kg');
     // 다시 열어도 입힌 상태가 남는다.
     await page.reload();
     await page.locator('[data-gear-view="fit"]').click();
     await expect(page.locator('[data-gear-slot="core"]')).toHaveValue('cds_armor_heavy_core_01');
-    await page.locator('[data-gear-clear-fit]').click();
+    // 벗기: 목록에서 하나를 벗으면 그 자리가 비고 표도 맨몸으로 돌아간다.
+    await page.locator('[data-gear-takeoff="core"]').click();
     await expect(page.locator('[data-gear-slot="core"]')).toHaveValue('');
+    await expect(row('몸통')).toContainText('맨몸');
     expect(errors).toEqual([]);
 });
 
-test('방어구 상세에서 착용 시험으로 입히고, 장바구니에 담아 합계와 상점별 목록을 본다', async ({ page }) => {
+test('방어구 상세에서 착용해 보기로 입히고, 장바구니에 담아 합계와 상점별 목록을 본다', async ({ page }) => {
     await openGear(page);
     await page.locator('[data-gear-view="armor"]').click();
     await page.locator('#gear-search').fill('ADP-mk4');
     await page.locator('#gear-slot').selectOption('core');
     await page.locator('.gear-list [data-gear-pick]').first().click();
     await page.locator('[data-gear-wear]').click();
-    await expect(page.locator('.gear-tab.is-active')).toHaveText('착용·피해 테스트');
+    await expect(page.locator('.gear-tab.is-active')).toHaveText('착용해 보기');
     await expect(page.locator('[data-gear-slot="core"]')).not.toHaveValue('');
     // 장바구니: 가격이 있는 P4-AR 기본형 두 개와 가격을 모르는 변종 하나.
     await page.locator('[data-gear-view="weapon"]').click();
@@ -224,12 +223,13 @@ test('방어구 상세에서 착용 시험으로 입히고, 장바구니에 담�
 });
 
 for (const width of [1280, 390]) {
-    test(`착용 시험·장바구니: ${width}px 에서 넘치지 않고 접근성 위반이 없다`, async ({ page }) => {
+    test(`착용해 보기·장바구니: ${width}px 에서 넘치지 않고 접근성 위반이 없다`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await openGear(page);
         await page.locator('.gear-list [data-gear-pick]').first().click();
         await page.locator('[data-gear-add]').first().click();
-        await page.locator('[data-gear-shoot]').click();
+        await page.locator('[data-gear-view="fit"]').click();
+        await page.locator('[data-gear-preset="medium"]').click();
         await expect(page.locator('.gear-fit-table')).toBeVisible();
         for (const view of ['fit', 'cart']) {
             await page.locator(`[data-gear-view="${view}"]`).click();
@@ -240,20 +240,26 @@ for (const width of [1280, 390]) {
     });
 }
 
-test('착용 시험: 빠른 세트 단추로 등급별 방어구를 한 번에 입히고 마네킹 이름표가 바뀐다', async ({ page }) => {
+test('착용해 보기: 빠른 세트 단추로 등급별 방어구를 한 번에 입히고, 입은 장비를 장바구니에 한 번에 담는다', async ({ page }) => {
     await openGear(page);
-    await page.locator('#gear-search').fill('P4-AR');
-    await page.locator('.gear-list [data-gear-pick]').first().click();
-    await page.locator('[data-gear-shoot]').click();
+    await page.locator('[data-gear-view="fit"]').click();
     await expect(page.locator('.gear-body-card')).toHaveCount(6);
-    await expect(page.locator('.gear-fit-headline')).toContainText('2발'); // 맨몸 머리: 48씩, 체력 70
+    // 배낭은 세트 단추를 눌러도 벗겨지지 않는다.
+    const pack = await page.locator('[data-gear-slot="backpack"] option').nth(1).getAttribute('value');
+    await page.locator('[data-gear-slot="backpack"]').selectOption(pack);
     await page.locator('[data-gear-preset="heavy"]').click();
+    await expect(page.locator('[data-gear-slot="backpack"]')).toHaveValue(pack);
     await expect(page.locator('[data-gear-preset="heavy"]')).toBeFocused();
     await expect(page.locator('.gear-silhouette-part.is-protected')).toHaveCount(6);
     for (const slot of ['helmet', 'core', 'arms', 'legs']) await expect(page.locator(`[data-gear-slot="${slot}"]`)).not.toHaveValue('');
-    await expect(page.locator('.gear-fit-headline')).toContainText('7발'); // 중(重)장갑 머리: 12 × 1.5 × 0.6 = 10.8
+    await expect(page.locator('.gear-body-card[data-gear-part="head"]')).toContainText('물리 피해 감소 40%');
+    await expect(page.locator('.gear-worn > li')).toHaveCount(5);
+    await page.locator('[data-gear-wear-cart]').click();
+    await expect(page.locator('[data-gear-view="cart"]')).toHaveText('장바구니 5');
+    await expect(page.locator('.gear-worn-cart')).toContainText('입은 장비 5개를 담았습니다');
     await page.locator('[data-gear-preset=""]').click();
     await expect(page.locator('.gear-silhouette-part.is-protected')).toHaveCount(0);
+    await expect(page.locator('.gear-worn > li')).toHaveCount(1);
 });
 
 test('개인 장비: 위키 이미지는 만든 사람·이용 조건·원본 링크와 함께 나온다', async ({ page }) => {
@@ -292,16 +298,8 @@ test('개인 장비: 미검증 피해와 도구 공격력을 구분하고 상세
     await page.locator('#gear-search').fill('맥스리프트');
     await page.locator('[data-gear-pick]').click();
     await expect(page.locator('.gear-detail')).toContainText('공격 수치를 표시하지 않습니다');
-    await expect(page.locator('[data-gear-shoot]')).toHaveCount(0);
     await page.locator('[data-gear-back]').click();
     await expect(page.locator('[data-gear-pick]')).toBeFocused();
-    await page.locator('#gear-search').fill('카르나');
-    await page.locator('[data-gear-pick]').click();
-    await page.locator('[data-gear-shoot]').click();
-    await expect(page.locator('.gear-assumption')).toContainText('실전 피해가 아닙니다');
-    await page.locator('#gear-fit-mode').selectOption('1');
-    await expect(page.locator('.gear-fit-headline')).toContainText('계산 제외');
-    await expect(page.locator('.gear-fit-table tbody tr').first().locator('td').nth(1)).toHaveText('—');
 });
 
 test('개인 장비: 최저가 이외 판매처도 펼쳐서 가격을 확인한다', async ({ page }) => {
@@ -393,8 +391,7 @@ test('개인 장비 DB: 휴대폰 필터를 펼쳐 조작하고 부위 선택으
     await page.locator('[data-gear-preset="heavy"]').click();
     await page.locator('[data-gear-part="head"]').click();
     await expect(page.locator('[data-gear-part="head"]')).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('.gear-body-inspector')).toContainText('머리');
-    await expect(page.locator('.gear-body-inspector')).toContainText('헬멧');
+    await expect(page.locator('.gear-fit-table tbody tr.is-selected')).toContainText('머리');
     await expect(page.locator('.gear-body-card')).toHaveCount(6);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

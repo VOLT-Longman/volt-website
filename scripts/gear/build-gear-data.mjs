@@ -206,7 +206,7 @@ const meta = { version: `${String(build.Branch || '').replace(/^sc-alpha-/, '')}
 mkdirSync(resolve(ROOT, 'data/gear'), { recursive: true });
 writeFileSync(resolve(ROOT, 'data/gear/weapons.json'), `${JSON.stringify({ ...meta, note: 'variants = [고유번호, 영어 이름, 한글 이름]. modes[].basis: sequence(계산) | automatic(원본) | upperBound(원본·최대 한도). makers = 제조사 영어 이름 → 한글 이름.', makers: makersOf(weaponGroups), groups: weaponGroups })}\n`);
 writeFileSync(resolve(ROOT, 'data/gear/armor.json'), `${JSON.stringify({ ...meta, note: 'cut = 피해 감소율(%) [물리, 에너지, 디스토션, 열, 생화학, 기절]. temp = 견디는 온도 [최저, 최고]. rad = [방사선 용량, 해소율]. store = 수납(µSCU). makers = 제조사 영어 이름 → 한글 이름.', makers: makersOf(armorGroups), groups: armorGroups })}\n`);
-// ---- 신체: 부위별 체력과 피해 배율 (착용·피해 시험용) -----------------------------
+// ---- 신체: 부위 목록과 장비별로 덮는 부위 (착용해 보기용; 체력·배율은 자료에만 남는다) ----
 // 출처: BodyHealthConfig.HealthConfig_Player (부위별 피해 배율), ActorStatusComponent.PlayerStatus (체력 수치).
 const healthConfig = df.readRecord(df.recordsOfType('BodyHealthConfig').find((record) => idOf(record) === 'HealthConfig_Player'), 6);
 const playerStatus = df.readRecord(df.recordsOfType('ActorStatusComponent').find((record) => idOf(record) === 'PlayerStatus'), 4);
