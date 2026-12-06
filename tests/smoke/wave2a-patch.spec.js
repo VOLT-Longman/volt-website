@@ -71,10 +71,14 @@ for (const size of SIZES) {
             const app = page.locator('#patch-app');
             // 공개 패치 이름이 확인되지 않은 빌드: 짐작한 이름 없이 전체 빌드 번호.
             await expect(app.locator('.patch-title-line')).toContainText(lang === 'en'
-                ? `build ${REAL} (public patch name not confirmed yet)`
-                : `빌드 ${REAL} (공개 패치 이름 확인 전)`);
+                ? `This build: Patch name TBD (build ${REAL})`
+                : `이번: 패치 이름 미정 (빌드 ${REAL})`);
             // 이전 빌드는 확인된 공개 패치 이름이 있어 그 이름으로 적는다.
-            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en' ? 'compared with 4.10.3 (build 58746)' : '4.10.3 (빌드 58746)과(와) 비교');
+            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en' ? 'Compared with: 4.10.3 (build 58746)' : '비교 대상: 4.10.3 (빌드 58746)');
+            await expect(app.locator('.patch-title-line')).not.toContainText('과(와)');
+            // 빌드 고르기 칸은 짧은 이름이라 휴대폰에서도 잘리지 않는다(전체 이름은 title).
+            await expect(app.locator('#patch-build option').first()).toHaveText(lang === 'en' ? '4.10.3 → build 48085 (name TBD)' : '4.10.3 → 빌드 48085 (이름 미정)');
+            if (size.viewport.width < 500) expect(await app.locator('#patch-build').evaluate((select) => { const probe = document.createElement('span'); probe.textContent = select.selectedOptions[0].textContent; probe.style.font = getComputedStyle(select).font; probe.style.whiteSpace = 'nowrap'; probe.style.position = 'absolute'; document.body.append(probe); const fits = probe.getBoundingClientRect().width <= select.clientWidth - 24; probe.remove(); return fits; })).toBe(true);
             await expect(app.locator('.v-data-stamp')).toHaveAttribute('data-game-version', REAL);
             // 값이 같은 빌드: 빈 화면이 아니라 그렇다고 알려 준다.
             await expect(app.locator('.patch-empty')).toHaveText(lang === 'en'
@@ -101,7 +105,7 @@ for (const size of SIZES) {
         await gotoSection(page, '#patch');
         const app = page.locator('#patch-app');
         await expect(app.locator('.patch-entry')).toHaveCount(4);
-        await expect(app.locator('.patch-title-line strong')).toHaveText('빌드 9.0.1.200 (공개 패치 이름 확인 전)');
+        await expect(app.locator('.patch-title-line strong')).toHaveText('이번: 패치 이름 미정 (빌드 9.0.1.200)');
 
         // 한국어 이름 + 영문 이름, 바뀐 값 표, 없는 값은 0 이 아니라 "게임 자료에 없음".
         const ship = app.locator('.patch-entry[data-patch-id="test-ship"]');
@@ -254,7 +258,7 @@ test('언어를 바꾸면 화면 글자도 바뀐다', async ({ page }) => {
     await expect(page.locator('#patch .section-header h2')).toHaveText('Patch changes');
     await expect(app.locator('.patch-entry[data-patch-id="test-ship"] .patch-entry-name')).toHaveText('Test Ship');
     await expect(app.locator('.patch-entry[data-patch-id="test-ship"] tbody tr').nth(1).locator('td').first()).toHaveText('Not in game data');
-    await expect(app.locator('.patch-title-line strong')).toHaveText('build 9.0.1.200 (public patch name not confirmed yet)');
+    await expect(app.locator('.patch-title-line strong')).toHaveText('This build: Patch name TBD (build 9.0.1.200)');
 });
 
 test('화면 코드는 innerHTML 을 쓰지 않는다', () => {

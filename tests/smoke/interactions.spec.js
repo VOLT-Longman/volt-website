@@ -6,6 +6,8 @@ const { mockApi, gotoSection } = require('./helpers');
 test.describe('상호작용 흐름 (G3)', () => {
     test('RSVP 제출: 버튼 클릭 → POST → 집계·선택 상태 갱신', async ({ page }) => {
         await mockApi(page, { loggedIn: true });
+        // 참가 표시는 날짜가 정해진 실제 일정에만 나온다(정적 자료의 일정은 날짜 미정·정책 항목뿐).
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         // mockApi의 rsvp 라우트를 덮어써(나중 등록 우선) GET/POST 집계를 구분 반환
         await page.route(/\/api\/events\/[^/]+\/rsvp$/, (route) => {
             if (route.request().method() === 'POST') {
@@ -25,6 +27,7 @@ test.describe('상호작용 흐름 (G3)', () => {
 
     test('RSVP 비로그인: 버튼이 auth 게이트로 비활성', async ({ page }) => {
         await mockApi(page, { loggedIn: false });
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         await gotoSection(page, '#schedule');
         const button = page.locator('[data-rsvp-status="참가"]').first();
         await expect(button).toBeDisabled();
@@ -38,6 +41,7 @@ test.describe('상호작용 흐름 (G3)', () => {
             rsvpRequestCount += 1;
             return route.fulfill({ status: 401, json: { error: 'Unauthorized' } });
         });
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         await gotoSection(page, '#schedule');
         await expect(page.locator('[data-rsvp-status="참가"]').first()).toBeDisabled();
         await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));

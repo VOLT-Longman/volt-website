@@ -65,6 +65,8 @@ test.describe('저장·상태 안전', () => {
     test('일정: 화면을 다시 열어도 내가 고른 참가 상태가 버튼에 표시된다', async ({ page }) => {
         await mockApi(page, { loggedIn: true });
         await page.route(/\/api\/events\/[^/]+\/rsvp$/, (route) => route.fulfill({ json: { items: [], counts: { 참가: 3, 대기: 1, 불참: 0 }, mine: '대기' } }));
+        // 참가 표시는 날짜가 정해진 실제 일정에만 나온다.
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         await gotoSection(page, '#schedule');
         const control = page.locator('[data-rsvp-event-id]').first();
         await expect(control.locator('[data-rsvp-summary]')).toContainText('3');

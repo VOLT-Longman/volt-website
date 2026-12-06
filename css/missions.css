@@ -172,6 +172,9 @@
     .missions-app .missions-head.is-loading:empty { min-height: 98px; }
     .missions-app .missions-tabs { width: 100%; }
     .missions-app .missions-tab { flex: 1 1 0; padding: 0 8px; font-size: 13px; }
+    /* 탭 네 개가 한 줄에 다 들어가지 않으면(공통 규칙은 넘치면 옆으로 민다) 마지막 탭이 잘린다. 같은 너비 2 × 2 칸으로 놓는다. */
+    #main-content .missions-app .missions-tabs:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: visible; }
+    #main-content .missions-app .missions-tabs > .missions-tab { min-width: 0; padding: 0 8px; font-size: 13px; white-space: normal; }
     .missions-app .missions-share { width: 100%; }
     .missions-app .missions-toolbar > * { flex: 1 1 100%; }
     /* 정렬 · 방향 · 카드/표를 한 줄에 둔다. 방향 단추는 화살표만 보이고 이름은 aria-label 로 읽힌다. */
@@ -214,7 +217,7 @@
     .missions-app .missions-bps { gap: 0 14px; }
     .missions-app .missions-table .missions-open, .missions-app .missions-th { min-height: 44px; }
 }
-/* 줄마다 링크가 놓이는 목록(설계도 보상 등)은 줄 자체를 44px 로 둔다. 공통 규칙(styles.css)처럼 줄 간격은 그대로 두고
+/* 줄마다 링크가 놓이는 목록(청사진 보상 등)은 줄 자체를 44px 로 둔다. 공통 규칙(styles.css)처럼 줄 간격은 그대로 두고
    누르는 자리만 위아래로 덧대면, 줄 간격이 좁은 목록에서는 아랫줄 링크가 윗줄 글자를 덮어 엉뚱한 것이 눌린다. */
 @media (max-width: 768px) {
     #main-content .missions-app :is(.missions-bps, .missions-list) a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }

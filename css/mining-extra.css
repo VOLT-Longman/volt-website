@@ -223,3 +223,19 @@
     #main-content #mining-app .mining-tabs { flex-wrap: wrap; overflow-x: visible; }
 }
 /* /wave1:payout */
+
+/* 휴대폰: 보기 탭 다섯 개를 같은 너비의 3칸 격자(3 + 2)로 놓는다. 마지막 탭만 한 줄을 다 차지해 따로 떨어진 단추처럼 보이지 않게 한다. */
+@media (max-width: 640px) {
+    #main-content #mining-app .mining-tabs:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #main-content #mining-app .mining-tabs > .mining-tab { min-width: 0; padding: 0 6px; white-space: normal; }
+}
+
+/* 휴대폰: 광물 목록은 15줄씩 보여 주고 '더 보기'로 펼친다(js/mining.js). 넓은 화면에서는 모두 보이므로 단추도 감춘다.
+   아직 아무것도 고르지 않았을 때의 '고르면 나옵니다' 안내는 긴 목록 맨 아래라 쓸모가 없어 감춘다. */
+.mining-app .mining-more { display: none; }
+@media (max-width: 640px) {
+    #mining-app .mining-table tbody tr.mining-more-row { display: none; }
+    .mining-app .mining-more { display: block; width: 100%; margin-top: 12px; }
+    .mining-app .mining-side:has(> .mining-pick) { display: none; }
+}
+

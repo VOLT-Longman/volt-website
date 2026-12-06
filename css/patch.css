@@ -23,7 +23,8 @@
 
 .patch-app .patch-head { display: grid; gap: var(--space-1); }
 .patch-app .patch-title-line { margin: 0; color: var(--text-1); font-size: var(--text-lg); line-height: 1.4; overflow-wrap: anywhere; }
-.patch-app .patch-title-line span { color: var(--text-2); font-size: var(--text-md); }
+/* "이번: …" 다음 줄에 "비교 대상: …"을 둔다. */
+.patch-app .patch-title-line span { display: block; color: var(--text-2); font-size: var(--text-md); }
 .patch-app .patch-meta { margin: 0; color: var(--text-3); font-size: var(--text-sm); }
 
 /* 필터: 넓은 화면 네 칸, 좁은 화면 한 칸. */

@@ -241,7 +241,8 @@
             // 가격 기준은 한 번 왕복 · 여러 곳 돌기 · 시세와 같은 목록에서 고른다. 바꾸면 후보 순서와 '오래됨' 표시도 다시 그린다.
             const ageLabel = el('label', tr('가격 기준', 'Price age'));
             const ageInput = el('select'); ageInput.id = 'journey-price-age';
-            for (const choice of window.VOLT_HELPER.priceAgeOptions(priceDays())) { const option = el('option', choice.label); option.value = String(choice.value); ageInput.append(option); }
+            // 이 칸은 좁아서(휴대폰 두 칸 배치) '(기본)' 꼬리표가 화살표 밑으로 들어간다. 고르는 값은 다른 화면과 같고 꼬리표만 뺀다.
+            for (const choice of window.VOLT_HELPER.priceAgeOptions(priceDays())) { const option = el('option', choice.label.replace(/ \((?:기본|default)\)$/, '')); option.value = String(choice.value); ageInput.append(option); }
             ageInput.value = String(priceDays());
             ageInput.addEventListener('change', () => {
                 window.VOLT_TRADE_ENGINE?.state?.set?.({ maxAgeDays: Number(ageInput.value) });
@@ -264,15 +265,29 @@
                         if (value !== undefined) { update({ budget: value }); renderTrade(); }
                     });
                     // 칸을 떠나면 다른 무역 화면처럼 쉼표 넣은 숫자로 고쳐 적는다. 읽을 수 없는 글은 그대로 두고 안내를 남긴다.
-                    input.addEventListener('change', () => { const value = readBudget(input.value); if (value !== undefined) input.value = budgetText(value); });
-                    const cell = el('div', undefined, 'journey-budget-cell'), quick = el('div', undefined, 'journey-budget-quick');
-                    for (const [add, ko2, en2] of [[100000, '+10만', '+100k'], [1000000, '+100만', '+1m']]) {
-                        quick.append(button(tr(ko2, en2), () => {
-                            update({ budget: Math.min(1e10, (state.budget ?? 0) + add) });
-                            input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); error.hidden = true; renderTrade();
-                        }));
+                    // 빠른 단추(+10만 · +100만 · 제한 없음)는 한 번 왕복 · 시세 · 여러 곳 돌기와 같은 공용 단추다. 단추는 칸 값을 바꾸고 change 를 보낸다.
+                    input.addEventListener('change', () => {
+                        const value = readBudget(input.value);
+                        if (value === undefined) { input.setAttribute('aria-invalid', 'true'); error.hidden = false; error.textContent = window.VOLT_HELPER.text('moneyBad'); return; }
+                        input.value = budgetText(value); input.removeAttribute('aria-invalid'); error.hidden = true; error.textContent = '';
+                        if (value !== state.budget) { update({ budget: value }); renderTrade(); }
+                    });
+                    const cell = el('div', undefined, 'journey-budget-cell');
+                    label.append(input, error); cell.append(label);
+                    // VOLT_HELPER.budgetButtons 와 같은 단추(data-budget-for · data-increment)를 DOM 으로 만든다(innerHTML 래칫).
+                    // .trade-budget-actions 는 붙이지 않는다: 그 공용 규칙은 줄바꿈을 막아 휴대폰의 좁은 칸(약 140px)에서 단추 셋이 겹친다.
+                    // .journey-budget-quick 규칙은 줄을 바꿔 준다.
+                    const quick = el('div', undefined, 'journey-budget-quick');
+                    quick.setAttribute('role', 'group'); quick.setAttribute('aria-label', tr('예산 빠른 설정', 'Quick budget settings'));
+                    for (const [step, ko2, en2] of [[100000, '+10만', '+100k'], [1000000, '+100만', '+1m'], [0, '제한 없음', 'Unlimited']]) {
+                        const quickButton = el('button', tr(ko2, en2)); quickButton.type = 'button';
+                        quickButton.id = `journey-budget-${step}`; quickButton.dataset.budgetFor = 'journey-budget'; quickButton.dataset.increment = String(step); quickButton.dataset.k = `journey-budget-${step}`;
+                        quickButton.disabled = state.mode === 'sell';
+                        quick.append(quickButton);
                     }
-                    label.append(input, error); cell.append(label, quick); root.append(cell);
+                    cell.append(quick);
+                    if (!root.dataset.budgetBound) { window.VOLT_HELPER.bindBudgetButtons(root); root.dataset.budgetBound = '1'; }
+                    root.append(cell);
                     continue;
                 } else {
                     input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('직접 입력', 'Enter amount');

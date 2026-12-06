@@ -242,3 +242,43 @@ test('I07 쌓인 화면에서 상세 아래 목록을 보는 중 다시 그려�
     await expect(page.locator('.mining-market dt')).toContainText('14일 이내');
     expect(Math.abs(await top(row) - rowTop)).toBeLessThanOrEqual(1);
 });
+
+// ── 3차 (휴대폰 화면 점검) ──────────────────────────────────────────────────
+test.describe('휴대폰 3차', () => {
+    test.use(PHONE);
+    test('광물 목록은 15줄씩 보이고 "더 보기"로 펼친다. 고르기 전 빈 안내 칸은 없다', async ({ page }) => {
+        await openMining(page);
+        const rows = page.locator('.mining-list tbody tr');
+        const total = await rows.count();
+        expect(total).toBeGreaterThan(30);
+        const visible = () => rows.evaluateAll((list) => list.filter((row) => row.getBoundingClientRect().height > 0).length);
+        expect(await visible()).toBe(15);
+        const more = page.locator('[data-mining-more]');
+        await expect(more).toHaveText('15개 더 보기');
+        await more.click();
+        expect(await visible()).toBe(30);
+        // 새로 펼친 첫 줄로 초점이 간다.
+        await expect(page.locator('.mining-list tbody tr:nth-child(16) .mining-rowbtn')).toBeFocused();
+        await expect(more).toHaveText(`${total - 30}개 더 보기`);
+        await more.click();
+        expect(await visible()).toBe(total);
+        await expect(more).toHaveCount(0);
+        // 아무것도 고르지 않았을 때의 '고르면 나옵니다' 안내는 휴대폰에서 보이지 않는다.
+        await expect(page.locator('.mining-pick')).toBeHidden();
+        // 표 내보내기(CSV · 표 복사)는 접힌 줄까지 모두 담는다: 줄은 모두 그려져 있다.
+        expect(await rows.count()).toBe(total);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+    });
+
+    test('보기 탭 다섯 개는 같은 너비로 3 + 2 칸에 놓인다', async ({ page }) => {
+        await openMining(page);
+        const boxes = await page.locator('#mining-app .mining-tab').evaluateAll((tabs) => tabs.map((tab) => { const box = tab.getBoundingClientRect(); return { top: Math.round(box.top), width: Math.round(box.width), right: box.right }; }));
+        expect(boxes).toHaveLength(5);
+        const widths = boxes.map((box) => box.width);
+        expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+        expect(new Set(boxes.slice(0, 3).map((box) => box.top)).size).toBe(1);
+        expect(boxes[3].top).toBeGreaterThan(boxes[0].top);
+        expect(boxes[3].top).toBe(boxes[4].top);
+        expect(Math.max(...boxes.map((box) => box.right))).toBeLessThanOrEqual(390);
+    });
+});

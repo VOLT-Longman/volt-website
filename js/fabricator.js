@@ -56,7 +56,7 @@
             sharedMerged: '받은 목록을 내 목록에 추가했습니다.', sharedReplaced: '내 목록을 받은 목록으로 바꿨습니다.',
             pick: '청사진을 선택하면 필요한 재료와 획득 경로가 나옵니다.', back: '목록으로',
             noName: '이름 미확인 청사진',
-            add: '모을 재료 목록에 담기', added: '모을 재료 목록에 담았습니다: {name} (지금 {n}개)', addAria: '모을 재료 목록에 담기: {name}', copyLink: '이 화면 주소 복사',
+            add: '모을 재료 목록에 담기', added: '모을 재료 목록에 담았습니다: {name} (지금 {n}개)', addAria: '모을 재료 목록에 담기: {name}', addHint: '＋ 단추를 누르면 모을 재료 목록에 담깁니다.', copyLink: '이 화면 주소 복사',
             maker: '만든 곳', size: '크기', grade: '등급 (게임 파일 값)', craftTime: '제작 시간', craftTimeNote: '게임 파일 값',
             noOutput: '이 청사진으로 만들어지는 물건이 게임 자료에 없습니다.',
             quality: '재료 품질', qualityHelp: '품질을 움직이면 아래 칸마다 적힌 값이 바뀝니다. 0 ~ 1000, 처음 값은 게임 기본 품질 {n}입니다.',
@@ -110,7 +110,7 @@
             clear: 'Reset filters', count: '{n} found', countOf: 'showing {shown} of {n}', more: 'Show more', noResult: 'No blueprint matches.',
             pick: 'Select a blueprint to see its materials and how to obtain it.', back: 'Back to list',
             noName: 'Unnamed blueprint',
-            add: 'Add to materials list', added: 'Added to the materials list: {name} (now {n})', addAria: 'Add to materials list: {name}', copyLink: 'Copy link to this view',
+            add: 'Add to materials list', added: 'Added to the materials list: {name} (now {n})', addAria: 'Add to materials list: {name}', addHint: 'Press ＋ to add an item to the materials list.', copyLink: 'Copy link to this view',
             maker: 'Maker', size: 'Size', grade: 'Grade (game file value)', craftTime: 'Craft time', craftTimeNote: 'game file value',
             noOutput: 'The game files name no item that this blueprint produces.',
             quality: 'Material quality', qualityHelp: 'Move the quality to change the values listed in each slot below. 0 to 1000; it starts at the game default quality {n}.',
@@ -212,7 +212,8 @@
     function btn(act, id, labelHtml, options = {}) {
         const pressed = options.pressed === undefined ? '' : ` aria-pressed="${options.pressed ? 'true' : 'false'}"`;
         const aria = options.aria ? ` aria-label="${e(options.aria)}"` : '';
-        return `<button type="button" class="${e(options.cls || 'fab-btn')}" data-act="${e(act)}" data-id="${e(id ?? '')}" data-fk="${e(`${act}:${id ?? ''}`)}"${pressed}${aria}>${labelHtml}</button>`;
+        const title = options.title ? ` title="${e(options.title)}"` : '';
+        return `<button type="button" class="${e(options.cls || 'fab-btn')}" data-act="${e(act)}" data-id="${e(id ?? '')}" data-fk="${e(`${act}:${id ?? ''}`)}"${pressed}${aria}${title}>${labelHtml}</button>`;
     }
 
     function bpName(i) {
@@ -645,10 +646,12 @@
             const name = bpName(i);
             const mats = (X.recipeMats[bp.r] || []).map(matName).join(', ');
             const label = `<span class="fab-rowname">${e(name)}</span><span class="fab-meta">${e(bpMeta(i))}</span><span class="fab-meta">${e(mats)}</span>`;
-            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }) })}</span></li>`;
+            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }), title: t('addAria', { name }) })}</span></li>`;
         }).join('');
         const count = list.length > shown.length ? t('countOf', { n: fmt(list.length, 0), shown: fmt(shown.length, 0) }) : t('count', { n: fmt(list.length, 0) });
-        return `<p class="fab-count">${e(count)}</p><ul class="fab-list">${rows}</ul>${list.length > shown.length ? btn('more', '', e(t('more'))) : ''}`;
+        // 아이콘뿐인 ＋ 단추가 무엇을 하는지 목록 위에 한 줄로 알려 준다.
+        const hint = shown.some((i) => sourceOf(i) !== 'none') ? `<p class="fab-addhint">${e(t('addHint'))}</p>` : '';
+        return `<p class="fab-count">${e(count)}</p>${hint}<ul class="fab-list">${rows}</ul>${list.length > shown.length ? btn('more', '', e(t('more'))) : ''}`;
     }
     function materialSource(mat) {
         if (!mat) return '';

@@ -27,11 +27,19 @@
             loadFailed: '함대 보유 함선을 불러오지 못했습니다.',
             retry: '다시 시도',
             unavailable: '함대 보유 함선 기능은 준비 중입니다.',
-            notice: '멤버가 직접 등록한 보유 함선을 함선별로 모았습니다. 멤버 이름은 로그인한 커뮤니티 멤버에게만, 본인이 공개를 고른 경우에만 보입니다.',
+            notice: '멤버 이름은 로그인한 커뮤니티 멤버에게만, 본인이 공개를 고른 경우에만 보입니다.',
             totals: '등록 멤버 {members}명 · 함선 {units}척 · {types}종',
+            lockedLabel: '커뮤니티 멤버 전용',
+            lockedTitle: '함선 이름과 함대 통계는 커뮤니티 멤버에게만 열립니다',
+            lockedSignedOut: '디스코드로 로그인하면 커뮤니티 멤버 역할을 확인하고 이 화면으로 돌아옵니다.',
+            lockedMissingRole: '이 계정에서 커뮤니티 멤버 역할이 확인되지 않았습니다. 디스코드에서 역할을 받은 뒤 권한 다시 확인을 눌러 주세요.',
+            lockedChecking: '로그인과 멤버 권한을 확인하고 있습니다.',
+            lockedFailed: '함선 자료를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
+            join: '함대 Discord 참여',
+            recheck: '권한 다시 확인',
             filters: '필터',
-            search: '함선 이름으로 찾기',
-            searchPlaceholder: '예: 헤라클레스, Prospector',
+            search: '목록에서 함선 찾기',
+            searchPlaceholder: '예: 허큘리스, 프로스펙터',
             maker: '제조사',
             role: '역할',
             all: '전체',
@@ -61,6 +69,7 @@
             shipSelect: '함선 선택',
             shipSelectNone: '함선을 선택하세요',
             shipsLoading: '함선 목록을 불러오는 중…',
+            shipsEmpty: '고를 수 있는 함선이 없습니다',
             unitsLabel: '보유 수',
             noteLabel: '메모 (선택, 60자 이하)',
             add: '추가',
@@ -98,7 +107,8 @@
             groupUnknown: '분류 없음',
             lookupTitle: '함선별 보유 멤버',
             lookupHint: '함선을 고르면 그 함선을 등록한 멤버 수를 보여 줍니다.',
-            lookupSearch: '함선 찾기',
+            lookupSearch: '함선별 보유 멤버 찾기',
+            lookupPlaceholder: '함선 이름 입력',
             lookupSelect: '함선 선택',
             lookupLoading: '보유 멤버를 불러오는 중…',
             lookupFailed: '보유 멤버를 불러오지 못했습니다.',
@@ -114,10 +124,18 @@
             loadFailed: 'Could not load fleet ships.',
             retry: 'Retry',
             unavailable: 'Fleet ships is not available yet.',
-            notice: 'Ships that members registered themselves, grouped by ship. Member names are shown only to logged-in community members, and only for members who chose to show them.',
+            notice: 'Member names are shown only to logged-in community members, and only for members who chose to show them.',
             totals: '{members} members · {units} ships · {types} types',
+            lockedLabel: 'Community members only',
+            lockedTitle: 'Ship names and fleet statistics are open to community members only',
+            lockedSignedOut: 'Log in with Discord to check your community member role and come back to this screen.',
+            lockedMissingRole: 'The community member role was not found on this account. Get the role on Discord, then press Check access again.',
+            lockedChecking: 'Checking your login and member access.',
+            lockedFailed: 'Could not load the ship data. Check your connection and try again.',
+            join: 'Join the fleet Discord',
+            recheck: 'Check access again',
             filters: 'Filters',
-            search: 'Find by ship name',
+            search: 'Find a ship in the list',
             searchPlaceholder: 'e.g. Hercules, Prospector',
             maker: 'Manufacturer',
             role: 'Role',
@@ -148,6 +166,7 @@
             shipSelect: 'Ship',
             shipSelectNone: 'Select a ship',
             shipsLoading: 'Loading the ship list…',
+            shipsEmpty: 'No ships to choose from',
             unitsLabel: 'Count',
             noteLabel: 'Note (optional, up to 60 characters)',
             add: 'Add',
@@ -185,7 +204,8 @@
             groupUnknown: 'Unclassified',
             lookupTitle: 'Who owns this ship',
             lookupHint: 'Pick a ship to see how many members registered it.',
-            lookupSearch: 'Find a ship',
+            lookupSearch: 'Find owners by ship',
+            lookupPlaceholder: 'Type a ship name',
             lookupSelect: 'Ship',
             lookupLoading: 'Loading owners…',
             lookupFailed: 'Could not load the owners.',
@@ -201,6 +221,8 @@
 
     const state = {
         roster: null, rosterError: false, loading: false,
+        // 함선DB 자료(이름 · 제조사 · 역할)를 받았는지. 커뮤니티 멤버 전용이라 손님 · 역할 없는 계정은 false 다.
+        shipsReady: false,
         mine: null, busy: false, confirmClear: false, status: '',
         q: '', maker: '', role: '', sort: 'units', pickQuery: '',
         // 함선별 보유 멤버 조회: 고른 함선 · 받은 응답 · 진행 중 표시 · 검색어. 주소(#fleet-ships?ship=)와 함께 간다.
@@ -217,8 +239,9 @@
         state.loading = true;
         state.rosterError = false;
         draw();
-        const [result] = await Promise.all([core.request(ROSTER_API), core.ensureShips()]);
+        const [result, shipsOk] = await Promise.all([core.request(ROSTER_API), core.ensureShips()]);
         state.loading = false;
+        state.shipsReady = shipsOk === true;
         if (!result.ok || !result.data) { state.rosterError = true; draw(); return; }
         state.roster = result.data;
         if (core.view() === 'member' && state.roster.available) state.mine = await core.myShips();
@@ -306,11 +329,12 @@
             showNames ? el('th', { scope: 'col' }, t('colNames')) : null);
         const body = list.map((row) => el('tr', { 'data-fleet-ship': row.ship },
             el('th', { scope: 'row' }, row.meta.known ? row.meta.name : el('span', { title: t('unknownShip') }, row.meta.name)),
-            el('td', {}, row.meta.maker || '—'),
-            el('td', {}, row.meta.roleLabel || '—'),
-            el('td', { class: 'is-num' }, t('units', { n: H.num(row.units) })),
-            el('td', { class: 'is-num' }, t('owners', { n: H.num(row.owners) })),
-            showNames ? el('td', { class: 'fleet-names' }, (row.names || []).join(', ') || '—') : null));
+            // data-label: 휴대폰에서는 줄마다 카드로 쌓고 칸 이름을 앞에 붙인다(css/fleet-ships.css).
+            el('td', { class: 'fleet-col-maker', 'data-label': t('colMaker') }, row.meta.maker || '—'),
+            el('td', { class: 'fleet-col-role', 'data-label': t('colRole') }, row.meta.roleLabel || '—'),
+            el('td', { class: 'is-num fleet-col-units', 'data-label': t('colUnits') }, t('units', { n: H.num(row.units) })),
+            el('td', { class: 'is-num fleet-col-owners', 'data-label': t('colOwners') }, t('owners', { n: H.num(row.owners) })),
+            showNames ? el('td', { class: 'fleet-names', 'data-label': t('colNames') }, (row.names || []).join(', ') || '—') : null));
         return el('div', { class: 'fleet-table-wrap' }, el('table', { class: 'fleet-table' }, el('thead', {}, head), el('tbody', {}, body)));
     }
 
@@ -413,13 +437,18 @@
         if (select) fillLookupOptions(select);
         if (active()) document.querySelector('[data-fleet-lookup]')?.scrollIntoView?.({ block: 'start' });
     }
+    // 선택 칸의 첫 줄. 받기를 마쳤는데 목록이 비었으면 "불러오는 중"으로 남기지 않는다.
+    function choicesLabel(choices) {
+        if (choices.length) return t('shipSelectNone');
+        return state.loading ? t('shipsLoading') : t('shipsEmpty');
+    }
     function fillLookupOptions(select) {
         const query = state.lookupQuery.trim().toLowerCase();
         const choices = core.shipChoices();
         const options = choices.filter((ship) => !query || ship.name.toLowerCase().includes(query) || ship.id.includes(query)).slice(0, MAX_LOOKUP_OPTIONS);
         // 주소로 고른 함선이 목록(검색 결과)에 없어도 선택값으로 남긴다.
         if (state.lookupShip && !options.some((ship) => ship.id === state.lookupShip)) options.unshift({ id: state.lookupShip, name: core.shipName(state.lookupShip) });
-        select.replaceChildren(el('option', { value: '' }, choices.length ? t('shipSelectNone') : t('shipsLoading')),
+        select.replaceChildren(el('option', { value: '' }, choicesLabel(choices)),
             ...options.map((ship) => el('option', { value: ship.id }, ship.name)));
         select.value = state.lookupShip;
     }
@@ -460,7 +489,7 @@
         details.replaceChildren(...parts.slice(1));
     }
     function lookupBlock() {
-        const search = el('input', { id: 'fleet-lookup-search', class: 'v-field', type: 'search', autocomplete: 'off', value: state.lookupQuery });
+        const search = el('input', { id: 'fleet-lookup-search', class: 'v-field', type: 'search', autocomplete: 'off', placeholder: t('lookupPlaceholder'), value: state.lookupQuery });
         const select = el('select', { id: 'fleet-lookup-ship', class: 'v-field' });
         fillLookupOptions(select);
         search.addEventListener('input', () => {
@@ -490,7 +519,7 @@
         const select = el('select', { id: 'fleet-mine-ship', class: 'v-field' });
         const fill = () => {
             const options = pickOptions();
-            select.replaceChildren(el('option', { value: '' }, choices.length ? t('shipSelectNone') : t('shipsLoading')),
+            select.replaceChildren(el('option', { value: '' }, choicesLabel(choices)),
                 ...options.slice(0, 300).map((ship) => el('option', { value: ship.id }, ship.name)));
             if (options.length === 1) select.value = options[0].id;
         };
@@ -569,6 +598,46 @@
         return block;
     }
 
+    // 함선 자료 상태: 'ready' · 'checking'(로그인 확인 중) · 'signedOut' · 'missingRole' · 'failed'.
+    // 함선DB 자료는 서버가 커뮤니티 멤버(또는 공개 정책)에게만 준다(main.js loadShipData → ensureCanonicalShips).
+    function shipAccess() {
+        if (state.shipsReady) return 'ready';
+        const auth = window.VOLT_APP?.getAuth?.();
+        if (!auth || auth.status === 'loading' || auth.status === 'unknown') return 'checking';
+        if (auth.status !== 'ready') return 'failed';
+        if (auth.communityTools !== true) return auth.loggedIn ? 'missingRole' : 'signedOut';
+        return 'failed';
+    }
+
+    // '권한 다시 확인': 함선DB(#ships) 잠금 안내의 같은 단추가 부르는 확인(main.js recheckAccessNow, refresh=1)을 그대로 쓴다.
+    // 그 단추가 없으면(정책이 바뀐 경우 등) 화면을 새로 연다.
+    function recheckAccess() {
+        const button = document.querySelector('#ships .community-gate .community-gate-actions button');
+        if (button && !button.disabled) { button.click(); return; }
+        window.location.reload();
+    }
+
+    function lockedBlock(access) {
+        const statusKey = { checking: 'lockedChecking', signedOut: 'lockedSignedOut', missingRole: 'lockedMissingRole', failed: 'lockedFailed' }[access] || 'lockedFailed';
+        const actions = el('div', { class: 'fleet-locked-actions' });
+        if (access === 'signedOut') {
+            actions.append(el('a', { class: 'v-btn is-primary', href: '/auth/discord/login?returnTo=' + encodeURIComponent('/#fleet-ships') }, t('login')));
+        }
+        if (access === 'signedOut' || access === 'missingRole') {
+            actions.append(el('a', { class: access === 'missingRole' ? 'v-btn is-primary' : 'v-btn', href: 'https://discord.gg/voltstarcitizen', target: '_blank', rel: 'noopener noreferrer' }, t('join')));
+        }
+        if (access === 'missingRole' || access === 'failed') {
+            const recheck = el('button', { type: 'button', class: 'v-btn', 'data-fleet-recheck': true }, access === 'failed' ? t('retry') : t('recheck'));
+            recheck.addEventListener('click', () => { if (access === 'failed' && window.VOLT_APP?.getAuth?.()?.status === 'ready') load(); else recheckAccess(); });
+            actions.append(recheck);
+        }
+        return el('section', { class: 'fleet-locked', 'aria-labelledby': 'fleet-locked-title', 'data-fleet-locked': access },
+            el('p', { class: 'fleet-locked-label' }, t('lockedLabel')),
+            el('h3', { id: 'fleet-locked-title' }, t('lockedTitle')),
+            el('p', { class: 'fleet-locked-status', role: 'status' }, t(statusKey)),
+            actions.childElementCount ? actions : null);
+    }
+
     function draw() {
         const root = mount();
         if (!root) return;
@@ -585,11 +654,19 @@
             return;
         }
         const totals = state.roster.totals || { members: 0, units: 0, types: 0 };
+        const totalsLine = el('p', { class: 'fleet-totals', 'data-fleet-totals': true }, t('totals', { members: H.num(totals.members), units: H.num(totals.units), types: H.num(totals.types) }));
+        // 함선DB 자료가 없으면 함선 ID · "분류 없음"만 남는 표와 통계를 그리지 않고, 잠금 안내와 전체 수만 둔다.
+        const access = shipAccess();
+        if (access !== 'ready') {
+            root.replaceChildren(el('div', { class: 'fleet-notice' }, el('p', {}, t('notice'))), totalsLine, lockedBlock(access));
+            if (focusedId) document.getElementById(focusedId)?.focus({ preventScroll: true });
+            return;
+        }
         const all = rows();
         // wave2b:roster integration — replaceChildren(null) 은 "null" 글자를 넣으므로 빈 자리는 뺀다.
         root.replaceChildren(...[
             el('div', { class: 'fleet-notice' }, el('p', {}, t('notice'))),
-            el('p', { class: 'fleet-totals', 'data-fleet-totals': true }, t('totals', { members: H.num(totals.members), units: H.num(totals.units), types: H.num(totals.types) })),
+            totalsLine,
             statsBlock(all, totals),
             lookupBlock(),
             mineBlock(),
@@ -600,9 +677,14 @@
 
     function onShow() { if (!state.loading) load(); }
     // 로그인 확인은 여러 번 알려 온다('확인 중' → '확인됨'). 보는 사람의 종류가 바뀐 때만 다시 받는다.
-    let lastView = core.view();
+    // 함선 자료를 받을 수 있는지(communityTools)도 함께 본다. 확인 실패(error) → 확인됨으로 바뀐 때도 다시 받는다.
+    const viewKey = () => {
+        const auth = window.VOLT_APP?.getAuth?.();
+        return `${core.view()}|${auth?.status || ''}|${auth?.communityTools === true}`;
+    };
+    let lastView = viewKey();
     function onAuthChange() {
-        const now = core.view();
+        const now = viewKey();
         if (now === lastView) return;
         lastView = now;
         core.reset();

@@ -36,6 +36,8 @@ test('홈은 공지만 받고, 다른 자료는 쓰는 섹션·검색을 처음 
         if (/^\/(api|data\/canonical)\//.test(path)) requests.push(path);
     });
     await mockApi(page, { loggedIn: true });
+    // 참가 현황은 날짜가 정해진 실제 일정에만 묻는다.
+    await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
     await gotoSection(page, '');
     await expect(page.locator('#landing-notices-list > *').first()).toBeVisible();
     await page.waitForTimeout(1500);

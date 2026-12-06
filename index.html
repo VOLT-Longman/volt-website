@@ -33,9 +33,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
-  <script src="js/theme-init.js?v=20261206-05"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261206-05">
-  <link rel="stylesheet" href="css/motion.css?v=20261206-05">
+  <script src="js/theme-init.js?v=20261207-01"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261207-01">
+  <link rel="stylesheet" href="css/motion.css?v=20261207-01">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261206-05">
+   <link rel="stylesheet" href="css/noscript.css?v=20261207-01">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -159,7 +159,7 @@
       </div>
      </li>
      <li><a class="nav-link" href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-     <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
+     <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">준비 중</span></a></li>
      <li class="nav-spacer" aria-hidden="true"></li>
      <li><button id="search-toggle" class="nav-icon-button" aria-label="&#44160;&#49353; &#50676;&#44592;" data-i18n-aria-label="nav.searchAria" aria-haspopup="dialog"><svg class="nav-svg-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg></button></li>
      <li class="nav-lang"><div class="lang-switch" role="group" aria-label="언어" data-i18n-aria-label="lang.groupAria"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div></li>
@@ -223,7 +223,7 @@
      <h2 class="mobile-menu-group-label" id="mobile-group-map" data-i18n="nav.map">지도</h2>
      <ul class="mobile-menu-group" aria-labelledby="mobile-group-map">
       <li><a href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag">BETA</span></a></li>
+      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">준비 중</span></a></li>
      </ul>
      <h2 class="mobile-menu-group-label" id="mobile-group-more" data-i18n="nav.fleetMore">함대 더 알아보기</h2>
      <ul class="mobile-menu-group" aria-labelledby="mobile-group-more">
@@ -268,7 +268,7 @@
       <div class="hero-buttons">
        <a href="#ships" data-section="ships" class="btn btn-secondary hero-action"><strong data-i18n="hero.btnShips">함선DB 보기</strong></a>
        <a href="#trade-planner" data-section="trade-planner" class="btn btn-secondary hero-action"><strong data-i18n="audit.ledger">무역플래너 열기</strong></a>
-       <a href="#join" data-section="join" class="btn btn-primary hero-action"><strong data-i18n="hero.btnJoin">가입하기</strong></a>
+       <a href="#join" data-section="join" class="btn btn-primary hero-action hero-join-cta"><strong data-i18n="hero.btnJoin">가입하기</strong></a>
       </div>
       <div class="hero-news" id="hero-news" hidden>
        <div class="hero-news-heading"><span data-i18n="hero.latestNotice">최신 공지</span><!-- wave1:patch-status --><span data-status-chip></span><!-- /wave1:patch-status --><a href="#notices" data-section="notices" data-i18n="landing.viewAll">전체 보기 →</a></div>
@@ -502,6 +502,7 @@
       <div class="section-header">
        <h2 data-i18n-html="join.title"><span class="accent">가입하기</span></h2>
        <p data-i18n="join.subtitle">새로운 동료를 환영합니다</p>
+       <p class="join-member-note" role="status" data-i18n="join.memberConfirmed">VOLT 함대원으로 확인되었습니다. 아래 안내는 새로 합류하는 분을 위한 내용입니다.</p>
        <div class="join-buttons join-buttons-top">
         <a href="https://forms.gle/2X3jLNATNj3fneQq8" target="_blank" rel="noopener noreferrer" class="btn btn-primary" data-i18n="join.apply">가입 신청서 작성 ↗</a>
         <a href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" data-i18n="hero.btnDiscord">Discord 참여</a>
@@ -588,7 +589,7 @@
     <!-- /wave1:ranking -->
     <div class="ships-controls" id="ships-controls">
      <div class="ships-toolbar">
-      <input type="text" id="ship-search" class="ship-search" aria-label="함선 검색" data-i18n-aria-label="ships.searchAria" placeholder="함선명·제조사·역할·설명 검색" data-i18n-placeholder="ships.searchPlaceholder">
+      <input type="text" id="ship-search" class="ship-search" aria-label="함선 검색" data-i18n-aria-label="ships.searchAria" placeholder="함선·제조사·역할 검색" data-i18n-placeholder="ships.searchPlaceholder">
       <select id="ship-manufacturer" class="ship-sort" aria-label="제조사 필터" data-i18n-aria-label="ships.mfr"></select>
       <select id="ship-sort" class="ship-sort" aria-label="정렬 기준" data-i18n-aria-label="ships.sortAria">
        <option value="name-asc" data-i18n="ships.sortNameAsc">이름 가나다순</option>
@@ -967,7 +968,7 @@
      <div class="uex-live-panel" aria-labelledby="uex-live-title">
       <div class="uex-live-header">
        <div>
-         <h3 id="uex-live-title"><span class="planner-step-num">2</span><span data-i18n="planner.uexTitle">UEX 실시간 거래 후보</span></h3>
+         <h3 id="uex-live-title"><span class="planner-step-num">2</span><span data-i18n="planner.uexTitle">UEX 거래 후보 (이용자 보고)</span></h3>
          <p data-i18n="planner.uexDescription">상품을 검색해 구매처·판매처 후보와 선택 화물량 기준 예상 수익을 확인합니다.</p>
        </div>
        <span class="uex-live-badge" data-i18n="planner.uexBadge">UEX 이용자 보고</span>
@@ -1070,14 +1071,14 @@
   <section class="section tool-workspace volt-ai" id="ai" aria-labelledby="volt-ai-title">
    <div class="section-content">
     <div class="section-header">
-     <span class="doc-tag">VOLT FLEET AI</span>
+     <span class="doc-tag" data-i18n="ai.docTag">VOLT 함대 AI</span>
      <h2 id="volt-ai-title" data-i18n-html="ai.title">VOLT <span class="accent">AI</span> <span class="volt-ai-status-badge">준비 중</span></h2>
      <p data-i18n="ai.subtitle">VOLT 전용 AI 어시스턴트를 준비하고 있습니다. 곧 만나보실 수 있습니다.</p>
     </div>
 
     <div class="volt-ai-shell reveal">
      <aside class="volt-ai-sidebar" aria-label="VOLT AI 도구" data-i18n-aria-label="ai.sidebarAria">
-      <h3 class="volt-ai-side-title">AI Tools</h3>
+      <h3 class="volt-ai-side-title" data-i18n="ai.sideTitle">AI 도구</h3>
       <button class="volt-ai-tool-button" id="volt-ai-new-chat" type="button" disabled title="준비 중입니다" data-i18n-title="ai.comingSoon">
        <span data-i18n="ai.newChat">새 대화</span>
        <span aria-hidden="true">＋</span>
@@ -1098,7 +1099,7 @@
         <h3 class="volt-ai-chat-title">VOLT <span>AI</span></h3>
         <p class="volt-ai-chat-subtitle" data-i18n="ai.chatSubtitle">VOLT 전용 AI 어시스턴트가 현재 개발 중입니다.</p>
        </div>
-       <span class="volt-ai-chat-badge" data-i18n="ai.badge">BETA 준비 중</span>
+       <span class="volt-ai-chat-badge" data-i18n="ai.badge">준비 중</span>
       </div>
 
       <div class="volt-ai-chat-log" id="volt-ai-messages" aria-live="polite">
@@ -1293,32 +1294,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261206-05" defer></script>
-<script src="js/shipdb-canonical.js?v=20261206-05" defer></script>
-<script src="data/volt-data.js?v=20261206-05" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261207-01" defer></script>
+<script src="js/shipdb-canonical.js?v=20261207-01" defer></script>
+<script src="data/volt-data.js?v=20261207-01" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261206-05" defer></script>
-<script src="js/i18n.js?v=20261206-05" defer></script>
-<script src="js/helper-common.js?v=20261206-05" defer></script>
-<script src="js/table-sort.js?v=20261206-05" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261206-05" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261206-05" defer></script>
-<script src="js/cinematic-motion.js?v=20261206-05" defer></script>
-<script src="js/motion.js?v=20261206-05" defer></script>
-<script src="js/navigation.js?v=20261206-05" defer></script>
-<script src="js/notices.js?v=20261206-05" defer></script>
-<script src="js/schedule.js?v=20261206-05" defer></script>
-<script src="js/leadership.js?v=20261206-05" defer></script>
-<script src="js/landing.js?v=20261206-05" defer></script>
-<script src="js/site-content.js?v=20261206-05" defer></script>
-<script src="js/journey.js?v=20261206-05" defer></script>
-<script src="js/search-render.js?v=20261206-05" defer></script>
+<script src="data/volt-localization.js?v=20261207-01" defer></script>
+<script src="js/i18n.js?v=20261207-01" defer></script>
+<script src="js/helper-common.js?v=20261207-01" defer></script>
+<script src="js/table-sort.js?v=20261207-01" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261207-01" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261207-01" defer></script>
+<script src="js/cinematic-motion.js?v=20261207-01" defer></script>
+<script src="js/motion.js?v=20261207-01" defer></script>
+<script src="js/navigation.js?v=20261207-01" defer></script>
+<script src="js/notices.js?v=20261207-01" defer></script>
+<script src="js/schedule.js?v=20261207-01" defer></script>
+<script src="js/leadership.js?v=20261207-01" defer></script>
+<script src="js/landing.js?v=20261207-01" defer></script>
+<script src="js/site-content.js?v=20261207-01" defer></script>
+<script src="js/journey.js?v=20261207-01" defer></script>
+<script src="js/search-render.js?v=20261207-01" defer></script>
 
-<script src="js/starmap-links.js?v=20261206-05" defer></script>
-<script src="js/search-modal.js?v=20261206-05" defer></script>
-<script src="js/community-access.js?v=20261206-05" defer></script>
- <script src="js/auth-ui.js?v=20261206-05" defer></script>
-<script src="js/mypage.js?v=20261206-05" defer></script>
-<script src="js/main.js?v=20261206-05" defer></script>
+<script src="js/starmap-links.js?v=20261207-01" defer></script>
+<script src="js/search-modal.js?v=20261207-01" defer></script>
+<script src="js/community-access.js?v=20261207-01" defer></script>
+ <script src="js/auth-ui.js?v=20261207-01" defer></script>
+<script src="js/mypage.js?v=20261207-01" defer></script>
+<script src="js/main.js?v=20261207-01" defer></script>
  </body>
 </html>

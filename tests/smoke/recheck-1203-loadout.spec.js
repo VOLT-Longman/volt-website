@@ -91,13 +91,32 @@ test.describe('휴대폰 390px', () => {
         }
     });
 
-    test('E08: 전력 추가 칸은 24px 이상, − / + 단추는 44px 이상이다', async ({ page }) => {
+    test('E08: 전력 칸은 40px 이상, − / + 단추는 44px 이상이다', async ({ page }) => {
         await loadShip(page, 'aegs_gladius', 'gladius');
-        const sizes = await page.locator('.loadout-power-pips > button:not(.is-minimum)').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
+        const sizes = await page.locator('.loadout-power-pips > button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
         expect(sizes.length).toBeGreaterThan(5);
-        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(24);
+        expect(Math.min(...sizes)).toBeGreaterThanOrEqual(40);
         const steps = await page.locator('.loadout-power-adjust button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
         expect(Math.min(...steps)).toBeGreaterThanOrEqual(44);
+    });
+
+    test('2026-12-07: 보기 체크 상자 · UEX 링크는 40px 이상이고, 단추 줄은 화면 밖으로 잘리지 않는다', async ({ page }) => {
+        await loadShip(page, 'aegs_gladius', 'gladius');
+        await expandEquipment(page);
+        for (const id of ['loadout-compact', 'loadout-changed-only']) {
+            const box = await page.locator(`label:has(#${id})`).boundingBox();
+            expect(box.height).toBeGreaterThanOrEqual(40);
+        }
+        const sources = page.locator('#loadout-sources');
+        if (!(await sources.evaluate((node) => node.open))) await sources.locator('summary').click();
+        const uex = await sources.getByRole('link', { name: 'UEX' }).boundingBox();
+        expect(uex.height).toBeGreaterThanOrEqual(40);
+        expect(uex.width).toBeGreaterThanOrEqual(40);
+        for (const row of ['.loadout-identity .volt-tool-links', '.loadout-app > .loadout-tabs, .loadout-dashboard .loadout-tabs']) {
+            const fits = await page.locator(row).first().evaluate((node) => node.scrollWidth <= node.clientWidth + 1);
+            expect(fits, row).toBe(true);
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(PHONE.width);
     });
 
     test('E07(미사일): 미사일·폭탄 표도 옆으로 밀지 않는 카드로 나온다', async ({ page }) => {

@@ -172,7 +172,8 @@ test('스크롤 모션은 사진만 움직이며 화면 왕복 후 감시자가 
 for (const asset of ['assets/vendor/gsap/gsap.min.js', 'js/cinematic-motion.js']) {
     test(`시네마틱 모듈 실패 시에도 원래 화면과 탐색이 유지된다: ${asset}`, async ({ page }) => {
         await page.route(`**/${asset}*`, route => route.abort());
-        await mockApi(page); await gotoSection(page, '');
+        // 가입하기 단추는 비회원에게만 보인다(확인된 함대원에게는 숨김).
+        await mockApi(page, { loggedIn: false }); await gotoSection(page, '');
         await expect(page.locator('#home')).not.toHaveClass(/cinematic-ready/);
         await expect(page.locator('#home h1')).toBeVisible();
         await expect(page.locator('.hero-cine-media')).toHaveCSS('animation-name', 'volt-hero-camera');

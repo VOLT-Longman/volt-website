@@ -56,6 +56,22 @@
 .fleet-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fleet-table .fleet-names { color: var(--text-2); }
 
+/* 함선 자료 잠금 안내(손님 · 역할 없는 계정). 함선DB · 로드아웃의 커뮤니티 멤버 안내와 같은 말과 단추를 쓴다. */
+.fleet-ships-app .fleet-locked {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-card);
+    background: var(--surface-1);
+    min-width: 0;
+}
+.fleet-ships-app .fleet-locked h3 { margin: 0; color: var(--text-1); font-size: var(--text-h3); overflow-wrap: anywhere; }
+.fleet-ships-app .fleet-locked-label { color: var(--text-3); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.04em; }
+.fleet-ships-app .fleet-locked-status { color: var(--text-2); font-size: var(--text-md); line-height: 1.6; }
+.fleet-ships-app .fleet-locked-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
 /* 함대 통계: 합계 세 칸 + 역할 · 규모 · 제조사별 목록. 막대 길이는 js 가 --fleet-share 로 정한다. */
 .fleet-ships-app :is(.fleet-stats, .fleet-lookup) {
     display: grid;
@@ -163,8 +179,25 @@
     .fleet-ships-app .fleet-mine-item { grid-template-columns: minmax(0, 1fr) 72px; }
     .fleet-ships-app .fleet-mine-item .v-btn { grid-column: 1 / -1; justify-self: start; }
     .schedule-deploy .deploy-pick { grid-template-columns: 1fr; }
-    /* wave2b:roster integration — 휴대폰에서 함선 이름이 한 글자씩 끊기지 않게 표는 자기 칸 안에서만 옆으로 민다. */
-    .fleet-table { min-width: 560px; }
-    .fleet-table tbody th { min-width: 9em; }
-    .fleet-table td { min-width: 5em; }
+    /* 휴대폰: 표를 줄마다 카드로 쌓는다. 1줄 함선 이름, 2줄 보유 수 · 보유 멤버, 3줄 제조사 · 역할(옆으로 밀지 않는다).
+       칸 이름은 js 가 넣은 data-label 을 앞에 붙인다. 머리줄은 화면 읽기 도구에만 남긴다. */
+    .fleet-table-wrap { overflow-x: visible; }
+    .fleet-table, .fleet-table tbody { display: block; }
+    .fleet-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .fleet-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--space-1) var(--space-3);
+        padding: var(--space-2) 0;
+        border-bottom: 1px solid var(--line-1);
+    }
+    .fleet-table tbody :is(th, td) { display: block; padding: 0; border-bottom: 0; text-align: left; min-width: 0; white-space: normal; }
+    .fleet-table tbody td.is-num { text-align: left; }
+    .fleet-table tbody th { grid-column: 1 / -1; }
+    .fleet-table tbody td::before { content: attr(data-label) " "; color: var(--text-3); font-size: var(--text-xs); }
+    .fleet-table tbody .fleet-col-units { order: 1; }
+    .fleet-table tbody .fleet-col-owners { order: 2; }
+    .fleet-table tbody .fleet-col-maker { order: 3; }
+    .fleet-table tbody .fleet-col-role { order: 4; }
+    .fleet-table tbody .fleet-names { order: 5; grid-column: 1 / -1; }
 }

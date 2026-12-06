@@ -251,7 +251,8 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
     #gear .gear-list .gear-item-name { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
     #gear .gear-list .gear-thumb { flex: none; width: 56px; height: auto; border-radius: var(--radius-xs); }
     #gear .gear-list .gear-item-name > div { display: block; min-width: 0; }
-    #gear .gear-list .gear-rowbtn { display: block; max-width: 100%; min-height: 0; padding: 4px 0 0; overflow: hidden; font-size: 15px; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+    /* 긴 이름(스킨·버전 이름)은 두 줄까지 보여 준다 — 한 줄로 자르면 '…레드' 같은 변형이 서로 같아 보인다. */
+    #gear .gear-list .gear-rowbtn { display: -webkit-box; max-width: 100%; min-height: 0; padding: 4px 0 0; overflow: hidden; font-size: 15px; text-align: start; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
     #gear .gear-list :is(.gear-english, .gear-muted) { display: inline; font-size: 12px; }
     #gear .gear-list .gear-english + .gear-muted::before { content: " · "; }
     #gear .gear-list .gear-row-class { display: inline; }
@@ -331,3 +332,5 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
 /* 상세의 발사 방식 표: 긴 머리글은 줄을 바꿔 좁은 칸에서도 표가 틀 밖으로 밀리지 않게 한다 */
 #main-content .gear-detail .gear-table thead th { white-space: normal; }
 
+/* '≤' 표시(게임 자료상 상한값)는 풍선말이 있음을 점선 밑줄로 알린다. */
+.gear-upper { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }

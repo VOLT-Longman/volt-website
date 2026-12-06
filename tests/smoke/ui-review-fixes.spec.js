@@ -50,6 +50,8 @@ test.describe('화면 평가 보완', () => {
         const ctx = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
         const page = await ctx.newPage();
         await mockApi(page);
+        // 참가 단추는 날짜가 정해진 실제 일정에만 나온다.
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         for (const [hash, inputs, targets] of [
             ['#notices', ['#notice-search'], ['#hamburger']],
             ['#ships', ['#ship-search'], ['.ship-filter-btn']],

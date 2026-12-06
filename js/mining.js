@@ -27,7 +27,7 @@
             modeAll: '전체', ship: '함선 채광', vehicle: '지상 차량 채광', hand: '손 채광', modes: '채광 방식',
             mineral: '광물', method: '방식', refined: '정제 후', price: 'UEX 판매 시세', instability: '불안정성', resistance: '저항',
             noRefine: '정제 없음', priceUnknown: '시세 정보 없음', priceLoading: '시세 확인 중', priceFailed: '시세를 불러오지 못했습니다',
-            noResult: '맞는 항목이 없습니다.', pick: '광물을 선택하면 채광 위치가 나옵니다.', pickLocation: '장소를 고르면 나오는 광물이 나옵니다.',
+            noResult: '맞는 항목이 없습니다.', more: '{count}개 더 보기', pick: '광물을 선택하면 채광 위치가 나옵니다.', pickLocation: '장소를 고르면 나오는 광물이 나옵니다.',
             whereTitle: '{name} — 채광 위치', place: '장소', rock: '암석', rockShare: '스폰 확률', content: '함량',
             placesCount: '{count}곳', system: '행성계', whatTitle: '{name} — 나오는 광물', rocksCount: '암석 {count}종',
             areaNote: '이 이름은 게임에 표시되는 이름이 아니라 내부 구분을 풀어 쓴 것입니다.',
@@ -105,7 +105,7 @@
             modeAll: 'All', ship: 'Ship mining', vehicle: 'Ground vehicle mining', hand: 'Hand mining', modes: 'Mining method',
             mineral: 'Mineral', method: 'Method', refined: 'Refines to', price: 'UEX sell price', instability: 'Instability', resistance: 'Resistance',
             noRefine: 'Not refined', priceUnknown: 'No price data', priceLoading: 'Checking price', priceFailed: 'Prices could not be loaded',
-            noResult: 'Nothing matches.', pick: 'Pick a mineral to see where it is mined.', pickLocation: 'Pick a location to see its minerals.',
+            noResult: 'Nothing matches.', more: 'Show {count} more', pick: 'Pick a mineral to see where it is mined.', pickLocation: 'Pick a location to see its minerals.',
             whereTitle: '{name} — mining locations', place: 'Location', rock: 'Rock', rockShare: 'Spawn chance', content: 'Content',
             placesCount: '{count} places', system: 'System', whatTitle: '{name} — minerals found', rocksCount: '{count} rock types',
             areaNote: 'This name is not shown in game; it spells out an internal label.',
@@ -209,8 +209,10 @@
         salvage: '<path d="M2 4h5L6 7l2 2-2 3H2z"/><path d="M10 4h4v8H9l2-3-2-2z"/>',
     };
     const chipSet = (value) => (H?.chips ? H.chips(value) : { get: () => 'any', cycle: () => 'any', test: () => true, encode: () => '', decode() {}, clear() {}, set() {}, isEmpty: () => true, included: () => [], excluded: () => [], label: () => '' });
+    // 휴대폰(640px 이하)에서는 광물 목록을 15줄씩 보여 준다. 표에는 모두 그려 두고 CSS(css/mining-extra.css)로 나머지를 접는다 — CSV · 표 복사는 전체 목록 그대로.
+    const PAGE = 15;
     const state = {
-        data: null, error: false, view: 'mineral', query: '', mode: '', mineral: '', location: '', prices: null, priceState: 'loading',
+        limit: PAGE, data: null, error: false, view: 'mineral', query: '', mode: '', mineral: '', location: '', prices: null, priceState: 'loading',
         layout: 'tiles', typeChips: chipSet(), sysChips: chipSet(), showSites: false, showCaves: false, notice: '', gone: '',
         sig: { value: '', how: 'exact', tol: '50', to: '' },
         ref: { status: 'idle', error: null, data: null, meta: null, terminals: null, ores: new Set(), want: '', missing: '' },
@@ -469,9 +471,12 @@
             priceOf, null, m => m.instability, m => m.resistance,
         ], () => draw());
         const days = num(maxAgeDays(), 1);
+        // 고른 광물은 접힌 줄에 들어가지 않게 한다('목록으로' 단추가 그 줄로 돌아간다).
+        const shownCount = Math.max(state.limit, sorted.findIndex((mineral) => mineral.id === state.mineral) + 1);
+        const hidden = sorted.length - shownCount;
         return `${priceTools()}<details class="mining-price-help"${root?.querySelector('.mining-price-help')?.open ? ' open' : ''}><summary>${lang() === 'ko' ? '시세 읽는 법 · 공유 및 내보내기' : 'Reading prices, sharing and export'}</summary><p class="mining-note">${esc(text('priceUnitNote'))} ${esc(text('avgNote'))}</p>${actionBar()}</details><div class="mining-tablewrap"><table class="mining-table" data-mining-csv="minerals" data-sort-source="mining-minerals">
             <thead><tr><th scope="col">${esc(text('mineral'))}</th><th scope="col">${esc(text('method'))}</th><th scope="col">${esc(text('refined'))}</th><th scope="col" class="is-num mining-price-column" data-csv="${esc(text('priceAvg'))}">${esc(text('priceAvg'))}<small class="mining-recent">${esc(text('marketBest', { days }))}</small></th><th scope="col" class="mining-csv-only">${esc(text('marketBest', { days }))}</th><th scope="col" class="is-num">${esc(text('instability'))}</th><th scope="col" class="is-num">${esc(text('resistance'))}</th></tr></thead>
-            <tbody>${sorted.map((mineral) => `<tr class="${state.mineral === mineral.id ? 'is-selected' : ''}">
+            <tbody>${sorted.map((mineral, row) => `<tr class="${[state.mineral === mineral.id ? 'is-selected' : '', row >= shownCount ? 'mining-more-row' : ''].filter(Boolean).join(' ')}">
                 <th scope="row" data-csv="${esc(label(mineral.name))}"><button type="button" class="mining-rowbtn" data-mining-mineral="${esc(mineral.id)}" aria-pressed="${state.mineral === mineral.id}">${esc(label(mineral.name))}</button><span class="mining-mobile-price"><span>${esc(text('priceAvg'))}</span>${priceCell(mineral)}</span><span class="mining-mobile-price"><span>${esc(text('marketBest', { days }))}</span>${recentCell(mineral)}</span></th>
                 <td data-csv="${esc(mineral.modes.map((mode) => text(mode)).join(' / '))}">${mineral.modes.map((mode) => actTag(mode)).join(' ')}</td>
                 <td>${mineral.refined ? esc(label(mineral.refined.name)) : `<span class="mining-muted">${esc(text('noRefine'))}</span>`}</td>
@@ -479,7 +484,7 @@
                 <td class="mining-csv-only">${esc(recentText(mineral))}</td>
                 <td class="is-num">${esc(num(mineral.instability, 1))}</td>
                 <td class="is-num">${esc(num(mineral.resistance, 2))}</td>
-            </tr>`).join('')}</tbody></table></div>`;
+            </tr>`).join('')}</tbody></table></div>${hidden > 0 ? `<button type="button" class="mining-action mining-more" data-mining-more>${esc(text('more', { count: num(Math.min(hidden, PAGE)) }))}</button>` : ''}`;
     }
 
     function qualityRecords(mineralIds, systems) {
@@ -592,7 +597,7 @@
 
     function mineralDetail() {
         const mineral = index.minerals.get(state.mineral);
-        if (!mineral) return `<p class="mining-hint">${esc(text('pick'))}</p>`;
+        if (!mineral) return `<p class="mining-hint mining-pick">${esc(text('pick'))}</p>`;
         const rows = sourcesOf(mineral.id).filter((row) => !state.mode || row.mode === state.mode);
         const fixedSources = rows.length ? [] : index.entries.filter(entry => entry.isSite && entry.mineralIds.has(mineral.id)
             && (!state.mode || mineral.modes.includes(state.mode)));
@@ -885,7 +890,7 @@
     }
     function locationDetail() {
         const entry = index.entryById.get(state.location);
-        if (!entry) return `<p class="mining-hint">${esc(text('pickLocation'))}</p>`;
+        if (!entry) return `<p class="mining-hint mining-pick">${esc(text('pickLocation'))}</p>`;
         const location = entry.source;
         const groups = (location.groups || []).filter((group) => !state.mode || group.mode === state.mode);
         const showOther = (act) => !state.mode || state.mode === act;
@@ -1420,7 +1425,7 @@
     }
 
     function setView(view) {
-        if (state.view !== view) state.query = '';
+        if (state.view !== view) { state.query = ''; state.limit = PAGE; }
         state.view = view;
         if (view !== 'location' && !MODES.includes(state.mode)) state.mode = '';
         if (view !== 'ref') state.ref.missing = '';
@@ -1442,7 +1447,14 @@
             return;
         }
         if (target.dataset.miningView) { pushNext = true; setView(target.dataset.miningView); draw(); return; }
-        if (target.hasAttribute('data-mining-mode')) { state.mode = target.dataset.miningMode; draw(); return; }
+        if (target.hasAttribute('data-mining-mode')) { state.mode = target.dataset.miningMode; state.limit = PAGE; draw(); return; }
+        if (target.hasAttribute('data-mining-more')) {
+            const before = root.querySelectorAll('.mining-list tbody tr:not(.mining-more-row)').length;
+            state.limit = before + PAGE;
+            draw();
+            root.querySelector(`.mining-list tbody tr:nth-child(${before + 1}) .mining-rowbtn`)?.focus();
+            return;
+        }
         if (target.dataset.miningMineral) { pushNext = true; setView('mineral'); state.mineral = target.dataset.miningMineral; window.VOLT_JOURNEY?.miningSelection?.(state.mineral, state.location); draw(true); return; }
         if (target.dataset.miningLocation) { pushNext = true; setView('location'); state.location = target.dataset.miningLocation; window.VOLT_JOURNEY?.miningSelection?.(state.mineral, state.location); draw(true); return; }
         if (target.dataset.miningLayout) { state.layout = LAYOUTS.includes(target.dataset.miningLayout) ? target.dataset.miningLayout : 'tiles'; draw(); return; }
@@ -1475,7 +1487,7 @@
     function onInput(event) {
         const id = event.target.id;
         if (id === 'mining-search' && (event.isComposing || composingSearch === event.target)) return;
-        if (id === 'mining-search') state.query = event.target.value;
+        if (id === 'mining-search') { state.query = event.target.value; state.limit = PAGE; }
         else if (id === 'mining-sig-value') state.sig.value = event.target.value;
         else if (id === 'mining-sig-tol') state.sig.tol = event.target.value;
         else if (id === 'mining-sig-to') state.sig.to = event.target.value;

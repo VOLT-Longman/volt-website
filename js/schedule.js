@@ -10,12 +10,12 @@
 
     // main.js가 주입하는 의존성 (이름 동일 → 이동 코드 무수정)
     let getCalendar, escapeHtml, tx, i18nT, formatMultilineText, showToast,
-        isLoggedIn, getAuthSubject, applyRoleGates, renderMyPage;
+        isLoggedIn, getAuthSubject, applyRoleGates, renderMyPage, isRoleMissing, refreshAccess;
 
     function init(deps) {
         ({
             getCalendar, escapeHtml, tx, i18nT, formatMultilineText, showToast,
-            isLoggedIn, getAuthSubject, applyRoleGates, renderMyPage,
+            isLoggedIn, getAuthSubject, applyRoleGates, renderMyPage, isRoleMissing, refreshAccess,
         } = deps || {});
     }
 
@@ -33,6 +33,19 @@
         if (!match) return false;
         const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
         return [match[1], match[2].padStart(2, '0'), match[3].padStart(2, '0')].join('-') < today;
+    }
+
+    // 참가 표시는 날짜가 정해진 실제 일정에만 둔다. 정책·프로젝트·계획 항목, '일정 미정'·'출시 후' 같은 날짜 없는 항목에는 두지 않는다.
+    const NON_EVENT_TYPES = new Set(['정책', '프로젝트', '계획']);
+    const DATED_LABEL = /^20\d{2}[./-]\d{1,2}[./-]\d{1,2}(?!\d)/;
+    function hasConcreteDate(event) {
+        return /^\d{4}-\d{2}-\d{2}$/.test(String(event?.eventDate || ''))
+            || DATED_LABEL.test(String(event?.dateLabel || '').trim())
+            || DATED_LABEL.test(String(event?.date || '').trim());
+    }
+
+    function acceptsRsvp(event) {
+        return !isPast(event) && hasConcreteDate(event) && !NON_EVENT_TYPES.has(String(event?.type || '').trim());
     }
 
     // ── 시작 시각(선택) ────────────────────────────────────────────────
@@ -146,7 +159,7 @@
                     <div class="schedule-item-detail" id="${detailId}"${expanded ? '' : ' hidden'}>
                         <p>${formatMultilineText(tx(event, 'description'))}</p>
                     </div>
-                    ${isPast(event) ? '' : renderRsvpControls(eventId)}
+                    ${acceptsRsvp(event) ? renderRsvpControls(eventId) : ''}
                 </div>
             </div>`;
         }).join('');
@@ -179,12 +192,47 @@
                 ${RSVP_STATUSES.map((status) => `<button class="schedule-rsvp-btn" type="button" data-requires-auth data-rsvp-status="${escapeHtml(status)}">${escapeHtml(rsvpStatusLabel(status))}</button>`).join('')}
             </div>
             <div class="schedule-rsvp-summary" data-rsvp-summary>${escapeHtml(i18nT('schedule.rsvpLoginHint', '로그인하면 참가 상태를 남길 수 있습니다.'))}</div>
+            <div class="schedule-rsvp-role-note" data-rsvp-role-note hidden>
+                <p>${escapeHtml(roleMissingMessage())}</p>
+                <button class="btn btn-secondary schedule-rsvp-refresh" type="button" data-rsvp-refresh>${escapeHtml(i18nT('community.refresh', '권한 다시 확인'))}</button>
+            </div>
         </div>`;
+    }
+
+    function roleMissingMessage() {
+        return i18nT('schedule.rsvpRoleMissing', '함대 역할이 확인되지 않아 참가 표시를 남길 수 없습니다. Discord에서 역할을 받은 뒤 권한을 다시 확인해 주세요.');
+    }
+
+    // 로그인했지만 함대 역할이 없는 계정(또는 서버가 403으로 거절한 일정)은 버튼을 막고 이유와 '권한 다시 확인'을 보여 준다.
+    // main.js applyRoleGates 가 로그인 잠금(data-requires-auth)을 정한 뒤 부른다.
+    function applyRsvpAccess() {
+        const missing = isRoleMissing?.() === true;
+        document.querySelectorAll('[data-rsvp-event-id]').forEach((control) => {
+            const blocked = missing || control.hasAttribute('data-rsvp-denied');
+            control.classList.toggle('is-role-missing', blocked);
+            const note = control.querySelector('[data-rsvp-role-note]');
+            if (note) note.hidden = !blocked;
+            const summary = control.querySelector('[data-rsvp-summary]');
+            if (summary) summary.hidden = blocked;
+            if (!blocked) return;
+            control.querySelectorAll('[data-rsvp-status]').forEach((button) => {
+                button.disabled = true;
+                button.title = roleMissingMessage();
+            });
+        });
+        // 다시 열린 버튼에는 막힌 이유 풍선말을 남기지 않는다.
+        if (!missing) document.querySelectorAll('[data-rsvp-event-id]:not([data-rsvp-denied]) [data-rsvp-status][title]').forEach((button) => { button.removeAttribute('title'); });
+    }
+
+    // 서버 거절(403)은 계정 전체의 일이므로 화면의 모든 참가 버튼에 같은 안내를 단다.
+    function markRsvpDenied() {
+        document.querySelectorAll('[data-rsvp-event-id]').forEach((control) => { control.setAttribute('data-rsvp-denied', ''); });
+        applyRsvpAccess();
     }
 
     async function loadScheduleRsvps() {
         const controls = Array.from(document.querySelectorAll('[data-rsvp-event-id]'));
-        if (!isLoggedIn()) {
+        if (!isLoggedIn() || isRoleMissing?.() === true) {
             applyRoleGates();
             return;
         }
@@ -200,6 +248,7 @@
                 if (key && (rsvpCacheKey(eventId) !== key || rsvpCache.get(key)?.promise !== request)) return;
                 if (payload && control.isConnected) renderRsvpSummary(control, payload);
             } catch (error) {
+                if (error?.roleDenied) { markRsvpDenied(); return; }
                 console.warn('RSVP load failed', error);
             }
         }));
@@ -215,9 +264,15 @@
         return fetch(`/api/events/${encodeURIComponent(eventId)}/rsvp`, { headers: { Accept: 'application/json' } })
             .then((response) => {
                 if (response.status === 401) return null;
+                if (response.status === 403) throw roleDeniedError();
                 if (!response.ok) throw new Error(`RSVP ${response.status}`);
                 return response.json();
             });
+    }
+
+    // 서버의 일정 참가 API는 함대 역할이 없는 계정에 403을 준다(functions/_shared/rbac.js requireMember).
+    function roleDeniedError() {
+        return Object.assign(new Error('RSVP 403'), { roleDenied: true });
     }
 
     function getRsvpPayload(eventId) {
@@ -278,6 +333,7 @@
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
             body: JSON.stringify({ status })
         });
+        if (response.status === 403) throw roleDeniedError();
         if (!response.ok) throw new Error(`RSVP ${response.status}`);
         const payload = await response.json();
         if (getAuthSubject?.() !== subject) return;
@@ -295,12 +351,30 @@
         const container = document.getElementById('schedule-list');
         if (!container) return;
         container.addEventListener('click', (event) => {
+            const refreshButton = event.target.closest('[data-rsvp-refresh]');
+            if (refreshButton) {
+                // 서버가 거절했던 표시를 지우고 Discord 역할을 다시 확인한다. 결과는 applyRoleGates → applyRsvpAccess 가 다시 그린다.
+                document.querySelectorAll('[data-rsvp-denied]').forEach((control) => { control.removeAttribute('data-rsvp-denied'); });
+                clearRsvpCache();
+                refreshButton.disabled = true;
+                Promise.resolve(refreshAccess?.()).finally(() => {
+                    refreshButton.disabled = false;
+                    applyRoleGates();
+                    loadScheduleRsvps();
+                });
+                return;
+            }
             const rsvpButton = event.target.closest('[data-rsvp-status]');
             if (rsvpButton) {
                 const control = rsvpButton.closest('[data-rsvp-event-id]');
                 const eventId = control?.getAttribute('data-rsvp-event-id');
                 const status = rsvpButton.getAttribute('data-rsvp-status');
                 if (eventId && status) saveEventRsvp(eventId, status).catch((error) => {
+                    if (error?.roleDenied) {
+                        markRsvpDenied();
+                        showToast(roleMissingMessage());
+                        return;
+                    }
                     console.warn('RSVP save failed', error);
                     showToast(i18nT('schedule.rsvpSaveFail', '참가 상태 저장에 실패했습니다.'));
                 });
@@ -332,5 +406,6 @@
         loadScheduleRsvps,
         clearRsvpCache,
         describeEventDate,
+        applyRsvpAccess,
     };
 })();

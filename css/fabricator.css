@@ -1,4 +1,4 @@
-/* VOLT 제작 설계도 (#fabricator) — 이 화면 전용 스타일. 모든 선택자는 .fabricator-app 아래에 둔다.
+/* VOLT 제작 청사진 (#fabricator) — 이 화면 전용 스타일. 모든 선택자는 .fabricator-app 아래에 둔다.
    색·간격은 css/styles.css 의 토큰(var(--color-*), var(--radius-*), var(--volt-orange))을 쓴다. */
 .fabricator-app { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; --fb-card: var(--surface-2); --fb-card-2: var(--surface-3); --fb-line: var(--line-1); color: var(--color-text-primary); font-size: 15px; line-height: 1.55; }
 .fabricator-app h3, .fabricator-app h4, .fabricator-app h5, .fabricator-app p, .fabricator-app ul, .fabricator-app dl, .fabricator-app dd { margin: 0; }
@@ -48,6 +48,7 @@
 .fabricator-app .fab-notes h3 { font-size: 13px; color: var(--color-text-primary); }
 .fabricator-app .fab-notes p { margin-top: 6px; }
 .fabricator-app .fab-count { font-size: 13px; color: var(--color-text-secondary); }
+.fabricator-app .fab-addhint { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
 .fabricator-app .fab-list { display: grid; gap: 6px; }
 .fabricator-app .fab-row { display: flex; align-items: stretch; gap: 8px; padding: 4px 8px 4px 0; border: 1px solid var(--fb-line); border-radius: var(--radius-sm); background: var(--fb-card); }
 .fabricator-app .fab-row.is-selected { border-color: var(--volt-orange); box-shadow: inset 3px 0 0 var(--volt-orange); }
@@ -173,7 +174,7 @@
     .fabricator-app .fab-browse .fab-list { grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
 }
 
-/* 2단계(2026-12): 휴대폰의 설계도 목록 = 한 줄 목록. 분류 칩은 한 줄로 두고 옆으로 민다. */
+/* 2단계(2026-12): 휴대폰의 청사진 목록 = 한 줄 목록. 분류 칩은 한 줄로 두고 옆으로 민다. */
 @media (max-width: 700px) {
     #fabricator-app .fab-chiprow .fab-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     #fabricator-app .fab-chiprow .fab-chips > * { flex: none; }

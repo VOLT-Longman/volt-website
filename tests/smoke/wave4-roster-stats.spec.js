@@ -173,3 +173,70 @@ test('함대 통계: 휴대폰 화면에서 합계 칸은 한 줄에 하나씩, 
     expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThan(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+// 2026-12-07 UI 점검: 함선DB 자료(커뮤니티 멤버 전용)를 받을 수 없는 손님 · 역할 없는 계정에게
+// 함선 ID · "분류 없음" · 끝나지 않는 "불러오는 중" 대신 잠금 안내와 전체 수만 보인다.
+for (const who of [
+    { name: '손님', options: { loggedIn: false, community: false }, viewer: 'guest', access: 'signedOut', button: '디스코드로 로그인' },
+    { name: '역할 없는 계정', options: { loggedIn: true, community: false, communityMember: false, roles: [] }, viewer: 'nonmember', access: 'missingRole', button: '권한 다시 확인' },
+]) {
+    test(`함선 자료 잠금(${who.name}): 함선 ID · 분류 없음 · 불러오는 중 없이 잠금 안내를 둔다`, async ({ page }) => {
+        const errors = trackConsoleErrors(page);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await mockApi(page, who.options);
+        await mockRoster(page, who.viewer);
+        await gotoSection(page, '#fleet-ships');
+        const app = page.locator('#fleet-ships-app');
+        await expect(app.locator(`[data-fleet-locked="${who.access}"]`)).toBeVisible();
+        await expect(app.locator('[data-fleet-locked] h3')).toHaveText('함선 이름과 함대 통계는 커뮤니티 멤버에게만 열립니다');
+        await expect(app.locator('[data-fleet-totals]')).toHaveText('등록 멤버 5명 · 함선 8척 · 4종');
+        await expect(app.locator('[data-fleet-locked]').getByRole(who.access === 'signedOut' ? 'link' : 'button', { name: who.button })).toBeVisible();
+        await expect(app.locator('.fleet-table')).toHaveCount(0);
+        await expect(app.locator('[data-fleet-stats]')).toHaveCount(0);
+        await expect(app).not.toContainText('c2-hercules');
+        await expect(app).not.toContainText('분류 없음');
+        await expect(app).not.toContainText('불러오는 중');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        if (who.access === 'missingRole') {
+            await expect(app.locator('[data-fleet-locked]')).toContainText('커뮤니티 멤버 역할이 확인되지 않았습니다');
+            // '권한 다시 확인'은 함선DB 잠금 안내와 같은 확인(refresh=1)을 부른다.
+            const refresh = page.waitForRequest((request) => request.url().includes('/auth/me?refresh=1'));
+            await app.getByRole('button', { name: '권한 다시 확인' }).click();
+            await refresh;
+        }
+        expect(errors).toEqual([]);
+    });
+}
+
+test('함대 보유 함선: 휴대폰 표는 줄마다 카드로 쌓여 보유 수 · 보유 멤버가 잘리지 않는다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockApi(page, { loggedIn: false, community: true });
+    await mockRoster(page, 'guest');
+    await gotoSection(page, '#fleet-ships');
+    const row = page.locator('[data-fleet-ship="c2-hercules"]');
+    await expect(row).toBeVisible();
+    const wrap = page.locator('.fleet-table-wrap');
+    expect(await wrap.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    for (const cell of ['.fleet-col-units', '.fleet-col-owners']) {
+        const box = await row.locator(cell).boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    await expect(row.locator('.fleet-col-units')).toHaveText('4척');
+    await expect(row.locator('.fleet-col-owners')).toHaveText('3명');
+    // 보유 수 · 보유 멤버가 제조사 · 역할보다 먼저(위에) 온다.
+    const units = await row.locator('.fleet-col-units').boundingBox();
+    const maker = await row.locator('.fleet-col-maker').boundingBox();
+    expect(units.y).toBeLessThan(maker.y);
+});
+
+test('함대 보유 함선: 두 찾기 칸은 이름 · 예시가 다르고, 안내 글은 한 번만 쓴다', async ({ page }) => {
+    await mockApi(page, { loggedIn: false, community: true });
+    await mockRoster(page, 'guest');
+    await gotoSection(page, '#fleet-ships');
+    await expect(page.locator('label[for="fleet-lookup-search"] span')).toHaveText('함선별 보유 멤버 찾기');
+    await expect(page.locator('#fleet-lookup-search')).toHaveAttribute('placeholder', '함선 이름 입력');
+    await expect(page.locator('label[for="fleet-ships-search"] span')).toHaveText('목록에서 함선 찾기');
+    await expect(page.locator('#fleet-ships-search')).toHaveAttribute('placeholder', '예: 허큘리스, 프로스펙터');
+    await expect(page.locator('.fleet-notice')).toHaveText('멤버 이름은 로그인한 커뮤니티 멤버에게만, 본인이 공개를 고른 경우에만 보입니다.');
+    await expect(page.locator('#fleet-lookup-ship option').first()).toHaveText('함선을 선택하세요');
+});

@@ -10,8 +10,8 @@
     const english = () => window.VOLT_I18N?.getLang() === 'en';
     const tr = (ko, en) => english() ? en : ko;
     const intro = () => state.assisted
-        ? tr(INTRO_MEMBER + ' Cloudflare AI가 참고용 해설을 덧붙입니다. 한도·연결 상태에 따라 데이터 답변만 제공할 수 있습니다. 질문과 조회 결과가 Cloudflare AI로 전달되니 개인정보·비밀번호는 입력하지 마세요. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI looks up ships, UEX prices, events and notices with sources. Bring your selection from Ship DB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Cloudflare AI adds optional commentary; limits or connection issues may leave data-only answers. Questions and retrieved records are sent to Cloudflare AI. Do not enter personal information or passwords. Conversations reset on refresh.')
-        : tr(INTRO_MEMBER + ' 데이터 기반 베타이며 자유 대화나 생성형 답변은 지원하지 않습니다. 대화는 새로고침하면 초기화됩니다.', 'VOLT AI is a data-based beta for ship recommendations, comparisons, UEX prices, events and notices. Bring your selection from Ship DB, Loadout, Trade, Mining or Crafting to review equipment, A/B differences, budgets and material requirements. Answers include sources and timestamps. Generative chat is not connected. Conversations reset on refresh.');
+        ? tr(INTRO_MEMBER + ' 질문과 조회 결과가 Cloudflare AI로 전달되니 개인정보·비밀번호는 입력하지 마세요. 대화는 새로고침하면 초기화됩니다.', INTRO_MEMBER_EN + ' Questions and retrieved records are sent to Cloudflare AI, so do not enter personal information or passwords. Conversations reset on refresh.')
+        : tr(INTRO_MEMBER + ' 대화는 새로고침하면 초기화됩니다.', INTRO_MEMBER_EN + ' Conversations reset on refresh.');
 
     function el(tag, className, text) {
         const node = document.createElement(tag);
@@ -168,8 +168,9 @@
         appendMessage('ai', introText);
     }
 
-    const INTRO_MEMBER = 'VOLT AI입니다. 함선 추천(역할·화물량·인원), 함선 비교, UEX 시세, 일정·공지 안내를 도와드립니다. 함선DB·로드아웃·무역·채광·제작의 AI 버튼으로 현재 선택을 가져오면 장착 구성, A/B 차이, 운송 자금과 재료 확보 계획을 검토할 수 있습니다. '
-        + '모든 수치는 VOLT 데이터와 UEX 조회 결과만 사용하며, 답변에 출처와 기준 시각이 함께 표시됩니다.';
+    // 첫 안내는 휴대폰 첫 화면에서 입력 칸과 빠른 질문이 보이도록 두세 문장으로 줄인다.
+    const INTRO_MEMBER = 'VOLT AI입니다. 함선 추천·비교, UEX 시세, 일정·공지를 VOLT 자료에서 찾아 출처와 기준 시각을 함께 알려 드립니다. 다른 화면의 AI 단추로 지금 고른 내용을 가져와 검토할 수도 있습니다.';
+    const INTRO_MEMBER_EN = 'This is VOLT AI. It answers ship recommendations and comparisons, UEX prices, events and notices from VOLT data, with sources and timestamps. Use the AI button on other screens to bring your current selection here for review.';
 
     function setControlsEnabled(enabled) {
         const input = document.getElementById('volt-ai-input');
@@ -180,12 +181,17 @@
             control.disabled = !enabled;
             if (enabled) control.removeAttribute('title');
         });
-        if (input && enabled) input.placeholder = tr('예: 화물 96\u00a0SCU 이상 함선 추천', 'Try: recommend cargo ships with 96\u00a0SCU');
+        if (input && enabled) input.placeholder = tr('예: 화물 함선 추천', 'Try: recommend cargo ships');
     }
 
-    function setBadges(text) {
+    // 화면 배지(제목 · 대화 머리)와 메뉴 배지가 같은 상태를 말하게 한다: 꺼져 있으면 '준비 중', 켜져 있으면 '베타'.
+    // 손님에게는 화면 배지만 '함대원 전용'으로 바꾸고, 메뉴 배지는 기능의 상태(베타)를 그대로 둔다.
+    function setBadges(text, navText = text) {
         document.querySelectorAll('.volt-ai-status-badge, .volt-ai-chat-badge').forEach((badge) => { badge.textContent = text; });
+        document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = navText; });
     }
+    const betaText = () => tr('베타', 'BETA');
+    const soonText = () => tr('준비 중', 'Coming soon');
 
     function setSubtitle(text) {
         const subtitle = document.querySelector('.volt-ai-chat-subtitle');
@@ -317,12 +323,18 @@
     let activation = null;
     let authChecking = false;
     let formReady = false;
+    let disabledLangHooked = false;
 
     async function activate() {
         const config = await fetchJson('/api/ai/chat').catch(() => null);
         if (!config || !config.ok || !config.data.enabled) {
-            // 비활성 — 기존 '준비 중' 마크업 그대로 유지. 연결 실패였다면 다음에 화면을 열 때 다시 묻는다.
+            // 비활성 — 기존 '준비 중' 마크업 그대로 유지하고, 배지(메뉴 포함)도 모두 '준비 중'으로 맞춘다. 연결 실패였다면 다음에 화면을 열 때 다시 묻는다.
             if (!config) activation = null;
+            if (!state.enabled) setBadges(soonText());
+            if (!disabledLangHooked) {
+                disabledLangHooked = true;
+                window.VOLT_I18N?.onChange(() => { if (!state.enabled) setBadges(soonText()); });
+            }
             return;
         }
         state.enabled = true;
@@ -419,12 +431,11 @@
         if (heading) heading.textContent = guest ? tr('사이트 자료에서 답을 찾아 주는 도우미 · 함대원 전용', 'Answers from this site’s own data · Fleet members only') : subtitle;
         // 안쪽 머리의 설명은 화면 제목 아래 설명과 같은 말이라 손님 화면에서는 한 번만 보여 준다.
         setSubtitle(guest ? '' : subtitle);
-        setBadges(state.loggedIn ? 'BETA' : guest ? tr('함대원 전용', 'MEMBERS ONLY') : 'BETA');
-        document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = 'BETA'; });
+        setBadges(guest ? tr('함대원 전용', 'MEMBERS ONLY') : betaText(), betaText());
         const input = document.getElementById('volt-ai-input');
         if (input) input.maxLength = 500;
         const sidebar = document.querySelector('.volt-ai-sidebar');
-        sidebar?.querySelectorAll('.volt-ai-example').forEach((node) => { node.remove(); });
+        document.querySelectorAll('#ai .volt-ai-example').forEach((node) => { node.remove(); });
         const examples = english() ? ['Recommend cargo ships', 'Gold prices', 'Upcoming events', 'Recent notices'] : ['화물 함선 추천', '금 시세', '다가오는 일정', '최근 공지'];
         for (const question of examples) {
             const button = el('button', 'volt-ai-tool-button volt-ai-example', question);
@@ -437,6 +448,7 @@
             });
             sidebar?.append(button);
         }
+        placeExamples();
         setControlsEnabled(state.loggedIn && !state.sending);
         if (!state.loggedIn && !state.authKnown) {
             if (input) input.placeholder = tr('로그인 확인 실패', 'Sign-in check failed');
@@ -455,6 +467,33 @@
         }
         if (reset) clearLog(intro());
     }
+
+    // 휴대폰(768px 이하)에서는 빠른 질문 단추가 대화 칸 전체 아래(도구 묶음)로 밀려 처음 온 사람이 보지 못한다.
+    // 함대원 화면에서는 입력 칸 바로 위의 한 줄(가로로 이어지는 단추 줄)로 옮기고, 넓은 화면에서는 옆 도구 묶음에 둔다.
+    const phoneQuery = window.matchMedia('(max-width: 768px)');
+    function placeExamples() {
+        const form = document.getElementById('volt-ai-form');
+        const sidebar = document.querySelector('.volt-ai-sidebar');
+        if (!form || !sidebar) return;
+        let row = form.querySelector('.volt-ai-quick');
+        const above = phoneQuery.matches && state.loggedIn;
+        if (above && !row) {
+            row = el('div', 'volt-ai-context-prompts volt-ai-quick');
+            row.setAttribute('role', 'group');
+            row.style.marginBottom = '10px';
+            form.querySelector('.volt-ai-input-row')?.before(row);
+        }
+        if (row) row.setAttribute('aria-label', tr('빠른 질문', 'Quick questions'));
+        const buttons = [...document.querySelectorAll('#ai .volt-ai-example')];
+        // 입력 칸 위 줄에서는 도구 묶음용 모양(한 줄을 다 차지하는 단추) 대신 가로로 이어지는 작은 단추 모양(.volt-ai-context-prompts button)을 쓴다.
+        for (const button of buttons) button.classList.toggle('volt-ai-tool-button', !above);
+        if (above) row.append(...buttons);
+        else {
+            sidebar.append(...buttons);
+            row?.remove();
+        }
+    }
+    phoneQuery.addEventListener?.('change', () => { if (state.enabled) placeExamples(); });
 
     window.VOLT_AI = { openContext };
     if (document.readyState === 'loading') {

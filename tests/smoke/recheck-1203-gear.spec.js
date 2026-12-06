@@ -387,3 +387,39 @@ test('재점검 2차 N57: 목록을 다시 그려도 이미 받은 그림 요소
     await expect(countLine(page)).not.toHaveText(/^62 \//);
     expect(await thumb.evaluate((node) => node.keptMark === true)).toBe(true);
 });
+
+test('3차 휴대폰: 긴 장비 이름은 두 줄까지 보이고, 검색 칸 안내 글이 잘리지 않는다', async ({ page }) => {
+    await openGear(page, { viewport: PHONE });
+    await expect(page.locator('#gear-search')).toHaveAttribute('placeholder', '이름·스킨 검색');
+    const placeholderFits = await page.locator('#gear-search').evaluate((input) => {
+        const probe = document.createElement('span');
+        const style = getComputedStyle(input);
+        probe.style.font = style.font;
+        probe.style.position = 'absolute';
+        probe.style.whiteSpace = 'nowrap';
+        probe.textContent = input.placeholder;
+        document.body.append(probe);
+        const fits = probe.getBoundingClientRect().width <= input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        probe.remove();
+        return fits;
+    });
+    expect(placeholderFits).toBe(true);
+    await page.locator('#gear-search').fill('장난감 권총');
+    const name = page.locator('.gear-list tbody th .gear-rowbtn').first();
+    await expect(name).toHaveText('와우블라스트 데스페라도 장난감 권총');
+    const box = await name.evaluate((node) => ({ height: node.getBoundingClientRect().height, line: parseFloat(getComputedStyle(node).lineHeight) || 20, cut: node.scrollHeight > node.clientHeight + 1 }));
+    // 한 줄로 잘리지 않고 두 줄에 다 들어간다.
+    expect(box.cut).toBe(false);
+    expect(box.height).toBeGreaterThan(box.line * 1.5);
+});
+
+test('3차: 목록의 "≤" 표시는 풍선말로 뜻을 알려 주고, 표 아래에 한 줄 설명이 있다', async ({ page }) => {
+    await openGear(page);
+    const upper = page.locator('.gear-list .gear-upper').first();
+    await expect(upper).toHaveText('≤');
+    await expect(upper).toHaveAttribute('title', /최대 한도/);
+    await expect(page.locator('.gear-list .gear-upper-note')).toHaveText('≤ 표시는 게임 자료상 상한값입니다. 장전·충전 동작 때문에 실제로는 더 느릴 수 있습니다.');
+    // ≤ 표시가 없는 목록(방어구)에는 설명도 없다.
+    await page.locator('[data-gear-view="armor"]').click();
+    await expect(page.locator('.gear-list .gear-upper-note')).toHaveCount(0);
+});

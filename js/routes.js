@@ -1571,7 +1571,7 @@
                     <label for="routes-budget">${esc(t('budget'))}</label>
                     <input type="text" id="routes-budget" data-act="budget" inputmode="decimal" autocomplete="off" value="${esc(ui.budgetError ? ui.budgetDraft : state.budget === null ? '' : H.num(state.budget))}" aria-describedby="routes-budget-hint"${ui.budgetError ? ' aria-invalid="true"' : ''}${lock}>
                     ${H.budgetButtons('routes-budget', Boolean(linkSetup))}
-                    <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? H.text('moneyBad') : `${budgetText} · ${t('budgetHint')}`)}</p>
+                    <p class="routes-hint${ui.budgetError ? ' is-error' : ''}" id="routes-budget-hint"${ui.budgetError ? ' role="alert"' : ''}>${esc(ui.budgetError ? H.text('moneyBad') : state.budget === null ? t('budgetHint') : `${budgetText} · ${t('budgetHint')}`)}</p>
                 </div>
                 <div class="routes-quick-go"><button type="button" class="routes-btn is-primary" id="routes-go" data-act="go">${esc(t('quickGo'))}</button></div>
             </div>

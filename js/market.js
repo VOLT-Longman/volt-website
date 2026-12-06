@@ -61,7 +61,8 @@
             myShip: '내 함선',
             noShip: '함선을 고르세요',
             myMoney: '예산 (aUEC)',
-            moneyHint: '비워 두면 돈 제한 없이 계산합니다',
+            moneyHint: '비워 두면 돈 제한 없이 계산합니다.',
+            moneyExample: '예: 100만',
             maxAge: '가격 보고 유효 기간',
             systems: '행성계',
             systemsHint: '누를 때마다 상관없음 → 포함 → 제외로 바뀝니다',
@@ -241,6 +242,8 @@
             viewHold: '화물칸 보기',
             holdTitle: '함선 화물칸 보기',
             holdPick: '함선 선택',
+            holdPickOther: '다른 함선 화물칸 보기',
+            holdFollow: '위의 "내 함선"을 고르면 여기에도 그 함선의 화물칸이 나옵니다.',
             holdTotal: '화물칸 크기',
             holdBiggest: '최대 적재 상자',
             holdNoGrid: '기본 장착에 화물칸이 없습니다 (0\u00a0SCU). 선택 모듈·광석 통·인양 화물칸은 자료에 없습니다.',
@@ -288,7 +291,8 @@
             myShip: 'My ship',
             noShip: 'Choose a ship',
             myMoney: 'Budget (aUEC)',
-            moneyHint: 'Leave empty to calculate without a money limit',
+            moneyHint: 'Leave empty to calculate without a money limit.',
+            moneyExample: 'e.g. 1m',
             maxAge: 'Price report age limit',
             systems: 'Star system',
             systemsHint: 'Each press cycles any → include → exclude',
@@ -468,6 +472,8 @@
             viewHold: 'Show hold',
             holdTitle: 'Ship hold',
             holdPick: 'Select a ship',
+            holdPickOther: 'See another ship’s hold',
+            holdFollow: 'Choosing "My ship" above also shows its hold here.',
             holdTotal: 'Hold size',
             holdBiggest: 'Largest box that fits',
             holdNoGrid: 'No cargo hold in the default loadout (0\u00a0SCU). Optional modules, ore pods and salvage holds are not in the data.',
@@ -926,7 +932,7 @@
         return `<section class="market-panel market-mine" aria-label="${H.lang() === 'ko' ? '내 함선과 예산' : 'My ship and budget'}">
             <div class="market-fields market-quick">
                 <label class="market-field"><span>${esc(t('myShip'))}</span><select data-change="ship" data-k="my-ship">${shipOptions(state.ship, true)}</select></label>
-                ${moneyField('myMoney', 'my-money', t('moneyHint'))}
+                ${moneyField('myMoney', 'my-money', t('moneyExample'), t('moneyHint'))}
             </div>
             <details class="market-settings"${detailsAttr('settings', false)}>
             <summary class="helper-condition" data-k="sum-settings">${now}</summary>
@@ -942,9 +948,11 @@
     }
 
     // 돈 입력 칸. 저장된 값은 천 단위 쉼표를 넣어 보여 주고, 잘못 적으면 칸 아래에 알린다.
-    function moneyField(labelKey, key, placeholder) {
+    // 자리 표시 글(placeholder)은 좁은 칸에서도 다 보이게 짧은 예만 적고, 긴 설명(hint)은 칸 아래 줄에 적는다.
+    function moneyField(labelKey, key, placeholder, hint) {
         const budget = shared().budget;
-        return `<div class="market-field"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(moneyDraft ?? (budget === null ? '' : H.num(budget)))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${moneyDraft === null ? '' : ' aria-invalid="true"'}>${moneyDraft === null ? '' : `<small class="market-fieldnote" role="alert">${esc(H.text('moneyBad'))}</small>`}${H.budgetButtons('market-' + key)}</div>`;
+        const hintHtml = hint && moneyDraft === null ? `<small class="market-fieldhint" id="market-${key}-hint">${esc(hint)}</small>` : '';
+        return `<div class="market-field"><label for="market-${key}">${esc(t(labelKey))}</label><input id="market-${key}" type="text" inputmode="numeric" autocomplete="off" data-change="budget" data-k="${key}" value="${esc(moneyDraft ?? (budget === null ? '' : H.num(budget)))}"${placeholder ? ` placeholder="${esc(placeholder)}"` : ''}${hintHtml ? ` aria-describedby="market-${key}-hint"` : ''}${moneyDraft === null ? '' : ' aria-invalid="true"'}>${moneyDraft === null ? '' : `<small class="market-fieldnote" role="alert">${esc(H.text('moneyBad'))}</small>`}${H.budgetButtons('market-' + key)}${hintHtml}</div>`;
     }
 
     function drawTabs() {
@@ -1367,8 +1375,11 @@
     }
 
     function drawHold() {
-        const selected = view.ship || shared().ship;
-        const picker = `<div class="market-toolbar"><label class="market-field is-grow"><span>${esc(t('holdPick'))}</span><select data-change="hold" data-k="hold-ship"><option value="">${esc(t('moversPick'))}</option>${shipOptions(selected, false)}</select></label></div>`;
+        // 위의 "내 함선"을 기본으로 따라간다. 내 함선이 정해져 있으면 이 칸은 "다른 함선"을 잠깐 볼 때 쓴다.
+        const mine = shared().ship;
+        const selected = view.ship || mine;
+        const follow = mine ? '' : `<p class="market-note" data-k="hold-follow">${esc(t('holdFollow'))}</p>`;
+        const picker = `<div class="market-toolbar"><label class="market-field is-grow"><span>${esc(t(mine ? 'holdPickOther' : 'holdPick'))}</span><select data-change="hold" data-k="hold-ship"><option value="">${esc(t('moversPick'))}</option>${shipOptions(selected, false)}</select></label></div>${follow}`;
         const ship = selected ? model.ships.get(selected) : null;
         if (!ship) return `<section class="market-block" data-market-hold data-market-reveal><h3 tabindex="-1" data-k="hold-title">${esc(t('holdTitle'))}</h3>${picker}</section>`;
         const profile = E.shipProfile(model, { ship: selected });

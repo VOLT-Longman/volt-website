@@ -235,7 +235,8 @@ test.describe('2단계: 휴대폰 한 줄 목록과 필터 시트', () => {
     // 화면 본문(섹션) 높이 예산. 개편 전(390×844): 채광 7,289 · 개인 장비 7,522 · 임무 8,567 · 제작 2,248 · 운송 계약 4,188px.
     for (const [hash, budget, rows] of [
         ['#mining', 4800, '.mining-table tbody tr'],
-        ['#gear', 2700, '.gear-list tbody tr'],
+        // 2900: 휴대폰에서 긴 이름을 두 줄까지 보이고, '≤' 상한 표시 설명 줄이 더해졌다(2026-12-07).
+        ['#gear', 2900, '.gear-list tbody tr'],
         ['#missions', 4300, '.missions-tile'],
         ['#fabricator', 2100, '.fab-list > li'],
         // 3150: wave1 "게임 자료 기준" 줄(약 20px)이 출처 문단 위에 더해졌다.

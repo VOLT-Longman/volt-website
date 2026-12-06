@@ -52,7 +52,7 @@
             scuRange: '화물 양 (SCU)', scuMin: '최소 SCU', scuMax: '최대 SCU', scuNote: '화물 양을 정하면 화물 양이 자료에 적힌 임무만 남습니다.', scuFlip: '최소 화물 양이 최대보다 큽니다. 두 값을 바꿔 보세요.',
             box: '가장 큰 상자', boxAny: '상관없음', boxUpTo: '{n}\u00a0SCU 이하', boxNote: '그보다 큰 상자가 필요한 화물 임무만 뺍니다. 상자 크기가 자료에 없는 화물 임무와 화물이 없는 임무는 남습니다. 화물 임무만 보려면 특징에서 ‘화물 있음’을 고르세요.', boxUnknownCount: '이 중 {n}개는 화물 상자 크기가 게임 자료에 없어 내 배에 맞는지 알 수 없습니다.', boxNoData: '상자 크기 게임 자료에 없음',
             myRank: '내 등급', rankAny: '상관없음', rankNeedScope: '평판 종류를 하나만 ‘포함’으로 고르면 내 등급으로 거를 수 있습니다.',
-            viewLabel: '보기 방식', viewTiles: '카드', viewTable: '표', sortLabel: '정렬', sortDefault: '기본 (세력 · 등급 순, 이벤트 임무는 뒤)',
+            viewLabel: '보기 방식', viewTiles: '카드', viewTable: '표', sortLabel: '정렬', sortDefault: '기본 (세력·등급 순)', sortDefaultHint: '세력 · 등급 순으로 놓고, 이벤트 임무는 뒤에 둡니다.',
             sort_title: '이름', sort_rank: '필요 등급', sort_rep: '평판 보상', sort_pay: '보수', sort_scu: '화물 양', sort_time: '예상 시간',
             asc: '오름차순', desc: '내림차순', sortDir: '정렬 방향',
             count: '{total}개 중 {n}개', noResult: '조건에 맞는 임무가 없습니다. 조건을 줄여 보세요.', more: '{n}개 더 보기',
@@ -127,7 +127,7 @@
             scuRange: 'Cargo amount (SCU)', scuMin: 'Min SCU', scuMax: 'Max SCU', scuNote: 'With a cargo amount set, only missions whose cargo amount is in the data remain.', scuFlip: 'The minimum cargo amount is larger than the maximum. Try swapping them.',
             box: 'Largest box', boxAny: 'Any', boxUpTo: '{n}\u00a0SCU or smaller', boxNote: 'Drops only cargo missions that need a bigger box. Cargo missions with no box size in the data and missions without cargo stay. To see cargo missions only, pick “Has cargo” under Traits.', boxUnknownCount: '{n} of these have no cargo box size in the game files, so whether they fit your ship is unknown.', boxNoData: 'box size not in the game files',
             myRank: 'My rank', rankAny: 'Any', rankNeedScope: 'Set exactly one reputation type to “include” to filter by your rank.',
-            viewLabel: 'Layout', viewTiles: 'Cards', viewTable: 'Table', sortLabel: 'Sort', sortDefault: 'Default (faction, rank; event missions last)',
+            viewLabel: 'Layout', viewTiles: 'Cards', viewTable: 'Table', sortLabel: 'Sort', sortDefault: 'Default (faction, rank)', sortDefaultHint: 'Sorted by faction, then rank; event missions go last.',
             sort_title: 'Name', sort_rank: 'Rank needed', sort_rep: 'Reputation', sort_pay: 'Payout', sort_scu: 'Cargo amount', sort_time: 'Expected time',
             asc: 'Ascending', desc: 'Descending', sortDir: 'Sort direction',
             count: '{n} of {total}', noResult: 'No missions match. Try fewer filters.', more: 'Show {n} more',
@@ -714,7 +714,7 @@
         return `<div class="missions-toolbar">
             <label class="missions-search"><span>${esc(t('search'))}</span>
                 <input type="search" id="missions-q" data-focus="q" value="${esc(view.q)}" placeholder="${esc(t('searchPh'))}" aria-describedby="missions-q-hint" autocomplete="off" spellcheck="false" maxlength="80"></label>
-            <label class="missions-sort"><span>${esc(t('sortLabel'))}</span><select id="missions-sort" data-focus="sort">${option('', t('sortDefault'), key)}${SORTS.map((id) => option(id, sortLabel(id), key)).join('')}</select></label>
+            <label class="missions-sort"><span>${esc(t('sortLabel'))}</span><select id="missions-sort" data-focus="sort"${key ? '' : ` title="${esc(t('sortDefaultHint'))}"`}>${option('', t('sortDefault'), key).replace('<option ', `<option title="${esc(t('sortDefaultHint'))}" `)}${SORTS.map((id) => option(id, sortLabel(id), key)).join('')}</select></label>
             <button type="button" class="missions-toggle" data-ms-dir data-focus="dir"${key ? '' : ' disabled'} aria-label="${esc(`${t('sortDir')}: ${t(down ? 'desc' : 'asc')}`)}"><span aria-hidden="true">${down ? '↓' : '↑'}</span> <span class="missions-dirtext">${esc(t(down ? 'desc' : 'asc'))}</span></button>
             <div class="missions-viewswitch" role="group" aria-label="${esc(t('viewLabel'))}">${['tiles', 'table'].map((id) => `<button type="button" class="missions-toggle${view.view === id ? ' is-on' : ''}" data-ms-view="${id}" data-focus="view:${id}" aria-pressed="${view.view === id}">${esc(t(id === 'tiles' ? 'viewTiles' : 'viewTable'))}</button>`).join('')}</div>
         </div><p class="missions-hint" id="missions-q-hint">${esc(t('searchHint'))}</p>`;
@@ -750,7 +750,7 @@
             <p class="missions-sub">${esc([contractorOf(c), typeName(c)].filter(Boolean).join(' · '))}</p>
             <ul class="missions-tags">${tagList(e)}</ul>
             <dl class="missions-facts"><div><dt>${esc(t('colRank'))}</dt><dd>${esc(rankCell(c))}</dd></div><div><dt>${esc(t('colRep'))}</dt><dd>${esc(repCell(e))}</dd></div>
-                <div><dt>${esc(t('colPay'))}</dt><dd${c.pay === 'calc' ? ' class="is-unknown"' : ''}>${c.pay === 'calc' ? '—' : esc(payText(c.pay))}</dd></div>
+                <div><dt>${esc(t('colPay'))}</dt><dd${c.pay === 'calc' ? ' class="is-unknown"' : ''}>${esc(c.pay === 'calc' ? H.unknown('game') : payText(c.pay))}</dd></div>
                 ${cargo ? `<div><dt>${esc(t('colCargo'))}</dt><dd>${esc([goods, cargo, e.box ? t('maxBox', { n: e.box }) : t('boxNoData')].filter(Boolean).join(' · '))}</dd></div>` : ''}
                 ${e.route ? `<div><dt>${esc(t('colPlace'))}</dt><dd>${esc(e.route)}</dd></div>` : ''}
                 </dl></li>`;
@@ -764,7 +764,7 @@
         const sub = [contractorOf(c), typeName(c)].filter(Boolean).join(' · ');
         return `<tr><th scope="row"><button type="button" class="missions-open" data-ms-open="${esc(c.id)}" data-focus="open:${esc(c.id)}">${titleHtml(c)}</button>${tag('illegal', 'illegal')}${tag('bp', 'bp')}${tag('event', 'event')}${sub ? `<small class="missions-rowsub">${esc(sub)}</small>` : ''}${apart ? `<small class="missions-apart">${esc(apart)}</small>` : ''}</th>
             <td>${esc(contractorOf(c))}</td><td>${esc(typeName(c))}</td><td>${esc((c.sys || []).map(sysName).join(', '))}</td><td>${esc(rankCell(c))}</td>
-            <td class="is-num">${esc(repCell(e))}</td><td class="is-num${c.pay === 'calc' ? ' is-unknown' : ''}">${c.pay === 'calc' ? '—' : esc(payText(c.pay))}</td><td class="is-num">${esc(cargoCell(e) || '—')}</td>
+            <td class="is-num">${esc(repCell(e))}</td><td class="is-num${c.pay === 'calc' ? ' is-unknown' : ''}">${esc(c.pay === 'calc' ? H.unknown('game') : payText(c.pay))}</td><td class="is-num">${esc(cargoCell(e) || '—')}</td>
             <td class="is-num${c.haul && !e.box ? ' is-unknown' : ''}">${esc(e.box ? H.scu(e.box) : c.haul ? H.unknown('game') : '—')}</td></tr>`;
     }
 
@@ -1290,9 +1290,8 @@
     }
 
     function bodyHtml() {
-        // 보수 '—' 안내는 목록에서만 쓴다. 조작부 위가 아니라 바닥의 자료 안내와 함께 둔다 (휴대폰 첫 화면에 카드가 들어오게).
-        const dash = view.tab === 'list' && !ix.byId.has(view.m) ? `<p>${H.lang() === 'ko' ? '게임 자료에서 보상 금액을 확인할 수 없는 임무는 —로 표시합니다.' : 'A dash in the pay column means the amount is unavailable.'}</p>` : '';
-        const source = `<footer class="missions-source">${dash}${H.dataStampHtml(load.data)}<p>${esc(t('dataNote'))}</p>
+        // 보수 금액을 모르는 임무는 목록에서도 '게임 자료에 없음'이라고 적으므로 따로 '—' 안내를 두지 않는다.
+        const source = `<footer class="missions-source">${H.dataStampHtml(load.data)}<p>${esc(t('dataNote'))}</p>
             <p>${esc(t('haulingLink'))} — <a href="#missions?tab=hauling">${esc(t('haulingGo'))}</a></p></footer>`;
         if (view.tab === 'rank') return `${rankHtml()}${source}`;
         if (view.tab === 'path') return `${pathHtml()}${source}`;

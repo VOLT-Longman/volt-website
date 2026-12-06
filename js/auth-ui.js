@@ -93,13 +93,19 @@
         return `<a class="volt-auth-logout" href="${LOGOUT_URL}">${escapeHtml(label)}</a>`;
     }
 
+    // 함대 역할이 없는 계정은 역할 칸을 경고색으로 표시하고, 마이페이지에서 이유와 '권한 다시 확인'을 보여 준다.
+    function roleHtml(state) {
+        const cls = state.roleMissing ? ' class="volt-auth-role-missing"' : '';
+        return `<small${cls}>${escapeHtml(state.roleLabel || '')}</small>`;
+    }
+
     function loggedInDesktopHtml(state) {
         const account = tr('auth.loggedInAs', '{name}님으로 로그인됨', { name: state.displayName || '' });
         return `<div class="volt-auth-user" aria-label="${escapeHtml(account)}">
             ${avatarHtml(state)}
             <a class="volt-auth-user-text" href="#mypage">
                 <strong>${escapeHtml(state.displayName || '')}</strong>
-                <small>${escapeHtml(state.roleLabel || '')}</small>
+                ${roleHtml(state)}
                 ${myPageHint()}
             </a>
             ${logoutLinkHtml()}
@@ -112,7 +118,7 @@
                 ${avatarHtml(state)}
                 <span>
                     <strong>${escapeHtml(state.displayName || '')}</strong>
-                    <small>${escapeHtml(state.roleLabel || '')}</small>
+                    ${roleHtml(state)}
                 </span>
                 ${myPageHint()}
             </a>

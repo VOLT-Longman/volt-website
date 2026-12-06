@@ -1645,6 +1645,8 @@ html[data-direct-entry] #home { display: none; }
 .streamer-description {
     font-size: 13px;
     color: var(--color-text-tertiary);
+    /* 가운데 정렬 카드: 65ch 로 좁힌 글 상자도 가운데에 둔다. */
+    margin-inline: auto;
     margin-bottom: 24px;
     font-style: italic;
 }
@@ -5612,10 +5614,15 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 }
 
 @media (max-width: 768px) {
-    .schedule-rsvp-actions,
     .mypage-list li {
         align-items: stretch;
         flex-direction: column;
+    }
+
+    /* 휴대폰에서도 참가·대기·불참 세 단추를 한 줄에 둔다(높이는 아래 44px 규칙). */
+    .schedule-rsvp-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .mypage-error {
@@ -9507,7 +9514,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 /* A wide table must scroll within its own panel, not size the guide's grid track. */
 .mining-app, .hauling-app { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 
-/* 도우미 도구 화면 공용 틀 (무역 경로 · 시세 · 순회 무역 · 임무 · 제작 설계도). 화면별 스타일은 css/<화면>.css. 계약: docs/helper-tools.md */
+/* 도우미 도구 화면 공용 틀 (무역 경로 · 시세 · 순회 무역 · 임무 · 제작 청사진). 화면별 스타일은 css/<화면>.css. 계약: docs/helper-tools.md */
 /* 도구 화면은 파일·자료를 받은 뒤에 채워진다. 그동안 푸터가 화면 안으로 올라왔다가 밀려 내려가지 않게 자리를 잡아 둔다 (#routes CLS 0.225). */
 .helper-app { min-width: 0; min-height: 100vh; }
 .helper-app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -10899,7 +10906,8 @@ main > .section {
     /* 휴대폰 목록에서도 격납고 별(☆)을 누를 수 있다: 별 44px + 비교 단추를 나란히 둔다 */
     #ships .ship-list .hangar-toggle-btn { width: var(--control-h); height: var(--control-h); margin-inline-end: 0; }
     #ships .ship-list td.ship-list-actions { padding-inline-start: 0; }
-    #ships .ship-row-meta { display: block; }
+    /* 휴대폰 목록: 역할이 잘리지 않게 두 줄까지 보인다 */
+    #ships .ship-row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
     #ships .ship-list :is(th, td):first-child { padding-inline-start: var(--page-gutter); }
     #ships .ship-list :is(th, td):last-child { padding-inline-end: var(--page-gutter); }
     #ships .ship-list .ship-list-name { width: 100%; max-width: 0; }
@@ -11522,3 +11530,43 @@ html:lang(en) .hero-news-heading .v-status-time { position: absolute; width: 1px
 }
 @media (forced-colors: active) { .v-status-dot { border-color: CanvasText; } }
 /* /wave1:patch-status */
+
+/* ==========================================================================
+   계정 상태별 안내 — 확인된 멤버 / 함대 역할 없는 계정
+   ========================================================================== */
+/* 확인된 커뮤니티 멤버에게는 빨간 '가입하기'(헤더·모바일 메뉴·첫 화면)를 숨긴다. 손님·역할 없는 계정에게는 그대로 보인다. */
+body.is-community-member .nav-join-cta,
+body.is-community-member .mobile-menu-join,
+body.is-community-member #home .hero-join-cta { display: none; }
+
+.join-member-note { display: none; }
+body.is-community-member .join-member-note {
+    display: block;
+    margin: var(--space-3) 0 0;
+    color: var(--text-2);
+    font-size: 14px;
+}
+
+/* 헤더의 역할 칸: 함대 역할이 없으면 경고색으로 */
+.volt-auth-user-text small.volt-auth-role-missing,
+.volt-auth-mobile-user small.volt-auth-role-missing { color: var(--volt-orange-light); }
+
+.mypage-role-notice {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--volt-orange);
+    border-radius: var(--radius-sm);
+    background: rgba(232, 72, 47, 0.08);
+}
+.mypage-role-notice p { margin: 0; color: var(--color-text-primary); }
+.mypage-role-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.schedule-rsvp-role-note {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+}
+.schedule-rsvp-role-note[hidden] { display: none; }
+.schedule-rsvp-role-note p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }

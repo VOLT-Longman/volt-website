@@ -2286,6 +2286,7 @@
             status: 'loggedIn',
             displayName: getAuthDisplayName(user),
             roleLabel: getAuthRoleLabel(user),
+            roleMissing: isFleetRoleMissing(),
             avatarUrl: typeof user.avatar_url === 'string' ? user.avatar_url : ''
         });
     }
@@ -2303,21 +2304,37 @@
         return user.display_name || user.username || i18nT('auth.defaultName', 'VOLT 사용자');
     }
 
+    // Discord 역할 이름(권한 확인용 키) → 화면에 보이는 이름. 키는 그대로 두고 표시만 바꾼다.
+    // 운영 권한자는 화면에서 '운영진'이라고 부른다('임원진' 역할 이름은 서버·권한 확인에서 그대로 쓴다).
+    const ROLE_DISPLAY_ORDER = [
+        ['대표이사', '대표이사'],
+        ['감찰', '감찰'],
+        ['임원진', '운영진'],
+        ['HR전략실', 'HR전략실'],
+        ['홍보부', '홍보부'],
+        ['VOLT 함대원', 'VOLT 함대원'],
+        ['손님', '손님'],
+    ];
+
+    // 로그인은 되었지만 서버가 함대 역할을 하나도 주지 않은 계정(역할을 잃었거나 아직 못 받음).
+    // 서버의 일정 참가(requireMember)도 같은 기준(역할 0개)으로 막는다.
+    function isFleetRoleMissing() {
+        return authStatus === 'ready' && authState.loggedIn && (authState.roles || []).length === 0;
+    }
+
     function getAuthRoleLabel(user) {
-        // VOLT 내부 역할명은 고유명사라 언어와 무관하게 그대로 노출한다.
+        // VOLT 내부 역할명은 고유명사라 언어와 무관하게 보여 준다. 목록에 없는 역할(영어 내부 이름 등)은 그대로 내보내지 않는다.
         const roles = Array.isArray(user.roles) ? user.roles : [];
-        if (roles.includes('대표이사')) return '대표이사';
-        if (roles.includes('감찰')) return '감찰';
-        if (roles.includes('임원진')) return '임원진';
-        if (roles.includes('HR전략실')) return 'HR전략실';
-        if (roles.includes('홍보부')) return '홍보부';
-        if (roles.includes('VOLT 함대원')) return 'VOLT 함대원';
-        if (roles.includes('손님')) return '손님';
-        // 알 수 없는 역할이 없을 때의 일반 fallback만 언어별로 표시한다.
-        return roles[0] || i18nT('auth.member', '인증 사용자');
+        if (!roles.length) return i18nT('auth.noFleetRole', '함대 역할 없음');
+        const known = ROLE_DISPLAY_ORDER.find(([role]) => roles.includes(role));
+        return known ? known[1] : i18nT('auth.member', '인증 사용자');
     }
 
     function applyRoleGates() {
+        // 가입 안내(빨간 '가입하기')는 손님과 역할 없는 계정에게만 보인다. 확인된 커뮤니티 멤버에게는 숨긴다.
+        const verified = authStatus === 'ready' && authState.loggedIn;
+        document.body.classList.toggle('is-community-member', verified && authState.communityMember === true);
+        document.body.classList.toggle('is-fleet-role-missing', isFleetRoleMissing());
         applyCommunityGates();
         document.querySelectorAll('[data-requires-auth]').forEach((element) => {
             const locked = authStatus !== 'ready' || !authState.loggedIn;
@@ -2330,6 +2347,8 @@
             const roles = String(element.getAttribute('data-requires-role') || '').split(',').map((role) => role.trim()).filter(Boolean);
             element.hidden = roles.length > 0 && !userHasAnyRole(roles);
         });
+        // 일정 참가 버튼: 로그인했어도 함대 역할이 없으면 막고 이유와 '권한 다시 확인'을 보여 준다(위 로그인 잠금 다음에 적용).
+        window.VOLT_SCHEDULE?.applyRsvpAccess?.();
     }
 
     function userHasAnyRole(roles) {
@@ -2495,6 +2514,7 @@
                 displayName: getAuthDisplayName(user),
                 roleLabel: getAuthRoleLabel(user),
                 isMember: isFleetMember(user),
+                roleMissing: isFleetRoleMissing(),
             },
             hangarShips,
             planner: {
@@ -2756,6 +2776,8 @@
             escapeHtml, tx, i18nT, formatMultilineText, showToast,
             isLoggedIn: () => authState.loggedIn,
             getAuthSubject: () => authState.user?.sub,
+            isRoleMissing: isFleetRoleMissing,
+            refreshAccess: () => recheckAccessNow({ refresh: true }),
             applyRoleGates,
             // 참가 여부를 바꾼 뒤에는 마이페이지의 참가 일정 목록을 다시 받게 한다.
             renderMyPage: () => { window.VOLT_MYPAGE?.invalidateRsvps?.(); renderMyPage(); },
@@ -2823,6 +2845,7 @@
         // 마이페이지 렌더 계층 — 공용 유틸·격납고 제거/함선 상세 콜백 주입.
         window.VOLT_MYPAGE?.init?.({
             retryPreferences: () => { preferencesLoadAttempt = 0; loadUserPreferences(); },
+            refreshAccess: () => recheckAccessNow({ refresh: true }),
             i18nT, escapeHtml, trackEvent, currentLang,
             openShipById: (id) => { const ship = shipById.get(id); if (ship) openShipModal(ship); },
             removeFromHangar: (id) => { if (isInHangar(id)) toggleHangar(id); },

@@ -12,7 +12,9 @@
 (function () {
     'use strict';
 
-    let i18nT, escapeHtml, trackEvent, openShipById, removeFromHangar, currentLang, retryPreferences;
+    let i18nT, escapeHtml, trackEvent, openShipById, removeFromHangar, currentLang, retryPreferences, refreshAccess;
+    // 함대 Discord 초대 주소(커뮤니티 멤버 전용 안내 js/community-access.js 와 같은 주소).
+    const FLEET_DISCORD_URL = 'https://discord.gg/voltstarcitizen';
     // 격납고는 기본 12척만 보여 주고, 더 있으면 '전체 보기'로 펼친다.
     const HANGAR_PREVIEW_COUNT = 12;
     let hangarExpanded = false;
@@ -35,6 +37,7 @@
         removeFromHangar = deps.removeFromHangar;
         currentLang = deps.currentLang;
         retryPreferences = deps.retryPreferences;
+        refreshAccess = deps.refreshAccess;
     }
 
     function t(key, fallback) {
@@ -66,7 +69,7 @@
         }
         container.innerHTML = `${lastState.preferencesLoadError ? `<div class="mypage-card" role="status"><p>${escapeHtml(t('mypage.preferencesLoadFailed'))}</p><button type="button" class="btn btn-secondary" data-mypage-preferences-retry>${escapeHtml(t('mypage.preferencesRetry'))}</button></div>` : ''}<div class="mypage-grid">
             ${renderProfileCard(lastState.profile || {})}
-            <article class="mypage-card"><h3>${escapeHtml(t('mypage.hangarTitle'))}</h3>${renderHangar(lastState.hangarShips || [])}</article>
+            <article class="mypage-card"><h3>${escapeHtml(t('mypage.hangarTitle'))}</h3>${renderHangar(lastState.hangarShips || [], lastState.profile?.roleMissing === true)}</article>
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.plannerTitle'))}</h3>${renderPlanner(lastState.planner)}</article>
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.rsvpTitle'))}</h3><ul class="mypage-list" id="mypage-rsvp-list"><li>${escapeHtml(t('mypage.loading'))}</li></ul></article>
         </div>`;
@@ -131,15 +134,27 @@
                 <dt>${escapeHtml(t('mypage.discordLabel'))}</dt><dd>${escapeHtml(profile.displayName || '')}</dd>
                 <dt>${escapeHtml(t('mypage.roleLabel'))}</dt><dd>${escapeHtml(profile.roleLabel || '')}</dd>
                 <dt>${escapeHtml(t('mypage.memberStatusLabel'))}</dt><dd>${escapeHtml(statusValue)}</dd>
-            </dl>
+            </dl>${profile.roleMissing ? renderRoleMissingNotice() : ''}
         </article>`;
     }
 
-    function renderHangar(ships) {
+    // 로그인은 됐지만 함대 역할이 없는 계정: 무엇이 문제인지와 다음 할 일(역할 받기 → 권한 다시 확인)을 알려 준다.
+    function renderRoleMissingNotice() {
+        return `<div class="mypage-role-notice" role="status">
+                <p>${escapeHtml(t('mypage.roleMissing'))}</p>
+                <div class="mypage-role-actions">
+                    <a class="btn btn-primary" href="${FLEET_DISCORD_URL}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('community.join'))}</a>
+                    <button type="button" class="btn btn-secondary" data-mypage-refresh-access>${escapeHtml(t('community.refresh'))}</button>
+                </div>
+            </div>`;
+    }
+
+    function renderHangar(ships, roleMissing) {
         if (!ships.length) {
+            // 역할이 없으면 함선DB(커뮤니티 멤버 전용)를 열 수 없으므로 그쪽으로 보내지 않는다.
             return `<div class="mypage-empty">
                 <strong>${escapeHtml(t('mypage.hangarEmptyTitle'))}</strong>
-                <p>${escapeHtml(t('mypage.hangarEmptyBody'))}</p>
+                <p>${escapeHtml(t(roleMissing ? 'mypage.hangarEmptyRoleMissing' : 'mypage.hangarEmptyBody'))}</p>
             </div>`;
         }
         const removeLabel = t('mypage.hangarRemove');
@@ -199,6 +214,13 @@
 
     function handleClick(event) {
         if (event.target.closest('[data-mypage-preferences-retry]')) { retryPreferences?.(); return; }
+        const refreshBtn = event.target.closest('[data-mypage-refresh-access]');
+        if (refreshBtn) {
+            refreshBtn.disabled = true;
+            // 결과는 main.js 가 마이페이지를 다시 그려 보여 준다. 그대로면 단추만 다시 연다.
+            Promise.resolve(refreshAccess?.()).finally(() => { if (refreshBtn.isConnected) refreshBtn.disabled = false; });
+            return;
+        }
         const removeBtn = event.target.closest('[data-mypage-hangar-remove]');
         if (removeBtn) {
             event.preventDefault();

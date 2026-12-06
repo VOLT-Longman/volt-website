@@ -19,11 +19,11 @@ const WORDS = {
 // 12:40 UTC = 21:40 KST
 const status = (overrides = {}) => ({ state: 'operational', incident: null, checkedAt: '2026-12-03T12:40:00.000Z', stale: false, source: STATUS_PAGE, ...overrides });
 // wave2a:patch-changes — 지금 자료(4.10.201.48085)는 공개 패치 이름이 아직 확인되지 않아(build-info.json needsName),
-// 짐작한 이름 대신 전체 빌드 번호와 "공개 패치 이름 확인 전"을 적는다. 이름이 확인되면 STAMP 를 이름 꼴로 되돌린다.
+// 짐작한 이름 대신 전체 빌드 번호와 "패치 이름 미정"을 적는다. 이름이 확인되면 STAMP 를 이름 꼴로 되돌린다.
 const GAME_VERSION = '4.10.201.48085';
 const STAMP = {
-    ko: /^게임 자료 기준: 빌드 4\.10\.201\.48085 \(공개 패치 이름 확인 전\) · 2026\.12\.0[3-5] 추출$/,
-    en: /^Game data: build 4\.10\.201\.48085 \(public patch name not confirmed yet\) · extracted 2026-12-0[3-5]$/,
+    ko: /^게임 자료 기준: 빌드 4\.10\.201\.48085 \(패치 이름 미정\) · 2026\.12\.0[3-5] 추출$/,
+    en: /^Game data: build 4\.10\.201\.48085 \(patch name not announced\) · extracted 2026-12-0[3-5]$/,
 };
 const STAMP_BUILD_ONLY = STAMP;
 const STAMP_NAMED = {

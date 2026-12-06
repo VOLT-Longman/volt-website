@@ -89,7 +89,7 @@
             sourceStale: 'UEX 연결이 안 되어 이전에 받아 둔 자료를 보여 줍니다',
             // wave1:patch-status
             stampPatch: '게임 자료 기준: {patch} (빌드 {build})', stampDate: '{date} 추출',
-            stampBuild: '게임 자료 기준: 빌드 {version} (공개 패치 이름 확인 전)', // wave2a:patch-changes — 이름이 없으면 전체 빌드 번호
+            stampBuild: '게임 자료 기준: 빌드 {version} (패치 이름 미정)', // wave2a:patch-changes — 이름이 없으면 전체 빌드 번호
             statusName: 'RSI 서버', statusOperational: '정상', statusPartial: '일부 장애', statusMaintenance: '점검·공지 있음', statusMajor: '장애',
             statusUnknown: '상태 확인 못 함', statusChecking: '상태 확인 중', statusAt: '{time} 확인', statusOpens: '공식 상태 페이지 열기 (새 탭)',
             errLogin: '가격을 보려면 로그인이 필요합니다.',
@@ -128,7 +128,7 @@
             sourceStale: 'UEX could not be reached, showing the copy fetched earlier',
             // wave1:patch-status
             stampPatch: 'Game data: {patch} (build {build})', stampDate: 'extracted {date}',
-            stampBuild: 'Game data: build {version} (public patch name not confirmed yet)', // wave2a:patch-changes
+            stampBuild: 'Game data: build {version} (patch name not announced)', // wave2a:patch-changes
             statusName: 'RSI servers', statusOperational: 'Operational', statusPartial: 'Partial outage', statusMaintenance: 'Maintenance or notice', statusMajor: 'Major outage',
             statusUnknown: 'Could not check', statusChecking: 'Checking', statusAt: 'checked {time}', statusOpens: 'opens the official status page in a new tab',
             errLogin: 'Log in to see prices.',

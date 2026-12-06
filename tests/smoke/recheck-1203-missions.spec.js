@@ -307,3 +307,56 @@ test('H04 · H05 제작: 기본 품질에서는 "보정값 0%" 줄이 없고, �
     await expect(fab(page).locator('.fab-detail [data-act="add"]')).toBeVisible();
     expect(problems).toEqual([]);
 });
+
+test('3차 임무 목록: 보수 금액을 모르면 카드와 표 모두 "게임 자료에 없음"이라고 적고, "—" 안내 줄은 없다', async ({ page }) => {
+    const problems = await open(page, PC, '#missions');
+    await missionsReady(page);
+    const unknownPay = page.locator('.missions-tile .missions-facts dd.is-unknown').first();
+    await expect(unknownPay).toHaveText('게임 자료에 없음');
+    await expect(page.locator('.missions-tile .missions-facts dd').filter({ hasText: /^—$/ })).toHaveCount(0);
+    await expect(page.locator('#missions-app .missions-source')).not.toContainText('—로 표시');
+    await page.locator('[data-ms-view="table"]').click();
+    await expect(page.locator('.missions-table td.is-unknown').first()).toHaveText('게임 자료에 없음');
+    expect(problems).toEqual([]);
+});
+
+test('3차 휴대폰: 정렬 기본값 이름이 잘리지 않고, 탭 네 개가 모두 화면 안에 보인다', async ({ page }) => {
+    await open(page, PHONE, '#missions');
+    await missionsReady(page);
+    const sort = page.locator('#missions-sort');
+    await expect(sort.locator('option[value=""]')).toHaveText('기본 (세력·등급 순)');
+    await expect(sort.locator('option[value=""]')).toHaveAttribute('title', /이벤트 임무는 뒤/);
+    const label = await sort.evaluate((select) => {
+        const probe = document.createElement('span');
+        const style = getComputedStyle(select);
+        probe.style.font = style.font;
+        probe.style.position = 'absolute';
+        probe.style.whiteSpace = 'nowrap';
+        probe.textContent = select.options[select.selectedIndex].text;
+        document.body.append(probe);
+        const width = probe.getBoundingClientRect().width;
+        probe.remove();
+        return { width, room: select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) };
+    });
+    expect(label.width).toBeLessThanOrEqual(label.room);
+    const tabs = page.locator('#missions-app .missions-tabs');
+    expect(await tabs.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+    const boxes = await tabs.locator('.missions-tab').evaluateAll((list) => list.map((tab) => { const box = tab.getBoundingClientRect(); return { left: box.left, right: box.right }; }));
+    expect(boxes).toHaveLength(4);
+    for (const box of boxes) {
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(PHONE.width);
+    }
+});
+
+test('3차 제작: ＋ 단추에 풍선말이 있고, 목록 위에 ＋ 단추가 하는 일을 한 줄로 적는다', async ({ page }) => {
+    await open(page, PC, '?lang=ko#fabricator');
+    const add = fab(page).locator('.fab-list [data-act="add"]').first();
+    await expect(add).toBeVisible({ timeout: 20000 });
+    await expect(add).toHaveAttribute('title', /^모을 재료 목록에 담기: .+/);
+    await expect(fab(page).locator('.fab-addhint')).toHaveText('＋ 단추를 누르면 모을 재료 목록에 담깁니다.');
+    // 담을 수 있는 줄이 하나도 없는 목록에서는 안내 줄도 없다.
+    await fab(page).locator('.fab-tabs [data-id="unavailable"]').click();
+    await expect(fab(page).locator('.fab-list .fab-row').first()).toBeVisible();
+    await expect(fab(page).locator('.fab-addhint')).toHaveCount(0);
+});

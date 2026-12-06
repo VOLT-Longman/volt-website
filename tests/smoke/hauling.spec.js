@@ -44,6 +44,17 @@ test('운송 계약: 미확인 지역 코드 여러 개를 한 번만 표시한�
     await expect(region).toHaveText('지역 미확인');
 });
 
+test('운송 계약: 평판 보상 · 상자 크기 · 소요 시간이 자료에 없으면 "—" 대신 "게임 자료에 없음"이라고 적는다', async ({ page }) => {
+    await mockApi(page, { fleet: true });
+    const fixture = { version: 'test', ranks: [{ name: { ko: '교육생' }, min: 0 }], contractors: { a: { ko: '의뢰처' } }, resources: { gold: { ko: '금' } }, localities: {}, contracts: [{ by: 'a', kind: 'local', min: 0, max: 0, places: [], cargo: [{ resource: 'gold', min: 1, max: 1 }] }] };
+    await page.route('**/data/contracts/hauling.json*', route => route.fulfill({ json: fixture }));
+    await gotoSection(page, '#hauling');
+    const cells = page.locator('.hauling-table tbody tr').first().locator('td');
+    // 4: 예상 소요 시간, 6: 가장 큰 상자, 7: 평판 보상
+    for (const index of [3, 5, 6]) await expect(cells.nth(index)).toContainText('게임 자료에 없음');
+    await expect(page.locator('.hauling-table tbody')).not.toContainText('—');
+});
+
 test('운송 계약: 등급을 고르면 그 등급에서 받을 수 있는 계약만 남는다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await openHauling(page);

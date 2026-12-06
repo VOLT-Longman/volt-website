@@ -37,9 +37,11 @@
             build: '비교할 빌드',
             buildPair: '{from} → {to}',
             patchName: '{patch} (빌드 {build})',
-            buildOnly: '빌드 {version} (공개 패치 이름 확인 전)',
+            buildOnly: '패치 이름 미정 (빌드 {version})',
+            buildShortUnnamed: '빌드 {build} (이름 미정)',
             noPrevious: '이전 빌드 없음',
-            compared: '{from}과(와) 비교',
+            current: '이번: {to}',
+            compared: '비교 대상: {from}',
             generated: '{date} 비교',
             filters: '필터',
             category: '분류',
@@ -78,9 +80,11 @@
             build: 'Build to compare',
             buildPair: '{from} → {to}',
             patchName: '{patch} (build {build})',
-            buildOnly: 'build {version} (public patch name not confirmed yet)',
+            buildOnly: 'Patch name TBD (build {version})',
+            buildShortUnnamed: 'build {build} (name TBD)',
             noPrevious: 'no previous build',
-            compared: 'compared with {from}',
+            current: 'This build: {to}',
+            compared: 'Compared with: {from}',
             generated: 'compared {date}',
             filters: 'Filters',
             category: 'Category',
@@ -166,6 +170,14 @@
         const row = state.info?.builds?.[version];
         const patch = row?.confirmed === true && typeof row.patch === 'string' && row.patch ? row.patch : '';
         return patch ? t('patchName', { patch, build: String(row.build || version.split('.').pop()) }) : t('buildOnly', { version });
+    }
+    /** 빌드 고르기 칸의 짧은 이름(휴대폰 356px 에 들어가게). 확인된 패치 이름, 없으면 빌드 번호 끝자리 + "이름 미정". */
+    function buildShortLabel(version) {
+        if (!version) return t('noPrevious');
+        const row = state.info?.builds?.[version];
+        if (row?.confirmed === true && typeof row.patch === 'string' && row.patch) return row.patch;
+        const build = String(row?.build || version.split('.').pop());
+        return t('buildShortUnnamed', { build });
     }
     function itemName(entry) {
         const name = entry.name || {};
@@ -282,7 +294,8 @@
     }
     function filterBar() {
         const buildSelect = el('select', { id: 'patch-build', class: 'v-field' }, state.index.builds.map((row) => {
-            const option = el('option', { value: row.to }, t('buildPair', { from: buildLabel(row.from), to: buildLabel(row.to) }));
+            // 고르기 칸에는 짧은 이름, 전체 이름(빌드 번호 전체)은 title 과 제목 줄에 둔다.
+            const option = el('option', { value: row.to, title: t('buildPair', { from: buildLabel(row.from), to: buildLabel(row.to) }) }, t('buildPair', { from: buildShortLabel(row.from), to: buildShortLabel(row.to) }));
             if (row.to === state.build) option.selected = true;
             return option;
         }));
@@ -345,7 +358,7 @@
         root.replaceChildren(
             el('div', { class: 'patch-notice' }, el('p', {}, t('notice'))),
             el('div', { class: 'patch-head' },
-                el('p', { class: 'patch-title-line' }, el('strong', {}, buildLabel(data.to?.gameVersion)), ' ', el('span', {}, t('compared', { from: buildLabel(data.from?.gameVersion) }))),
+                el('p', { class: 'patch-title-line' }, el('strong', {}, t('current', { to: buildLabel(data.to?.gameVersion) })), ' ', el('span', {}, t('compared', { from: buildLabel(data.from?.gameVersion) }))),
                 Number.isFinite(generated) ? el('p', { class: 'patch-meta' }, t('generated', { date: new Date(generated).toISOString().slice(0, 10) })) : null),
             H.dataStamp ? H.dataStamp({ gameVersion: data.to?.gameVersion, builtAt: data.to?.builtAt }) : null,
             filterBar(),

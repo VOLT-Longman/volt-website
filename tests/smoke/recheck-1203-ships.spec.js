@@ -66,7 +66,7 @@ test.describe('재점검 1203 · 함선DB 검색', () => {
         await searchShips(page, 'hull');
         await expect.poll(async () => (await ids(page)).slice(0, 5).sort()).toEqual(['hull-a', 'hull-b', 'hull-c', 'hull-d', 'hull-e']);
         expect(await ids(page)).not.toContain('600i-explorer');
-        await expect(page.locator('#ship-search')).toHaveAttribute('placeholder', '함선명·제조사·역할·설명 검색');
+        await expect(page.locator('#ship-search')).toHaveAttribute('placeholder', '함선·제조사·역할 검색');
     });
 });
 

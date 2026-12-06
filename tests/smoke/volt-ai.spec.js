@@ -130,7 +130,7 @@ test.describe('VOLT AI (M1)', () => {
         });
         await gotoSection(page, '#ai');
 
-        await expect(page.locator('.volt-ai-status-badge')).toHaveText('BETA');
+        await expect(page.locator('.volt-ai-status-badge')).toHaveText('베타');
         const input = page.locator('#volt-ai-input');
         await expect(input).toBeEnabled();
         await input.fill('화물 100 SCU 이상 함선 추천');
@@ -194,4 +194,58 @@ test('Assisted beta discloses Cloudflare processing and preserves data-only fall
     await page.locator('#volt-ai-input').press('Enter');
     await expect(page.locator('.volt-ai-note')).toContainText('조회 데이터로 안내');
     await expect(page.locator('.volt-ai-source-card')).toBeVisible();
+});
+
+test.describe('VOLT AI 3차 점검', () => {
+    test('휴대폰 함대원: 빠른 질문 단추가 입력 칸 바로 위에 있고, 첫 화면 안에 보인다', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await mockApi(page, { loggedIn: true });
+        await mockAiConfig(page);
+        await gotoSection(page, '#ai');
+        const input = page.locator('#volt-ai-input');
+        await expect(input).toBeEnabled();
+        await expect(input).toHaveAttribute('placeholder', '예: 화물 함선 추천');
+        const quick = page.locator('#volt-ai-form .volt-ai-quick');
+        await expect(quick.locator('.volt-ai-example')).toHaveCount(4);
+        await expect(page.locator('.volt-ai-sidebar .volt-ai-example')).toHaveCount(0);
+        const order = await page.evaluate(() => {
+            const row = document.querySelector('#volt-ai-form .volt-ai-quick').getBoundingClientRect();
+            const field = document.querySelector('#volt-ai-input').getBoundingClientRect();
+            return { rowBottom: row.bottom, fieldTop: field.top, rowRight: row.right };
+        });
+        expect(order.rowBottom).toBeLessThanOrEqual(order.fieldTop);
+        expect(order.rowRight).toBeLessThanOrEqual(390);
+        // 단추를 누르면 질문이 입력 칸에 들어간다.
+        await quick.getByRole('button', { name: '금 시세' }).click();
+        await expect(input).toHaveValue('금 시세');
+        // 첫 안내는 짧다(세 문장 남짓).
+        const intro = await page.locator('#volt-ai-messages .volt-ai-message-bubble').first().textContent();
+        expect(intro.length).toBeLessThan(160);
+        // 언어를 바꿔 다시 그려도 단추가 두 벌이 되지 않는다.
+        await page.evaluate(() => window.VOLT_I18N.setLang('en'));
+        await expect(page.locator('#ai .volt-ai-example')).toHaveCount(4);
+        await expect(quick.locator('.volt-ai-example').first()).toHaveText('Recommend cargo ships');
+        // 넓은 화면으로 바꾸면 도구 묶음으로 돌아간다.
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(page.locator('.volt-ai-sidebar .volt-ai-example')).toHaveCount(4);
+        await expect(page.locator('#volt-ai-form .volt-ai-quick')).toHaveCount(0);
+    });
+
+    test('배지: 꺼져 있으면 화면 · 메뉴 모두 "준비 중", 켜져 있으면 모두 "베타"', async ({ page }) => {
+        await mockApi(page, { loggedIn: true });
+        await mockAiConfig(page, { enabled: false });
+        await gotoSection(page, '#ai');
+        await expect(page.locator('.volt-ai-status-badge')).toHaveText('준비 중');
+        await expect(page.locator('.volt-ai-chat-badge')).toHaveText('준비 중');
+        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('준비 중');
+    });
+
+    test('배지: 켜져 있는 함대원 화면은 화면 · 메뉴 모두 "베타"', async ({ page }) => {
+        await mockApi(page, { loggedIn: true });
+        await mockAiConfig(page);
+        await gotoSection(page, '#ai');
+        await expect(page.locator('.volt-ai-status-badge')).toHaveText('베타');
+        await expect(page.locator('.volt-ai-chat-badge')).toHaveText('베타');
+        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('베타');
+    });
 });

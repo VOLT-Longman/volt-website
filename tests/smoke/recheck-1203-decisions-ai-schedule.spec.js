@@ -69,8 +69,8 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
         for (const selector of ['#volt-ai-send', '#volt-ai-new-chat', '#ai .volt-ai-example']) {
             await expect(page.locator(selector).first()).toHaveAttribute('title', '로그인 후 사용할 수 있습니다');
         }
-        // 메뉴의 배지는 그대로다.
-        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('BETA');
+        // 메뉴의 배지는 기능의 상태(베타)를 말한다 — 화면 배지와 같은 한국어로 적는다.
+        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('베타');
         await join.click();
         await expect.poll(() => page.evaluate(() => location.hash)).toBe('#join');
         await expect(page.locator('#join')).toHaveClass(/active/);
@@ -113,7 +113,7 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
         await expect(page.locator('#volt-ai-input')).toBeEnabled();
         await expect(page.locator('#volt-ai-messages .volt-ai-guest')).toHaveCount(0);
         await expect(page.locator('#volt-ai-messages .volt-ai-message')).toHaveCount(1);
-        await expect(page.locator('#ai .volt-ai-status-badge')).toHaveText('BETA');
+        await expect(page.locator('#ai .volt-ai-status-badge')).toHaveText('베타');
         await expect(page.locator('#volt-ai-send')).not.toHaveAttribute('title', /.+/);
     });
 

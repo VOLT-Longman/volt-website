@@ -28,15 +28,15 @@
     const TEXT = {
         ko: {
             loading: '개인 장비 자료를 불러오는 중입니다…', loadError: '개인 장비 자료를 불러오지 못했습니다.', retry: '다시 시도',
-            weapon: '무기', armor: '방어구', views: '장비 종류', search: '이름 검색 (스킨·버전 포함)', searchLabel: '검색', all: '전체',
+            weapon: '무기', armor: '방어구', views: '장비 종류', search: '이름·스킨 검색', searchLabel: '검색', all: '전체',
             kinds: '무기 종류', pistol: '권총', smg: '기관단총', rifle: '소총', lmg: '경기관총', hmg: '중기관총', shotgun: '산탄총', sniper: '저격소총', launcher: '발사기', crossbow: '석궁', tool: '도구',
-            slot: '부위', helmet: '헬멧', core: '몸통 (코어)', arms: '팔', legs: '다리', undersuit: '언더수트', backpack: '배낭', allSlots: '부위 전체',
-            armorClass: '아머 종류', light: '라이트 아머', medium: '미디움 아머', heavy: '헤비 아머', allClasses: '아머 종류 전체', noClass: '분류 없음',
-            sort: '정렬', sortDefault: '기본', sortDps: '이론 DPS 높은 순', sortPrice: '최저가 낮은 순', sortCut: '피해 감소 높은 순', sortStore: '수납공간 큰 순',
+            slot: '부위', helmet: '헬멧', core: '몸통 (코어)', arms: '팔', legs: '다리', undersuit: '언더수트', backpack: '배낭',
+            armorClass: '아머 종류', light: '라이트 아머', medium: '미디움 아머', heavy: '헤비 아머', noClass: '분류 없음',
+            sort: '정렬', sortDefault: '기본',
             name: '이름', kind: '종류', damage: '한 발 피해', rate: '분당 발사 수', dps: '이론 DPS', mag: '탄창', speed: '탄속', range: '사거리', price: '최저가',
             cut: '피해 감소', temp: '견디는 온도', rad: '방사선 용량', store: '수납공간', variantsCount: '스킨·버전 {count}종', oneVariant: '1개 버전',
             physical: '물리', energy: '에너지', distortion: '디스토션', thermal: '열', biochemical: '생화학', stun: '기절',
-            pick: '장비를 선택하면 성능, 스킨·버전, 판매처를 볼 수 있습니다.', noResult: '맞는 장비가 없습니다.', more: '{count}개 더 보기', count: '{count}종',
+            pick: '장비를 선택하면 성능, 스킨·버전, 판매처를 볼 수 있습니다.', more: '{count}개 더 보기', count: '{count}종',
             modes: '발사 방식', mode: '방식', single: '단발', rapid: '연사', burst: '점사', charged: '충전', beam: '빔', sequence: '순차 발사', other: '기타',
             pulls: '방아쇠 한 번에 {shots}발 · 분당 {pulls}회', burstShots: '{count}점사', pellets: '산탄 {count}발', chargeTime: '충전 {time}초',
             basisSequence: '발사 순서의 대기 시간으로 계산한 값', basisAutomatic: '게임 파일 값', basisUpper: '최대 한도 — 장전·충전 동작 때문에 실제는 더 느릴 수 있음',
@@ -58,19 +58,19 @@
             imageCredit: '장비 이미지: Star Citizen Wiki 기여자들 (이미지마다 만든 사람과 이용 조건 표시)', imageAlt: '{name} 게임 화면',
             imageExample: '이미지 예시: {name} · 선택한 스킨·버전과 색상이 다를 수 있습니다.', imageResize: '위키가 제공한 축소 사본', imageRecompressed: '위키가 제공한 축소 사본을 다시 압축', backList: '목록으로 돌아가기', pricePartial: '일부 분류의 가격을 불러오지 못했습니다.',
             toolNote: '도구의 기본 탄약 참조는 실제 기능의 성능으로 검증되지 않아 공격 수치를 표시하지 않습니다.', specialMode: '별도 게임 모드 설정',
-            scrollHint: '표를 좌우로 밀어 나머지 수치와 가격을 비교하세요.',
+            scrollHint: '표를 좌우로 밀어 나머지 수치와 가격을 비교하세요.', upperNote: '≤ 표시는 게임 자료상 상한값입니다. 장전·충전 동작 때문에 실제로는 더 느릴 수 있습니다.',
         },
         en: {
             loading: 'Loading personal gear…', loadError: 'Personal gear data could not be loaded.', retry: 'Retry',
-            weapon: 'Weapons', armor: 'Armor', views: 'Gear type', search: 'Search by name (variants included)', searchLabel: 'Search', all: 'All',
+            weapon: 'Weapons', armor: 'Armor', views: 'Gear type', search: 'Search name or skin', searchLabel: 'Search', all: 'All',
             kinds: 'Weapon type', pistol: 'Pistol', smg: 'SMG', rifle: 'Rifle', lmg: 'LMG', hmg: 'HMG', shotgun: 'Shotgun', sniper: 'Sniper', launcher: 'Launcher', crossbow: 'Crossbow', tool: 'Tool',
-            slot: 'Slot', helmet: 'Helmet', core: 'Core', arms: 'Arms', legs: 'Legs', undersuit: 'Undersuit', backpack: 'Backpack', allSlots: 'All slots',
-            armorClass: 'Class', light: 'Light', medium: 'Medium', heavy: 'Heavy', allClasses: 'All classes', noClass: 'No class',
-            sort: 'Sort', sortDefault: 'Default', sortDps: 'Highest theoretical DPS', sortPrice: 'Lowest price', sortCut: 'Highest damage reduction', sortStore: 'Largest storage',
+            slot: 'Slot', helmet: 'Helmet', core: 'Core', arms: 'Arms', legs: 'Legs', undersuit: 'Undersuit', backpack: 'Backpack',
+            armorClass: 'Class', light: 'Light', medium: 'Medium', heavy: 'Heavy', noClass: 'No class',
+            sort: 'Sort', sortDefault: 'Default',
             name: 'Name', kind: 'Type', damage: 'Damage/shot', rate: 'Rate (rpm)', dps: 'Theoretical DPS', mag: 'Magazine', speed: 'Velocity', range: 'Range', price: 'Lowest price',
             cut: 'Damage reduction', temp: 'Temperature range', rad: 'Radiation capacity', store: 'Storage', variantsCount: '{count} variants', oneVariant: 'Single item',
             physical: 'Physical', energy: 'Energy', distortion: 'Distortion', thermal: 'Thermal', biochemical: 'Biochemical', stun: 'Stun',
-            pick: 'Pick an item to see its stats, variants and shops.', noResult: 'No gear matches.', more: 'Show {count} more', count: '{count} groups',
+            pick: 'Pick an item to see its stats, variants and shops.', more: 'Show {count} more', count: '{count} groups',
             modes: 'Fire modes', mode: 'Mode', single: 'Single', rapid: 'Auto', burst: 'Burst', charged: 'Charged', beam: 'Beam', sequence: 'Sequence', other: 'Other',
             pulls: '{shots} shots per pull · {pulls} pulls/min', burstShots: '{count}-round burst', pellets: '{count} pellets', chargeTime: '{time} s charge',
             basisSequence: 'Computed from the delays in the firing sequence', basisAutomatic: 'Game file value', basisUpper: 'Upper bound — reload or charge animations can make it slower',
@@ -92,7 +92,7 @@
             imageCredit: 'Gear images: Star Citizen Wiki contributors (author and licence shown with each image)', imageAlt: 'In-game view of {name}',
             imageExample: 'Example image: {name}. Colour may differ from the selected variant.', imageResize: 'Thumbnail provided by the wiki', imageRecompressed: 'Wiki thumbnail, recompressed', backList: 'Back to list', pricePartial: 'Prices for some categories could not be loaded.',
             toolNote: 'The default ammo references on tools are not verified as functional performance, so combat stats are not shown.', specialMode: 'Separate game-mode configuration',
-            scrollHint: 'Swipe the table sideways to compare the remaining stats and prices.',
+            scrollHint: 'Swipe the table sideways to compare the remaining stats and prices.', upperNote: '≤ marks an upper bound from the game data. Reload or charge animations can make it slower.',
         },
     };
     Object.assign(TEXT.ko, { filters: '상세 필터', resetFilters: '필터 초기화', shopOnly: '상점에서 구매 가능한 장비만', shopOnlyNote: '스킨·버전 중 하나 이상을 상점에서 살 수 있는 장비', damageType: '피해 종류', minMag: '최소 탄창 용량', maxMass: '최대 무게 (kg)', minStore: '최소 수납공간 (µSCU)', environment: '사용할 온도 (°C)', filterCount: '필터 {count}개', matched: '{count} / {total}종', filterEmpty: '조건에 맞는 장비가 없습니다. 필터를 줄여 보세요.', allMakers: '모든 제조사', priceRetry: '판매처 다시 조회' });
@@ -421,16 +421,18 @@
     const variantsTag = (group) => { const tag = nameTag(state.view, group); return `<small class="gear-muted">${esc(variantsText(group))}${group.specialMode ? ` · ${esc(text('specialMode'))}` : ''}${tag?.kind === 'skins' || tag?.kind === 'nth' ? ` · ${esc(tag.text)}` : ''}</small>`; };
     // 휴대폰 한 줄 목록에서는 아머 종류 칸을 따로 두지 않고 이름 아래 줄에 적는다(종류가 없으면 생략).
     const rowButton = (group) => `<div class="gear-item-name">${thumbOf(group)}<div><button type="button" class="gear-rowbtn" data-gear-pick="${esc(group.id)}" aria-pressed="${state.selected[state.view] === group.id}">${esc(label(group.name))}</button>${lang() === 'ko' && group.name.ko ? `<small class="gear-english">${esc(group.name.en)}</small>` : ''}${group.cls ? `<small class="gear-muted gear-row-class">${esc(text(group.cls))}</small>` : ''}${nonCombat(group) ? `<small class="gear-toy-label"><span class="gear-tag">${esc(text('toyTag'))}</span></small>` : ''}${variantsTag(group)}</div></div>`;
+    // '≤' = 게임 자료상 상한값. 목록에서도 뜻을 알 수 있게 풍선말을 달고, 표 아래에 한 줄 설명을 둔다(upperNote).
+    const upperMark = () => `<abbr class="gear-upper" title="${esc(text('basisUpper'))}">≤</abbr> `;
     function rateCell(mode) {
         if (!mode) return text('unknown');
         if (mode.beam) return esc(text('beam'));
-        return `${mode.basis === 'upperBound' ? '≤ ' : ''}${esc(num(mode.rpm))}`;
+        return `${mode.basis === 'upperBound' ? upperMark() : ''}${esc(num(mode.rpm))}`;
     }
     function weaponRows(list) {
         return `<thead><tr><th scope="col">${esc(text('name'))}</th><th scope="col" class="is-num gear-metric">${esc(text('dps'))}</th><th class="gear-secondary-col" scope="col">${esc(text('kind'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('damage'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('rate'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('mag'))}</th><th scope="col" class="is-num gear-secondary-col">${esc(text('speed'))}</th><th scope="col" class="is-num" data-asc-first>${esc(text('price'))}</th></tr></thead>
             <tbody>${list.map((group) => { const mode = bestMode(group); const damage = group.combatVerified === false ? 0 : totalDamage(group.ammo?.dmg); const dps = dpsOf(group); const toy = nonCombat(group); return `<tr class="${state.selected.weapon === group.id ? 'is-selected' : ''}">
                 <th scope="row">${rowButton(group)}</th>
-                <td class="is-num gear-metric">${toy ? `<small class="gear-muted">${esc(text('notRanked'))}</small>` : dps ? `${mode?.basis === 'upperBound' ? '≤ ' : ''}${esc(num(dps))}` : esc(text('unknown'))}</td>
+                <td class="is-num gear-metric">${toy ? `<small class="gear-muted">${esc(text('notRanked'))}</small>` : dps ? `${mode?.basis === 'upperBound' ? upperMark() : ''}${esc(num(dps))}` : esc(text('unknown'))}</td>
                 <td class="gear-secondary-col"><span class="gear-tag">${esc(text(group.kind))}</span></td>
                 <td class="is-num gear-secondary-col">${damage ? `${esc(num(damage, 1))}${mode?.pellets ? ` × ${esc(mode.pellets)}` : ''}` : toy ? `<small class="gear-muted">${esc(text('noData'))}</small>` : esc(text('unknown'))}</td>
                 <td class="is-num gear-secondary-col">${rateCell(mode)}</td>
@@ -457,6 +459,7 @@
         return `<p class="gear-count" role="status">${esc(text('matched', { count: num(rows.length), total: num(groupsOf(state.view).length) }))}</p>
             <p class="gear-scroll-hint">${esc(text('scrollHint'))}</p>
             <div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text(state.view))}"><table class="gear-table" data-sort-source="${sortId()}">${state.view === 'weapon' ? weaponRows(shown) : armorRows(shown)}</table></div>
+            ${state.view === 'weapon' && shown.some((group) => !nonCombat(group) && bestMode(group)?.basis === 'upperBound') ? `<p class="gear-note gear-upper-note">${esc(text('upperNote'))}</p>` : ''}
             ${rows.length > shown.length ? `<button type="button" class="btn btn-secondary gear-more" data-gear-more>${esc(text('more', { count: num(rows.length - shown.length - PAGE <= PAGE / 2 ? rows.length - shown.length : PAGE) }))}</button>` : ''}`;
     }
 

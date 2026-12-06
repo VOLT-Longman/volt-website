@@ -1902,3 +1902,24 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-ore-traits dt { font-size: 12px; color: var(--color-text-secondary); }
 #loadout .loadout-ore-traits dd { margin: 0; font-size: 15px; font-weight: 700; }
 #loadout .loadout-ore .loadout-note { margin: 8px 0 0; }
+
+/* 휴대폰(720px 이하) 손가락 크기: 전력 칸 · 보기 체크 상자 · UEX 출처 링크는 40px 이상, 단추 줄은 화면 밖으로 잘리지 않게 줄을 바꾼다. */
+@media (max-width: 720px) {
+    #loadout .loadout-power-pips > button:not(.is-minimum):not(.loadout-power-device),
+    #loadout .loadout-dashboard .loadout-power-pips > button:not(.is-minimum) { flex: 0 0 auto; min-height: 40px; max-height: none; }
+    /* 최소 전력 묶음(켜고 끄는 큰 칸)은 추가 칸(40px)의 두 배보다 크게 두어 구분을 유지한다. */
+    #loadout .loadout-power-pips > button.is-minimum,
+    #loadout .loadout-dashboard .loadout-power-pips button.loadout-power-device { min-height: 84px; max-height: none; }
+    #loadout .loadout-power-pips, #loadout .loadout-power-pips.has-devices { min-height: 0; }
+    #loadout .loadout-view-tools label { min-height: 44px; padding-inline: var(--space-1); }
+    #loadout .loadout-view-tools input[type="checkbox"] { width: 22px; height: 22px; margin: 0; }
+    #loadout .loadout-sources a { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; padding: 0 var(--space-2); }
+    #loadout .loadout-identity .volt-tool-links { flex-wrap: wrap; overflow-x: visible; }
+    #loadout .loadout-identity .volt-tool-links button { flex: 1 1 auto; }
+    #main-content #loadout .loadout-tabs { flex-wrap: wrap; overflow-x: visible; }
+    #main-content #loadout .loadout-tabs > .loadout-tab { flex: 1 1 auto; padding: 0 var(--space-2); }
+}
+@media (max-width: 420px) {
+    /* 390px 휴대폰에서 다섯 탭이 한 줄에 들어가게 글자와 여백을 조금 줄인다(넘치면 위 규칙대로 줄을 바꾼다). */
+    #main-content #loadout .loadout-tabs > .loadout-tab { padding: 0 6px; font-size: 13px; }
+}

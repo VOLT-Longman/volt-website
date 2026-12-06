@@ -163,7 +163,8 @@ test('가격 기준 고르기는 한 번 왕복 · 시세 · 여러 곳 돌기 �
     expect(await texts('#tours-app [data-k="age"]')).toEqual(routes);
     await gotoSection(page, '#trade-planner');
     await expect(page.locator('#journey-price-age')).toHaveCount(1);
-    expect(await texts('#journey-price-age')).toEqual(routes);
+    // 무역플래너 칸은 좁아서 '(기본)' 꼬리표만 뺀다. 고르는 값과 순서는 같다.
+    expect(await texts('#journey-price-age')).toEqual(routes.map((label) => label.replace(/ \(기본\)$/, '')));
 });
 
 // ── 무역플래너 ────────────────────────────────────────────────────────────
@@ -258,6 +259,14 @@ test('무역플래너: 자금 칸은 다른 무역 화면처럼 쉼표 숫자로
     await page.locator('.journey-budget-quick button').first().click();
     await expect(budget).toHaveValue('2,100,000');
     await expect(page.locator('#journey-budget-error')).toBeHidden();
+    // 다른 무역 화면과 같은 공용 빠른 단추(+10만 · +100만 · 제한 없음)다.
+    await expect(page.locator('.journey-budget-quick button')).toHaveText(['+10만', '+100만', '제한 없음']);
+    await page.locator('#journey-budget-0').click();
+    await expect(budget).toHaveValue('');
+    expect((await sharedState(page)).budget).toBeNull();
+    await page.locator('#journey-budget-1000000').click();
+    await expect(budget).toHaveValue('1,000,000');
+    expect((await sharedState(page)).budget).toBe(1000000);
     await expect(page.locator('label.journey-mode')).toContainText('거래 방식');
 });
 
@@ -435,4 +444,87 @@ test('무역플래너 (휴대폰): 후보 목록은 안쪽 스크롤 상자가 �
         expect(list.overflow).toBe('visible');
     }
     await expect(page.locator('[data-uex-more="buy"]')).toBeVisible();
+});
+
+// ── 2026-12-07 화면 점검: 무역 화면 글 · 칸 정리 ─────────────────────────────
+test('여러 곳 돌기 · 혼합 적재: 함선을 안 골랐으면 위의 "내 함선" 칸을 가리킨다', async ({ page }) => {
+    await prepare(page, { state: { ...MAX, ship: null } });
+    await gotoSection(page, '#tours');
+    await expect(page.locator('#tours-app')).toContainText('먼저 위의 "내 함선"에서 함선을 고르세요.');
+    await expect(page.locator('#tours-app')).not.toContainText('"내 조건"에서 함선');
+});
+
+test('한 번 왕복: 예산을 비워 두면 예산 안내가 같은 말을 두 번 하지 않는다', async ({ page }) => {
+    await prepare(page, { state: { ...MAX, budget: null } });
+    await gotoSection(page, '#routes');
+    await expect(page.locator('#routes-budget-hint')).toHaveText('예: 500k, 2m, 200만. 비워 두면 돈으로 수량을 줄이지 않습니다.');
+    await page.locator('#routes-budget').fill('200만');
+    await page.locator('#routes-budget').press('Tab');
+    await expect(page.locator('#routes-budget-hint')).toContainText('2,000,000');
+});
+
+test('시세 (휴대폰): 예산 칸 자리 글은 짧은 예이고, 긴 설명은 칸 아래 줄에 있다', async ({ page }) => {
+    await prepare(page, { viewport: PHONE, state: { ...MAX, budget: null } });
+    await gotoSection(page, '#market');
+    const field = page.locator('#market-my-money');
+    await expect(field).toHaveAttribute('placeholder', '예: 100만');
+    await expect(page.locator('#market-my-money-hint')).toHaveText('비워 두면 돈 제한 없이 계산합니다.');
+    await expect(field).toHaveAttribute('aria-describedby', 'market-my-money-hint');
+    // 자리 글이 칸 안에 다 들어간다.
+    const fits = await field.evaluate((input) => {
+        const probe = document.createElement('span');
+        const style = getComputedStyle(input);
+        probe.textContent = input.placeholder; probe.style.font = style.font; probe.style.position = 'absolute'; probe.style.whiteSpace = 'nowrap';
+        document.body.append(probe); const width = probe.getBoundingClientRect().width; probe.remove();
+        return width <= input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    });
+    expect(fits).toBe(true);
+});
+
+test('시세 · 화물선 선택: 아래 화물칸 보기는 위의 "내 함선"을 따라가고, 다른 함선 보기로 적혀 있다', async ({ page }) => {
+    await prepare(page);
+    await gotoSection(page, '#market?tab=ships');
+    const hold = page.locator('#market-app [data-k="hold-ship"]');
+    await expect(hold).toHaveValue(await page.locator('#market-app [data-k="my-ship"]').inputValue());
+    await expect(hold).toHaveValue('freelancer-max');
+    await expect(page.locator('#market-app [data-market-hold] .market-field > span')).toHaveText('다른 함선 화물칸 보기');
+    await expect(page.locator('#market-app [data-k="hold-follow"]')).toHaveCount(0);
+});
+
+test('시세 · 화물선 선택: 내 함선이 없으면 아래 칸은 "함선 선택"이고 위 칸을 고르라고 알린다', async ({ page }) => {
+    await prepare(page, { state: { ...MAX, ship: null } });
+    await gotoSection(page, '#market?tab=ships');
+    await expect(page.locator('#market-app [data-market-hold] .market-field > span')).toHaveText('함선 선택');
+    await expect(page.locator('#market-app [data-k="hold-follow"]')).toHaveText('위의 "내 함선"을 고르면 여기에도 그 함선의 화물칸이 나옵니다.');
+});
+
+test('무역플래너 (휴대폰): 가격 기준 칸의 글이 화살표 밑으로 들어가지 않는다', async ({ page }) => {
+    await planner(page, { viewport: PHONE });
+    const select = page.locator('#journey-price-age');
+    await expect(select.locator('option:checked')).toHaveText('3일 이내');
+    const room = await select.evaluate((node) => {
+        const probe = document.createElement('span');
+        const style = getComputedStyle(node);
+        probe.textContent = node.selectedOptions[0].textContent; probe.style.font = style.font; probe.style.position = 'absolute'; probe.style.whiteSpace = 'nowrap';
+        document.body.append(probe); const width = probe.getBoundingClientRect().width; probe.remove();
+        return node.clientWidth - parseFloat(style.paddingLeft) - width;
+    });
+    // 화살표 자리(약 20px)가 남는다.
+    expect(room).toBeGreaterThanOrEqual(20);
+});
+
+test('무역플래너 (휴대폰): 예산 빠른 단추 셋이 서로 겹치지 않고 예산 칸 안에 있다', async ({ page }) => {
+    await planner(page, { viewport: PHONE });
+    const buttons = page.locator('.journey-budget-quick button');
+    await expect(buttons).toHaveText(['+10만', '+100만', '제한 없음']);
+    const boxes = await buttons.evaluateAll((nodes) => nodes.map((node) => {
+        const rect = node.getBoundingClientRect(); const cell = node.closest('.journey-budget-cell').getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, inside: rect.left >= cell.left - 1 && rect.right <= cell.right + 1, clipped: node.scrollWidth > node.clientWidth + 1 };
+    }));
+    for (const box of boxes) { expect(box.inside).toBe(true); expect(box.clipped).toBe(false); }
+    for (let i = 0; i < boxes.length; i += 1) for (let j = i + 1; j < boxes.length; j += 1) {
+        const [a, b] = [boxes[i], boxes[j]];
+        const overlap = a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        expect(overlap, `${i}-${j}`).toBe(false);
+    }
 });

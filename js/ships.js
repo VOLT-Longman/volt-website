@@ -960,7 +960,8 @@
                 el('span', { class: 'ship-row-title' },
                     el('button', { type: 'button', class: 'ship-name-btn', 'data-open-ship-id': ship.id, 'aria-label': `${name} ${i18nT('ships.viewDetail', '상세 보기')}` }, name),
                     secondary ? el('span', { class: 'ship-row-en' }, secondary) : null,
-                    el('span', { class: 'ship-row-meta' }, [maker, size, role].filter(Boolean).join(' · '))))),
+                    // 휴대폰 목록의 한 줄 요약: 잘려도 쓸모 있는 역할을 앞에 둔다(역할 · 크기 · 제조사). 전체 글은 title 로도 남긴다.
+                    el('span', { class: 'ship-row-meta', title: [role, size, maker].filter(Boolean).join(' · ') }, [role, size, maker].filter(Boolean).join(' · '))))),
             el('td', { class: 'is-wide' }, maker),
             el('td', { class: 'is-wide' }, size || '—'),
             el('td', { class: 'is-wide' }, role || '—'),

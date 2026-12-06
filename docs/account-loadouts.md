@@ -1,6 +1,6 @@
 # 계정 저장: 로드아웃 (wave2a:account-save)
 
-로그인한 **멤버**(Discord 역할이 하나 이상 있는 계정, `requireMember`)가 로드아웃을 계정에 보관해 다른 기기에서도 불러오게 한다.
+로그인한 **멤버**(커뮤니티 멤버 역할이 있는 계정, `requireCommunityMember`)가 로드아웃을 계정에 보관해 다른 기기에서도 불러오게 한다.
 브라우저 저장(`localStorage`의 `volt-loadout-v1`)은 그대로 두고, 계정 저장은 그 위에 더한다. 장바구니·제작 목록·저장 경로는 아직 브라우저 저장만 쓴다.
 
 ## 운영 상태 — 마이그레이션 0020은 아직 운영 D1에 적용하지 않았다
@@ -23,7 +23,7 @@
 | `DELETE /api/me/loadouts/:id` | 삭제 | `{ deleted }` |
 | `POST /api/me/loadouts/import` | 브라우저 로드아웃 가져오기(요청당 10개) | 목록 + `{ imported, duplicates, invalid, overLimit }` |
 
-- **인증**: 기존 Discord 로그인 세션(`volt_user_session`)과 `requireMember`. 비로그인 401, 역할 없는 계정 403. 새 로그인은 만들지 않았다.
+- **인증**: 기존 Discord 로그인 세션(`volt_user_session`)과 `requireCommunityMember`. 비로그인 401, 커뮤니티 멤버 역할이 없는 계정 403. 새 로그인은 만들지 않았다.
 - **소유자**: `user_sub`는 세션에서만 정한다. 모든 수정·삭제 문장에 `AND user_sub = ?`를 넣고, 다른 멤버의 항목은 없는 것과 같이 404로 답한다.
 - **CSRF**: 기존 `functions/_middleware.js`의 Origin/Sec-Fetch-Site 검사와 `Content-Type: application/json` 요구(415)를 그대로 쓴다.
 - **속도 제한**: 기존 `enforceRateLimit`(D1 `security_limits`). 쓰기 분당 30회, 가져오기 10분에 10회. 조회는 `/api/me/preferences`처럼 제한 없음.

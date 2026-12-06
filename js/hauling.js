@@ -41,6 +41,8 @@
     const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
     const label = (name) => (lang() === 'ko' && name?.ko ? name.ko : name?.en || '');
     const num = (value) => (Number(value) || 0).toLocaleString(lang() === 'en' ? 'en-US' : 'ko-KR');
+    // 계약 자료에 없는 값은 0이나 '—'로 적지 않고 다른 화면과 같은 말(게임 자료에 없음)로 적는다.
+    const notInGame = () => `<span class="hauling-muted is-unknown">${esc(window.VOLT_HELPER?.unknown?.('game') || (lang() === 'ko' ? '게임 자료에 없음' : 'Not in the game files'))}</span>`;
 
     // 고른 조건은 주소에 담는다(#missions?tab=hauling&by=…&kind=…&rank=…&all=1) — 주소를 복사해 열면 같은 화면이 나온다.
     const routeParams = () => ({ by: state.by, kind: state.kind, rank: state.rank, all: state.includeMissing ? '1' : '' });
@@ -172,10 +174,10 @@
                 <td><span class="hauling-tag is-${esc(contract.kind)}">${esc(text(contract.kind))}</span>${contract.combat ? ` <span class="hauling-tag is-combat">${esc(text('combat'))}</span>` : ''}</td>
                 <td>${placesOf(contract)}</td>
                 <td>${esc(contract.min === contract.max ? rankName(contract.min) : `${rankName(contract.min ?? 0)} – ${rankName(contract.max ?? list.length - 1)}`)}</td>
-                <td class="is-num">${contract.minutes ? esc(text('minutesValue', { count: num(contract.minutes) })) : '—'}</td>
+                <td class="is-num">${contract.minutes ? esc(text('minutesValue', { count: num(contract.minutes) })) : notInGame()}</td>
                 <td>${hasCargo(contract) ? `<ul class="hauling-cargo">${contract.cargo.map((row, index) => `<li><small>${esc(text('cargoOrder', { n: index + 1 }))}</small> ${esc(label(resources[row.resource]) || row.resource)} <strong>${esc(amount(row))}</strong></li>`).join('')}</ul>` : `<span class="hauling-muted">${esc(text('noCargo'))}</span>`}</td>
-                <td class="is-num">${contract.maxBox ? esc(text('boxValue', { size: contract.maxBox })) : '—'}${shipLink(contract)}</td>
-                <td class="is-num">${contract.rep ? `+${esc(num(contract.rep))}` : '—'}</td>
+                <td class="is-num">${contract.maxBox ? esc(text('boxValue', { size: contract.maxBox })) : notInGame()}${shipLink(contract)}</td>
+                <td class="is-num">${contract.rep ? `+${esc(num(contract.rep))}` : notInGame()}</td>
             </tr>`).join('')}</tbody></table></div>
             ${rows.length > shown.length ? `<button type="button" class="btn btn-secondary hauling-more" data-hauling-more>${esc(text('more', { count: num(Math.min(PAGE, rows.length - shown.length)) }))}</button>` : ''}`;
     }

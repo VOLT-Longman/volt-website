@@ -59,6 +59,8 @@ test.describe('초기 로드 렌더 예산 (P1)', () => {
             await timelineGate;
             await route.fulfill({ json: { items: [{ id: 'late-timeline', date: '2030', title: '늦게 온 연혁', description: '테스트' }] } });
         });
+        // 참가 현황은 날짜가 정해진 실제 일정에만 묻는다.
+        await page.route(/\/api\/events$/, (route) => route.fulfill({ json: { items: [{ id: 'evt-dated-op', title: '테스트 작전', description: '날짜가 정해진 작전', type: '작전', status: '예정', dateLabel: '2099.01.15', eventDate: '2099-01-15' }] } }));
         let rsvpGets = 0;
         page.on('request', (request) => {
             if (request.method() === 'GET' && /\/api\/events\/[^/]+\/rsvp$/.test(new URL(request.url()).pathname)) rsvpGets += 1;
