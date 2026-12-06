@@ -221,7 +221,7 @@ test.describe('3단계: 한글 조합 중에 "결과 없음"이 깜빡이지 않
         await composeKorean(page, '#mining-search', async () => { await expect(page.locator('#mining-app .mining-empty')).toHaveCount(0); });
     });
 
-    test('제작 설계도 검색', async ({ page }) => {
+    test('제작 청사진 검색', async ({ page }) => {
         await mockApi(page, { fleet: true });
         await gotoSection(page, '#fabricator');
         await expect(page.locator('#fab-q')).toBeVisible();
@@ -281,7 +281,7 @@ test.describe('3단계: 뒤로 가기 기록이 겹치지 않는다', () => {
         await expect.poll(() => hashNow(page)).toBe('#about');
     });
 
-    test('제작 설계도: "목록으로" 뒤에 뒤로 가기를 눌러도 상세가 다시 열리지 않는다', async ({ page }) => {
+    test('제작 청사진: "목록으로" 뒤에 뒤로 가기를 눌러도 상세가 다시 열리지 않는다', async ({ page }) => {
         await mockApi(page, { fleet: true });
         await page.setViewportSize({ width: 390, height: 844 }); // 좁은 화면에서만 목록과 상세가 갈린다
         await gotoSection(page, '#about');

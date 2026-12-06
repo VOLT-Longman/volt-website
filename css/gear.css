@@ -24,7 +24,7 @@
 .gear-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--ge-line); font-size: 12px; white-space: nowrap; }
 .gear-muted { color: var(--color-text-secondary); }
 .gear-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border: 1px solid var(--ge-line); border-radius: var(--radius-md); background: var(--ge-card); }
-.gear-detail > *, .gear-special > *, .gear-fit-main > * { min-width: 0; }
+.gear-detail > *, .gear-special > * { min-width: 0; }
 .gear-scroll-hint { display: none; }
 @media (max-width: 640px) {
  .gear-scroll-hint { display: block; margin: 0 0 8px; font-size: 12px; color: var(--color-text-secondary); }
@@ -51,7 +51,7 @@
 @media (max-width: 640px) {
  .gear-tabs { width: 100%; } .gear-tab { flex: 1 1 auto; } .gear-select { flex: 1 1 140px; } .gear-table th, .gear-table td { padding: 8px 10px; }
 }
-/* 개인 장비: 착용 시험 · 장바구니 · 아이콘 */
+/* 개인 장비: 장바구니 · 아이콘 */
 .gear-icon { width: 40px; height: 40px; object-fit: contain; vertical-align: middle; margin-right: 8px; opacity: .92; }
 .gear-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .gear-actions .gear-icon { width: 56px; height: 56px; }
@@ -59,12 +59,6 @@
 .gear-add:hover { border-color: var(--volt-orange); }
 .gear-special { display: grid; gap: 14px; }
 .gear-special h3 { margin: 0 0 8px; font-size: 15px; }
-.gear-fit-main { display: grid; gap: 14px; min-width: 0; }
-.gear-fit-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
-.gear-fit-slots .gear-select { flex: none; }
-.gear-fit-slots input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--ge-line); background: var(--ge-card); color: var(--color-text-primary); font: inherit; font-size: 16px; }
-.gear-fit-body { padding: 12px; border: 1px solid var(--ge-line); border-radius: var(--radius-md); background: var(--ge-card); }
-.gear-mannequin { display: block; width: 100%; height: auto; }
 .gear-cart-total { margin: 0; font-size: 16px; text-align: right; }
 .gear-cart-total strong { font-size: 22px; font-variant-numeric: tabular-nums; }
 .gear-qty { display: inline-flex; align-items: center; gap: 8px; }
@@ -72,10 +66,7 @@
 .gear-shoplist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
 .gear-shoplist > li { padding: 12px; border: 1px solid var(--ge-line); border-radius: var(--radius-sm); background: var(--ge-card); }
 .gear-shoplist ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
-/* 개인 장비 다듬기: 마네킹, 착용해 보기 배치, 고정 상세 */
-.gear-fit { display: grid; grid-template-columns: minmax(320px, 440px) minmax(0, 1fr); gap: 20px; align-items: start; }
-.gear-fit-body { position: sticky; top: 88px; display: grid; gap: 10px; background: radial-gradient(circle at 50% 30%, #23262d, #131417 70%); }
-.gear-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+/* 개인 장비 다듬기: 고정 상세 */
 .gear-special section { padding: 14px; border: 1px solid var(--ge-line); border-radius: var(--radius-md); background: var(--ge-card); }
 .gear-tabs { background: var(--ge-card); }
 .gear-item-name { display: grid; grid-template-columns: 48px minmax(140px, 1fr); align-items: center; gap: 10px; }
@@ -96,9 +87,6 @@
 .gear-columns:has(.gear-hint) .gear-side { display: none; }
 @media (min-width: 1101px) {
  .gear-side { position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto; border-radius: var(--radius-md); }
-}
-@media (max-width: 900px) {
- .gear-fit { grid-template-columns: minmax(0, 1fr); } .gear-fit-body { position: static; }
 }
 /* 개인 장비 이미지 (Star Citizen Wiki 사본) */
 .gear-thumb { width: 48px; height: 48px; margin: 0; object-fit: contain; border-radius: 6px; background: #0d0e11; }
@@ -126,34 +114,9 @@
 .gear-count { padding: 4px 0; color: #c5cbd3; font-variant-numeric: tabular-nums; }
 .gear-table thead th { padding-block: 12px; }
 .gear-figure figcaption { font-size: 12px; }
-.gear-fit { grid-template-columns: minmax(420px, 1fr) minmax(0, 1.2fr); }
-.gear-fit-body { padding: 18px; gap: 12px; background: radial-gradient(ellipse at 50% 45%, #26303a, #11161c 65%); }
-.gear-body-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-.gear-body-heading h3 { margin: 0; font-size: 18px; }
-.gear-body-heading > span { color: var(--text-2); font-size: 12px; }
-.gear-body-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, 0.85fr) minmax(0, 1fr); align-items: center; gap: 8px; }
-.gear-body-cards { display: grid; align-content: space-between; gap: 18px; height: 90%; }
-.gear-body-card { position: relative; display: grid; align-content: start; gap: 7px; min-width: 0; padding: 10px; border: 1px solid #444e5a; border-radius: 6px; background: #161c23; color: #ecf0f4; text-align: left; font: inherit; cursor: pointer; }
-.gear-body-card.is-selected { border-color: var(--volt-orange); box-shadow: inset 3px 0 0 var(--volt-orange); background: #29221f; }
-.gear-body-card:hover { border-color: #aab3bf; }
-.gear-body-label { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; font-size: 13px; font-weight: 600; }
-.gear-body-label strong { font-size: 17px; font-variant-numeric: tabular-nums; }
-.gear-body-label small { font-size: 11px; color: var(--text-2); }
-.gear-body-equipment { color: #d4dae1; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.gear-body-health { color: var(--text-2); font-size: 12px; line-height: 1.4; }
-.gear-silhouette-part { fill: url(#gear-suit); stroke: #84909b; stroke-width: 1; }
-.gear-silhouette-part.is-protected { fill: #596b73; stroke: #b6c7cd; }
-.gear-silhouette-part.is-selected { fill: #755245; stroke: #ff9b79; stroke-width: 2; }
-.gear-suit-seams { fill: none; stroke: #171f27; stroke-width: 1.6; opacity: 0.8; }
-.gear-body-axis { stroke: #667480; stroke-width: 0.5; stroke-dasharray: 2 7; opacity: 0.35; }
 @media (min-width: 1600px) {
     .gear-columns { grid-template-columns: minmax(0, 1.6fr) minmax(330px, 1fr); }
     .gear-side { position: sticky; top: 88px; max-height: calc(100vh - 104px); }
-}
-@media (max-width: 1279px) {
-    .gear-fit { grid-template-columns: minmax(0, 1fr); }
-    .gear-fit-body { position: static; }
-    .gear-body-map { max-width: 650px; width: 100%; margin-inline: auto; }
 }
 @media (max-width: 700px) {
     .gear-workspace { grid-template-columns: minmax(0, 1fr); }
@@ -170,21 +133,10 @@
     .gear-table th, .gear-table td { padding: 8px; }
     .gear-list .gear-secondary-col { display: none; }
     .gear-list .gear-scroll-hint { display: none; }
-    .gear-fit-body { padding: 12px; }
-    .gear-body-map { grid-template-columns: minmax(0, 1fr) 100px minmax(0, 1fr); gap: 4px; }
-    .gear-body-cards { height: auto; gap: 8px; }
-    .gear-body-card { padding: 8px 6px; }
-    .gear-body-label { flex-wrap: wrap; }
-    .gear-body-label strong { font-size: 15px; }
-    .gear-body-heading { flex-wrap: wrap; gap: 4px; }
 }
 .gear-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .gear-filter-chips:empty { display: none; }
 .gear-filter-chips .gear-add { border-color: rgba(255, 92, 64, .35); font-size: 12px; max-width: 100%; overflow-wrap: anywhere; white-space: normal; text-align: start; }
-@media (max-width: 700px) {
-    .gear-body-label { flex-direction: column; align-items: flex-start; gap: 3px; }
-    .gear-body-label strong { font-size: 16px; white-space: nowrap; }
-}
 /* 개인 장비: 개조 화면 (.gear-mod-*) — 자리 목록 · 부품 목록 · 수치 · 3D 보기 */
 .gear-mod { display: grid; gap: 14px; min-width: 0; }
 .gear-mod-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
@@ -351,15 +303,6 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
     .gear-cartbar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 }
 .gear-cart-undo { margin: 0; font-size: 14px; }
-/* 착용해 보기: 고르는 칸 → 착용 모습 → 결과. 넓은 화면에서는 착용 모습이 왼쪽 열에 선다 */
-.gear-fit-body { grid-column: 1; grid-row: 1 / span 2; }
-.gear-fit-pick { grid-column: 2; grid-row: 1; }
-.gear-fit-result { grid-column: 2; grid-row: 2; }
-@media (max-width: 1279px) {
-    .gear-fit > * { grid-column: 1; grid-row: auto; }
-}
-/* 부위별 피해 감소 표 8열이 오른쪽 열에 들어오게 칸 사이를 조금 좁힌다 */
-#main-content .gear-fit-table :is(th, td) { padding-inline: 8px; }
 /* 개조: 부품 종류 고르기 */
 .gear-mod-types { display: flex; flex-wrap: wrap; gap: 6px; }
 .gear-mod-types .gear-add[aria-pressed="true"] { border-color: var(--volt-orange); background: rgba(232, 72, 47, 0.14); }
@@ -385,42 +328,6 @@ button.gear-mod-slotbtn:hover, .gear-mod-part:hover { border-color: var(--volt-o
 @media (min-width: 701px) and (max-width: 1279px) {
     .gear-list .gear-secondary-col { display: none; }
 }
-/* 피해 테스트 표와 상세의 발사 방식 표: 긴 머리글은 줄을 바꿔 좁은 칸에서도 표가 틀 밖으로 밀리지 않게 한다 */
-#main-content :is(.gear-fit-table, .gear-detail .gear-table) thead th { white-space: normal; }
+/* 상세의 발사 방식 표: 긴 머리글은 줄을 바꿔 좁은 칸에서도 표가 틀 밖으로 밀리지 않게 한다 */
+#main-content .gear-detail .gear-table thead th { white-space: normal; }
 
-/* 착용해 보기: 등급별 색, 입은 장비 목록, 세트 요약, 선택한 부위 줄 */
-.gear-silhouette-part.is-protected.is-light { fill: #4f7f8c; stroke: #a9d3dc; }
-.gear-silhouette-part.is-protected.is-medium { fill: #6f7f4a; stroke: #cfe0a0; }
-.gear-silhouette-part.is-protected.is-heavy { fill: #8a6a3a; stroke: #f0c98a; stroke-width: 2; }
-.gear-silhouette-part.is-protected.is-under { fill: #4d4f6b; stroke: #b3b6d8; }
-.gear-silhouette-part.is-protected.is-none { fill: #596b73; stroke: #b6c7cd; }
-.gear-silhouette-part.is-protected.is-selected { fill: #755245; stroke: #ff9b79; stroke-width: 2; }
-.gear-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--color-text-secondary); }
-.gear-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.gear-legend-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.35); }
-.gear-legend-swatch.is-light { background: #4f7f8c; }
-.gear-legend-swatch.is-medium { background: #6f7f4a; }
-.gear-legend-swatch.is-heavy { background: #8a6a3a; }
-.gear-legend-swatch.is-under { background: #4d4f6b; }
-.gear-legend-swatch.is-none { background: #596b73; }
-.gear-legend-swatch.is-bare { background: #363e47; }
-.gear-worn { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
-.gear-worn > li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--ge-line); border-radius: var(--radius-sm); }
-.gear-worn-photo .gear-thumb { display: block; width: 100%; max-width: 64px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-xs); }
-.gear-worn-cart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.gear-worn-cart .gear-note { margin: 0; }
-.gear-worn-text { display: grid; gap: 2px; min-width: 0; }
-.gear-worn-text small { color: var(--color-text-secondary); font-size: 12px; }
-.gear-worn-text strong { font-size: 14px; overflow-wrap: anywhere; }
-.gear-worn-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.gear-fit-table tbody tr.is-selected > * { background: rgba(232, 72, 47, 0.12); }
-@media (max-width: 700px) {
-    /* 휴대폰: 착용 장비 이름은 위 카드에 있으므로 표에서는 뺀다 */
-    .gear-fit-table .gear-fit-extra { display: none; }
-    /* 감소율 6칸이 휴대폰 폭에 들어오게 글과 칸 사이를 줄인다 */
-    #main-content .gear-fit-table :is(th, td) { padding-inline: 3px; font-size: 12px; }
-}
-@media (max-width: 480px) {
-    .gear-worn > li { grid-template-columns: 56px minmax(0, 1fr); }
-    .gear-worn-actions { grid-column: 1 / -1; justify-content: flex-start; }
-}

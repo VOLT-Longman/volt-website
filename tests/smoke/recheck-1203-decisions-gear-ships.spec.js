@@ -229,7 +229,7 @@ test('돈 칸: 저장된 값이 없을 때(제한 없음) 틀리게 적고 단�
     expect((await sharedState(page)).budget).toBe(1000000);
 });
 
-test('제작 (영어): 설계도가 하나인 묶음은 "1 blueprint inside"로 적는다', async ({ page }) => {
+test('제작 (영어): 청사진이 하나인 묶음은 "1 blueprint inside"로 적는다', async ({ page }) => {
     await page.setViewportSize(PC);
     await useLang(page, 'en');
     await mockApi(page, { fleet: true });
@@ -246,7 +246,7 @@ test('제작 (영어): 설계도가 하나인 묶음은 "1 blueprint inside"로 
     await expect(page.locator('#fabricator-app .fab-blocktitle').filter({ hasText: 'inside' })).toHaveText('1 blueprint inside');
 });
 
-test('자료 표기: 앱 바로가기 설명은 메뉴 이름(함선DB)을 쓰고, 설계도 자료의 제조사는 "써마이트 컨선"이다', async () => {
+test('자료 표기: 앱 바로가기 설명은 메뉴 이름(함선DB)을 쓰고, 청사진 자료의 제조사는 "써마이트 컨선"이다', async () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
     const shortcut = manifest.shortcuts.find((item) => item.name === '함선DB');
     expect(shortcut.description).toContain('함선DB');

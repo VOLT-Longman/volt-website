@@ -102,9 +102,9 @@ export async function toolReviewJourney(env, request, context, lang = 'ko') {
     if (context.crafts.length) {
       const result = calc.materials(game.crafting, context.crafts); data.crafting = result;
       const labels = result.materials.map(row => `${name(game.crafting.resources[row.id]) || row.id} ${fmt(row.amount)} ${row.unit === 'SCU' ? 'SCU' : tr('개', 'pieces')}`);
-      check(tr('제작 재료 합계', 'Required materials'), labels.join(' · ') || tr('계산할 수 있는 설계도 없음', 'No verified recipes'));
-      check(tr('제작과 채집 수량', 'Crafting versus gathering quantities'), tr('설계도 첫 단계에 필요한 수량만 합산했습니다. 원광 채집량과 완성품 품질은 계산하지 않습니다. 제작 계획에서 재료별 채광 위치와 판매처를 확인하세요.', 'Only first-tier recipe requirements are totaled. Raw ore yield and crafted quality are not calculated. Open the craft plan for gathering locations and market links.'));
-      if (result.missing.length) check(tr('일부 설계도 확인 불가', 'Some recipes unavailable'), tr('자료가 없는 부품은 합계에서 제외했습니다. 제작 계획에서 다시 선택하세요.', 'Unavailable recipes were excluded. Reselect those components in the craft plan.'), 'warning');
+      check(tr('제작 재료 합계', 'Required materials'), labels.join(' · ') || tr('계산할 수 있는 청사진 없음', 'No verified recipes'));
+      check(tr('제작과 채집 수량', 'Crafting versus gathering quantities'), tr('청사진 첫 단계에 필요한 수량만 합산했습니다. 원광 채집량과 완성품 품질은 계산하지 않습니다. 제작 계획에서 재료별 채광 위치와 판매처를 확인하세요.', 'Only first-tier recipe requirements are totaled. Raw ore yield and crafted quality are not calculated. Open the craft plan for gathering locations and market links.'));
+      if (result.missing.length) check(tr('일부 청사진 확인 불가', 'Some recipes unavailable'), tr('자료가 없는 부품은 합계에서 제외했습니다. 제작 계획에서 다시 선택하세요.', 'Unavailable recipes were excluded. Reselect those components in the craft plan.'), 'warning');
       sources.push({ label: tr('제작 · 게임 파일', 'Crafting · game files'), detail: game.crafting.version, url: '#mining' });
       actions.push({ action: 'craft', label: tr('제작 계획으로 돌아가기', 'Return to craft plan') });
     }

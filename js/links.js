@@ -287,7 +287,7 @@
                     name: 'SCMDB',
                     url: 'https://scmdb.net/',
                     desc: {
-                        ko: '임무, 제작, 채광 자료를 다른 방식으로 정리한 사이트입니다. VOLT에서 찾지 못한 임무나 설계도가 있을 때 한 번 더 확인해 보세요.',
+                        ko: '임무, 제작, 채광 자료를 다른 방식으로 정리한 사이트입니다. VOLT에서 찾지 못한 임무나 청사진이 있을 때 한 번 더 확인해 보세요.',
                         en: 'Mission, crafting and mining data organised a different way. A second place to look when VOLT does not have the mission or blueprint you are after.',
                     },
                     volt: { hash: '#missions', label: { ko: '임무', en: 'Missions' } },

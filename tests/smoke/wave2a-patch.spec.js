@@ -38,7 +38,7 @@ const FIXTURE = {
         ships: { added: [], removed: [], changed: [{ id: 'test-ship', name: { en: 'Test Ship', ko: '시험 함선' }, link: { ship: 'test-ship', loadout: 'TEST_SHIP' }, changes: [['scm', 220, 230], ['hydrogen', null, 5]] }] },
         components: { added: [{ id: 'TEST_COOLER', name: { en: 'Test Cooler', ko: '시험 냉각기' }, link: { loadout: 'TEST_SHIP' } }], removed: [], changed: [] },
         armor: { added: [], removed: [{ id: 'test_helmet', name: { en: 'Test Helmet', ko: '시험 헬멧' }, link: { gear: 'test_helmet', view: 'armor' } }], changed: [] },
-        blueprints: { added: [], removed: [], changed: [{ id: 'BP_TEST', name: { en: 'Test Blueprint', ko: '시험 설계도' }, link: { bp: 'BP_TEST' }, changes: [['time', 60, null]] }] },
+        blueprints: { added: [], removed: [], changed: [{ id: 'BP_TEST', name: { en: 'Test Blueprint', ko: '시험 청사진' }, link: { bp: 'BP_TEST' }, changes: [['time', 60, null]] }] },
     },
 };
 const FIXTURE_OLD = { ...FIXTURE, from: null, to: FIXTURE.from, totals: Object.fromEntries(Object.keys(FIXTURE_TOTALS).map((key) => [key, zero])), categories: {} };

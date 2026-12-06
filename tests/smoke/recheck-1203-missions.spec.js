@@ -276,7 +276,7 @@ test('H15 휴대폰: 운송 계약의 주소 복사 단추는 탭 줄 바로 아
     expect(overflow).toBeLessThanOrEqual(1);
 });
 
-test('N42 제작: 설계도 묶음 이름이 서로 겹치지 않고, 주는 쪽이 없으면 그렇다고 적혀 있다', async ({ page }) => {
+test('N42 제작: 청사진 묶음 이름이 서로 겹치지 않고, 주는 쪽이 없으면 그렇다고 적혀 있다', async ({ page }) => {
     const problems = await open(page, PC, '?lang=ko#fabricator?tab=pools');
     const rows = fab(page).locator('.fab-listpane .fab-row');
     await expect(rows.first()).toBeVisible({ timeout: 20000 });
@@ -289,7 +289,7 @@ test('N42 제작: 설계도 묶음 이름이 서로 겹치지 않고, 주는 쪽
     expect(problems).toEqual([]);
 });
 
-test('H04 · H05 제작: 기본 품질에서는 "보정값 0%" 줄이 없고, 얻는 법 모르는 설계도 줄에는 담기 단추가 없다', async ({ page }) => {
+test('H04 · H05 제작: 기본 품질에서는 "보정값 0%" 줄이 없고, 얻는 법 모르는 청사진 줄에는 담기 단추가 없다', async ({ page }) => {
     const problems = await open(page, PC, '?lang=ko#fabricator?bp=BP_CRAFT_Mining_Laser_THCN_Helix_S1');
     const detail = fab(page).locator('.fab-detail');
     await expect(page.locator('#fab-detail-title')).toBeVisible({ timeout: 20000 });

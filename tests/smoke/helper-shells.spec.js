@@ -299,7 +299,7 @@ for (const lang of ['ko', 'en']) {
     }
 }
 
-test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제소, 설계도 → 임무, 광물 → 시세', async ({ page }) => {
+test('이어 가기: 임무 → 청사진 → 재료 → 캐는 곳 → 정제소, 청사진 → 임무, 광물 → 시세', async ({ page }) => {
     test.setTimeout(120000);
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await prepare(page);
@@ -312,7 +312,7 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
         { id: 12, type: 'commodity', name: 'TDD - Area 18', nick: 'TDD Area 18', code: 'TDA18', live: true, system: 'Stanton', planet: 'ArcCorp', cityId: 1, city: 'Area 18', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
     ] } }));
 
-    // 임무 → 설계도
+    // 임무 → 청사진
     await gotoSection(page, '?lang=ko#missions?flag=bp');
     await page.locator('#missions-app [data-ms-open]').first().click();
     const detail = page.locator('#missions-app .missions-detail');
@@ -326,12 +326,12 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
     await expect(page.locator('#fab-detail-title')).toHaveText(bpName);
     expect(await page.evaluate(() => window.location.hash)).toBe(bpHash);
 
-    // 설계도 → 이 설계도를 주는 임무 (누른 임무가 그 목록에 있어야 한다)
+    // 청사진 → 이 청사진을 주는 임무 (누른 임무가 그 목록에 있어야 한다)
     await page.locator('#fabricator-app [data-act="missions"]').first().click();
     const back = page.locator(`#fabricator-app a.fab-link[href="#missions?m=${missionId}"]`).first();
     await expect(back).toBeVisible();
 
-    // 설계도 → 재료 → 캐는 곳 (함선으로 캐서 정제하는 광물이 나올 때까지 재료를 차례로 눌러 본다)
+    // 청사진 → 재료 → 캐는 곳 (함선으로 캐서 정제하는 광물이 나올 때까지 재료를 차례로 눌러 본다)
     const mineHashes = await page.locator('#fabricator-app .fab-detail a.fab-link[href^="#mining?m="]').evaluateAll((nodes) => [...new Set(nodes.map((node) => node.getAttribute('href')))]);
     expect(mineHashes.length).toBeGreaterThan(0);
     let refined = false;
@@ -358,7 +358,7 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
     await expect(page.locator('#mining-app .journey-mining-next').getByRole('button', { name: '팔 곳 찾기' })).toBeVisible();
     await expect(page.locator('#mining-app .mining-detail a[href^="#market"]')).toHaveCount(0);
 
-    // 설계도 → 임무 (주소로 바로)
+    // 청사진 → 임무 (주소로 바로)
     await gotoSection(page, `?lang=ko${bpHash}`);
     await expect(page.locator('#fab-detail-title')).toHaveText(bpName);
     const awarding = page.locator(`#fabricator-app a.fab-link[href="#missions?m=${missionId}"]`).first();
@@ -367,7 +367,7 @@ test('이어 가기: 임무 → 설계도 → 재료 → 캐는 곳 → 정제�
     await awarding.click();
     const preview = page.locator('dialog[open]');
     await expect(preview.locator('h3')).toHaveText(await awarding.textContent());
-    // 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 설계도에 돌아온다.
+    // 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 청사진에 돌아온다.
     await preview.getByRole('link', { name: '자세히 보기', exact: true }).click();
     await expect(page.locator(`#missions-app .missions-detail[data-ms-detail="${missionId}"]`)).toBeVisible();
     await expect(page.locator('dialog[open]')).toHaveCount(0);

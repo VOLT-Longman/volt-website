@@ -169,7 +169,7 @@
             'missions.titleHtml': '<span class="accent">임무</span>',
             'missions.subtitle': '임무의 보상과 조건을 찾아보고, 평판 등급 상승 경로를 계산합니다.',
             'fabricator.titleHtml': '<span class="accent">제작</span>',
-            'fabricator.subtitle': '설계도마다 필요한 재료와 획득 경로를 확인합니다.',
+            'fabricator.subtitle': '청사진마다 필요한 재료와 획득 경로를 확인합니다.',
             'hauling.titleHtml': '운송 <span class="accent">계약</span>',
             'hauling.subtitle': '운송 평판 등급과, 등급마다 열리는 계약의 화물과 예상 시간을 확인합니다.',
             'hauling.share': '이 화면 주소 복사',
@@ -197,7 +197,7 @@
             'nav.desc.missions': '보상·조건·평판 등급',
             'nav.desc.mining': '채광 위치와 정제 후 시세',
             'nav.desc.payout': '작전 수익을 참여 인원별로 정산',
-            'nav.desc.fabricator': '설계도와 필요한 재료',
+            'nav.desc.fabricator': '청사진과 필요한 재료',
             'nav.desc.hauling': '운송 임무와 등급별 보수',
             'nav.desc.starmap': '장소의 위치와 이동 거리',
             'nav.desc.ai': '함선·구성·운송 계획 검토',
@@ -222,7 +222,7 @@
             'nav.patch': '패치 변경 사항',
             'nav.desc.patch': '게임 빌드별 추가·삭제·변경 값',
             'patch.title': '패치 변경 사항',
-            'patch.subtitle': '게임 빌드가 바뀔 때 함선 · 부품 · 개인 장비 · 설계도 · 채광 · 임무 · 상품 자료에서 추가 · 삭제 · 변경된 값을 이전 빌드와 비교해 보여 줍니다.',
+            'patch.subtitle': '게임 빌드가 바뀔 때 함선 · 부품 · 개인 장비 · 청사진 · 채광 · 임무 · 상품 자료에서 추가 · 삭제 · 변경된 값을 이전 빌드와 비교해 보여 줍니다.',
             // /wave2a:patch-changes
             // wave2b:roster
             'nav.fleetShips': '함대 보유 함선',

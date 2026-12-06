@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 로드아웃 부품의 제작 재료 — 설치된 게임 파일의 제작 설계도(CraftingBlueprintRecord)에서 뽑는다.
+ * 로드아웃 부품의 제작 재료 — 설치된 게임 파일의 제작 청사진(CraftingBlueprintRecord)에서 뽑는다.
  *
  * 입력(--cache-dir): Game2.dcb, global.ini(영어).  선택: --ko-ini <한국어 패치 global.ini>
- * 출력: data/loadout/crafting.json  (로드아웃 자료에 있는 부품의 설계도만 싣는다)
+ * 출력: data/loadout/crafting.json  (로드아웃 자료에 있는 부품의 청사진만 싣는다)
  * 사용: node scripts/loadout/build-crafting-data.mjs --cache-dir <폴더> [--ko-ini <경로>]
  * 외부 서비스에 접근하지 않는다. 값은 게임 파일 그대로이며 게임 안에서 확인한 값이 아니다.
  */
@@ -69,6 +69,6 @@ const build = JSON.parse(readFileSync(resolve(CACHE, 'build.json'), 'utf8'));
 const mining = JSON.parse(readFileSync(resolve(ROOT, 'data/mining/mining.json'), 'utf8'));
 if (mining.gameVersion !== build.Version) throw new Error('Mining and crafting game builds must match. Rebuild mining data first.');
 const miningResources = [...new Set(mining.minerals.flatMap((mineral) => [mineral.id, mineral.refined?.id]).filter((id) => id && resources[id]))];
-const out = { version: `${String(build.Branch || '').replace(/^sc-alpha-/, '')}.${build.RequestedP4ChangeNum || ''}`, gameVersion: build.Version, source: 'game-files', sourceHash: createHash('sha256').update(df.buffer).digest('hex'), builtAt: new Date().toISOString(), note: '설계도 첫 단계(tier 0)만 포함. m = [상품, SCU], p = [낱개 재료, 개수], s = 제작 시간(초). 게임 파일 값.', miningResources, resources, recipes };
+const out = { version: `${String(build.Branch || '').replace(/^sc-alpha-/, '')}.${build.RequestedP4ChangeNum || ''}`, gameVersion: build.Version, source: 'game-files', sourceHash: createHash('sha256').update(df.buffer).digest('hex'), builtAt: new Date().toISOString(), note: '청사진 첫 단계(tier 0)만 포함. m = [상품, SCU], p = [낱개 재료, 개수], s = 제작 시간(초). 게임 파일 값.', miningResources, resources, recipes };
 writeFileSync(resolve(ROOT, 'data/loadout/crafting.json'), `${JSON.stringify(out)}\n`);
-console.log(`제작 재료: 설계도 ${Object.keys(recipes).length}개, 재료 ${Object.keys(resources).length}종, ${Math.round(JSON.stringify(out).length / 1024)}KB`);
+console.log(`제작 재료: 청사진 ${Object.keys(recipes).length}개, 재료 ${Object.keys(resources).length}종, ${Math.round(JSON.stringify(out).length / 1024)}KB`);

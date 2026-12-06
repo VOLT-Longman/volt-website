@@ -1,21 +1,21 @@
 /**
- * VOLT 제작 설계도 (#fabricator)
+ * VOLT 제작 청사진 (#fabricator)
  *
  * 자료: /data/crafting/blueprints.json (게임 파일, scripts/crafting/build-blueprints-data.mjs).
- *       /data/contracts/missions.json 은 "이 설계도를 주는 임무"를 눌렀을 때만 받는다.
+ *       /data/contracts/missions.json 은 "이 청사진을 주는 임무"를 눌렀을 때만 받는다.
  * 가격은 쓰지 않는다 (UEX 호출 없음). 게임 자료에 없는 값은 "게임 자료에 없음"으로 적는다.
  * 계약: docs/helper-tools.md
  *
  * 주소 값 (#fabricator?...)
- *   bp    설계도 id (다른 화면에서 들어오는 연결 키)
- *   mat   재료 포함/제외 칩 (예: Iron,-Gold. 재료 id 하나만 주면 그 재료를 쓰는 설계도)
+ *   bp    청사진 id (다른 화면에서 들어오는 연결 키)
+ *   mat   재료 포함/제외 칩 (예: Iron,-Gold. 재료 id 하나만 주면 그 재료를 쓰는 청사진)
  *   tab   list(기본) | mats | pools | trades | cart
  *   q     검색어 (지금 탭)
  *   cat   큰 분류 (armor | fpsWeapon | shipComponent | shipWeapon | missionItem)
  *   sub   종류 (아이템 타입), sz 크기·무게 (S1.. 또는 Light/Medium/Heavy/Small/Large)
  *   own   default | earned | none
- *   pool  설계도 묶음 id (묶음 탭)
- *   list  모을 재료 목록: <설계도 id>.<수량>,... (내 저장 목록과 다르면 '받은 목록'으로만 보여 주고 저장하지 않는다)
+ *   pool  청사진 묶음 id (묶음 탭)
+ *   list  모을 재료 목록: <청사진 id>.<수량>,... (내 저장 목록과 다르면 '받은 목록'으로만 보여 주고 저장하지 않는다)
  *   ql    재료 품질 0~1000 (기본 품질이 아닐 때만), tt 교환 종류 ships | items
  *
  * 공개 형태: window.VOLT_FABRICATOR = { init(mount, ctx), onLanguageChange(lang), onRoute(params) }
@@ -39,26 +39,26 @@
 
     const TEXT = {
         ko: {
-            loading: '설계도 자료를 불러오는 중입니다…', retry: '다시 시도',
-            tabs: '보기 선택', tabList: '설계도', tabUnavailable: '획득 경로 미확인', unavailableNote: '게임 자료에서 획득 경로를 찾지 못한 설계도입니다. 재료는 적혀 있지만, 게임에서 얻을 수 없는 설계도일 수도 있습니다.', subList: '전체 목록', subMats: '재료 표', subTabs: '이 탭의 보기', tabMats: '재료', tabPools: '설계도 묶음', tabTrades: '위켈로 교환', tabCart: '모을 재료 목록',
-            search: '설계도 이름 검색', searchLabel: '검색', searchPool: '묶음 이름이나 설계도 이름 검색', searchTrade: '교환 이름이나 물건 이름 검색',
+            loading: '청사진 자료를 불러오는 중입니다…', retry: '다시 시도',
+            tabs: '보기 선택', tabList: '청사진', tabUnavailable: '획득 경로 미확인', unavailableNote: '게임 자료에서 획득 경로를 찾지 못한 청사진입니다. 재료는 적혀 있지만, 게임에서 얻을 수 없는 청사진일 수도 있습니다.', subList: '전체 목록', subMats: '재료 표', subTabs: '이 탭의 보기', tabMats: '재료', tabPools: '청사진 묶음', tabTrades: '위켈로 교환', tabCart: '모을 재료 목록',
+            search: '청사진 이름 검색', searchLabel: '검색', searchPool: '묶음 이름이나 청사진 이름 검색', searchTrade: '교환 이름이나 물건 이름 검색',
             cat: '큰 분류', sub: '종류', sz: '크기 · 무게', own: '획득 경로', all: '전체',
             kind_armor: '방어구 · 옷', kind_fpsWeapon: '개인 무기', kind_shipComponent: '함선 부품', kind_shipWeapon: '함선 무기', kind_missionItem: '임무 물품', kind_other: '기타',
-            ownDefault: '기본 보유 설계도', ownEarned: '임무 · 보상으로 얻음', ownNone: '획득 경로 자료에 없음',
+            ownDefault: '기본 보유 청사진', ownEarned: '임무 · 보상으로 얻음', ownNone: '획득 경로 자료에 없음',
             matFilter: '재료 필터', matFilterOn: '재료 필터 ({n}개 선택)',
-            matHint: '재료를 누를 때마다 포함 → 제외 → 상관없음 순서로 바뀝니다. 포함은 고른 재료 중 하나라도 쓰는 설계도, 제외는 그 재료를 쓰는 설계도를 뺍니다.',
-            clear: '필터 초기화', count: '{n}개', countOf: '{n}개 중 {shown}개 표시', more: '더 보기', noResult: '맞는 설계도가 없습니다.',
+            matHint: '재료를 누를 때마다 포함 → 제외 → 상관없음 순서로 바뀝니다. 포함은 고른 재료 중 하나라도 쓰는 청사진, 제외는 그 재료를 쓰는 청사진을 뺍니다.',
+            clear: '필터 초기화', count: '{n}개', countOf: '{n}개 중 {shown}개 표시', more: '더 보기', noResult: '맞는 청사진이 없습니다.',
             oddValue: '게임 파일에 적힌 그대로입니다. 같은 수치의 다른 값들(대부분 {m} 안팎)과 크게 달라서, 게임 파일에 잘못 적힌 값일 수 있습니다.',
             slot_Completed: '완료', slot_InProgress: '진행 중', slot_Failed: '실패', slot_Abandoned: '포기', slot_Withdrawn: '철회',
             tradeShip: '함선 교환', tradeItem: '물품 교환',
             sharedNote: '주소로 받은 목록을 보고 있습니다. 내 모을 재료 목록({n}개)은 그대로 저장되어 있고, 여기서 바꾼 것은 내 목록에 저장되지 않습니다.', sharedEmpty: '받은 목록이 비어 있습니다.',
             sharedMerge: '내 목록에 추가', sharedReplace: '내 목록을 이 목록으로 교체', sharedMine: '내 목록 보기',
             sharedMerged: '받은 목록을 내 목록에 추가했습니다.', sharedReplaced: '내 목록을 받은 목록으로 바꿨습니다.',
-            pick: '설계도를 선택하면 필요한 재료와 획득 경로가 나옵니다.', back: '목록으로',
-            noName: '이름 미확인 설계도',
+            pick: '청사진을 선택하면 필요한 재료와 획득 경로가 나옵니다.', back: '목록으로',
+            noName: '이름 미확인 청사진',
             add: '모을 재료 목록에 담기', added: '모을 재료 목록에 담았습니다: {name} (지금 {n}개)', addAria: '모을 재료 목록에 담기: {name}', copyLink: '이 화면 주소 복사',
             maker: '만든 곳', size: '크기', grade: '등급 (게임 파일 값)', craftTime: '제작 시간', craftTimeNote: '게임 파일 값',
-            noOutput: '이 설계도로 만들어지는 물건이 게임 자료에 없습니다.',
+            noOutput: '이 청사진으로 만들어지는 물건이 게임 자료에 없습니다.',
             quality: '재료 품질', qualityHelp: '품질을 움직이면 아래 칸마다 적힌 값이 바뀝니다. 0 ~ 1000, 처음 값은 게임 기본 품질 {n}입니다.',
             slots: '필요한 재료', slot: '칸', slotNoName: '칸 이름이 게임 자료에 없음', pickSlots: '아래 칸 가운데 {n}칸만 채우면 됩니다. 그래서 모을 재료 합계에는 넣지 않습니다.',
             alternatives: '아래 재료 가운데 하나를 고릅니다 (더하지 않습니다).', or: '또는',
@@ -68,24 +68,24 @@
             atQuality: '품질 {q}일 때 {v}', addValue: '{v} 더함', rangeNone: '값 범위가 게임 자료에 없음', outOfRange: '품질 {q}의 값은 게임 자료에 없음',
             effectNote: '숫자는 게임 파일에 적힌 그대로입니다. 더하는 값이라고 적힌 것 말고는, 이 숫자가 기본 수치에 곱해지는지 게임 파일에 적혀 있지 않습니다. 1보다 크면 늘고 작으면 준다고 읽을 수는 있지만 우리의 해석입니다. 같은 수치를 바꾸는 칸이 둘일 때 어떻게 합쳐지는지도 게임 자료에 없습니다.',
             mineLink: '채광 위치 보기', noSource: '획득처가 우리 자료에 없음', noReturn: '분해해도 돌려받지 못함',
-            sources: '설계도 획득 경로', srcDefault: '기본 보유 설계도입니다.', srcNone: '이 설계도는 어느 보상 묶음에도 없고 기본 보유 설계도도 아닙니다. 상점 · 전리품은 우리 자료에 없어서 획득 경로를 알 수 없습니다.',
-            srcPools: '이 설계도가 들어 있는 보상 묶음', poolOpen: '묶음 보기',
-            poolDraw: '묶음에서 설계도 하나만 나오는지 전부 주는지, 이미 가진 설계도를 어떻게 다루는지는 게임 자료에 없습니다.',
+            sources: '청사진 획득 경로', srcDefault: '기본 보유 청사진입니다.', srcNone: '이 청사진은 어느 보상 묶음에도 없고 기본 보유 청사진도 아닙니다. 상점 · 전리품은 우리 자료에 없어서 획득 경로를 알 수 없습니다.',
+            srcPools: '이 청사진이 들어 있는 보상 묶음', poolOpen: '묶음 보기',
+            poolDraw: '묶음에서 청사진 하나만 나오는지 전부 주는지, 이미 가진 청사진을 어떻게 다루는지는 게임 자료에 없습니다.',
             srcEvent: '이벤트 점수 보상 ({scenario}) · {points}점 이상', eventNote: '이벤트가 열려 있는지는 서버가 정하므로 여기서는 알 수 없습니다.',
-            srcTrade: '위켈로 교환: {name}', srcTemp: '임시 설계도 설정에 이름이 올라 있음 ({name}). 게임 안에서 무슨 뜻인지는 확인되지 않았습니다.',
-            missionsBtn: '이 설계도를 주는 임무 찾기', missionsBtnPool: '이 묶음을 주는 임무 찾기', missionsHint: '임무 자료는 커서 누를 때만 불러옵니다.',
-            missionsLoading: '임무 자료를 불러오는 중입니다…', missionsNone: '이 묶음을 주는 임무가 임무 자료에 없습니다.', missionsTitle: '이 설계도를 주는 임무', missionsTitlePool: '이 묶음을 주는 임무',
+            srcTrade: '위켈로 교환: {name}', srcTemp: '임시 청사진 설정에 이름이 올라 있음 ({name}). 게임 안에서 무슨 뜻인지는 확인되지 않았습니다.',
+            missionsBtn: '이 청사진을 주는 임무 찾기', missionsBtnPool: '이 묶음을 주는 임무 찾기', missionsHint: '임무 자료는 커서 누를 때만 불러옵니다.',
+            missionsLoading: '임무 자료를 불러오는 중입니다…', missionsNone: '이 묶음을 주는 임무가 임무 자료에 없습니다.', missionsTitle: '이 청사진을 주는 임무', missionsTitlePool: '이 묶음을 주는 임무',
             missionCount: '같은 이름 {n}건', chance: '나올 확률 {p}', resultSlot: '결과 구분: {slot}', minRank: '최소 등급 {rank}', illegal: '불법', eventOnly: '이벤트 전용',
             missionOpen: '임무 화면에서 보기', missionNoTitle: '제목이 게임 자료에 없음', moreMissions: '임무 더 보기 ({n}건 남음)',
-            matsTitle: '재료 {n}종', matName: '재료', matUnit: '세는 단위', matUses: '쓰는 설계도', matSource: '획득처', matShow: '{n}개 보기', unitScu: 'SCU', unitPc: '낱개', unitBoth: 'SCU · 낱개',
-            poolBy: '{giver} 보상 · {name}', giverMore: '{name} 외 {n}곳', giverEvent: '이벤트 점수', giverTrade: '위켈로 교환', poolNoGiver: '주는 임무 자료에 없음', goneBp: '주소에 있던 설계도를 지금 자료에서 찾지 못했습니다.', gonePool: '주소에 있던 설계도 묶음을 지금 자료에서 찾지 못했습니다.', qualityRange: '품질 {a}~{b}: {v}',
-            poolsTitle: '설계도 묶음 {n}개', poolPick: '묶음을 고르면 들어 있는 설계도와 쓰이는 곳이 나옵니다.', poolItems: '들어 있는 설계도 {n}개', poolItemsOne: '들어 있는 설계도 1개',
-            poolMissing: '게임 파일에서 설계도 이름이 비어 있는 칸 {n}개', poolRepeat: '같은 설계도가 여러 번 적힌 묶음입니다. 한 번만 보여 줍니다.', poolUsed: '이 묶음이 쓰이는 곳', poolNoUse: '이벤트 보상 · 위켈로 교환에는 쓰이지 않습니다.', noPool: '맞는 묶음이 없습니다.',
+            matsTitle: '재료 {n}종', matName: '재료', matUnit: '세는 단위', matUses: '쓰는 청사진', matSource: '획득처', matShow: '{n}개 보기', unitScu: 'SCU', unitPc: '낱개', unitBoth: 'SCU · 낱개',
+            poolBy: '{giver} 보상 · {name}', giverMore: '{name} 외 {n}곳', giverEvent: '이벤트 점수', giverTrade: '위켈로 교환', poolNoGiver: '주는 임무 자료에 없음', goneBp: '주소에 있던 청사진을 지금 자료에서 찾지 못했습니다.', gonePool: '주소에 있던 청사진 묶음을 지금 자료에서 찾지 못했습니다.', qualityRange: '품질 {a}~{b}: {v}',
+            poolsTitle: '청사진 묶음 {n}개', poolPick: '묶음을 고르면 들어 있는 청사진과 쓰이는 곳이 나옵니다.', poolItems: '들어 있는 청사진 {n}개', poolItemsOne: '들어 있는 청사진 1개',
+            poolMissing: '게임 파일에서 청사진 이름이 비어 있는 칸 {n}개', poolRepeat: '같은 청사진이 여러 번 적힌 묶음입니다. 한 번만 보여 줍니다.', poolUsed: '이 묶음이 쓰이는 곳', poolNoUse: '이벤트 보상 · 위켈로 교환에는 쓰이지 않습니다.', noPool: '맞는 묶음이 없습니다.',
             tradesTitle: '위켈로 교환 {n}건', tradeAll: '전체', tradeShips: '함선 교환', tradeItems: '물품 교환', tradeNeed: '가져갈 것', tradeGive: '받는 것', tradeRoll: '받는 물건 묶음',
-            tradeRollNote: '게임 파일 가중치 값 {w}. 이 값이 확률인지는 확인되지 않았습니다.', tradeRollAll: '받는 물건 묶음에는 게임 파일 가중치 값이 적혀 있습니다. 1이 아닌 값만 카드에 적었고, 이 값이 확률인지는 확인되지 않았습니다.', tradeBp: '함께 받는 설계도 묶음', tradeAccess: '조건', noTrade: '맞는 교환이 없습니다.',
+            tradeRollNote: '게임 파일 가중치 값 {w}. 이 값이 확률인지는 확인되지 않았습니다.', tradeRollAll: '받는 물건 묶음에는 게임 파일 가중치 값이 적혀 있습니다. 1이 아닌 값만 카드에 적었고, 이 값이 확률인지는 확인되지 않았습니다.', tradeBp: '함께 받는 청사진 묶음', tradeAccess: '조건', noTrade: '맞는 교환이 없습니다.',
             tradeTags: '위켈로의 선행 계약을 먼저 끝내야 합니다 (어느 계약인지는 확인되지 않음)', tradeTagsAll: '모든 교환은 위켈로의 선행 계약을 먼저 끝내야 열립니다 (어느 계약인지는 확인되지 않음).', moreTrades: '교환 더 보기 ({n}건 남음)', tradeCrime: '범죄 등급 {a} ~ {b}', tradeRep: '평판 {name} (평판 값 {rep}) 부터', tradeRepMax: '게임 파일의 위쪽 값은 {name}. 넘으면 안 되는 한도인지는 확인되지 않았습니다.',
             tradeOv: '이 계약에는 게임이 실제로 쓰는지 확인되지 않은 추가 화물 설정이 있습니다. 여기 적힌 것에는 들어 있지 않습니다.', tradeNote: '공개된 위켈로 교환만 있습니다. 적힌 수량은 게임 파일 값입니다.',
-            cartEmpty: '담은 설계도가 없습니다. 설계도 화면에서 "모을 재료 목록에 담기"를 눌러 주세요.', cartItems: '만들 것', qty: '수량', qtyAria: '{name} 수량', remove: '제거', removeAria: '{name} 제거', cartClear: '모두 비우기',
+            cartEmpty: '담은 청사진이 없습니다. 청사진 화면에서 "모을 재료 목록에 담기"를 눌러 주세요.', cartItems: '만들 것', qty: '수량', qtyAria: '{name} 수량', remove: '제거', removeAria: '{name} 제거', cartClear: '모두 비우기',
             cartTotals: '재료 합계', cartChoices: '골라야 하는 칸 (합계에 넣지 않음)', cartTime: '제작 시간 합계', cartTimeNote: '하나씩 차례로 만들 때. 게임 파일 값을 더한 것입니다.',
             cartCopy: '텍스트로 복사', cartExport: '목록 텍스트로 내보내기', cartCopiedShort: '복사했습니다', cartCopied: '모을 재료 목록을 복사했습니다.', cartCopyFailed: '복사하지 못했습니다. 아래 텍스트를 직접 선택해 복사해 주세요.', cartText: '복사할 텍스트',
             cartHead: 'VOLT 모을 재료 목록', cartNote: '같은 재료라도 최소 품질이 다르면 줄을 나눴습니다. SCU와 낱개는 다른 단위입니다.',
@@ -176,7 +176,7 @@
     let missionState = 'idle'; // idle | loading | ready | error
     let missionError = null;
     let missionIndex = null; // 묶음 id → [{ c, chance, slot }]
-    const cart = new Map(); // 내 목록: 설계도 번호 → 수량 (localStorage 에 저장)
+    const cart = new Map(); // 내 목록: 청사진 번호 → 수량 (localStorage 에 저장)
     let shared = null; // 주소로 받은 목록 (Map). 저장하지 않고 준비물 탭에서만 보여 준다.
     let paintedTab = '';
     const S = {
@@ -205,7 +205,7 @@
 
     function paint(node, html) {
         window.VOLT_SEARCH_RENDER(node, html);
-        // wave1:obtain — 설계도 상세의 "획득 경로" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다).
+        // wave1:obtain — 청사진 상세의 "획득 경로" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다).
         if (root?.querySelector('[data-obtain-kind]')) { if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(root); else H.loadTool('obtain').then((obtain) => obtain.fill(root)).catch(() => {}); }
     }
 
@@ -448,7 +448,7 @@
         S.status = '';
         if (D) resolveParams();
     }
-    // 자료가 온 뒤에 모르는 id를 버린다. 주소의 설계도 · 묶음이 지금 자료에 없으면(패치로 id가 바뀐 예전 주소) 알리고 주소에서 지운다.
+    // 자료가 온 뒤에 모르는 id를 버린다. 주소의 청사진 · 묶음이 지금 자료에 없으면(패치로 id가 바뀐 예전 주소) 알리고 주소에서 지운다.
     function resolveParams() {
         const gone = [];
         if (pending.mineral) {
@@ -489,7 +489,7 @@
             tt: S.tab === 'trades' ? (TRADE_TYPES.find(([, type]) => type === S.tradeType) || ['', ''])[0] : '',
         };
     }
-    // detail: 목록에서 상세(설계도 · 보상 묶음)를 열며 쌓는 기록. '목록으로'가 뒤로 가기로 되돌릴 수 있다.
+    // detail: 목록에서 상세(청사진 · 보상 묶음)를 열며 쌓는 기록. '목록으로'가 뒤로 가기로 되돌릴 수 있다.
     function sync(push, detail) {
         if (S.tab !== 'cart') shared = null; // 받은 목록은 준비물 탭에서만 본다
         if (D) H.writeHash(SECTION, hashParams(), { push: Boolean(push), detail: Boolean(detail) });
@@ -690,8 +690,8 @@
         const use = X.poolUse[id];
         return use?.trades.length ? t('giverTrade') : use?.tiers.length ? t('giverEvent') : few(names(pool?.con || []));
     }
-    // 이름은 '주는 쪽 보상 · 첫 설계도 외 N개'. 첫 설계도와 개수만으로는 묶음끼리 구분이 안 된다.
-    // 그래도 이름이 같은 묶음끼리는, 서로 함께 갖지 않은 설계도를 앞세우고(lead), 내용까지 같으면 둘째부터 번호를 붙인다.
+    // 이름은 '주는 쪽 보상 · 첫 청사진 외 N개'. 첫 청사진과 개수만으로는 묶음끼리 구분이 안 된다.
+    // 그래도 이름이 같은 묶음끼리는, 서로 함께 갖지 않은 청사진을 앞세우고(lead), 내용까지 같으면 둘째부터 번호를 붙인다.
     function poolName(id) {
         const key = `${H.lang()}|${G ? 1 : 0}`;
         if (X.poolNames?.key !== key) {
@@ -722,7 +722,7 @@
         const items = lead === undefined ? all : [lead, ...all.filter((item) => item !== lead)];
         const names = items.map(i => H.name(D.blueprints[i].name)).filter(Boolean);
         const more = items.length - 1;
-        const base = !names.length ? (H.lang() === 'ko' ? '이름이 확인되지 않은 설계도 묶음' : 'Unnamed blueprint pool')
+        const base = !names.length ? (H.lang() === 'ko' ? '이름이 확인되지 않은 청사진 묶음' : 'Unnamed blueprint pool')
             : !more ? names[0] : H.lang() === 'ko' ? names[0] + ' 외 ' + fmt(more, 0) + '개' : names[0] + ' and ' + fmt(more, 0) + ' more';
         const giver = poolGiver(id);
         return giver ? t('poolBy', { giver, name: base }) : base;
@@ -953,7 +953,7 @@
         if (loadError) return `<div class="fab-status" role="alert"><p>${e(H.errorText(loadError))}</p>${btn('reload', '', e(t('retry')))}</div>`;
         if (!D) return `<p class="fab-status" role="status">${e(t('loading'))}</p>`;
         const body = { list: listTab, unavailable: listTab, mats: matsTab, pools: poolsTab, trades: tradesTab, cart: cartTab }[S.tab]();
-        // 설계도 탭은 '전체 목록 | 설계도 묶음', 재료 탭은 '재료 표 | 위켈로 교환' 두 보기를 가진다. 지금 보기에 선택 표시를 둔다.
+        // 청사진 탭은 '전체 목록 | 청사진 묶음', 재료 탭은 '재료 표 | 위켈로 교환' 두 보기를 가진다. 지금 보기에 선택 표시를 둔다.
         const pairOf = [['list', 'pools'], ['mats', 'trades']].find((views) => views.includes(S.tab) && (views[1] !== 'trades' || D.trades?.length));
         const subLabel = { list: 'subList', mats: 'subMats', pools: 'tabPools', trades: 'tabTrades' };
         const filter = pairOf ? `<div class="fab-subtabs" role="group" aria-label="${e(t('subTabs'))}">${pairOf.map((id) => btn('tab', id, e(t(subLabel[id])), { cls: `fab-chip${S.tab === id ? ' is-active' : ''}`, pressed: S.tab === id })).join('')}</div>` : '';

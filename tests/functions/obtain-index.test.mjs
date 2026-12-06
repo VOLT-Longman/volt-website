@@ -18,7 +18,7 @@ test('the index carries the game build of its sources and stays small', () => {
     assert.equal(saved.gameVersion, sources.blueprints.gameVersion);
     assert.equal(saved.gameVersion, sources.missions.gameVersion);
     assert.match(saved.builtAt, /^\d{4}-\d{2}-\d{2}T/);
-    // 임무 6 MB · 설계도 0.5 MB · 함선 파일 223개를 대신하는 표다. 300 KB 를 넘으면 무엇이 불었는지 본다.
+    // 임무 6 MB · 청사진 0.5 MB · 함선 파일 223개를 대신하는 표다. 300 KB 를 넘으면 무엇이 불었는지 본다.
     assert.ok(serialize(built).length < 300 * 1024, `index is ${serialize(built).length} bytes`);
 });
 
@@ -55,19 +55,19 @@ test('every reference inside the index points at an existing row', () => {
 test('links are the ones written in the data, not guesses', () => {
     const blueprintById = new Map(sources.blueprints.blueprints.map((bp) => [bp.id, bp]));
     const missionIds = new Set(sources.missions.contracts.map((contract) => contract.id));
-    // 함선 부품 → 설계도: loadout/crafting.json 에 적힌 그 설계도
+    // 함선 부품 → 청사진: loadout/crafting.json 에 적힌 그 청사진
     for (const [uuid, entry] of Object.entries(saved.ship)) {
         const item = sources.items[uuid];
         assert.ok(item, uuid);
         if (entry.b) assert.equal(saved.bps[entry.b[0]][0], sources.recipes[item.cls].blueprint);
         if (entry.c) assert.equal(entry.c, sources.categories[item.type]);
     }
-    // 개인 장비 → 설계도: 설계도의 u 가 그 스킨·버전의 고유번호
+    // 개인 장비 → 청사진: 청사진의 u 가 그 스킨·버전의 고유번호
     for (const [id, entry] of Object.entries(saved.gear)) {
         const group = [...sources.weapons.groups, ...sources.armor.groups].find((item) => item.id === id);
         for (const [bp, at] of entry.b || []) assert.equal(blueprintById.get(saved.bps[bp][0]).u.toLowerCase(), String(group.variants[at][0]).toLowerCase());
     }
-    // 부착물 → 설계도: id 와 영어 이름이 모두 같다
+    // 부착물 → 청사진: id 와 영어 이름이 모두 같다
     for (const [cls, entry] of Object.entries(saved.att)) for (const bp of entry.b || []) {
         const blueprint = blueprintById.get(saved.bps[bp][0]);
         assert.equal(blueprint.id.toLowerCase(), `bp_craft_${cls.toLowerCase()}`);
@@ -77,7 +77,7 @@ test('links are the ones written in the data, not guesses', () => {
     const poolIds = Object.keys(sources.blueprints.pools).filter((id) => sources.missions.contracts.some((contract) => (contract.bp || []).some((row) => row[0] === id)));
     assert.equal(saved.pools.length, poolIds.length);
     for (const pool of saved.pools) for (const row of pool) assert.ok(missionIds.has(row[2]));
-    // 설계도가 속한 묶음: blueprints.json 의 pools 그대로
+    // 청사진이 속한 묶음: blueprints.json 의 pools 그대로
     const sample = saved.bps.find((row) => row[2].length);
     const sampleIndex = sources.blueprints.blueprints.findIndex((bp) => bp.id === sample[0]);
     const expected = Object.entries(sources.blueprints.pools).filter(([id, pool]) => poolIds.includes(id) && pool.e.some((row) => row[0] === sampleIndex)).length;

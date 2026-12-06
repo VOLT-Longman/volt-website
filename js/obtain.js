@@ -1,7 +1,7 @@
 /**
  * VOLT "획득 경로 · 사용처" 묶음 (화면이 아니라, 상세 화면 안에 들어가는 한 칸)
  *
- * 쓰는 곳: 함선 로드아웃의 부품 상세(js/loadout.js), 개인 장비의 장비 상세 · 무기 개조의 부착물(js/gear.js), 제작의 설계도 상세(js/fabricator.js).
+ * 쓰는 곳: 함선 로드아웃의 부품 상세(js/loadout.js), 개인 장비의 장비 상세 · 무기 개조의 부착물(js/gear.js), 제작의 청사진 상세(js/fabricator.js).
  * 자료: /data/obtain/index.json — scripts/obtain/build-obtain-index.mjs 가 저장소의 게임 자료에서 미리 묶어 둔 작은 표.
  *       판매처 · 가격은 UEX (사이트의 기존 통로 /api/uex/loadout-prices). 보통은 부른 화면이 이미 받은 값을 넘겨주고,
  *       제작 화면처럼 가격을 받지 않는 화면에서만 이 파일이 스스로 묻는다.
@@ -15,16 +15,16 @@
  *     ship  함선 부품 — id = 부품 고유번호(data/loadout/items.json 의 키)
  *     gear  개인 무기 · 방어구 — id = 장비 묶음 id(data/gear/weapons.json · armor.json 의 groups[].id)
  *     att   무기 부착물 — id = 부착물 클래스(data/gear/attachments.json 의 attachments 키)
- *     bp    설계도 — id = 설계도 id(data/crafting/blueprints.json). 제작 화면용: 그 설계도로 만드는 물건을 찾아 보여 준다.
+ *     bp    청사진 — id = 청사진 id(data/crafting/blueprints.json). 제작 화면용: 그 청사진으로 만드는 물건을 찾아 보여 준다.
  *   판매처(부른 화면이 아는 값, 모두 선택):
  *     data-obtain-price = ready | loading | error | none   없으면 bp 는 스스로 묻고, 나머지는 none(판매처 자료 없음)으로 본다
  *     data-obtain-shops = 판매처 수, data-obtain-min = 최저가(aUEC)
  *     data-obtain-buy   = 판매처 목록을 여는 그 화면의 단추나 목록을 가리키는 CSS 선택자 — 구매 칩을 누르면 그것을 누르거나 그리로 간다
- *   data-obtain-item  = (bp) 설계도가 만드는 물건의 고유번호. 개인 장비의 판매처를 찾을 때 쓴다.
+ *   data-obtain-item  = (bp) 청사진이 만드는 물건의 고유번호. 개인 장비의 판매처를 찾을 때 쓴다.
  *   옵션: { variantName(묶음 id, 몇 번째) → 스킨·버전 이름 } — 개인 장비 화면이 준다(표에는 이름을 넣지 않았다).
  *
  * 주소 값: 이 묶음은 자기 주소가 없다. 다른 화면으로 보내는 연결만 만든다:
- *   #fabricator?bp=<설계도 id> · #missions?m=<임무 id> · #ships?ship=<함선 id> · #gear?view=…&item=<묶음 id>
+ *   #fabricator?bp=<청사진 id> · #missions?m=<임무 id> · #ships?ship=<함선 id> · #gear?view=…&item=<묶음 id>
  *
  * 공개 형태: window.VOLT_OBTAIN = { fill(root, options), load(), lookup(kind, id), loot(ids) }
  */
@@ -45,15 +45,15 @@
             buy: '구매', craft: '제작', mission: '임무 보상',
             buyFact: '판매처 {n}곳 · 최저 {price}', buyFactOne: '판매처 1곳 · {price}', buyLoading: '판매처 확인 중', buyHere: '판매처 목록으로 가기', buyGear: '개인 장비 화면에서 판매처 보기',
             buyFailed: '판매처를 확인하지 못했습니다. 판매처가 없다는 뜻은 아닙니다.',
-            craftHas: '설계도 있음', craftMany: '설계도 {n}개', craftDefault: '기본 보유 설계도', craftCurrent: '지금 보는 설계도',
-            craftOpen: '제작 화면에서 이 설계도 보기',
+            craftHas: '청사진 있음', craftMany: '청사진 {n}개', craftDefault: '기본 보유 청사진', craftCurrent: '지금 보는 청사진',
+            craftOpen: '제작 화면에서 이 청사진 보기',
             missionCount: '임무 {n}개', missionOne: '임무 1개', missionToggle: '임무 목록 펼치기',
             none: '획득 경로가 자료에 없음',
             noShopData: '이 종류는 판매처 자료가 없습니다.',
             cheapest: '최저가: {shop} — {price}', priceSource: '판매처 · 가격 출처: UEX',
-            bpList: '스킨·버전별 설계도 {n}개', bpNoName: '이름이 자료에 없는 스킨·버전', bpDefaultTag: '기본 보유',
-            bpMissionsList: '이 설계도를 주는 임무 {n}개', itemMissionsList: '이 물건을 바로 주는 임무 {n}개',
-            poolNote: '임무는 설계도 묶음을 줍니다. 묶음에서 이 설계도가 꼭 나오는지, 하나만 나오는지는 게임 자료에 없습니다.',
+            bpList: '스킨·버전별 청사진 {n}개', bpNoName: '이름이 자료에 없는 스킨·버전', bpDefaultTag: '기본 보유',
+            bpMissionsList: '이 청사진을 주는 임무 {n}개', itemMissionsList: '이 물건을 바로 주는 임무 {n}개',
+            poolNote: '임무는 청사진 묶음을 줍니다. 묶음에서 이 청사진이 꼭 나오는지, 하나만 나오는지는 게임 자료에 없습니다.',
             noTitle: '제목이 게임 자료에 없는 임무', sameTitle: '같은 이름 {n}건', missionOpen: '임무 화면에서 보기',
             more: '외 {n}개', moreMissions: '임무 {n}개 더 보기',
             usedShips: '기본 장착 함선 {n}척', usedNone: '이 부품을 기본으로 단 함선이 자료에 없습니다.', usedMore: '외 {n}척', usedAll: '기본 장착 함선 {n}척 보기',
@@ -102,7 +102,7 @@
     let index = null; // 받은 표
     let indexState = 'idle'; // idle | loading | ready | error
     let indexWait = null;
-    let bpOwners = null; // 설계도 번호 → { kind, id } (제작 화면용 거꾸로 찾기)
+    let bpOwners = null; // 청사진 번호 → { kind, id } (제작 화면용 거꾸로 찾기)
     const folds = new Set(); // 펼쳐 둔 접는 구역. 부른 화면이 통째로 다시 그려도 그대로 둔다.
     const priceTables = new Map(); // UEX 분류 번호 → { state, table }
     let lastFill = null; // 가격이나 표가 늦게 오면 마지막으로 채운 자리를 다시 채운다
@@ -217,7 +217,7 @@
         const entry = index[kind]?.[id] || null;
         const refs = (entry?.b || []).map((ref) => (Array.isArray(ref) ? ref : [ref, -1]));
         const blueprints = refs.map(([bp, variant]) => ({ id: index.bps[bp][0], owned: index.bps[bp][1] === 1, pools: index.bps[bp][2], variant }));
-        // 제작 화면에서는 지금 보는 설계도 하나만 따진다.
+        // 제작 화면에서는 지금 보는 청사진 하나만 따진다.
         const counted = currentBp ? blueprints.filter((bp) => bp.id === currentBp) : blueprints;
         return {
             kind, id, known: Boolean(entry), currentBp,
@@ -304,7 +304,7 @@
         }
         const asBlueprint = kind === 'bp';
         const found = lookup(kind, id);
-        // 제작 화면: 설계도로 만드는 물건을 우리 자료에서 찾지 못하면 아무것도 그리지 않는다(설계도 얻는 법은 그 화면이 이미 보여 준다).
+        // 제작 화면: 청사진으로 만드는 물건을 우리 자료에서 찾지 못하면 아무것도 그리지 않는다(청사진 얻는 법은 그 화면이 이미 보여 준다).
         if (!found) { node.replaceChildren(); node.hidden = true; return; }
         node.hidden = false;
         const key = `${found.kind}:${found.id}:${found.currentBp}`;

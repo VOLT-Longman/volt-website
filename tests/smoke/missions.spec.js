@@ -50,7 +50,7 @@ test('임무 목록: 포함/제외 칩과 화물 조건으로 거르고 주소�
     const bp = page.locator('[data-ms-chip="flag"][data-id="bp"]');
     await bp.click();
     await expect(bp).toHaveAttribute('data-state', 'include');
-    await expect(bp).toHaveAttribute('aria-label', '설계도 보상: 포함');
+    await expect(bp).toHaveAttribute('aria-label', '청사진 보상: 포함');
     await expect(bp).toBeFocused();
     await expect(page.locator('.missions-count')).toHaveText(countText(data.contracts.filter((c) => c.bp?.length).length));
 
@@ -117,7 +117,7 @@ test('임무 목록: 표 보기와 정렬, 공유 주소가 같은 화면을 되
     await expect(other.locator('[data-ms-chip="type"][data-id="Hauling_Planetary"]')).toHaveAttribute('data-state', 'include');
 });
 
-test('임무 상세: 보수는 추정하지 않고, 화물 · 설계도 링크를 보여 준다', async ({ page }) => {
+test('임무 상세: 보수는 추정하지 않고, 화물 · 청사진 링크를 보여 준다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     const c = data.contracts.find((x) => x.haul?.orders?.[0]?.rows?.[0]?.r && x.bp?.length && x.pay === 'calc' && x.time !== undefined);
     await open(page);

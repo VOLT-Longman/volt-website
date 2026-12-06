@@ -2,26 +2,26 @@
 /**
  * "획득 경로 · 사용처" 찾아보기 표 → data/obtain/index.json
  *
- * 화면(js/obtain.js)이 큰 자료(임무 6 MB, 설계도 0.5 MB, 함선 파일 223개)를 브라우저에서 훑지 않도록,
+ * 화면(js/obtain.js)이 큰 자료(임무 6 MB, 청사진 0.5 MB, 함선 파일 223개)를 브라우저에서 훑지 않도록,
  * 이미 저장소에 있는 VOLT 자료에서 필요한 것만 미리 묶어 둔다. 게임 파일을 다시 읽지 않고 외부에 접속하지 않는다.
  *
  * 읽는 파일 (모두 data/ 아래, 게임 파일에서 뽑아 둔 것):
- *   crafting/blueprints.json   설계도, 설계도 묶음(pools)
- *   contracts/missions.json    임무가 주는 설계도 묶음(bp) · 물건(items, itemsW), 임무 제목 · 세력 이름
+ *   crafting/blueprints.json   청사진, 청사진 묶음(pools)
+ *   contracts/missions.json    임무가 주는 청사진 묶음(bp) · 물건(items, itemsW), 임무 제목 · 세력 이름
  *   loadout/items.json, loadout/crafting.json, loadout/index.json, loadout/availability.json, loadout/ko.json, loadout/ships/*.json
  *   gear/weapons.json, gear/armor.json, gear/attachments.json
  * 그리고 js/loadout.js 의 UEX_CATEGORY (부품 종류 → 가격표 분류 번호) 를 그대로 읽어 온다 — 두 곳에 따로 적지 않기 위해서다.
  *
  * 잇는 방법 (추측 없이 자료에 적힌 것만):
- *   함선 부품 ↔ 설계도     loadout/crafting.json 의 recipes[부품 클래스].blueprint
- *   개인 장비 ↔ 설계도     설계도의 u (만들어지는 물건의 고유번호) = 장비 스킨·버전의 고유번호
- *   부착물 ↔ 설계도        설계도 id 가 BP_CRAFT_<부착물 클래스> 이고 영어 이름까지 같을 때만
- *   설계도 ↔ 임무          임무의 bp(설계도 묶음) → blueprints.json 의 pools[묶음].e
+ *   함선 부품 ↔ 청사진     loadout/crafting.json 의 recipes[부품 클래스].blueprint
+ *   개인 장비 ↔ 청사진     청사진의 u (만들어지는 물건의 고유번호) = 장비 스킨·버전의 고유번호
+ *   부착물 ↔ 청사진        청사진 id 가 BP_CRAFT_<부착물 클래스> 이고 영어 이름까지 같을 때만
+ *   청사진 ↔ 임무          임무의 bp(청사진 묶음) → blueprints.json 의 pools[묶음].e
  *   물건 ↔ 임무(직접 보상)  임무의 items / itemsW 의 클래스 이름 = 함선 부품 · 부착물 클래스.
  *                          개인 장비는 클래스 이름이 자료에 없어, 임무 자료의 영어 이름이 장비 자료에서 딱 하나와 같을 때만 잇는다.
  *   함선 기본 장착          loadout/ships/<함선>.json 의 slots[].item (하위 ch 포함). 출시가 확인된 함선(availability.released)만.
  *
- * 묶음에서 설계도가 하나만 나오는지 모두 주는지는 게임 자료에 없다 (blueprints.json unknowns.poolDraw) — 화면이 그렇게 적는다.
+ * 묶음에서 청사진이 하나만 나오는지 모두 주는지는 게임 자료에 없다 (blueprints.json unknowns.poolDraw) — 화면이 그렇게 적는다.
  *
  * 사용: node scripts/obtain/build-obtain-index.mjs          파일을 다시 쓴다
  *       node scripts/obtain/build-obtain-index.mjs --check  쓰지 않고, 지금 파일이 최신이 아니면 종료 코드 1
@@ -100,7 +100,7 @@ export function buildObtainIndex(src) {
     const itemMissions = groupsBy((contract) => [...(contract.items || []).map((entry) => entry[0]), ...(contract.itemsW || []).flatMap((entry) => (entry[1] || []).map((item) => item[0]))].filter(Boolean));
     const directOf = (cls) => [...(itemMissions.get(cls)?.values() || [])];
 
-    // ── 설계도 → 묶음 번호 ──
+    // ── 청사진 → 묶음 번호 ──
     const bpPools = new Map();
     for (const [poolId, pool] of Object.entries(B.pools || {})) {
         const rows = [...(poolMissions.get(poolId)?.values() || [])];
@@ -113,7 +113,7 @@ export function buildObtainIndex(src) {
     }
     const bpIndexById = new Map(B.blueprints.map((bp, index) => [bp.id, index]));
     const bpIndexByOutput = new Map(B.blueprints.filter((bp) => bp.u).map((bp) => [bp.u.toLowerCase(), bpIndexById.get(bp.id)]));
-    // 표의 한 줄 = [설계도 id, 처음부터 가진 설계도면 1, [묶음 번호…]]. 이름은 넣지 않는다(화면이 제 자료의 이름을 쓴다).
+    // 표의 한 줄 = [청사진 id, 처음부터 가진 청사진이면 1, [묶음 번호…]]. 이름은 넣지 않는다(화면이 제 자료의 이름을 쓴다).
     const useBp = (index) => bpTable.add(index, () => {
         const bp = B.blueprints[index];
         return [bp.id, bp.d ? 1 : 0, (bpPools.get(index) || []).slice().sort((a, b) => a - b)];
@@ -146,7 +146,7 @@ export function buildObtainIndex(src) {
         if (direct.length) entry.m = direct;
         const used = carriers.get(uuid);
         if (used) entry.u = [...used.entries()].sort((a, b) => a[0] - b[0]);
-        // c = 가격표 분류 번호(제작 화면이 판매처를 스스로 물어볼 때 쓴다). 설계도가 있는 부품에만 적는다.
+        // c = 가격표 분류 번호(제작 화면이 판매처를 스스로 물어볼 때 쓴다). 청사진이 있는 부품에만 적는다.
         if (entry.b && src.categories[item.type]) entry.c = src.categories[item.type];
         if (Object.keys(entry).length) ship[uuid] = entry;
     }
@@ -167,7 +167,7 @@ export function buildObtainIndex(src) {
     const gear = {};
     for (const [view, file] of [['weapon', src.weapons], ['armor', src.armor]]) for (const group of file.groups || []) {
         const entry = {};
-        // b = [[설계도 번호, 그 설계도로 만들어지는 스킨·버전이 variants 의 몇 번째인지] …]
+        // b = [[청사진 번호, 그 청사진으로 만들어지는 스킨·버전이 variants 의 몇 번째인지] …]
         const made = (group.variants || []).map((variant, at) => [bpIndexByOutput.get(String(variant[0]).toLowerCase()), at]).filter(([bp]) => bp !== undefined).map(([bp, at]) => [useBp(bp), at]);
         if (made.length) entry.b = made;
         const direct = [...(directByGroup.get(group.id)?.values() || [])];

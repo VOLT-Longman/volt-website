@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection } = require('./helpers');
 
-// 제작 설계도 (#fabricator) — js/fabricator.js. 실제 data/crafting/blueprints.json 과 data/contracts/missions.json 을 쓴다.
+// 제작 청사진 (#fabricator) — js/fabricator.js. 실제 data/crafting/blueprints.json 과 data/contracts/missions.json 을 쓴다.
 // 가격(UEX)은 쓰지 않는 화면이라 /api/uex 는 mockApi 의 빈 응답이면 된다.
 
 const STRICT_CSP = [
@@ -45,7 +45,7 @@ async function noSidewaysScroll(page) {
 
 const app = (page) => page.locator('#fabricator-app');
 
-test('설계도 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제외', async ({ page }) => {
+test('청사진 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제외', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page);
     await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
@@ -54,7 +54,7 @@ test('설계도 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제�
     await expect(app(page).locator('.fab-count')).toHaveText('871개 중 60개 표시');
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
 
-    // 기본 보유 설계도 8개
+    // 기본 보유 청사진 8개
     await app(page).locator('[data-act="own"][data-id="default"]').click();
     await expect(app(page).locator('.fab-count')).toHaveText('8개');
     await expect(page).toHaveURL(/#fabricator\?own=default$/);
@@ -93,8 +93,8 @@ test('설계도 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제�
     await expect(app(page).locator('.fab-list > li')).toHaveCount(2);
     const row = app(page).locator('.fab-list > li').filter({ has: page.locator('[data-act="bp"][data-id="BP_CRAFT_behr_pistol_ballistic_01"]') });
     await expect(row.locator('.fab-rowname')).toHaveText('S-38 권총');
-    await expect(row.locator('.fab-tag')).toHaveText('기본 보유 설계도');
-    // 검색어와 이름이 똑같은 설계도가 맨 앞에 온다
+    await expect(row.locator('.fab-tag')).toHaveText('기본 보유 청사진');
+    // 검색어와 이름이 똑같은 청사진이 맨 앞에 온다
     await expect(app(page).locator('.fab-list > li').first().locator('.fab-rowname')).toHaveText('S-38 권총');
     // 줄의 ＋ 는 화면을 다시 그리지 않고 탭 숫자와 안내만 바꾼다
     await row.locator('[data-act="add"]').click();
@@ -105,14 +105,14 @@ test('설계도 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제�
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('설계도 상세: 칸별 재료 · 단위 · 최소 품질 · 품질에 따른 값 · 제작 시간', async ({ page }) => {
+test('청사진 상세: 칸별 재료 · 단위 · 최소 품질 · 품질에 따른 값 · 제작 시간', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?bp=BP_CRAFT_behr_pistol_ballistic_01');
     const detail = app(page).locator('.fab-detail');
     await expect(detail.locator('h3')).toHaveText('S-38 권총');
     await expect(detail.locator('.fab-facts')).toContainText('1분 30초');
-    await expect(detail.locator('.fab-headside')).toContainText('기본 보유 설계도');
-    await expect(detail).toContainText('기본 보유 설계도입니다.');
+    await expect(detail.locator('.fab-headside')).toContainText('기본 보유 청사진');
+    await expect(detail).toContainText('기본 보유 청사진입니다.');
 
     const slots = detail.locator('.fab-slot');
     await expect(slots).toHaveCount(3);
@@ -156,7 +156,7 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     await expect(janalite.locator('.fab-amount')).toHaveText('1개');
     await expect(janalite.locator('.fab-optionsrc')).toContainText('분해해도 돌려받지 못함');
 
-    // 3칸 중 2칸만 채우는 설계도
+    // 3칸 중 2칸만 채우는 청사진
     await page.goto('/?lang=ko#fabricator?bp=BP_CRAFT_thp_light_legs_01_01_01');
     await expect(detail.locator('h3')).toHaveText('아즈탈란 레그');
     await expect(app(page).locator('[data-act="tab"][data-id="unavailable"]')).toHaveAttribute('aria-pressed', 'true');
@@ -188,7 +188,7 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     await expect(app(page).locator('.fab-count')).toHaveText('8개');
 });
 
-test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임무 찾기로 이어진다', async ({ page }) => {
+test('이 청사진을 주는 임무: 누를 때만 임무 자료를 받고 임무 찾기로 이어진다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?bp=BP_CRAFT_volt_lmg_energy_01');
     const detail = app(page).locator('.fab-detail');
@@ -224,7 +224,7 @@ test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임�
     await page.keyboard.press('Escape');
     await expect(page.locator('section#fabricator')).toHaveClass(/active/);
     await expect(mission).toBeFocused();
-    // '자세히 보기'는 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 설계도에 돌아온다.
+    // '자세히 보기'는 같은 탭에서 임무 상세로 넘어가고, 뒤로 가기로 보던 청사진에 돌아온다.
     await mission.click();
     await preview.getByRole('link', { name: '자세히 보기', exact: true }).click();
     await expect(page.locator('section#missions')).toHaveClass(/active/);
@@ -235,10 +235,10 @@ test('이 설계도를 주는 임무: 누를 때만 임무 자료를 받고 임�
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('묶음 보기: 들어 있는 설계도와 쓰이는 곳, 설계도로 돌아가기', async ({ page }) => {
+test('묶음 보기: 들어 있는 청사진과 쓰이는 곳, 청사진으로 돌아가기', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '#fabricator?tab=pools');
-    await expect(app(page).locator('.fab-title')).toHaveText('설계도 묶음 176개');
+    await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 176개');
     await app(page).locator('#fab-q').fill('Xenothreat2_15_01');
     await expect(app(page).locator('.fab-list > li')).toHaveCount(1);
     await app(page).locator('.fab-list [data-act="pool"]').click();
@@ -288,14 +288,14 @@ test('위켈로 교환: 가져갈 것 · 받는 것 · 조건, 수량 0 은 적�
     await page.reload();
     await expect(app(page).locator('[data-act="trade-type"][data-id="WIkelo_Ships"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(app(page).locator('.fab-trade')).toHaveCount(shipCount);
-    // 교환에 딸린 설계도 묶음으로 이동
+    // 교환에 딸린 청사진 묶음으로 이동
     await app(page).locator('[data-act="trade-type"][data-id=""]').click();
     await app(page).locator('.fab-trade [data-act="pool"]').first().click();
     await expect(app(page).locator('.fab-detail')).toContainText('위켈로 교환:');
     expect(await tracker.problems()).toEqual([]);
 });
 
-test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복사 · 주소로 공유', async ({ page, context }) => {
+test('모을 재료 목록: 여러 청사진 합계 · 수량 · 글자로 복사 · 주소로 공유', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '#fabricator?bp=BP_CRAFT_behr_pistol_ballistic_01');
@@ -343,7 +343,7 @@ test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복�
     await expect(app(page).locator('.fab-cartrow input')).toHaveValue('5');
     expect(await saved()).toBe(mine);
 
-    // 받은 목록을 보다가 설계도 탭에서 ＋ 를 눌러도 내 목록에만 더해진다
+    // 받은 목록을 보다가 청사진 탭에서 ＋ 를 눌러도 내 목록에만 더해진다
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
     await app(page).locator('#fab-q').fill('프레넬 에너지 LMG');
     await app(page).locator('.fab-list [data-act="add"]').first().click();
@@ -373,7 +373,7 @@ test('모을 재료 목록: 여러 설계도 합계 · 수량 · 글자로 복�
     await expect(app(page).locator('.fab-live')).toHaveText('내 목록을 받은 목록으로 바꿨습니다.');
     expect(await saved()).toBe('BP_CRAFT_volt_lmg_energy_01.2');
     await app(page).locator('[data-act="remove"]').click();
-    await expect(app(page).locator('.fab-hint')).toContainText('담은 설계도가 없습니다');
+    await expect(app(page).locator('.fab-hint')).toContainText('담은 청사진이 없습니다');
 
     // 내 목록이 비어 있을 때 받은 주소는 그대로 내 목록이 된다 (잃을 것이 없다)
     await page.goto('/?lang=ko#fabricator?tab=cart&list=BP_CRAFT_behr_pistol_ballistic_01.2');
@@ -387,8 +387,8 @@ test('주소에 이상한 묶음 · 종류 이름이 와도 화면이 멈추지 
     let tracker = null;
     for (const word of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
         tracker = await open(page, `#fabricator?pool=${word}&v=${word}`);
-        await expect(app(page).locator('.fab-title')).toHaveText('설계도 묶음 176개');
-        await expect(app(page).locator('.fab-hint')).toHaveText('묶음을 고르면 들어 있는 설계도와 쓰이는 곳이 나옵니다.');
+        await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 176개');
+        await expect(app(page).locator('.fab-hint')).toHaveText('묶음을 고르면 들어 있는 청사진과 쓰이는 곳이 나옵니다.');
         expect(await tracker.problems()).toEqual([]);
         await page.goto('about:blank');
     }
@@ -465,7 +465,7 @@ test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ pa
     await expect(detail.locator('h3')).toHaveText('S-38 Pistol');
     await expect(detail.locator('.fab-facts')).toContainText('1 min 30 s');
     await expect(detail.locator('.fab-slot').first().locator('.fab-modval').first()).toHaveText('at quality 500: 1');
-    // 언어를 바꾸면 같은 설계도가 한국어로 다시 그려진다
+    // 언어를 바꾸면 같은 청사진이 한국어로 다시 그려진다
     await detail.locator('#fab-quality').fill('800');
     await page.evaluate(() => window.VOLT_I18N.setLang('ko'));
     await expect(detail.locator('h3')).toHaveText('S-38 권총');
@@ -545,7 +545,7 @@ for (const width of [375, 1440]) {
     });
 }
 
-test('키보드만으로 설계도를 고르고 준비물에 담는다', async ({ page }) => {
+test('키보드만으로 청사진을 고르고 준비물에 담는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     await app(page).locator('#fab-q').focus();
@@ -562,7 +562,7 @@ test('키보드만으로 설계도를 고르고 준비물에 담는다', async (
 });
 
 
-test('설계도 목록은 같은 창에서 넓히면 두 열, 줄이면 한 열로 돌아온다', async ({ page }) => {
+test('청사진 목록은 같은 창에서 넓히면 두 열, 줄이면 한 열로 돌아온다', async ({ page }) => {
     await open(page);
     const list = app(page).locator('.fab-browse .fab-list').first();
     const rows = list.locator(':scope > li');

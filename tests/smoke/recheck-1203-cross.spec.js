@@ -98,7 +98,7 @@ test('J01 PC: 상세가 옆 칸에 바로 보이므로 화면을 옮기지 않�
     expect(await scrollY(page)).toBe(0);
 });
 
-test('N01 휴대폰: 임무 상세의 설계도 보상 링크는 글자를 누르면 그 줄의 설계도가 열린다 (아랫줄이 윗줄을 덮지 않는다)', async ({ browser }) => {
+test('N01 휴대폰: 임무 상세의 청사진 보상 링크는 글자를 누르면 그 줄의 청사진이 열린다 (아랫줄이 윗줄을 덮지 않는다)', async ({ browser }) => {
     const context = await browser.newContext({ viewport: PHONE, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     await mockApi(page, { fleet: true });

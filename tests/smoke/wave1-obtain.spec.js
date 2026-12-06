@@ -5,7 +5,7 @@ const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 const { mockPrivateModelsWhenAbsent } = require('./gear-model-fixture');
 
-// "획득 경로 · 사용처" 묶음 (js/obtain.js) — 로드아웃 부품 상세, 개인 장비 상세 · 부착물, 제작 설계도 상세.
+// "획득 경로 · 사용처" 묶음 (js/obtain.js) — 로드아웃 부품 상세, 개인 장비 상세 · 부착물, 제작 청사진 상세.
 // 실제 data/obtain/index.json 을 쓰고, 판매처(UEX)만 가짜 응답으로 바꾼다.
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -17,11 +17,11 @@ const shot = async (page, name, locator) => {
     await (locator || page).screenshot({ path: path.join(SHOTS, `${name}.png`) });
 };
 
-const PANTHER = 'bd13235d-1261-4b71-b32f-aed1a8beb526'; // CF-337 판터 리피터: 설계도 있음, 설계도를 주는 임무 여럿, 기본 장착 함선 많음
-const DECOY = 'c8797bce-6220-4d1e-bc6d-23da4a366a6d'; // 익스플로러 점프 드라이브: 설계도 · 임무 없음, 판매처 보고도 없음(빈 응답)
-const ARCLIGHT = 'klwe_pistol_energy_01'; // 아크라이트 권총: 스킨·버전별 설계도 여럿
+const PANTHER = 'bd13235d-1261-4b71-b32f-aed1a8beb526'; // CF-337 판터 리피터: 청사진 있음, 청사진을 주는 임무 여럿, 기본 장착 함선 많음
+const DECOY = 'c8797bce-6220-4d1e-bc6d-23da4a366a6d'; // 익스플로러 점프 드라이브: 청사진 · 임무 없음, 판매처 보고도 없음(빈 응답)
+const ARCLIGHT = 'klwe_pistol_energy_01'; // 아크라이트 권총: 스킨·버전별 청사진 여럿
 const ARCLIGHT_BASE = '0ff9144c-970d-4861-ae27-b27ee3c969a9';
-const NO_WAY_HELMET = 'rsi_odyssey_undersuit_helmet_02'; // 설계도 · 임무 없음
+const NO_WAY_HELMET = 'rsi_odyssey_undersuit_helmet_02'; // 청사진 · 임무 없음
 const shops = (prices) => prices.map((price, at) => ({ shop: `Test Shop ${at + 1}`, place: 'Area18', system: 'Stanton', price, terminalId: 900 + at }));
 
 async function setup(page, { viewport = DESKTOP, lang = 'ko', prices = {} } = {}) {
@@ -71,7 +71,7 @@ test.describe('로드아웃 부품 상세', () => {
         await expect(buy).toContainText('판매처 3곳 · 최저 12,500');
         await expect(buy).toContainText('aUEC');
         const craft = block.locator('a[data-obtain-way="craft"]');
-        await expect(craft).toContainText('설계도 있음');
+        await expect(craft).toContainText('청사진 있음');
         await expect(craft).toHaveAttribute('href', '#fabricator?bp=BP_CRAFT_KLWE_LaserRepeater_S3');
         const mission = block.locator('button[data-obtain-way="mission"]');
         await expect(mission).toContainText(/임무 \d+개/);
@@ -93,7 +93,7 @@ test.describe('로드아웃 부품 상세', () => {
         const missionLink = block.locator('.obtain-fold[open] .obtain-list a').first();
         await expect(missionLink).toBeVisible();
         await expect(missionLink).toHaveAttribute('href', /^#missions\?m=[0-9a-f-]{36}$/);
-        await expect(block).toContainText('묶음에서 이 설계도가 꼭 나오는지');
+        await expect(block).toContainText('묶음에서 이 청사진이 꼭 나오는지');
         await shot(page, 'loadout-pc-ko-missions', page.locator('.loadout-detail'));
         // 로드아웃에는 임무 요약 창이 없다: 보통 연결이라 "창이 열린다"고 알리지 않는다.
         await expect(missionLink).not.toHaveAttribute('aria-haspopup', 'dialog');
@@ -104,7 +104,7 @@ test.describe('로드아웃 부품 상세', () => {
         await expect(page.locator('.loadout-detail-shops li')).toHaveCount(3);
         await page.locator('#loadout-detail-tab-stats').click();
 
-        // 제작 칩 → 제작 화면의 그 설계도. 떠 있던 상세 창은 닫힌다.
+        // 제작 칩 → 제작 화면의 그 청사진. 떠 있던 상세 창은 닫힌다.
         await page.locator('.loadout-detail a[data-obtain-way="craft"]').click();
         await expect(page).toHaveURL(/#fabricator\?bp=BP_CRAFT_KLWE_LaserRepeater_S3/);
         await expect(page.locator('#fab-detail-title')).toBeVisible();
@@ -163,16 +163,16 @@ test.describe('로드아웃 부품 상세', () => {
 });
 
 test.describe('개인 장비 상세', () => {
-    test('PC · 한국어: 스킨·버전별 설계도와 임무를 보여 주고, 구매 칩은 판매처 표로 간다', async ({ page }) => {
+    test('PC · 한국어: 스킨·버전별 청사진과 임무를 보여 주고, 구매 칩은 판매처 표로 간다', async ({ page }) => {
         const errors = trackConsoleErrors(page);
         await setup(page, { prices: { 18: { [ARCLIGHT_BASE]: shops([2300, 1900]) } } });
         await gotoSection(page, `#gear?item=${ARCLIGHT}`);
         const block = page.locator('.gear-detail .obtain');
         await expect(block.locator('[data-obtain-way="buy"]')).toContainText('판매처 2곳 · 최저 1,900');
         const craft = block.locator('a[data-obtain-way="craft"]');
-        await expect(craft).toContainText(/설계도 \d+개/);
+        await expect(craft).toContainText(/청사진 \d+개/);
         await expect(craft).toHaveAttribute('href', '#fabricator?bp=BP_CRAFT_klwe_pistol_energy_01');
-        const list = block.locator('.obtain-fold', { hasText: '스킨·버전별 설계도' }).first();
+        const list = block.locator('.obtain-fold', { hasText: '스킨·버전별 청사진' }).first();
         await list.locator('summary').first().click();
         await expect(list.locator('.obtain-list a').first()).toHaveText('아크라이트 권총');
         await expect(list.locator('.obtain-list a').nth(1)).toHaveAttribute('href', /^#fabricator\?bp=/);
@@ -184,7 +184,7 @@ test.describe('개인 장비 상세', () => {
         await noSidewaysScroll(page);
         // 다시 그려도(가격 다시 받기 등) 펼쳐 둔 목록은 그대로다
         await page.evaluate(() => window.VOLT_OBTAIN.fill(document.querySelector('.gear-detail')));
-        await expect(block.locator('.obtain-fold[open]', { hasText: '스킨·버전별 설계도' })).toHaveCount(1);
+        await expect(block.locator('.obtain-fold[open]', { hasText: '스킨·버전별 청사진' })).toHaveCount(1);
         await block.locator('[data-obtain-way="buy"]').click();
         await expect(page.locator('.gear-variants')).toBeInViewport();
         expect(errors).toEqual([]);
@@ -202,7 +202,7 @@ test.describe('개인 장비 상세', () => {
         await shot(page, 'gear-phone-en-none');
     });
 
-    test('무기 개조의 부착물: 탄창은 설계도가 있으면 제작 칩이 나온다', async ({ page }) => {
+    test('무기 개조의 부착물: 탄창은 청사진이 있으면 제작 칩이 나온다', async ({ page }) => {
         await setup(page, { viewport: DESKTOP });
         await gotoSection(page, '#gear?mod=behr_rifle_ballistic_01');
         await expect(page.locator('#gear-mod-weapon')).toBeVisible();
@@ -217,8 +217,8 @@ test.describe('개인 장비 상세', () => {
     });
 });
 
-test.describe('제작 설계도 상세', () => {
-    test('PC · 한국어: 함선 부품 설계도 — 판매처는 스스로 묻고, 임무와 기본 장착 함선을 보여 준다', async ({ page }) => {
+test.describe('제작 청사진 상세', () => {
+    test('PC · 한국어: 함선 부품 청사진 — 판매처는 스스로 묻고, 임무와 기본 장착 함선을 보여 준다', async ({ page }) => {
         const errors = trackConsoleErrors(page);
         await setup(page, { prices: { 32: { [PANTHER]: shops([15800, 12500, 14000]) } } });
         await gotoSection(page, '#fabricator?bp=BP_CRAFT_KLWE_LaserRepeater_S3');
@@ -227,7 +227,7 @@ test.describe('제작 설계도 상세', () => {
         await expect(block.locator('[data-obtain-way="buy"]')).toContainText('판매처 3곳 · 최저 12,500');
         await expect(block).toContainText('최저가: Test Shop 2 · Area18 · Stanton');
         const craft = block.locator('[data-obtain-way="craft"]');
-        await expect(craft).toContainText('지금 보는 설계도');
+        await expect(craft).toContainText('지금 보는 청사진');
         await expect(craft).toHaveAttribute('aria-current', 'true');
         await expect(block.locator('[data-obtain-way="mission"]')).toContainText(/임무 \d+개/);
         await expect(block.locator('.obtain-count')).toContainText(/기본 장착 함선 \d+척/);
@@ -251,7 +251,7 @@ test.describe('제작 설계도 상세', () => {
         expect(errors).toEqual([]);
     });
 
-    test('휴대폰 · 영어: 개인 무기 설계도 — 구매 칩이 개인 장비 화면의 그 장비로 간다', async ({ page }) => {
+    test('휴대폰 · 영어: 개인 무기 청사진 — 구매 칩이 개인 장비 화면의 그 장비로 간다', async ({ page }) => {
         await setup(page, { viewport: PHONE, lang: 'en', prices: { 18: { [ARCLIGHT_BASE]: shops([1900]) } } });
         await gotoSection(page, '#fabricator?bp=BP_CRAFT_klwe_pistol_energy_01');
         const block = page.locator('.fab-detail .obtain');
@@ -266,7 +266,7 @@ test.describe('제작 설계도 상세', () => {
         await shot(page, 'fabricator-phone-en');
     });
 
-    test('만드는 물건을 우리 자료에서 찾지 못한 설계도에는 묶음을 그리지 않는다', async ({ page }) => {
+    test('만드는 물건을 우리 자료에서 찾지 못한 청사진에는 묶음을 그리지 않는다', async ({ page }) => {
         await setup(page);
         await gotoSection(page, '');
         const id = await page.evaluate(async () => {

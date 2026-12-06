@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 제작 설계도 전체 자료 — 설치된 게임 파일의 제작 설계도(CraftingBlueprintRecord)를 모두 뽑는다.
+ * 제작 청사진 전체 자료 — 설치된 게임 파일의 제작 청사진(CraftingBlueprintRecord)을 모두 뽑는다.
  *
  * 입력(--cache-dir): Game2.dcb, global.ini(영어), build.json.  선택: --ko-ini <한국어 패치 global.ini>
  *   또한 data/mining/helper.json 을 읽어 재료를 채광 자료의 광물 id와 잇는다(같은 게임 빌드여야 한다).
@@ -499,8 +499,8 @@ function main() {
     mkdirSync(dirname(OUT_FILE), { recursive: true });
     const text = `${JSON.stringify(out)}\n`;
     writeFileSync(OUT_FILE, text);
-    console.log(`제작 설계도: ${report.blueprints}개(제작법 ${report.recipes}가지, 이름 ${report.named}, 한글 ${report.namedKo}), 묶음 ${report.pools}개(항목 ${report.poolEntries}, 빈 참조 ${report.poolMissing}), 재료 ${report.materials}종(채광 연결 ${report.materialsMineable}), 교환 ${report.trades}건, 제작기 ${report.stations}대, ${Math.round(Buffer.byteLength(text) / 1024)}KB`);
-    if (report.noOutput.length) console.log(`결과물 참조가 빈 설계도: ${report.noOutput.join(', ')}`);
+    console.log(`제작 청사진: ${report.blueprints}개(제작법 ${report.recipes}가지, 이름 ${report.named}, 한글 ${report.namedKo}), 묶음 ${report.pools}개(항목 ${report.poolEntries}, 빈 참조 ${report.poolMissing}), 재료 ${report.materials}종(채광 연결 ${report.materialsMineable}), 교환 ${report.trades}건, 제작기 ${report.stations}대, ${Math.round(Buffer.byteLength(text) / 1024)}KB`);
+    if (report.noOutput.length) console.log(`결과물 참조가 빈 청사진: ${report.noOutput.join(', ')}`);
     if (report.skipped.length) console.log(`제외한 기록: ${report.skipped.join(', ')}`);
     if (report.materialsNotMineable.length) console.log(`채광 자료에 없는 재료: ${report.materialsNotMineable.join(', ')}`);
 }

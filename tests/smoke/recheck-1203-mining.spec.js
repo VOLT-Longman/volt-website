@@ -201,7 +201,7 @@ test('I12 광물 상세: 다음에 할 일은 "채광 다음 단계" 한 묶음�
     await expect(next.getByRole('button')).toHaveText(['정제소 찾기', '팔 곳 찾기', '제작에 쓰는 부품 보기', /AI로 채광 계획 검토/]);
     expect(await listTop()).toBe(before);
     // 같은 목적의 두 번째 단추 · 링크는 없다.
-    await expect(page.locator('.mining-detail button, .mining-detail a').filter({ hasText: /정제소 찾기|팔 곳|시세 화면|설계도|부품 보기/ })).toHaveCount(3);
+    await expect(page.locator('.mining-detail button, .mining-detail a').filter({ hasText: /정제소 찾기|팔 곳|시세 화면|청사진|부품 보기/ })).toHaveCount(3);
     await expect(page.locator('.mining-detail :is(a[href^="#market"], a[href^="#fabricator"])')).toHaveCount(0);
     await expect(page.locator('.mining-detail .mining-detail-actions')).toHaveCount(0);
     await next.getByRole('button', { name: '정제소 찾기' }).click();

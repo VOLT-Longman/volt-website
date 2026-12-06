@@ -1,7 +1,7 @@
 /**
  * VOLT helper tools — shared helpers (window.VOLT_HELPER)
  *
- * 무역 경로 · 시세 · 순회 무역 · 임무 · 제작 설계도 · 채광 화면이 함께 쓰는 작은 도구 모음이다.
+ * 무역 경로 · 시세 · 순회 무역 · 임무 · 제작 청사진 · 채광 화면이 함께 쓰는 작은 도구 모음이다.
  * 화면별 파일(js/routes.js 등)은 이 파일을 고치지 않고 window.VOLT_HELPER만 쓴다.
  * 계약(마운트 요소, init 서명, 해시 형식, 파일 소유)은 docs/helper-tools.md 에 있다.
  *

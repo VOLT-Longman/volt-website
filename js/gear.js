@@ -7,7 +7,7 @@
  */
 (function () {
     'use strict';
-    const DATA = { weapon: '/data/gear/weapons.json', armor: '/data/gear/armor.json', body: '/data/gear/body.json', icons: '/data/gear/icons.json', images: '/data/gear/images.json', attach: '/data/gear/attachments.json', models: '/data/gear/models.json' };
+    const DATA = { weapon: '/data/gear/weapons.json', armor: '/data/gear/armor.json', icons: '/data/gear/icons.json', images: '/data/gear/images.json', attach: '/data/gear/attachments.json', models: '/data/gear/models.json' };
     const MOD_KEY = 'volt.gear.mod.v1';
     // 3D는 넓은 화면 + 마우스(정밀 포인터)에서만 켠다. 휴대폰은 항상 그림으로 보여 준다.
     const MOD_3D_QUERY = '(min-width: 1024px) and (pointer: fine)';
@@ -15,8 +15,8 @@
     // index.html 이 이 파일에 붙인 ?v= 를 3D 보기 모듈에도 그대로 붙인다(배포 때 함께 바뀐다).
     const ASSET_QUERY = (() => { try { return new URL(document.currentScript.src).search; } catch (_error) { return ''; } })();
     const CART_KEY = 'volt.gear.cart.v1';
-    const FIT_KEY = 'volt.gear.fit.v1';
-    const BODY_PARTS = ['head', 'torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'];
+    // 예전 '착용해 보기'(2026-12-06 삭제)가 남긴 저장값. 처음 열 때 지운다.
+    const OLD_FIT_KEY = 'volt.gear.fit.v1';
     // UEX 품목 분류: 개인 무기 18 / 팔 1 · 배낭 2 · 투구 3 · 다리 4 · 몸통 5 · 언더수트 24
     const PRICE_CATEGORIES = { weapon: [18], armor: [1, 2, 3, 4, 5, 24] };
     const KINDS = ['pistol', 'smg', 'rifle', 'lmg', 'hmg', 'shotgun', 'sniper', 'launcher', 'crossbow', 'tool'];
@@ -49,15 +49,9 @@
             dpsNote: '이론 DPS = 피해 × 산탄 수 × 연사 ÷ 60. 재장전·반동·거리 감소를 뺀 값입니다.',
             sourcePrice: '판매처·가격: UEX',
             uec: 'aUEC', unknown: '—',
-            preset: '세트로 착용', presetBare: '맨몸', presetLight: '라이트 아머 세트', presetMedium: '미디움 아머 세트', presetHeavy: '헤비 아머 세트', legend: '색 구분', coveredParts: '덮은 부위 {count}/{total}', cutPhysical: '물리 피해 감소 {value}', worn: '입은 장비', wornEmpty: '아직 입은 장비가 없습니다. 부위별로 고르거나 세트 단추를 누르세요.', takeOff: '벗기', takeOffItem: '{name} 벗기', detailShort: '상세', wearToCart: '입은 장비 {count}개 장바구니에 담기', wearCartAdded: '입은 장비 {count}개를 담았습니다 · 장바구니 {total}개', setSummary: '세트 요약', protection: '부위별 피해 감소', tempNone: '겹치는 구간 없음', tempNote: '각 장비에 적힌 온도 범위가 모두 겹치는 구간입니다. 장비를 함께 입었을 때 게임이 범위를 어떻게 합치는지는 확인되지 않았습니다.',
-            fit: '착용해 보기', cart: '장바구니', cartCount: '장바구니 {count}', wear: '이 방어구 착용', addCart: '담기', inCart: '담김 {count}',
-            fitIntro: '부위마다 방어구를 골라 입혀 보고, 덮는 부위·부위별 피해 감소·수납·무게를 한눈에 봅니다. 수치는 게임 파일 값이며 게임 안에서 직접 확인한 것은 아닙니다.', mannequin: '착용 모습', wearing: '장비 고르기', none: '없음', noWeapon: '무기를 고르세요',
-            fireMode: '발사 방식', head: '머리', torso: '몸통', leftArm: '왼팔', rightArm: '오른팔', leftLeg: '왼다리', rightLeg: '오른다리',
-            bodyPart: '부위', cover: '착용 장비', bare: '맨몸', shots: '{count}발',
-            clearFit: '전체 해제', pickSlot: '{slot} 선택',
-            fitNote: '각 부위는 그 부위를 덮는 방어구 한 벌의 값입니다. 그 부위에 방어구가 없으면 언더수트 값을 씁니다. 방어구와 언더수트를 겹쳐 입을 때 어떻게 합쳐지는지는 확인되지 않아 더하지 않습니다.',
-           
-            summaryCut: '물리 피해 감소', summaryTemp: '겹치는 온도 범위', summaryStore: '총 수납공간', summaryMass: '입은 장비 무게',
+            cart: '장바구니', cartCount: '장바구니 {count}', addCart: '담기', inCart: '담김 {count}',
+            none: '없음', noWeapon: '무기를 고르세요',
+            fireMode: '발사 방식',
             cartEmpty: '담은 장비가 없습니다. 무기나 방어구의 스킨·버전 목록에서 「담기」를 누르세요.', item: '품목', qty: '수량', unitPrice: '개당 가격', subtotal: '품목 합계', total: '합계', remove: '제거', clearCart: '장바구니 비우기',
             byShop: '상점별로 살 것', unknownPrice: '가격 미확인 {count}종은 합계에 넣지 않았습니다.', cartNote: '가격은 UEX 기준 최저가입니다. 장바구니는 이 브라우저에만 저장됩니다.', decrease: '수량 줄이기', increase: '수량 늘리기',
             iconCredit: '무기 아이콘 © Cloud Imperium Games', imageBy: '이미지: {author}', imageWiki: 'Star Citizen Wiki', imageCig: '© Cloud Imperium Games', imageSource: '원본 보기',
@@ -89,15 +83,9 @@
             dpsNote: 'Theoretical DPS = damage × pellets × rate ÷ 60. Reloads, recoil and range drop-off are not included.',
             sourcePrice: 'Shops and prices: UEX',
             uec: 'aUEC', unknown: '—',
-            preset: 'Quick sets', presetBare: 'Bare', presetLight: 'Light set', presetMedium: 'Medium set', presetHeavy: 'Heavy set', legend: 'Colours', coveredParts: '{count}/{total} parts covered', cutPhysical: 'Physical reduction {value}', worn: 'Worn', wornEmpty: 'Nothing worn yet. Pick armor for each part or use a quick set.', takeOff: 'Take off', takeOffItem: 'Take off {name}', detailShort: 'Details', wearToCart: 'Add {count} worn items to cart', wearCartAdded: '{count} worn items added · {total} in cart', setSummary: 'Set summary', protection: 'Damage reduction by part', tempNone: 'No overlap', tempNote: 'The range where every worn item\'s listed temperature range overlaps. How the game combines ranges when items are worn together is not confirmed.',
-            fit: 'Try on', cart: 'Cart', cartCount: 'Cart {count}', wear: 'Put on the mannequin', addCart: 'Add', inCart: 'In cart {count}',
-            fitIntro: 'Pick armor for each part to see which parts are covered, the damage reduction on each part, storage and weight. Figures are game-file values and have not been checked in game.', mannequin: 'On the body', wearing: 'Choose gear', none: 'None', noWeapon: 'Pick a weapon',
-            fireMode: 'Fire mode', head: 'Head', torso: 'Torso', leftArm: 'Left arm', rightArm: 'Right arm', leftLeg: 'Left leg', rightLeg: 'Right leg',
-            bodyPart: 'Body part', cover: 'Covered by', bare: 'Bare', shots: '{count} shots',
-            clearFit: 'Unequip all', pickSlot: 'Select {slot}',
-            fitNote: 'Each part shows the values of the one armor piece covering it. Where no armor covers a part, the undersuit values are used. How armor and undersuit combine when worn together is not confirmed, so they are not added.',
-           
-            summaryCut: 'Physical reduction', summaryTemp: 'Overlapping temperature range', summaryStore: 'Total storage', summaryMass: 'Worn gear mass',
+            cart: 'Cart', cartCount: 'Cart {count}', addCart: 'Add', inCart: 'In cart {count}',
+            none: 'None', noWeapon: 'Pick a weapon',
+            fireMode: 'Fire mode',
             cartEmpty: 'Nothing in the cart. Use “Add” in the variant list of a weapon or armor piece.', item: 'Item', qty: 'Qty', unitPrice: 'Unit price', subtotal: 'Subtotal', total: 'Total', remove: 'Remove', clearCart: 'Empty the cart',
             byShop: 'What to buy at each shop', unknownPrice: '{count} items without a known price are left out of the total.', cartNote: 'Prices are the lowest known on UEX. The cart is stored in this browser only.', decrease: 'Decrease quantity', increase: 'Increase quantity',
             iconCredit: 'Weapon icons © Cloud Imperium Games', imageBy: 'Image: {author}', imageWiki: 'Star Citizen Wiki', imageCig: '© Cloud Imperium Games', imageSource: 'View original',
@@ -107,8 +95,8 @@
             scrollHint: 'Swipe the table sideways to compare the remaining stats and prices.',
         },
     };
-    Object.assign(TEXT.ko, { filters: '상세 필터', resetFilters: '필터 초기화', shopOnly: '상점에서 구매 가능한 장비만', shopOnlyNote: '스킨·버전 중 하나 이상을 상점에서 살 수 있는 장비', damageType: '피해 종류', minMag: '최소 탄창 용량', maxMass: '최대 무게 (kg)', minStore: '최소 수납공간 (µSCU)', environment: '사용할 온도 (°C)', filterCount: '필터 {count}개', matched: '{count} / {total}종', filterEmpty: '조건에 맞는 장비가 없습니다. 필터를 줄여 보세요.', choosePart: '부위를 누르면 부위별 피해 감소 표에서 그 줄이 강조됩니다.', allMakers: '모든 제조사', priceRetry: '판매처 다시 조회', equipment: '착용 장비' });
-    Object.assign(TEXT.en, { filters: 'Filters', resetFilters: 'Reset filters', shopOnly: 'Available at shops only', shopOnlyNote: 'At least one variant has a confirmed shop listing', damageType: 'Damage type', minMag: 'Minimum magazine', maxMass: 'Maximum mass (kg)', minStore: 'Minimum storage (µSCU)', environment: 'Operating temperature (°C)', filterCount: '{count} filters', matched: '{count} / {total} groups', filterEmpty: 'No matching gear. Try removing a filter.', choosePart: 'Select a part to highlight its row in the damage reduction table.', allMakers: 'All manufacturers', priceRetry: 'Retry shops', equipment: 'Protecting equipment' });
+    Object.assign(TEXT.ko, { filters: '상세 필터', resetFilters: '필터 초기화', shopOnly: '상점에서 구매 가능한 장비만', shopOnlyNote: '스킨·버전 중 하나 이상을 상점에서 살 수 있는 장비', damageType: '피해 종류', minMag: '최소 탄창 용량', maxMass: '최대 무게 (kg)', minStore: '최소 수납공간 (µSCU)', environment: '사용할 온도 (°C)', filterCount: '필터 {count}개', matched: '{count} / {total}종', filterEmpty: '조건에 맞는 장비가 없습니다. 필터를 줄여 보세요.', allMakers: '모든 제조사', priceRetry: '판매처 다시 조회' });
+    Object.assign(TEXT.en, { filters: 'Filters', resetFilters: 'Reset filters', shopOnly: 'Available at shops only', shopOnlyNote: 'At least one variant has a confirmed shop listing', damageType: 'Damage type', minMag: 'Minimum magazine', maxMass: 'Maximum mass (kg)', minStore: 'Minimum storage (µSCU)', environment: 'Operating temperature (°C)', filterCount: '{count} filters', matched: '{count} / {total} groups', filterEmpty: 'No matching gear. Try removing a filter.', allMakers: 'All manufacturers', priceRetry: 'Retry shops' });
     // 개조 화면. 자리 이름(조준경 부착물 등)과 수치 이름은 자료(attachments.json, 한국어 패치 표기)에서 온다.
     Object.assign(TEXT.ko, {
         modBarrelBallistic: '실탄 무기용', modBarrelEnergy: '에너지 무기용', modBarrelBoth: '실탄·에너지 공용', modBarrelUnknown: '호환 계열 미확인',
@@ -156,7 +144,6 @@
     Object.assign(TEXT.ko, {
         makerUnknown: '제조사 미상', sameNameSkins: '{first} 외 {count}종', sameNameNth: '같은 이름 {n}/{total}', makerNone: '게임 자료에 없음', noData: '게임 자료에 없음', toyTag: '장난감 · 순위 제외', notRanked: '순위 제외', toyNote: '장난감 총은 전투 장비가 아니어서 화력 순위에서 뺐습니다. 아래 수치는 게임 자료에 적힌 값 그대로이며, 다른 무기와 견줄 수 없습니다.', fireSEMI: '반자동', fireAUTO: '자동', fireBURST: '점사', fireCHARGE: '충전', fireSHOTGUN: '산탄', variantId: '고유번호 {id}',
         cartAdded: '{name} 담음 · 장바구니 {count}개', cartOpen: '장바구니 보기', cartCleared: '장바구니를 비웠습니다.', cartUndo: '되돌리기', openItem: '{name} 상세 보기',
-       
         modNoSlotsTag: '부착물 자리 없음', modPartType: '부품 종류', modBaseNote: '부착물을 달아도 위 기본 수치는 바뀌지 않습니다. 부착물의 값은 아래 표에 따로 나옵니다.', modTouch: '부착물 기록값: {list}', modDiffTag: '설명문과 다름',
         modStill: '이 그림은 무기의 기본 모습입니다. 장착한 부품은 그림에 나타나지 않고, 아래 「부착물 자리」와 「수치」에 표시됩니다.',
         modBadWeapon: '받은 주소의 무기를 찾지 못했습니다. 게임 패치로 이름이 바뀌었을 수 있습니다. 아래에서 무기를 골라 주세요.',
@@ -165,14 +152,13 @@
     Object.assign(TEXT.en, {
         makerUnknown: 'Unknown maker', sameNameSkins: '{first} +{count} more', sameNameNth: 'same name {n}/{total}', makerNone: 'Not in the game data', noData: 'Not in the game data', toyTag: 'Toy · not ranked', notRanked: 'Not ranked', toyNote: 'Toy pistols are not combat gear and are left out of the firepower ranking. The figures below are the raw game-file values and cannot be compared with other weapons.', variantId: 'ID {id}',
         cartAdded: '{name} added · {count} in cart', cartOpen: 'View cart', cartCleared: 'The cart was emptied.', cartUndo: 'Undo', openItem: 'Open {name}',
-       
         modNoSlotsTag: 'no attachment slots', modPartType: 'Part type', modBaseNote: 'Fitting attachments does not change the base stats above. Attachment values are listed separately in the table below.', modTouch: 'Attachment records: {list}', modDiffTag: 'differs from description',
         modStill: 'This picture shows the stock weapon. Fitted parts are not drawn; they are listed under “Attachment slots” and “Stats” below.',
         modBadWeapon: 'The weapon in the address you opened was not found. It may have been renamed by a game patch. Pick a weapon below.',
         modBadPart: '{count} part(s) in the address you opened were not found or do not fit this weapon, so those slots are left at the game default.',
     });
     const FILTER_DEFAULTS = { query: '', kind: '', slot: '', cls: '', maker: '', damageType: '', fireMode: '', minMag: '', maxMass: '', minStore: '', environment: '', shopOnly: false };
-    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 768, part: 'torso', view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, fit: { wear: {} }, cart: {}, cartNote: '', cartUndo: null, mod: { weapon: '', slot: '', type: '', builds: {}, visiting: {}, notice: '', lost: 0, received: null } };
+    const state = { ...FILTER_DEFAULTS, detailOpen: false, filtersOpen: window.innerWidth > 768, view: 'weapon', data: {}, error: {}, loading: {}, selected: { weapon: '', armor: '' }, limit: PAGE, prices: {}, priceState: {}, cart: {}, cartNote: '', cartUndo: null, mod: { weapon: '', slot: '', type: '', builds: {}, visiting: {}, notice: '', lost: 0, received: null } };
     let root = null;
     let composingSearch = null;
     let started = false;
@@ -413,8 +399,8 @@
     }
     function toolbar() {
         const tab = (view) => `<button type="button" role="tab" class="gear-tab${state.view === view ? ' is-active' : ''}" aria-selected="${state.view === view}" data-gear-view="${view}">${esc(text(view))}</button>`;
-        const tabs = `<div class="gear-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('weapon')}${tab('armor')}${tab('fit')}${tab('mod')}<button type="button" role="tab" class="gear-tab${state.view === 'cart' ? ' is-active' : ''}" aria-selected="${state.view === 'cart'}" data-gear-view="cart">${esc(cartTotal() ? text('cartCount', { count: cartTotal() }) : text('cart'))}</button></div>`;
-        if (state.view === 'fit' || state.view === 'cart' || state.view === 'mod') return `<div class="gear-toolbar">${tabs}</div>`;
+        const tabs = `<div class="gear-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('weapon')}${tab('armor')}${tab('mod')}<button type="button" role="tab" class="gear-tab${state.view === 'cart' ? ' is-active' : ''}" aria-selected="${state.view === 'cart'}" data-gear-view="cart">${esc(cartTotal() ? text('cartCount', { count: cartTotal() }) : text('cart'))}</button></div>`;
+        if (state.view === 'cart' || state.view === 'mod') return `<div class="gear-toolbar">${tabs}</div>`;
         const status = state.priceState[state.view];
         const columns = gearColumns();
         const active = window.VOLT_TABLE_SORT.choice(sortId());
@@ -531,98 +517,11 @@
             <button type="button" class="gear-add gear-back" data-gear-back>${esc(text('backList'))}</button>
             <header class="gear-detail-head"><h3 id="gear-detail-title" tabindex="-1">${esc(label(group.name))}</h3>${lang() === 'ko' && group.name.ko ? `<span class="gear-muted">${esc(group.name.en)}</span>` : ''}</header>
             ${figureOf(group)}
-            <div class="gear-actions">${state.view === 'weapon' ? `${photoOf(group) ? '' : iconOf(group)}<button type="button" class="btn btn-secondary" data-gear-mod="${esc(group.id)}">${esc(text('modThis'))}</button>` : (group.slot ? `<button type="button" class="btn btn-secondary" data-gear-wear="${esc(group.id)}">${esc(text('wear'))}</button>` : '')}</div>
+            <div class="gear-actions">${state.view === 'weapon' ? `${photoOf(group) ? '' : iconOf(group)}<button type="button" class="btn btn-secondary" data-gear-mod="${esc(group.id)}">${esc(text('modThis'))}</button>` : ''}</div>
             ${state.view === 'weapon' ? weaponDetail(group) : armorDetail(group)}
             ${obtainSlot(group)}
             ${variants(group)}
         </section>`;
-    }
-
-    // ---- 착용해 보기 -----------------------------------------------------------
-    // 부위마다 그 부위를 덮는 방어구 한 벌을 찾는다. 방어구가 없으면 언더수트를 쓴다(겹침 합산은 확인되지 않아 하지 않는다).
-    function coverOf(part) {
-        const body = state.data.body; if (!body) return null;
-        for (const slot of ['helmet', 'core', 'arms', 'legs']) { const group = findGroup('armor', state.fit.wear[slot]); if (group && (group.covers || body.covers[slot]).includes(part)) return group; }
-        const undersuit = findGroup('armor', state.fit.wear.undersuit);
-        return undersuit && (undersuit.covers || body.covers.undersuit).includes(part) ? undersuit : null;
-    }
-    const fitRows = () => BODY_PARTS.map((id) => ({ id, cover: coverOf(id) }));
-    const coverClass = (group) => (!group ? '' : group.slot === 'undersuit' ? 'is-under' : group.cls ? `is-${group.cls}` : 'is-none');
-    const percent = (value) => (Number.isFinite(value) ? `${num(value)}%` : text('unknown'));
-    // Original vector silhouette. Front view: the subject's right is on the left.
-    const FIGURE = {
-        head: 'M147 24 Q150 13 166 13 Q183 13 186 29 L186 48 Q183 64 175 69 L175 80 L157 80 L157 69 Q146 62 145 47 Z',
-        torso: 'M155 76 L177 76 L192 87 L203 94 L200 134 Q194 159 192 183 L198 210 L188 236 L167 226 L146 236 L136 210 L142 183 Q140 159 134 134 L131 94 L142 87 Z',
-        arm: 'M130 94 Q118 92 113 111 L104 151 L103 174 L94 205 L88 234 L89 251 L95 259 L101 255 L103 239 L111 211 L121 187 L123 169 L135 130 Z',
-        leg: 'M139 214 L164 229 L161 274 L156 309 L157 327 L151 365 L148 397 L152 409 L148 417 L123 417 Q118 414 124 406 L132 397 L132 366 L131 329 L133 307 L131 275 Z',
-    };
-    function mannequin(rows) {
-        const card = (id) => {
-            const row = rows.find((item) => item.id === id);
-            return `<button type="button" class="gear-body-card${state.part === id ? ' is-selected' : ''}" data-gear-part="${id}" aria-pressed="${state.part === id}">
-                <span class="gear-body-label">${esc(text(id))}</span>
-                <span class="gear-body-equipment">${esc(row.cover ? label(row.cover.name) : text('bare'))}</span>
-                ${row.cover?.cut ? `<span class="gear-body-health">${esc(text('cutPhysical', { value: percent(row.cover.cut[0]) }))}</span>` : ''}
-            </button>`;
-        };
-        const part = (id, shape, mirror = false) => {
-            const row = rows.find((item) => item.id === id);
-            return `<path class="gear-silhouette-part${row.cover ? ` is-protected ${coverClass(row.cover)}` : ''}${state.part === id ? ' is-selected' : ''}" d="${shape}"${mirror ? ' transform="translate(334 0) scale(-1 1)"' : ''}/>`;
-        };
-        const legend = [['is-light', 'light'], ['is-medium', 'medium'], ['is-heavy', 'heavy'], ['is-none', 'noClass'], ['is-under', 'undersuit'], ['', 'bare']]
-            .map(([cls, key]) => `<li><span class="gear-legend-swatch ${cls || 'is-bare'}" aria-hidden="true"></span>${esc(text(key))}</li>`).join('');
-        return `<div class="gear-body-heading"><h3>${esc(text('mannequin'))}</h3><span>${esc(text('coveredParts', { count: num(rows.filter((row) => row.cover).length), total: num(rows.length) }))}</span></div>
-            <p class="gear-note">${esc(text('choosePart'))}</p>
-            <div class="gear-body-map">
-                <div class="gear-body-cards">${['head', 'rightArm', 'rightLeg'].map(card).join('')}</div>
-                <svg class="gear-mannequin" viewBox="75 0 184 430" role="img" aria-label="${esc(text('mannequin'))}">
-                    <defs><linearGradient id="gear-suit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#656d76"/><stop offset="0.5" stop-color="#363e47"/><stop offset="1" stop-color="#222a32"/></linearGradient></defs>
-                    <path class="gear-body-axis" d="M167 0V430M80 112H254M80 232H254M80 326H254"/>
-                    ${part('rightArm', FIGURE.arm)}${part('leftArm', FIGURE.arm, true)}${part('rightLeg', FIGURE.leg)}${part('leftLeg', FIGURE.leg, true)}${part('torso', FIGURE.torso)}${part('head', FIGURE.head)}
-                    <path class="gear-suit-seams" d="M145 36L152 32H180L186 36M155 76L167 93L177 76M167 93V172M139 127L159 133H175L197 127M144 180H190M143 197H191M138 214L167 220L195 214M134 305L154 309M200 305L180 309M133 330L154 334M201 330L180 334"/>
-                </svg>
-                <div class="gear-body-cards">${['torso', 'leftArm', 'leftLeg'].map(card).join('')}</div>
-            </div>
-            <ul class="gear-legend" aria-label="${esc(text('legend'))}">${legend}</ul>`;
-    }
-    function fitView() {
-        const armor = state.data.armor;
-        if (['armor', 'body'].some((key) => state.error[key])) return `<div class="gear-status" role="alert">${esc(text('loadError'))} <button type="button" class="gear-add" data-gear-retry>${esc(text('retry'))}</button></div>`;
-        if (!state.data.body || !armor) return `<p class="gear-status" role="status">${esc(text('loading'))}</p>`;
-        const rows = fitRows();
-        const slotSelect = (slot) => { const options = groupsOf('armor').filter((group) => group.slot === slot); const current = state.fit.wear[slot] || '';
-            return `<label class="gear-select"><span>${esc(text(slot))}</span><select data-gear-slot="${slot}" aria-label="${esc(text('pickSlot', { slot: text(slot) }))}">${option('', text('none'), current)}${['light', 'medium', 'heavy', ''].map((cls) => { const list = options.filter((group) => (group.cls || '') === cls); return list.length ? `<optgroup label="${esc(cls ? text(cls) : text('noClass'))}">${list.map((group) => option(group.id, pickName('armor', group), current)).join('')}</optgroup>` : ''; }).join('')}</select></label>`; };
-        const worn = SLOTS.map((slot) => findGroup('armor', state.fit.wear[slot])).filter(Boolean);
-        const temps = worn.filter((group) => group.temp); const stores = worn.reduce((sum, group) => sum + (group.store || 0), 0); const mass = worn.reduce((sum, group) => sum + (group.mass || 0), 0);
-        const low = temps.length ? Math.max(...temps.map((group) => group.temp[0])) : null; const high = temps.length ? Math.min(...temps.map((group) => group.temp[1])) : null;
-        const summary = worn.length ? `<dl class="gear-stats gear-fit-summary">
-            ${temps.length ? stat(text('summaryTemp'), low <= high ? `${esc(num(low))} ~ ${esc(num(high))}°C` : esc(text('tempNone'))) : ''}
-            ${stores ? stat(text('summaryStore'), `${esc(num(stores))} µSCU`) : ''}${mass ? stat(text('summaryMass'), `${esc(num(mass, 1))} kg`) : ''}</dl>
-            ${temps.length ? `<p class="gear-note">${esc(text('tempNote'))}</p>` : ''}` : '';
-        const wornList = worn.length ? `<ul class="gear-worn">${SLOTS.map((slot) => { const group = findGroup('armor', state.fit.wear[slot]); if (!group) return ''; const name = label(group.name); const first = group.variants?.[0]?.[0];
-            return `<li><span class="gear-worn-photo">${thumbOf(group)}</span><span class="gear-worn-text"><small>${esc(text(slot))}${group.cls ? ` · ${esc(text(group.cls))}` : ''}</small><strong>${esc(name)}</strong></span>
-                <span class="gear-worn-actions">${first ? `<button type="button" class="gear-add" data-gear-open="${esc(first)}" aria-label="${esc(text('openItem', { name }))}">${esc(text('detailShort'))}</button>` : ''}<button type="button" class="gear-add" data-gear-takeoff="${slot}" aria-label="${esc(text('takeOffItem', { name }))}">${esc(text('takeOff'))}</button></span></li>`; }).join('')}</ul>
-            <div class="gear-worn-cart"><button type="button" class="btn btn-secondary" data-gear-wear-cart>${esc(text('wearToCart', { count: num(worn.length) }))}</button>${state.cartNote && state.fit.noted ? `<span class="gear-note">${esc(state.cartNote)} <button type="button" class="gear-add" data-gear-cart-open>${esc(text('cartOpen'))}</button></span>` : ''}</div>` : `<p class="gear-empty">${esc(text('wornEmpty'))}</p>`;
-        const table = `<div class="gear-tablewrap" tabindex="0" role="region" aria-label="${esc(text('protection'))}"><table class="gear-table gear-fit-table">
-            <thead><tr><th scope="col" data-no-sort>${esc(text('bodyPart'))}</th><th scope="col" class="gear-fit-extra" data-no-sort>${esc(text('cover'))}</th>${DAMAGE.map((key) => `<th scope="col" class="is-num" data-no-sort>${esc(text(key))}</th>`).join('')}</tr></thead>
-            <tbody>${rows.map((row) => `<tr${state.part === row.id ? ' class="is-selected"' : ''}><th scope="row">${esc(text(row.id))}</th>
-                <td class="gear-fit-extra">${row.cover ? esc(label(row.cover.name)) : `<span class="gear-muted">${esc(text('bare'))}</span>`}</td>
-                ${DAMAGE.map((_key, index) => `<td class="is-num">${row.cover ? esc(row.cover.cut ? percent(row.cover.cut[index]) : text('unknown')) : esc(text('none'))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-        return `<p class="gear-assumption" role="note">${esc(text('fitIntro'))}</p>
-            <div class="gear-fit">
-                <div class="gear-fit-main gear-fit-pick">
-                    <section><h3>${esc(text('wearing'))}</h3>
-                        <div class="gear-presets" role="group" aria-label="${esc(text('preset'))}">${[['', 'presetBare'], ['light', 'presetLight'], ['medium', 'presetMedium'], ['heavy', 'presetHeavy']].map(([cls, key]) => `<button type="button" class="gear-add" data-gear-preset="${cls}">${esc(text(key))}</button>`).join('')}</div>
-                        <div class="gear-fit-slots">${SLOTS.map(slotSelect).join('')}</div>
-                        <button type="button" class="gear-add" data-gear-clear-fit>${esc(text('clearFit'))}</button></section>
-                </div>
-                <div class="gear-fit-body">${mannequin(rows)}</div>
-                <div class="gear-fit-main gear-fit-result">
-                    <section><h3>${esc(text('worn'))}</h3>${wornList}</section>
-                    ${summary ? `<section><h3>${esc(text('setSummary'))}</h3>${summary}</section>` : ''}
-                    <section><h3>${esc(text('protection'))}</h3>${table}<p class="gear-note">${esc(text('fitNote'))}</p></section>
-                </div>
-            </div>`;
     }
 
     // ---- 장바구니 -----------------------------------------------------------
@@ -650,7 +549,7 @@
             <p class="gear-note">${esc(text('cartNote'))}</p>`;
     }
     function special() {
-        return `${toolbar()}<div class="gear-special">${state.view === 'fit' ? fitView() : cartView()}</div>
+        return `${toolbar()}<div class="gear-special">${cartView()}</div>
             <p class="gear-sources">${window.VOLT_HELPER?.dataStampHtml?.(state.data.weapon || state.data.armor, { inline: true }) || ''}${esc(text('sourcePrice'))}</p><p class="gear-note">${state.data.images ? `<br>${esc(text('imageCredit'))}` : ''}${state.data.icons ? `<br>${esc(text('iconCredit'))}` : ''}</p>`;
     }
 
@@ -744,7 +643,7 @@
         if (query.has('mod')) return readModHash(query);
         seenHash = hash;
         const view = query.get('view');
-        state.view = ['armor', 'fit', 'mod', 'cart'].includes(view) ? view : 'weapon';
+        state.view = ['armor', 'mod', 'cart'].includes(view) ? view : 'weapon';
         Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; state.detailOpen = false; state.cartNote = '';
         if (state.view !== 'weapon' && state.view !== 'armor') return true;
         for (const [key, name] of Object.entries(URL_FILTERS)) {
@@ -1022,7 +921,7 @@
         let html;
         // 화면 전체를 이 한 곳에서 다시 그린다. 모든 동적 값은 esc()를 거친다.
         if (state.view === 'mod') html = modView();
-        else if (state.view === 'fit' || state.view === 'cart') html = special();
+        else if (state.view === 'cart') html = special();
         else if (state.error[state.view]) html = `${toolbar()}<div class="gear-status" role="alert"><p>${esc(text('loadError'))}</p><button type="button" class="btn btn-secondary" data-gear-retry>${esc(text('retry'))}</button></div>`;
         else if (!state.data[state.view]) html = `${toolbar()}<p class="gear-status" role="status">${esc(text('loading'))}</p>`;
         else html = `${toolbar()}<div class="gear-workspace">${filters()}<div class="gear-columns${state.detailOpen ? ' is-reading' : ''}">${columnsHtml()}</div></div>${cartBar()}
@@ -1037,7 +936,7 @@
 
     async function load(view) {
         if (view === 'mod') { if (!modAccess.allowed) { draw(); return; } await Promise.all(MOD_DATA.map(load)); if (state.view === view) draw(); return; }
-        if (view === 'fit' || view === 'cart') { await Promise.all((view === 'fit' ? ['armor', 'body', 'images'] : ['weapon', 'armor', 'body']).map(load)); if (state.view === view) draw(); return; }
+        if (view === 'cart') { await Promise.all(['weapon', 'armor'].map(load)); if (state.view === view) draw(); return; }
         const protectedData = view === 'attach' || view === 'models';
         if (protectedData && !modAccess.allowed) return;
         if (state.data[view] || state.loading[view]) return;
@@ -1090,11 +989,10 @@
             if (target.dataset.gearClearFilter && Object.hasOwn(FILTER_DEFAULTS, target.dataset.gearClearFilter)) { state[target.dataset.gearClearFilter] = FILTER_DEFAULTS[target.dataset.gearClearFilter]; state.limit = PAGE; draw('#gear-search'); return; }
             if (target.hasAttribute('data-gear-reset-filters')) { Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; draw('#gear-search'); return; }
             if (target.hasAttribute('data-gear-price-retry')) { delete state.priceState[state.view]; loadPrices(state.view); draw(); return; }
-            if (target.dataset.gearPart) { state.part = target.dataset.gearPart; draw(`[data-gear-part="${state.part}"]`); return; }
             if (target.hasAttribute('data-gear-back')) { closeDetail(); return; }
             const nextView = target.dataset.gearView || (target.hasAttribute('data-gear-cart-open') ? 'cart' : '');
             if (nextView === state.view) { if (state.detailOpen) closeDetail(); return; }
-            if (nextView) { state.detailOpen = false; state.fit.noted = false; state.view = nextView; state.cartUndo = null; state.mod.type = ''; Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; pushNext = true; draw(`[data-gear-view="${state.view}"]`); showTop(); load(state.view); return; }
+            if (nextView) { state.detailOpen = false; state.view = nextView; state.cartUndo = null; state.mod.type = ''; Object.assign(state, FILTER_DEFAULTS); state.limit = PAGE; pushNext = true; draw(`[data-gear-view="${state.view}"]`); showTop(); load(state.view); return; }
             if (target.dataset.gearAdd) {
                 const uuid = target.dataset.gearAdd; state.cart[uuid] = Math.min(99, (state.cart[uuid] || 0) + 1); state.cartUndo = null; store(CART_KEY, state.cart);
                 const found = findVariant(uuid);
@@ -1111,23 +1009,6 @@
             // 비우기는 바로 하되, 잘못 눌렀을 때 되돌릴 수 있게 비우기 전 내용을 이 화면을 떠날 때까지 들고 있는다.
             if (target.hasAttribute('data-gear-clear-cart')) { state.cartUndo = { ...state.cart }; state.cart = {}; store(CART_KEY, state.cart); draw('[data-gear-cart-undo]'); return; }
             if (target.hasAttribute('data-gear-cart-undo')) { if (state.cartUndo) { state.cart = state.cartUndo; state.cartUndo = null; store(CART_KEY, state.cart); draw('[data-gear-clear-cart]'); } return; }
-            if (target.hasAttribute('data-gear-preset')) {
-                // 등급별 저항은 제품이 달라도 같다. 부위마다 그 등급의 첫 제품을 입힌다(언더수트와 배낭은 그대로 둔다).
-                const cls = target.getAttribute('data-gear-preset'); const { undersuit, backpack } = state.fit.wear; state.fit.wear = Object.fromEntries(Object.entries({ undersuit, backpack }).filter(([, id]) => id)); state.fit.noted = false;
-                if (cls) for (const slot of ['helmet', 'core', 'arms', 'legs']) { const first = groupsOf('armor').find((group) => group.slot === slot && group.cls === cls); if (first) state.fit.wear[slot] = first.id; }
-                store(FIT_KEY, { wear: state.fit.wear }); draw(`[data-gear-preset="${cls}"]`); return;
-            }
-            if (target.dataset.gearTakeoff) { delete state.fit.wear[target.dataset.gearTakeoff]; store(FIT_KEY, { wear: state.fit.wear }); draw(`[data-gear-slot="${CSS.escape(target.dataset.gearTakeoff)}"]`); return; }
-            if (target.hasAttribute('data-gear-wear-cart')) {
-                // 입은 장비마다 기본 스킨·버전(첫 번째) 하나씩 담는다. 다른 스킨은 상세에서 고른다.
-                const picked = SLOTS.map((slot) => findGroup('armor', state.fit.wear[slot])?.variants?.[0]?.[0]).filter(Boolean);
-                for (const uuid of picked) state.cart[uuid] = Math.min(99, (state.cart[uuid] || 0) + 1);
-                state.cartUndo = null; store(CART_KEY, state.cart);
-                state.cartNote = text('wearCartAdded', { count: num(picked.length), total: num(cartTotal()) }); state.fit.noted = true; live.textContent = state.cartNote;
-                draw('[data-gear-wear-cart]'); return;
-            }
-            if (target.hasAttribute('data-gear-clear-fit')) { state.fit.wear = {}; store(FIT_KEY, { wear: state.fit.wear }); draw('[data-gear-view="fit"]'); return; }
-            if (target.dataset.gearWear) { const group = findGroup('armor', target.dataset.gearWear); if (group?.slot) { state.fit.wear[group.slot] = group.id; store(FIT_KEY, { wear: state.fit.wear }); state.view = 'fit'; pushNext = true; draw('[data-gear-view="fit"]'); showTop(); load('fit'); } return; }
             if (target.dataset.gearMod) { state.view = 'mod'; modPick(target.dataset.gearMod); pushNext = true; draw(); showTop(); load('mod').then(() => { if (state.view === 'mod') draw('#gear-mod-title'); }); return; }
             if (state.view === 'mod') {
                 const id = findGroup('weapon', state.mod.weapon)?.id; const port = (name) => modPorts(id).find((item) => item.name === name && item.editable);
@@ -1188,8 +1069,6 @@
         });
         root.addEventListener('toggle', (event) => { if (event.target.classList?.contains('gear-filters')) state.filtersOpen = event.target.open; }, true);
         root.addEventListener('change', (event) => {
-            const slot = event.target.dataset?.gearSlot;
-            if (slot) { if (event.target.value) state.fit.wear[slot] = event.target.value; else delete state.fit.wear[slot]; store(FIT_KEY, { wear: state.fit.wear }); draw(`[data-gear-slot="${slot}"]`); return; }
             if (event.target.id === 'gear-mod-weapon') { modPick(event.target.value); pushNext = true; draw('#gear-mod-weapon'); return; }
             if (NUMBER_IDS[event.target.id]) { window.clearTimeout(numberTimer); applyNumber(event.target); const shown = state[NUMBER_IDS[event.target.id]]; if (event.target.value !== shown) event.target.value = shown; return; }
             if (event.target.id === 'gear-sort') {
@@ -1204,8 +1083,7 @@
         });
         window.VOLT_I18N?.onChange?.(() => draw());
         state.cart = Object.fromEntries(Object.entries(readStored(CART_KEY, {})).filter(([key, count]) => /^[a-f0-9-]{36}$/i.test(key) && Number.isSafeInteger(count) && count > 0).map(([key, count]) => [key, Math.min(99, count)]));
-        const savedFit = readStored(FIT_KEY, null);
-        if (savedFit?.wear && typeof savedFit.wear === 'object') state.fit = { wear: Object.fromEntries(SLOTS.filter((slot) => typeof savedFit.wear[slot] === 'string').map((slot) => [slot, savedFit.wear[slot]])) };
+        try { window.localStorage.removeItem(OLD_FIT_KEY); } catch (_error) { /* 저장소를 못 써도 화면은 동작한다 */ }
         const savedMod = readStored(MOD_KEY, null);
         if (savedMod) {
             const builds = {};
