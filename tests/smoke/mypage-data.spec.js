@@ -57,12 +57,20 @@ test.describe('마이페이지 내 자료', () => {
 
     test('불러오기 실패: 다시 시도', async ({ page }) => {
         await mockApi(page, { loggedIn: true });
-        let fail = true;
-        await page.route('**/api/me/data**', (route) => (fail ? route.fulfill({ status: 503, json: { error: 'x' } }) : route.fulfill({ json: { kinds: { ships: 1 }, hidden: false } })));
+        // 마이페이지는 처음 뜰 때 여러 번 다시 그려지고 그때마다 자료를 다시 부른다.
+        // 그래서 '다시 시도'를 실제로 누른 뒤의 조회만 성공시킨다(누르기는 페이지 안에서 기록).
+        await page.addInitScript(() => {
+            document.addEventListener('click', (event) => {
+                if (event.target.closest?.('[data-mypage-data-retry]')) window.__voltDataRetried = true;
+            }, true);
+        });
+        await page.route('**/api/me/data**', async (route) => {
+            const retried = await page.evaluate(() => window.__voltDataRetried === true).catch(() => false);
+            return retried ? route.fulfill({ json: { kinds: { ships: 1 }, hidden: false } }) : route.fulfill({ status: 503, json: { error: 'x' } });
+        });
         await gotoSection(page, '#mypage');
         const retry = page.locator('#mypage-data [data-mypage-data-retry]');
         await expect(retry).toBeVisible();
-        fail = false;
         await retry.click();
         await expect(page.locator('#mypage-data')).toContainText('함대 보유 함선·작전 배치 · 1개');
     });
