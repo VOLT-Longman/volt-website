@@ -13,10 +13,12 @@
 // - build_votes가 아직 없으면(0023 미적용) 목록·상세는 추천 없이 예전과 똑같이 답하고 추천 쓰기는 503 + code.
 // wave5:build-comments — 멤버 댓글(build_comments, migrations/0024_build_comments.sql). 댓글 읽기·쓰기 규칙은 build-comments.js.
 // - 목록·상세는 댓글 테이블이 있을 때만 commenting:true와 빌드별 commentCount(숨긴 댓글 제외)를 싣는다.
+// 역할 잃은 회원(member-lapses.js)의 빌드는 숨겨진 빌드처럼 다른 사람의 목록·상세·추천에서 빠진다. 자료는 지우지 않는다.
 import { readUserSession } from './discord-auth.js';
 import { requireCommunityMember } from './rbac.js';
 import { createId, error, isJsonRequest, json, nowIso, requireDb } from './http.js';
 import { enforceRateLimit } from './rate-limit.js';
+import { isLapsed, lapseFilter } from './member-lapses.js';
 import { InputError, cleanPayload, cleanShip, hasControl, isMissingTable as isMissingLoadoutTable, readLimitedJson } from './member-loadouts.js';
 
 export const SHARED_BUILD_LIMIT = 20;
@@ -183,7 +185,10 @@ export async function listBuilds(request, env) {
   } else viewer = await readViewer(request, env);
   const where = [];
   const binds = [];
-  if (mine) { where.push('user_sub = ?'); binds.push(viewer.sub); } else where.push('hidden = 0');
+  const db = requireDb(env);
+  // 역할 잃은 회원의 빌드는 다른 사람의 목록·인기·함선 칸에서 뺀다(내 빌드 목록에는 그대로).
+  const visible = mine ? null : await lapseFilter(db, 'shared_builds.user_sub');
+  if (mine) { where.push('user_sub = ?'); binds.push(viewer.sub); } else where.push('hidden = 0', visible);
   const ship = String(params.get('ship') || '').toLowerCase();
   if (SHIP_ID.test(ship)) { where.push('ship_id = ?'); binds.push(ship); }
   const purpose = String(params.get('purpose') || '');
@@ -191,7 +196,6 @@ export async function listBuilds(request, env) {
   if (params.get('pick') === '1') where.push('staff_pick = 1');
   const sort = SORTS.includes(params.get('sort')) ? params.get('sort') : 'new';
   const page = pageOf(params);
-  const db = requireDb(env);
   let rows; let ships = null; let count = null; let popular = null; let voting = false;
   try {
     ({ voting, value: { rows, popular } } = await withVotes(async (votes) => {
@@ -209,7 +213,7 @@ export async function listBuilds(request, env) {
       return { rows: listed, popular: top };
     }));
     if (mine) count = Number((await db.prepare('SELECT count(*) AS n FROM shared_builds WHERE user_sub = ?').bind(viewer.sub).first())?.n) || 0;
-    else ships = ((await db.prepare('SELECT ship_id, count(*) AS n FROM shared_builds WHERE hidden = 0 GROUP BY ship_id ORDER BY ship_id LIMIT ?').bind(MAX_SHIP_FACETS).all()).results || [])
+    else ships = ((await db.prepare(`SELECT ship_id, count(*) AS n FROM shared_builds WHERE hidden = 0 AND ${visible} GROUP BY ship_id ORDER BY ship_id LIMIT ?`).bind(MAX_SHIP_FACETS).all()).results || [])
       .map((row) => ({ ship: row.ship_id, count: Number(row.n) || 0 }));
   } catch (caught) {
     // 화면이 처음 묻는 요청이다. 오류 상태로 답하면 브라우저 콘솔에 실패가 남으므로 200 + available:false로 알린다.
@@ -230,7 +234,10 @@ export async function listBuilds(request, env) {
 // GET /api/builds/<id> — 구성(payload)까지. 숨겨진 빌드는 작성자 본인 말고는 없는 것과 같다(404).
 export async function getBuild(request, env, id) {
   if (!BUILD_ID.test(String(id || ''))) return error('Not found', 404);
-  const viewer = await readViewer(request, env);
+  // 세션은 한 번만 읽는다. 이름·추천은 커뮤니티 멤버(viewer)에게만, 역할 잃은 회원 가리기의 본인 예외는 로그인한 계정(session)이면 누구나.
+  let session = null;
+  try { session = await readUserSession(request, env); } catch (_error) { session = null; }
+  const viewer = session?.communityAccess?.allowed === true ? session : null;
   let row; let voting = false;
   const db = requireDb(env);
   try {
@@ -243,6 +250,7 @@ export async function getBuild(request, env, id) {
     throw caught;
   }
   if (!row || (Number(row.hidden) === 1 && row.user_sub !== viewer?.sub)) return error('Not found', 404);
+  if (row.user_sub !== session?.sub && await isLapsed(db, row.user_sub)) return error('Not found', 404);
   const counts = await commentCounts(db, [row.id]);
   const body = { available: true, item: withCommentCount(itemOf(row, viewer, { payload: true }), counts) };
   if (voting) body.voting = true;
@@ -382,7 +390,8 @@ export async function voteBuild(request, env, id, add) {
   try {
     const build = await db.prepare('SELECT user_sub, hidden FROM shared_builds WHERE id = ?').bind(id).first();
     if (!build) return error('Not found', 404);
-    const hidden = Number(build.hidden) === 1;
+    // 역할 잃은 회원의 빌드도 숨겨진 빌드와 같이 다룬다.
+    const hidden = Number(build.hidden) === 1 || await isLapsed(db, build.user_sub);
     // 숨겨진 빌드: 추천은 404. 취소는 이미 추천한 멤버만 할 수 있게 하고(지운 행이 없으면 404),
     // 그래서 추천한 적 없는 멤버에게는 숨겨진 빌드가 있다는 것이 드러나지 않는다.
     if (hidden && add) return error('Not found', 404);
@@ -393,7 +402,7 @@ export async function voteBuild(request, env, id, add) {
     } else if (add) {
       // 조건을 INSERT에도 다시 건다(확인과 쓰기 사이에 숨겨져도 추천되지 않게). 이미 추천했으면 그대로 둔다.
       await db.prepare(`INSERT OR IGNORE INTO build_votes (build_id, user_sub, created_at)
-        SELECT id, ?, ? FROM shared_builds WHERE id = ? AND hidden = 0 AND user_sub <> ?`).bind(session.sub, nowIso(), id, session.sub).run();
+        SELECT id, ?, ? FROM shared_builds WHERE id = ? AND hidden = 0 AND user_sub <> ? AND ${await lapseFilter(db, 'shared_builds.user_sub')}`).bind(session.sub, nowIso(), id, session.sub).run();
     } else {
       await db.prepare('DELETE FROM build_votes WHERE build_id = ? AND user_sub = ?').bind(id, session.sub).run();
     }

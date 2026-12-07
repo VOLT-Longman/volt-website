@@ -11340,6 +11340,9 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
     #mypage .mypage-list li:not(.mypage-empty) { flex-direction: row; align-items: center; }
     #mypage .mypage-list li:not(.mypage-empty) > .mypage-ship-name { flex: 1 1 auto; min-width: 0; text-align: start; overflow-wrap: anywhere; }
     #mypage .mypage-list li:not(.mypage-empty) > span { flex: none; white-space: nowrap; }
+    /* 내 자료 줄: 종류 이름이 길어 한 줄로 두면 휴대폰 화면 밖으로 밀린다. 이름은 줄바꿈, 단추는 오른쪽 */
+    #mypage .mypage-data-list li:not(.mypage-empty) { flex-wrap: wrap; }
+    #mypage .mypage-data-list li:not(.mypage-empty) > span { flex: 1 1 12rem; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 }
 /* 일정 카드: 휴대폰(세로 배치)에서 본문이 제목 너비로 줄어 참석 단추 줄이 카드마다 달라지던 것 */
 #schedule .schedule-item > .schedule-body { align-self: stretch; }
@@ -11562,6 +11565,27 @@ body.is-community-member .join-member-note {
 }
 .mypage-role-notice p { margin: 0; color: var(--color-text-primary); }
 .mypage-role-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* 내 자료: 종류별 수와 지우기 단추. 지우기는 두 번 눌러야 하므로 눌린 상태(data-armed)를 눈에 띄게. */
+.mypage-data-card .mypage-empty-note { margin: 0 0 var(--space-3); }
+.mypage-data-hidden {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--volt-orange);
+    border-radius: var(--radius-sm);
+    background: rgba(232, 72, 47, 0.08);
+    color: var(--color-text-primary);
+}
+.mypage-data-list .mypage-data-delete {
+    min-height: 40px;
+    padding: 0 var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+.mypage-data-list .mypage-data-delete[data-armed='true'] { border-color: var(--volt-orange); color: var(--volt-orange); }
+.mypage-data-list .mypage-data-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+.mypage-data-status { margin: var(--space-3) 0 0; color: var(--color-text-secondary); font-size: 13px; }
+.mypage-data-status:empty { display: none; }
 
 .schedule-rsvp-role-note {
     display: grid;

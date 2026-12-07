@@ -18,6 +18,7 @@ import { readUserSession } from './discord-auth.js';
 import { requireCommunityMember, requireUser } from './rbac.js';
 import { InputError, hasControl, readLimitedJson } from './member-loadouts.js';
 import { BUILD_ID, GUEST_CACHE, authorSnapshot, isMissingComments, isMissingTable } from './shared-builds.js';
+import { isLapsed, lapseFilter, lapsesReady, notLapsedSql } from './member-lapses.js';
 
 export const MAX_COMMENT_LENGTH = 500;
 export const COMMENT_LIST_LIMIT = 100;
@@ -59,8 +60,8 @@ function commentOf(row, viewer, staff, mineSub = viewer?.sub) {
   const item = {
     id: String(row.id),
     body: row.body || '',
-    // 이름: 로그인한 커뮤니티 멤버와 운영진에게만(빌드 작성자 이름과 같은 규칙).
-    author: (viewer || staff) && row.author_name ? row.author_name : null,
+    // 이름: 로그인한 커뮤니티 멤버와 운영진에게만(빌드 작성자 이름과 같은 규칙). 역할 잃은 회원의 이름은 운영진에게만.
+    author: (viewer || staff) && row.author_name && (staff || Number(row.author_lapsed) !== 1) ? row.author_name : null,
     createdAt: row.created_at || '',
   };
   if (mineSub && row.user_sub === mineSub) item.mine = true;
@@ -86,8 +87,11 @@ export async function listComments(request, env, id) {
   try {
     const build = await db.prepare('SELECT user_sub, hidden FROM shared_builds WHERE id = ?').bind(id).first();
     if (!build || (Number(build.hidden) === 1 && !staff && build.user_sub !== viewer?.sub)) return error('Not found', 404);
+    // 역할 잃은 회원의 빌드는 숨겨진 빌드처럼 본인·운영진 말고는 없는 것과 같다.
+    if (!staff && build.user_sub !== user?.sub && await isLapsed(db, build.user_sub)) return error('Not found', 404);
+    const lapsedColumn = (await lapsesReady(db)) ? `, NOT ${notLapsedSql('build_comments.user_sub')} AS author_lapsed` : '';
     // 가장 최근 100개를 (build_id, hidden, created_at) 인덱스로 고른 뒤 오래된 것부터 놓는다(운영진은 build_id 앞부분만 쓴다).
-    rows = (await db.prepare(`SELECT ${COLUMNS} FROM build_comments WHERE build_id = ?${staff ? '' : ' AND hidden = 0'}
+    rows = (await db.prepare(`SELECT ${COLUMNS}${lapsedColumn} FROM build_comments WHERE build_id = ?${staff ? '' : ' AND hidden = 0'}
       ORDER BY created_at DESC, id DESC LIMIT ?`).bind(id, COMMENT_LIST_LIMIT).all()).results || [];
   } catch (caught) {
     if (isMissingTable(caught) || isMissingComments(caught)) return off();
@@ -125,7 +129,7 @@ export async function postComment(request, env, id) {
   try {
     // 빌드가 있고 숨겨지지 않았을 때만 넣는다(확인과 쓰기를 한 문장으로).
     row = await db.prepare(`INSERT INTO build_comments (build_id, user_sub, author_name, body, created_at)
-      SELECT id, ?, ?, ?, ? FROM shared_builds WHERE id = ? AND hidden = 0
+      SELECT id, ?, ?, ?, ? FROM shared_builds WHERE id = ? AND hidden = 0 AND ${await lapseFilter(db, 'shared_builds.user_sub')}
       RETURNING ${COLUMNS}`).bind(session.sub, author, text, nowIso(), id).first();
     if (row) count = await visibleCount(db, id);
   } catch (caught) {

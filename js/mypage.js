@@ -2,7 +2,7 @@
  * VOLT 마이페이지 렌더 계층.
  *
  * main.js의 인증/선호도 fetch 흐름에서 조립한 state를 받아 마이페이지 카드
- * (프로필·격납고·무역플래너·참가 일정)를 렌더한다. 인증 세션 검증·상태 저장은
+ * (프로필·격납고·무역플래너·참가 일정·내 자료)를 렌더한다. 인증 세션 검증·상태 저장은
  * main.js에 남기고, 이 모듈은 렌더/상태 문구/격납고/RSVP 표시 책임만 갖는다.
  * 공용 유틸(i18n·escapeHtml·토스트·트래킹)과 격납고 제거/함선 상세 콜백은
  * main.js에서 init(deps)로 주입한다. 전역을 직접 뒤지지 않는다.
@@ -72,12 +72,16 @@
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.hangarTitle'))}</h3>${renderHangar(lastState.hangarShips || [], lastState.profile?.roleMissing === true)}</article>
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.plannerTitle'))}</h3>${renderPlanner(lastState.planner)}</article>
             <article class="mypage-card"><h3>${escapeHtml(t('mypage.rsvpTitle'))}</h3><ul class="mypage-list" id="mypage-rsvp-list"><li>${escapeHtml(t('mypage.loading'))}</li></ul></article>
+            <article class="mypage-card mypage-data-card"><h3>${escapeHtml(t('mypage.dataTitle'))}</h3><div id="mypage-data"><p>${escapeHtml(t('mypage.loading'))}</p></div></article>
         </div>`;
         // 화물량 입력처럼 마이페이지가 안 보일 때의 재렌더는 서버에 다시 묻지 않는다(2-3 P2).
         // 받아 둔 목록이 있으면 그것을 쓰고, 화면이 보일 때만(또는 목록이 없을 때 보이는 경우) 새로 받는다.
         const cached = cachedRsvps();
         if (cached) renderRsvpItems(cached.items);
         if (isShown() && !cached) loadMyRsvps();
+        const data = cachedData();
+        if (data) renderData(data.summary);
+        if (isShown() && !data) loadMyData();
     }
 
     const RSVP_FRESH_MS = 60000;
@@ -112,6 +116,161 @@
         if (!lastState?.loggedIn) return;
         const cached = cachedRsvps();
         if (!cached || Date.now() - cached.at > RSVP_FRESH_MS) loadMyRsvps();
+        const data = cachedData();
+        if (!data || Date.now() - data.at > RSVP_FRESH_MS) loadMyData();
+    }
+
+    // ── 내 자료(/api/me/data) ── 로그인한 계정이면 역할이 없어도 자기 자료를 보고 지울 수 있다.
+    const DATA_KINDS = [
+        ['ships', 'mypage.dataKindShips'],
+        ['builds', 'mypage.dataKindBuilds'],
+        ['loadouts', 'mypage.dataKindLoadouts'],
+        ['comments', 'mypage.dataKindComments'],
+        ['rsvps', 'mypage.dataKindRsvps'],
+    ];
+    const CONFIRM_MS = 5000;
+    let dataCache = null; // { account, summary, at }
+    let dataRequest = null; // { account, promise }
+    let dataStatus = null; // { account, type: 'deleted'|'failed', kind, count } — 그릴 때 그 언어로 옮긴다.
+    let dataPendingKind = null; // 지우는 중인 종류(다시 그려도 단추를 잠가 둔다)
+    let dataGen = 0; // 지우기마다 올린다. 그 전에 보낸 조회 결과는 버린다.
+
+    function cachedData() {
+        return dataCache && lastState?.loggedIn && dataCache.account === (lastState.account || '') ? dataCache : null;
+    }
+
+    function dataStatusText() {
+        if (!dataStatus || dataStatus.account !== (lastState?.account || '')) return '';
+        if (dataStatus.type === 'failed') return t('mypage.dataDeleteFailed');
+        return t('mypage.dataDeleted').replace('{kind}', kindLabel(dataStatus.kind)).replace('{count}', String(dataStatus.count));
+    }
+
+    function kindLabel(kind) {
+        const entry = DATA_KINDS.find(([name]) => name === kind);
+        return entry ? t(entry[1]) : kind;
+    }
+
+    function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function setDataBox(...nodes) {
+        const box = document.getElementById('mypage-data');
+        if (box) box.replaceChildren(...nodes);
+    }
+
+    function renderData(summary) {
+        const kinds = summary?.kinds || {};
+        const list = el('ul', 'mypage-list mypage-data-list');
+        for (const [kind, key] of DATA_KINDS) {
+            const count = Math.max(0, Number(kinds[kind]) || 0);
+            const item = el('li');
+            item.append(el('span', '', `${t(key)} · ${t('mypage.dataCount').replace('{count}', String(count))}`));
+            const button = el('button', 'mypage-retry mypage-data-delete', t('mypage.dataDelete'));
+            button.type = 'button';
+            button.setAttribute('data-mypage-data-delete', kind);
+            button.disabled = count === 0 || dataPendingKind === kind;
+            item.append(button);
+            list.append(item);
+        }
+        const nodes = [];
+        if (summary?.hidden) {
+            const hidden = el('p', 'mypage-data-hidden', t('mypage.dataHidden'));
+            hidden.setAttribute('role', 'status');
+            nodes.push(hidden);
+        }
+        // 알림 칸은 비운 채로 붙인 뒤 글을 넣는다(처음부터 글이 든 칸은 화면 읽기 프로그램이 읽지 않는다).
+        const status = el('p', 'mypage-data-status');
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+        nodes.push(el('p', 'mypage-empty-note', t('mypage.dataIntro')), list, status);
+        setDataBox(...nodes);
+        const text = dataStatusText();
+        if (text) requestAnimationFrame(() => { if (status.isConnected) status.textContent = text; });
+    }
+
+    function renderDataError() {
+        const box = el('p', 'mypage-error');
+        const retry = el('button', 'mypage-retry', t('mypage.retry'));
+        retry.type = 'button';
+        retry.setAttribute('data-mypage-data-retry', '');
+        box.append(el('span', '', t('mypage.error')), retry);
+        setDataBox(box);
+    }
+
+    async function loadMyData() {
+        if (!document.getElementById('mypage-data') || !lastState || !lastState.loggedIn) return;
+        const account = lastState.account || '';
+        if (dataRequest?.account === account) return dataRequest.promise;
+        const request = { account, promise: null };
+        dataRequest = request;
+        const gen = dataGen;
+        request.promise = (async () => {
+            try {
+                const response = await fetch('/api/me/data', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+                if (!response.ok) throw new Error(`MYDATA ${response.status}`);
+                const summary = await response.json();
+                if (!lastState?.loggedIn || (lastState.account || '') !== account || gen !== dataGen) return;
+                dataCache = { account, summary, at: Date.now() };
+                renderData(summary);
+            } catch (error) {
+                console.warn('My data load failed', error);
+                if (gen !== dataGen) return;
+                if (!lastState?.loggedIn || (lastState.account || '') !== account) return;
+                renderDataError();
+            } finally {
+                if (dataRequest === request) dataRequest = null;
+            }
+        })();
+        return request.promise;
+    }
+
+    // 지우기는 두 번 눌러야 한다: 첫 번째는 단추 글자를 바꾸고(5초), 그 안에 다시 누르면 지운다.
+    async function deleteMyData(button) {
+        const kind = button.getAttribute('data-mypage-data-delete');
+        if (!DATA_KINDS.some(([name]) => name === kind)) return;
+        if (button.dataset.armed !== 'true') {
+            button.dataset.armed = 'true';
+            button.textContent = t('mypage.dataConfirm');
+            setTimeout(() => {
+                if (button.isConnected && button.dataset.armed === 'true') {
+                    delete button.dataset.armed;
+                    button.textContent = t('mypage.dataDelete');
+                }
+            }, CONFIRM_MS);
+            return;
+        }
+        delete button.dataset.armed;
+        if (dataPendingKind) return;
+        dataPendingKind = kind;
+        dataGen += 1;
+        dataRequest = null;
+        button.disabled = true;
+        const account = lastState?.account || '';
+        try {
+            const response = await fetch(`/api/me/data?kind=${encodeURIComponent(kind)}`, { method: 'DELETE', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error(`MYDATA DELETE ${response.status}`);
+            const summary = await response.json();
+            if (!lastState?.loggedIn || (lastState.account || '') !== account) return;
+            dataStatus = { account, type: 'deleted', kind, count: Math.max(0, Number(summary.removed) || 0) };
+            dataCache = { account, summary, at: Date.now() };
+            dataPendingKind = null;
+            renderData(summary);
+            if (typeof trackEvent === 'function') trackEvent('mypage_data_delete', { kind });
+            if (kind === 'rsvps') { invalidateRsvps(); loadMyRsvps(); }
+        } catch (error) {
+            console.warn('My data delete failed', error);
+            dataStatus = { account, type: 'failed' };
+            dataPendingKind = null;
+            const cached = cachedData();
+            if (cached) renderData(cached.summary);
+            else loadMyData();
+        } finally {
+            dataPendingKind = null;
+        }
     }
 
     // 일정에서 참가 여부를 바꾸면 다음 표시 때 새로 받는다.
@@ -214,6 +373,14 @@
 
     function handleClick(event) {
         if (event.target.closest('[data-mypage-preferences-retry]')) { retryPreferences?.(); return; }
+        const dataDelete = event.target.closest('[data-mypage-data-delete]');
+        if (dataDelete) { event.preventDefault(); deleteMyData(dataDelete); return; }
+        if (event.target.closest('[data-mypage-data-retry]')) {
+            event.preventDefault();
+            setDataBox(el('p', '', t('mypage.loading')));
+            loadMyData();
+            return;
+        }
         const refreshBtn = event.target.closest('[data-mypage-refresh-access]');
         if (refreshBtn) {
             refreshBtn.disabled = true;

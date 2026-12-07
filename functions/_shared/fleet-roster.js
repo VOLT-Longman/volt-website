@@ -5,11 +5,13 @@
 //   운영진(ADMIN_DISCORD_ROLES 역할)은 작전 배치를 짜기 위해 그 일정의 배치 이름을 모두 본다.
 // - 테이블은 migrations/0021_fleet_roster.sql이 만든다. 운영 D1에 아직 적용하지 않았으면 조회는 200 + available:false,
 //   쓰기는 503 + code로 답한다(화면은 조용히 숨긴다).
+// - 역할 잃은 회원(member-lapses.js)의 함선·작전 배치는 함대 집계·보유 멤버·작전 배치에서 빠진다(내 함선에는 그대로). 자료는 지우지 않는다.
 import { readUserSession } from './discord-auth.js';
 import { getAdminDiscordRoles } from './auth.js';
 import { requireCommunityMember } from './rbac.js';
 import { error, isJsonRequest, json, nowIso, requireDb } from './http.js';
 import { enforceRateLimit } from './rate-limit.js';
+import { lapseFilter } from './member-lapses.js';
 
 export const ROSTER_SHIP_LIMIT = 100;
 export const MAX_UNITS = 99;
@@ -276,13 +278,14 @@ export async function fleetRoster(request, env) {
   const db = requireDb(env);
   let rows; let totals; let named = [];
   try {
-    rows = (await db.prepare('SELECT ship_id, count(*) AS owners, sum(units) AS units FROM member_ships GROUP BY ship_id ORDER BY units DESC, ship_id LIMIT 1000').all()).results || [];
-    totals = await db.prepare('SELECT count(DISTINCT user_sub) AS members, COALESCE(sum(units), 0) AS units, count(DISTINCT ship_id) AS types FROM member_ships').first();
+    const visible = await lapseFilter(db, 'member_ships.user_sub');
+    rows = (await db.prepare(`SELECT ship_id, count(*) AS owners, sum(units) AS units FROM member_ships WHERE ${visible} GROUP BY ship_id ORDER BY units DESC, ship_id LIMIT 1000`).all()).results || [];
+    totals = await db.prepare(`SELECT count(DISTINCT user_sub) AS members, COALESCE(sum(units), 0) AS units, count(DISTINCT ship_id) AS types FROM member_ships WHERE ${visible}`).first();
     if (viewer === 'member') {
       // 함선마다 앞의 MAX_NAMES_PER_SHIP명만 받는다(전체 LIMIT으로 자르면 뒤쪽 함선의 이름이 빠진다).
       named = (await db.prepare(`SELECT ship_id, display_name FROM (
           SELECT ship_id, display_name, row_number() OVER (PARTITION BY ship_id ORDER BY display_name COLLATE NOCASE) AS rank FROM member_ships
-          WHERE show_name = 1 AND display_name IS NOT NULL AND display_name <> '')
+          WHERE show_name = 1 AND display_name IS NOT NULL AND display_name <> '' AND ${visible})
         WHERE rank <= ? ORDER BY ship_id, rank LIMIT 20000`).bind(MAX_NAMES_PER_SHIP).all()).results || [];
     }
   } catch (caught) {
@@ -309,11 +312,11 @@ export async function fleetRoster(request, env) {
 // ── 함선 한 척의 보유 멤버 (/api/fleet/roster?ship=<id>) ─────────────────
 // 손님·커뮤니티 역할 없는 계정에는 수만 준다. 커뮤니티 멤버에게는 이름 공개를 고른 멤버 이름(이름순 앞 MAX_LOOKUP_NAMES명)과
 // 이름을 숨긴 멤버 수를 준다. 수는 SQL 한 번으로 모으고(idx_member_ships_ship), 이름은 공개를 고른 행만 읽는다.
-const SHIP_OWNERS_SQL = `SELECT count(*) AS owners, COALESCE(sum(units), 0) AS units,
+const SHIP_OWNERS_SQL = (visible) => `SELECT count(*) AS owners, COALESCE(sum(units), 0) AS units,
     COALESCE(sum(CASE WHEN show_name = 1 AND display_name IS NOT NULL AND display_name <> '' THEN 1 ELSE 0 END), 0) AS named
-  FROM member_ships WHERE ship_id = ?`;
-const SHIP_NAMES_SQL = `SELECT display_name FROM member_ships
-  WHERE ship_id = ? AND show_name = 1 AND display_name IS NOT NULL AND display_name <> ''
+  FROM member_ships WHERE ship_id = ? AND ${visible}`;
+const SHIP_NAMES_SQL = (visible) => `SELECT display_name FROM member_ships
+  WHERE ship_id = ? AND show_name = 1 AND display_name IS NOT NULL AND display_name <> '' AND ${visible}
   ORDER BY display_name COLLATE NOCASE LIMIT ?`;
 
 export async function fleetShipOwners(request, env, rawShip) {
@@ -324,9 +327,10 @@ export async function fleetShipOwners(request, env, rawShip) {
   const db = requireDb(env);
   let counts; let named = [];
   try {
-    counts = await db.prepare(SHIP_OWNERS_SQL).bind(ship).first();
+    const visible = await lapseFilter(db, 'member_ships.user_sub');
+    counts = await db.prepare(SHIP_OWNERS_SQL(visible)).bind(ship).first();
     if (viewer === 'member' && Number(counts?.named) > 0) {
-      named = (await db.prepare(SHIP_NAMES_SQL).bind(ship, MAX_LOOKUP_NAMES).all()).results || [];
+      named = (await db.prepare(SHIP_NAMES_SQL(visible)).bind(ship, MAX_LOOKUP_NAMES).all()).results || [];
     }
   } catch (caught) {
     if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE, viewer, ship, owners: 0, units: 0 });
@@ -367,7 +371,7 @@ export async function eventShips(request, env, rawEventId) {
     // 일정 화면이 묻는 요청이다. CMS에 없는 일정(정적 예비 일정)은 404 대신 found:false로 답해 콘솔에 실패가 남지 않게 한다.
     if (!(await publishedEvent(db, eventId))) return json({ available: true, found: false, viewer, totals: { members: 0, ships: 0 } });
     rows = (await db.prepare(`SELECT user_sub, ship_id, role, show_name, display_name, updated_at FROM event_ship_assignments
-      WHERE event_id = ? ORDER BY ship_id, updated_at LIMIT 2000`).bind(eventId).all()).results || [];
+      WHERE event_id = ? AND ${await lapseFilter(db, 'event_ship_assignments.user_sub')} ORDER BY ship_id, updated_at LIMIT 2000`).bind(eventId).all()).results || [];
   } catch (caught) {
     if (isMissingTable(caught)) return json({ available: false, code: UNAVAILABLE_CODE, viewer, totals: { members: 0, ships: 0 } });
     throw caught;

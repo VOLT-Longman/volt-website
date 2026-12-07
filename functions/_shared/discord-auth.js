@@ -2,6 +2,7 @@ import { securityDb } from './security-store.js';
 import { constantTimeEqual, hmac, parseCookies } from './auth.js';
 import { communityAccess } from './community-access.js';
 import { fleetAccess } from './fleet-access.js';
+import { recordMembership } from './member-lapses.js';
 
 const USER_SESSION_COOKIE = 'volt_user_session';
 const OAUTH_STATE_COOKIE = 'volt_oauth_state';
@@ -137,6 +138,8 @@ export async function createUserSession(env, user, oauth) {
   const db = await securityDb(env);
   await db.prepare('INSERT INTO security_sessions (id, user_sub, token, role_ids, checked_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(sid, user.sub, await sealToken(env, oauth.accessToken), JSON.stringify(oauth.roleIds), now, now + age * 1000).run();
+  // 역할 잃은 회원 가리기: 로그인 때 확인된 역할로 기록을 맞춘다(member-lapses.js).
+  await recordMembership(db, env, user.sub, oauth.roleIds, { sid, checkedAt: now });
   const payload = encodePayload({ ...user, sid, exp: Math.floor(now / 1000) + age });
   const signature = await hmac(payload, getSecretOrThrow(env, 'DISCORD_SESSION_SECRET'));
   return createCookie(USER_SESSION_COOKIE, `${payload}.${signature}`, age);
@@ -148,6 +151,8 @@ const membershipChecks = new Map();
 // Resolves to plain data only, so another request awaiting it holds no I/O object.
 async function refreshMembership(env, db, session, row) {
   const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
+  // 역할 잃은 회원 기록은 이 시각보다 늦게 확인된 다른 로그인이 없을 때만 바꾼다(느린 응답이 새 결과를 덮지 않게).
+  const checkStartedAt = Date.now();
   const response = await fetch(`https://discord.com/api/v10/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
     headers: { Authorization: `Bearer ${await openToken(env, row.token)}`, Accept: 'application/json' },
     signal: AbortSignal.timeout(5000)
@@ -172,7 +177,11 @@ async function refreshMembership(env, db, session, row) {
     .bind(JSON.stringify(member?.roles || []), Date.now(), session.sid, row.checked_at).run();
   const latest = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
     .bind(session.sid, session.sub).first();
-  return latest ? JSON.parse(latest.role_ids) : null;
+  if (!latest) return null;
+  const roleIds = JSON.parse(latest.role_ids);
+  // 역할 잃은 회원 가리기: Discord가 답해 준 결과(서버를 나갔으면 빈 목록)로 기록을 맞춘다.
+  await recordMembership(db, env, session.sub, roleIds, { sid: session.sid, checkedAt: checkStartedAt });
+  return roleIds;
 }
 
 export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS } = {}) {
