@@ -33,10 +33,10 @@
     "gamedata:patch-changes": "node scripts/gamedata/patch-changes.mjs"
   },
   "devDependencies": {
-    "@aws-sdk/client-s3": "3.1178.0",
+    "@aws-sdk/client-s3": "3.1184.0",
     "@axe-core/playwright": "^4.14.1",
-    "@biomejs/biome": "^2.6.9",
-    "@playwright/test": "^1.65.1",
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "^1.65.2",
     "esbuild": "0.28.2",
     "gsap": "3.15.1",
     "sharp": "0.35.6",
