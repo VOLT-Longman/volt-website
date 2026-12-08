@@ -1,3 +1,4 @@
+import { clientKey } from '../../_shared/client-key.js';
 import { createSessionCookie, validateLoginToken } from '../../_shared/auth.js';
 import { error, json, readJson } from '../../_shared/http.js';
 import { checkRateLimit } from '../../_shared/rate-limit.js';
@@ -12,18 +13,7 @@ const GLOBAL_MAX_FAILURES = 30;
 const GLOBAL_KEY = 'login_fail_global';
 
 // One IPv6 subscriber usually controls a whole /64, so count it as one client.
-export function clientKey(ip) {
-  const value = String(ip || '').trim().toLowerCase();
-  // IPv4 and IPv4-mapped addresses stay exact.
-  if (!value.includes(':') || value.includes('.')) return value || 'unknown';
-  const halves = value.split('%')[0].split('::');
-  if (halves.length > 2) return value;
-  const left = halves[0] ? halves[0].split(':') : [];
-  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
-  const groups = [...left, ...Array(halves.length === 2 ? Math.max(0, 8 - left.length - right.length) : 0).fill('0'), ...right];
-  if (groups.length !== 8 || groups.some((group) => !/^[0-9a-f]{1,4}$/.test(group))) return value;
-  return groups.slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(':') + '::/64';
-}
+export { clientKey };
 
 function getClientIp(request) {
   return request.headers.get('CF-Connecting-IP') || 'unknown';

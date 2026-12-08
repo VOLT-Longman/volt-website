@@ -300,6 +300,7 @@
         if (errorType === 'login') return t('planner.uex.errorLogin', '가격을 보려면 로그인이 필요합니다.');
         if (errorType === 'member') return t('planner.uex.errorMember', '가격은 커뮤니티 멤버만 볼 수 있습니다.');
         if (errorType === 'timeout') return t('planner.uex.errorTimeout', 'UEX 응답이 지연되고 있습니다. 잠시 후 다시 조회해 주세요.');
+        if (errorType === 'unavailable') return t('planner.uex.errorUnavailable', '지금 UEX 가격을 받아 올 수 없습니다. 잠시 뒤 다시 조회해 주세요.');
         if (errorType === 'invalid') return t('planner.uex.errorInvalid', 'UEX 응답 형식이 올바르지 않습니다. 잠시 후 다시 조회해 주세요.');
         return t('planner.uex.errorNetwork', 'UEX 연결에 실패했습니다. 네트워크 상태를 확인하고 다시 조회해 주세요.');
     }
@@ -667,12 +668,19 @@
         results.innerHTML = '';
         try {
             const models = await Promise.all(RECOMMENDED_COMMODITY_CANDIDATES.map(fetchRecommendedCommodityModel));
-            const ranked = models.filter(Boolean)
+            const failedCount = models.filter((model) => model?.failed).length;
+            const ranked = models.filter((model) => model && !model.failed)
                 .map((model) => uex.scoreRecommendedCommodity(model))
                 .sort((left, right) => right.score - left.score)
                 .slice(0, 5);
             if (ranked.length) {
                 results.innerHTML = ranked.map(renderRecommendedCommodityCard).join('');
+            } else if (failedCount) {
+                // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
+                const note = document.createElement('div');
+                note.className = 'uex-empty';
+                note.textContent = uexErrorMessage('unavailable');
+                results.replaceChildren(note);
             } else {
                 const emptyMsg = currentUexLocationFilter !== 'all'
                     ? t('planner.rec.emptyFiltered', '현재 선택한 위치 조건에서 추천 가능한 무역품이 없습니다. 전체 필터로 변경하거나 다른 상품을 선택해 주세요.')
@@ -698,7 +706,7 @@
             return model;
         } catch (error) {
             console.warn('UEX recommendation candidate failed', name, error);
-            return null;
+            return { failed: true };
         }
     }
 

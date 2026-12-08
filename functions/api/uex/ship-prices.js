@@ -1,5 +1,4 @@
-import { json, error } from '../../_shared/http.js';
-import { busyResponse, fetchUex, getUpstreamUrl, readUexPayload, upstreamBudgetSpent } from '../../_shared/uex-proxy.js';
+import { proxyUexDerived } from '../../_shared/uex-proxy.js';
 
 // UEX's all-vehicle purchase table has a documented 12-hour upstream cache.
 // One shared catalog avoids upstream requests for each selected ship.
@@ -33,23 +32,13 @@ export function buildShipPrices(vehicles, prices, terminals) {
   }));
 }
 
-export async function onRequestGet({ request, env, waitUntil }) {
-  const cache = caches.default;
-  // User query strings never vary the cache key or the upstream endpoints.
-  const key = new Request(new URL('/__uex-cache/ship-prices/v1', request.url));
-  const cached = await cache.match(key);
-  if (cached) return cached;
-  if (await upstreamBudgetSpent(env, 3)) return busyResponse();
-  const results = await Promise.all(['vehicles', 'vehicles_purchases_prices_all', 'terminals'].map(async (path) => {
-    const result = await fetchUex(getUpstreamUrl(env, path));
-    if (result.error || !result.response.ok) return null;
-    return readUexPayload(result.response);
-  }));
-  if (results.some((result) => !result)) return error('Ship purchase information unavailable', 503);
-  const response = json({
-    status: 'ok', data: buildShipPrices(...results.map((result) => result.data)),
-    meta: { source: 'uex', fetchedAt: new Date().toISOString(), ttlSeconds: TTL },
-  }, { cacheControl: `public, max-age=${TTL}` });
-  waitUntil(cache.put(key, response.clone()));
-  return response;
+// 캐시·실패 기억(60초)·진행 중 잠금·만료 사본·분당 한도는 공용 로직(proxyUexDerived)이 맡는다.
+// User query strings never vary the cache key or the upstream endpoints.
+export async function onRequestGet(context) {
+  return proxyUexDerived(context, {
+    cacheName: 'ship-prices/v2',
+    upstreamPaths: ['vehicles', 'vehicles_purchases_prices_all', 'terminals'],
+    ttlSeconds: TTL,
+    build: buildShipPrices,
+  });
 }

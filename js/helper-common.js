@@ -699,7 +699,7 @@
             if (response.status === 401) throw makeError('login', 'UEX 401', 401);
             if (response.status === 403) throw makeError('member', 'UEX 403', 403);
             if (response.status === 502) throw makeError('invalid', 'UEX 502', 502);
-            if (response.status === 503) throw makeError('unavailable', 'UEX 503', 503);
+            if (response.status === 503 || response.status === 429) throw makeError('unavailable', `UEX ${response.status}`, response.status);
             if (!response.ok) throw makeError('network', `UEX ${response.status}`, response.status);
             let payload;
             try {

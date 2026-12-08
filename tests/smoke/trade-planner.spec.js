@@ -84,7 +84,7 @@ test.describe('무역플래너', () => {
         await page.route(/\/api\/uex\/commodities$/, (route) => route.fulfill({ status: 503, json: { error: 'fail' } }));
         await gotoSection(page, '#trade-planner');
 
-        await expect(page.locator('#uex-status')).toHaveText(/UEX 연결에 실패했습니다/);
+        await expect(page.locator('#uex-status')).toHaveText(/지금 UEX 가격을 받아 올 수 없습니다/);
     });
 
     // Phase 2: picker도 한글 표시명 정책 적용 + 한글 검색/선택 후 계산 정상.

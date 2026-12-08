@@ -231,12 +231,21 @@
     }
 
     // ── 가격 (제작 화면처럼 부른 화면이 가격을 모를 때만) ─────────────────────
+    const priceRetries = new Map();
     function priceTable(category) {
         if (priceTables.has(category)) return priceTables.get(category);
         const slot = { state: 'loading', table: new Map() };
         priceTables.set(category, slot);
         fetch(`/api/uex/loadout-prices?category=${category}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-            .then((response) => { if (!response.ok) throw new Error(`prices ${response.status}`); return response.json(); })
+            .then((response) => {
+                // 분당 한도(429)는 잠깐이다: 1분 뒤 이 분류를 한 번 더 묻는다(한 방문에 두 번까지).
+                if (response.status === 429 && (priceRetries.get(category) || 0) < 2) {
+                    priceRetries.set(category, (priceRetries.get(category) || 0) + 1);
+                    setTimeout(() => { if (priceTables.get(category) === slot) { priceTables.delete(category); refill(); } }, 60000);
+                }
+                if (!response.ok) throw new Error(`prices ${response.status}`);
+                return response.json();
+            })
             .then((payload) => {
                 const data = payload?.data;
                 if (data && typeof data === 'object' && !Array.isArray(data)) for (const [uuid, shops] of Object.entries(data)) if (Array.isArray(shops)) slot.table.set(uuid.toLowerCase(), shops);

@@ -272,7 +272,7 @@ test('무역플래너: 자금 칸은 다른 무역 화면처럼 쉼표 숫자로
 
 test('무역플래너: 상품 목록을 못 받으면 다시 받는 단추가 있다', async ({ page }) => {
     await planner(page, { failFirst: true });
-    await expect(page.locator('#uex-status')).toContainText('UEX 연결에 실패');
+    await expect(page.locator('#uex-status')).toContainText('지금 UEX 가격을 받아 올 수 없습니다');
     await expect(page.locator('#uex-commodity-search')).toBeDisabled();
     await page.locator('#uex-commodities-retry').click();
     await expect(page.locator('#uex-status')).toHaveText(/상품 3종/);
