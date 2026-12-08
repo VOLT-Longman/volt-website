@@ -67,6 +67,7 @@ function cmsRows(sql) {
 function realEnv(overrides = {}) {
   return {
     ...TEST_ENV, VOLT_AI_ENABLED: 'true', VOLT_AI_DAILY_REQUEST_LIMIT: '100000',
+    DISCORD_FLEET_ROLE_ID: '멤버', // VOLT AI is for fleet members only: the test members hold this role
     RATE_LIMIT_KV: createMockKV(), DB: createMockDb(cmsRows),
     ASSETS: { async fetch(url) {
       try { return new Response(fs.readFileSync(path.join(REPO, decodeURIComponent(new URL(url).pathname)))); }
@@ -225,6 +226,13 @@ test('Refusals the screen shows as errors: status and the code it reads', async 
 
   const off = await ask({ ...realEnv(), VOLT_AI_ENABLED: 'false' }, { message: '금 시세' });
   assert.equal(off.status, 503);
+  assert.equal((await off.json()).code, 'off');
+  assert.ok(screen.includes("strings(data?.code) === 'off'"));
+  // main.js hands the server's fleet flag to the screen, so /auth/me is asked once.
+  const main = read('js/main.js');
+  assert.ok(main.includes("fleetMember: typeof payload.features?.fleetMember === 'boolean'"));
+  assert.ok(main.includes('fleetMember: authState.loggedIn ? authState.fleetMember : false'));
+  assert.ok(screen.includes("typeof known.fleetMember === 'boolean'"));
 
   // The screen's own mapping of these codes.
   assert.match(screen, /code === 'rate'/);

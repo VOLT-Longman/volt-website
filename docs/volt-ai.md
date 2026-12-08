@@ -66,7 +66,9 @@ Model calls per answer: 0 (model off, refusals, reviews, help), 1 (fast-path loo
 
 ## 3. Request
 
-`POST /api/ai/chat`, JSON, signed-in member only (`requireMember`).
+`POST /api/ai/chat`, JSON, fleet members only: the signed-in account must hold the fleet member role
+(`requireFleetMember`, the same rule as the `/data/ai/*` files; the helper-tool switches do not change it).
+The screen reads `features.fleetMember` from `/auth/me` to know this before asking.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -78,8 +80,10 @@ Model calls per answer: 0 (model off, refusals, reviews, help), 1 (fast-path loo
 | `stream` | boolean | optional, `true` for an event stream (section 5) |
 
 Errors are `{ "error": "<text>" }` with: 400 (empty or too long message, bad `history`, `state` or
-`context`), 401 (not signed in), 403 (no mapped role), 429 (per-minute, per-user daily or site daily limit),
-500, 503 (`VOLT_AI_ENABLED` is not `true`). A rejected request does not use up a daily allowance.
+`context`), 401 (not signed in), 403 (no fleet member role), 429 (per-minute, per-user daily or site daily limit),
+500, 503 (`VOLT_AI_ENABLED` is not `true`, the fleet role id is not configured, or the role check with
+Discord failed for the moment). Only the kill-switch 503 carries `"code": "off"`; the screen shows "switched
+off" for that one and "cannot answer for the moment, try again" for every other 503. A rejected request does not use up a daily allowance.
 
 A 429 also carries `"code"`, so the screen can say which limit it was: `rate` (more than 8 questions in a
 minute), `user-daily` (the member's own daily limit) or `daily` (the site-wide daily limit or cost budget).
@@ -108,7 +112,7 @@ opened only after the question has been admitted.
   "usage": { "dayCount": 12, "dayLimit": 200, "userDayLimit": 40, "modelCalls": 1 },   // dayCount is null for an answer that used no quota (section 9)
   "review": { … }, "actions": [ … ],  // only for loadout / journey reviews, unchanged shape
   "compareIds": ["c2-hercules", "m2-hercules"],   // only for ship comparisons: ship ids for the ShipDB comparison window
-  "compareChoices": ["f7c-hornet-mk-ii", "…"]     // only when one more ship must be picked first (a bare "F7C")
+  "compareChoices": ["f7c-hornet-mk-ii", "…"]     // only when a variant must be picked first (a bare "F7C", "f7c-m", "슈퍼 호넷", "호넷"); at most 12
 }
 ```
 
@@ -206,7 +210,7 @@ export const mineralWhere = defineTool({
   kinds: ['mineral', 'commodity'],             // entity kinds that make this tool a candidate
   keywords: [/어디서\s*캐|채광|mine|mining/i], // optional shortlist hints
   examples: { ko: ['퀀터늄 어디서 캐?'], en: ['Where can I mine Quantainium?'] },
-  gate: 'fleet',                               // 'member' (default) | 'community' | 'fleet'
+  gate: 'fleet',                               // 'member' (default: any fleet member) | 'community' | 'fleet'
   args: {
     mineral: { type: 'id', kind: 'mineral', required: true },
     system: { type: 'enum', values: ['stanton', 'pyro', 'nyx'] },
@@ -296,10 +300,15 @@ the other tools of the same answer still show.
   own `/api/uex/...`. Always show the report age; leave out reports older than 3 days by default.
 - Heavy searches (whole-market route ranking, multi-stop tours) return a narrowed result plus a link to the
   browser tool.
-- `gate`: `env.ASSETS` skips the site middleware, so the registry checks access. `'community'` and `'fleet'`
+- `gate`: `env.ASSETS` skips the site middleware, so the registry checks access. The endpoint already lets
+  in fleet members only; the default gate `'member'` checks the fleet role once more. `'community'` and `'fleet'`
   close a tool only when the owner has switched the matching membership rule back on
   (`COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP`, `FLEET_TOOLS_REQUIRE_MEMBERSHIP`). Use the gate of the source data
-  (table in `docs/volt-ai-data.md`, section 6).
+  (table in `docs/volt-ai-data.md`, section 6). Data read in-process from a fleet-gated endpoint inside a
+  tool with a wider gate is checked where it is loaded (`vehicle-quotes.js` for UEX vehicle prices,
+  `gear-item.js` for attachments).
+- Staff names in `fleet_roster` come from the public Leadership screen's CMS rows, which carry no account id;
+  a member whose roles lapsed (`member-lapses.js`) cannot use the assistant at all (403).
 - Never use Erkul, scmdb.net, cargodeck or other fan sites. `tools/legacy.js` still calls the old
   `ai-tools.js` (the first assistant's five lookups, used when the index files cannot be read); do not build
   on that. Replace those five tools with index-based ones when their successors exist.
@@ -392,16 +401,23 @@ the account. `VOLT_AI_EXPLAIN=planned` saves neurons by explaining only answers 
 What counts against the daily limits. The two daily reservations (member, then site) are made by the
 `admit()` hook that `chat.js` hands to the pipeline. The pipeline calls it once, right before the first
 lookup or model call. Answers that need neither are free: fixed refusals, greetings and thanks, the
-off-topic redirect, "not in the data", the general guide, and `site_help` alone (`quota: false`). A free
-answer has `usage.dayCount: null` and writes one KV tally (how it was reached) and no per-tool counter.
+off-topic redirect, "not in the data", the general guide, and `site_help` alone (`quota: false`). With the
+model switched on, the planner is asked (and the question counted) only when a model call can really
+happen: an `AI` binding is there and today's neuron ledger is readable and under the 90 % tier. Otherwise
+those answers stay free, as in data-only mode. A free answer has `usage.dayCount: null` and no per-tool
+counter. How it was reached is tallied in KV in a key of its own, for at most 100 free answers a day
+site-wide (an atomic D1 counter, `ai_free_tally:<day>`, decides; past it KV is neither read nor written).
 When the site-wide limit turns a question away, the member's own reservation is given back. The
 per-minute limit still counts every request.
 
 Storage: D1 `security_limits` (per-minute and per-day counters keyed by Discord id and date),
 `security_ai_usage` (site counters), `security_ai_neurons` (one row per day: thousandths of a neuron and the
-number of model calls; migration 0026, also created on first use). KV, best effort: `ai_usage:*`,
-`ai_stats:tool:<intent>:<month>`, `ai_stats:outcome:<outcome>:<month>`, `ai_stats:mode:<mode>:<month>`,
-`ai_stats:err:<month>`. None of these holds text.
+number of model calls; migration 0026, also created on first use). KV, best effort: `ai_usage:d:<day>`
+(request count, estimated cost, and inside the same value the tallies by `outcome` and `mode`),
+`ai_usage:m:<month>` (estimated cost), `ai_stats:tool:<intent>:<month>`, `ai_stats:err:<month>`, and
+`ai_usage:free:<day>` (free answers by outcome, capped as above). A counted answer makes three KV writes:
+200 a day x 3 + 100 free = 700 at most, under the 1,000 daily writes of the KV Free plan. None of these
+holds text.
 
 ## 10. Refusals
 
@@ -475,14 +491,23 @@ Twelve calls are a smoke test, not a measurement.
 - Links are ordinary `<a href="#section?query">`, so the site router opens the screen and the browser's
   Back button returns to the conversation. While away, a "VOLT AI 대화로 돌아가기" button stays at the
   bottom of the page. The log's scroll position is put back on return.
+- If the stream ends, the connection drops or an `error` event arrives **after** `blocks`, the data answer
+  stays; the pending line becomes a one-line note (`ai.proseMissed`) with no retry button, so no second daily
+  question is spent. When `done` carries the same data as `blocks`, the answer is patched in place (focus and
+  scroll position are kept) rather than redrawn.
+- Whether the visitor is a fleet member comes only from `features.fleetMember` of `/auth/me` (handed over by
+  `VOLT_APP.getAuth().fleetMember`, so `/auth/me` is asked once); the role-name list is display only. A missing
+  flag is treated as "not a member", and a 403 from the POST switches the screen to `nonMember`.
 - States: `data-ai-phase` on `#ai` is `loading`, `ready`, `off` (kill switch), `loggedOut`, `nonMember`
   or `offline` (status could not be loaded; has a retry button). `off` is shown as "준비 중" with a link to
   the notices; `loggedOut` and `nonMember` show the guest card ("함대원 전용").
 - Ship comparisons: `compareIds` draws "함선 비교표 열기" (`VOLT_TOOLS.open('compare-ships', ids)`);
-  `compareChoices` draws a picker first (section 4).
+  `compareChoices` draws a picker first (section 4). Choosing in the picker does not navigate; the
+  "함선 비교표 열기" button beside it opens the comparison and is disabled until a variant is chosen.
 - Errors: 429 is shown by its `code` field: `rate` = "too often" (with a retry button), `user-daily` =
   "today's questions are used up", `daily` = the general limit text. Without a code the wording of the
-  Korean error text decides. 500, a broken stream, a network
+  Korean error text decides. A 503 with `code: 'off'` is the switched-off message with the notices link;
+  any other 503 is `ai.error.503.busy` with a retry button. 500, a stream broken before `blocks`, a network
   failure and the per-minute limit get a retry button that resends the same question once.
 - The 24 example questions on the empty screen (`ai.ex.<topic>.<n>`, 3 per topic, Korean and English)
   are each asked through the real handler with no model by `tests/functions/ai-screen-contract.test.mjs`

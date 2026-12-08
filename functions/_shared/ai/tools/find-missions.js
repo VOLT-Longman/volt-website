@@ -4,6 +4,9 @@
 // Data: /data/ai/missions.json (2,259 contracts, one row each; one small parse).
 // Pay kind "calc" means the reward amount is not in the game files: it is shown as "게임 자료에 없음"
 // and never estimated. `sys` is where a contract is OFFERED, not where it takes place.
+// A question about what hauling pays ("운송 임무 보상 얼마") is answered here, not by the hauling
+// contract list: the fixed amounts are written on the hauling missions of this file (group = hauling),
+// and only those literal amounts are shown.
 
 import { defineTool } from './registry.js';
 import { facts, list, note, buildHash, missingText } from '../blocks.js';
@@ -12,6 +15,9 @@ import { loadTopic, columns, once, pickName, SYSTEM_IDS, systemLabel, gameSource
 
 export const MISSION_WORDS = /임무|미션|의뢰|계약|퀘스트|\b(missions?|contracts?|jobs?|quests?)\b/i;
 const HAULING_WORDS = /운송|화물\s*계약|\bhaul(ing)?\b/i;
+// What a contract pays. "얼마" counts only as the whole question ("얼마야", "얼마 줘"), not inside "얼마나 있어".
+export const PAY_WORDS = /보수|보상|수익|수입|돈|벌[어이수고려]|얼마\s*(야|임|에요|예요|줘|주|받|벌|\?|$)|\b(pay(s|out|outs|ing)?|paid|rewards?|earn(s|ings)?|money|credits?|auec|how much)\b/i;
+const HAULING_TYPE = /^Hauling(_|$)/; // the mission types "운송", "운송 - 지역내 / 행성내 / 행성간 / 행성계간"
 export const HAULERS = new Set(['Lawful_CovalexShipping', 'Lawful_RedWindLinehaul', 'Lawful_LingFamilyHauling', 'Unlawful_DeadSaints']);
 const ILLEGAL = /불법|범죄|\b(illegal|unlawful|criminal)\b/i;
 const LEGAL = /합법|\b(legal|lawful)\b/i;
@@ -79,12 +85,15 @@ export const findMissions = defineTool({
     place: { type: 'id', kind: 'place', description: 'place the contract is tied to' },
     legal: { type: 'enum', values: ['illegal', 'legal'] },
     reward: { type: 'enum', values: ['blueprint', 'ship'], description: 'only contracts that award blueprints / a ship' },
+    group: { type: 'enum', values: ['hauling'], description: 'hauling = every hauling mission type (local, planetary, in-system, interstellar)' },
     sort: { type: 'enum', values: ['pay', 'rep'], description: 'pay = highest fixed pay first, rep = most reputation first' },
     query: { type: 'text', maxLength: 60, description: 'words of the mission title' }
   },
   fast(q) {
+    // "운송 보수 얼마", "how much does hauling pay": what hauling missions pay, with or without the word "mission".
+    const haulingPay = HAULING_WORDS.test(q.lower) && PAY_WORDS.test(q.restText) && !/(제일|가장)\s*(큰|많)|몇\s*scu|\b(biggest|largest)\b/i.test(q.lower);
     // "What does Red Wind offer in Nyx?" names a mission giver without the word "mission".
-    if (!MISSION_WORDS.test(q.restText) && !(q.of('faction').length && OFFER_WORDS.test(q.restText))) return null;
+    if (!MISSION_WORDS.test(q.restText) && !haulingPay && !(q.of('faction').length && OFFER_WORDS.test(q.restText))) return null;
     if (q.of('blueprint').length || q.of('rank').length) return null; // blueprint_info / reputation / hauling answer those
     const faction = q.of('faction')[0];
     const type = q.of('mtype')[0];
@@ -102,6 +111,13 @@ export const findMissions = defineTool({
     else if (BLUEPRINT_REWARD.test(q.lower)) args.reward = 'blueprint';
     if (TOP_PAY.test(q.lower)) args.sort = 'pay';
     else if (TOP_REP.test(q.lower)) args.sort = 'rep';
+    if (haulingPay && args.sort !== 'rep') {
+      // The plain word "운송" is also the name of one mission type; a pay question means every hauling type.
+      if (args.type === 'Hauling') delete args.type;
+      if (!args.type) args.group = 'hauling';
+      args.sort = 'pay';
+      return { args, score: 0.93 };
+    }
     if (!Object.keys(args).length) return { args, score: 0.4 }; // "미션 추천" alone: left to the planner, but on its shortlist
     // "레드윈드 운송 계약" belongs to the hauling contract list.
     const hauling = HAULING_WORDS.test(q.lower) || (faction && HAULERS.has(faction.id) && !/임무|미션|\bmissions?\b/i.test(q.restText));
@@ -125,8 +141,10 @@ export const findMissions = defineTool({
     const titles = terms.length ? titleTexts(file) : null;
     const unknownFilter = (args.faction && factionNumber < 0) || (wantedType && typeNumber < 0) || (args.place && placeNumber < 0);
 
+    const haulingTypes = args.group === 'hauling' ? new Set(file.types.map((row, number) => (HAULING_TYPE.test(row[0]) ? number : -1)).filter((number) => number >= 0)) : null;
     const rows = unknownFilter ? [] : file.rows.filter((row) => {
       if (factionNumber >= 0 && row[col.faction] !== factionNumber) return false;
+      if (haulingTypes && !haulingTypes.has(row[col.type])) return false;
       if (typeNumber >= 0 && row[col.type] !== typeNumber) return false;
       if (bit && !(row[col.sys] & bit)) return false;
       if (placeNumber >= 0 && !row[col.places].includes(placeNumber)) return false;
@@ -143,6 +161,7 @@ export const findMissions = defineTool({
       args.place ? name('place', args.place) : '',
       args.legal === 'illegal' ? tr('불법', 'illegal') : args.legal === 'legal' ? tr('합법', 'legal') : '',
       wantedType ? pickName(lang, file.types[typeNumber]?.[1], file.types[typeNumber]?.[2], wantedType) : '',
+      haulingTypes ? tr('운송', 'hauling') : '',
       args.reward === 'blueprint' ? tr('청사진 보상', 'blueprint reward') : ''
     ].filter(Boolean);
     const title = conditions.length ? tr(`${conditions.join(' · ')} 임무`, `Missions: ${conditions.join(' · ')}`) : tr('임무', 'Missions');
@@ -219,6 +238,20 @@ export const findMissions = defineTool({
     });
     const listTitle = args.sort === 'pay' ? tr('고정 보수가 큰 순서', 'Highest fixed pay first')
       : args.sort === 'rep' ? tr('평판을 많이 주는 순서', 'Most reputation first') : tr('이름별로 많은 순서 (예시)', 'Most common titles (examples)');
+    // The smallest and the largest amount written in the game data (two literal values, nothing worked out).
+    if (args.sort === 'pay' && fixed.length) {
+      const units = new Set(fixed.map((row) => row[col.payCurrency] || 'aUEC'));
+      const low = fixed.reduce((best, row) => (row[col.payAmount] < best[col.payAmount] ? row : best));
+      const high = fixed.reduce((best, row) => (amount(row) > amount(best) ? row : best));
+      const titleOf = (row) => pickName(lang, file.titles[row[col.title]]?.[0], file.titles[row[col.title]]?.[1], tr('이름 없는 임무', 'Untitled contract'));
+      if (units.size === 1) {
+        blocks.push(facts(tr('게임 자료에 적힌 고정 보수', 'Fixed pay written in the game data'), [
+          { label: tr('금액이 적힌 임무', 'Contracts with an amount'), value: fixed.length, unit: tr('개', ''), note: tr(`조건에 맞는 ${rows.length.toLocaleString('ko-KR')}개 중`, `of ${rows.length.toLocaleString('en-US')} matching`) },
+          { label: tr('가장 작은 금액', 'Smallest amount'), value: low[col.payAmount], unit: [...units][0], note: titleOf(low) },
+          { label: tr('가장 큰 금액', 'Largest amount'), value: amount(high), unit: [...units][0], note: titleOf(high) }
+        ], lang));
+      }
+    }
     if (items.length) blocks.push(list(listTitle, items));
     if (args.sort === 'pay') {
       blocks.push(note('limit', tr(
@@ -234,6 +267,7 @@ export const findMissions = defineTool({
       status: 'ok', blocks, sources, freshness, links,
       facts: {
         count: rows.length, total: file.rows.length, illegal, withBlueprint, fixedPay: fixed.length, calculatedPay: rows.length - fixed.length,
+        ...(args.sort === 'pay' && fixed.length ? { payRange: [Math.min(...fixed.map((row) => row[col.payAmount])), Math.max(...fixed.map((row) => amount(row)))] } : {}),
         byFaction: byFaction.slice(0, 8), byType: byType.slice(0, 8), bySystem, top,
         examples: shown.map(({ row, count }) => [amount(row) ?? null, row[col.repGain], row[col.minRep], count])
       },

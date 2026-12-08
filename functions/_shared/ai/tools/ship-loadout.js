@@ -4,10 +4,12 @@
 // Data: /data/ai/ship-loadouts.json (game files): the top-level hardpoints of each ship (what they
 // accept, size range, how many) and every part of the default fit, including parts on gimbals and
 // turrets. Part stats are not in this file: the answer points to part_info / find_parts for them.
+// A craft carried on a docking collar (the Constellation's P-52 Merlin) is a ship of its own: its
+// parts are not in the carrier's list. The answer names the craft and offers its own loadout.
 
 import { defineTool } from './registry.js';
 import { table, note, missing, buildHash } from '../blocks.js';
-import { loadLoadouts, gameSource, nameOf, pairName, wording } from './catalog.js';
+import { loadLoadouts, gameSource, nameOf, pairName, wording, shipVariantNote } from './catalog.js';
 import { getEntity } from '../resolver.js';
 
 // Part types a member can ask about, and the group "weapons".
@@ -96,11 +98,23 @@ export const shipLoadout = defineTool({
       return term?.ko || (item.type === 'WeaponGun' && item.sub ? item.sub : typeLabel(item.type));
     };
     const blocks = [];
+    // "커틀러스 순정 무기": four ships answer to that name. Say which one this is and name the others.
+    const variant = shipVariantNote(ctx, args.ship, name);
+    if (variant) blocks.push(variant.note);
+    const docked = entry.docked.map((id) => ({ id, name: nameOf(ctx, 'ship', id) }));
     const sizeText = (slot) => (slot.minSize === slot.maxSize ? `S${slot.maxSize}` : `S${slot.minSize}–S${slot.maxSize}`);
     if (fitted.length) {
       blocks.push(table(tr(`${name} · 순정 ${label}`, `${name} · stock ${label.toLowerCase()}`), [
         { key: 'name', label: tr('부품', 'Part') }, { key: 'kind', label: tr('종류', 'Type') }, { key: 'size', label: tr('크기', 'Size') }, { key: 'count', label: tr('개수', 'Count'), align: 'right' }
       ], fitted.map((item) => ({ name: pairName(item.ko, item.en, lang, { both: true }), kind: kindLabel(item), size: `S${item.size}`, count: item.count })), { lang }));
+      // Parts on a detachable module of the ship (the Drake command module) are the ship's, but not on its hull hardpoints.
+      const onModule = fitted.filter((item) => item.module);
+      if (onModule.length) {
+        const moduleName = pairName(onModule[0].module.ko, onModule[0].module.en, lang);
+        const parts = onModule.map((item) => `${pairName(item.ko, item.en, lang)} S${item.size} ×${item.count}`).join(', ');
+        blocks.push(note('info', tr(`이 가운데 ${parts}은(는) 분리되는 ${moduleName}에 달린 부품이라 아래 하드포인트 자리 수에는 들어 있지 않습니다.`,
+          `Of these, ${parts} sit on the detachable ${moduleName}, so they are not counted in the hardpoints below.`)));
+      }
     } else {
       blocks.push(note('info', tr(`${name}: 기본 장착에 ${label} 부품이 없습니다.`, `${name}: no ${label.toLowerCase()} in the default fit.`)));
     }
@@ -112,6 +126,11 @@ export const shipLoadout = defineTool({
     if (wanted && (wanted.has('WeaponGun') || wanted.has('Missile'))) {
       blocks.push(note('info', tr('순정 부품 개수에는 짐벌·터렛에 달린 것도 들어 있어, 하드포인트 자리 수와 다를 수 있습니다.', 'The stock part count includes parts on gimbals and turrets, so it can differ from the hardpoint count.')));
     }
+    if (docked.length) {
+      const craft = docked.map((item) => item.name).join(', ');
+      blocks.push(note('info', tr(`도킹 칸에 실려 나오는 ${craft}의 부품은 이 목록에 넣지 않았습니다. 그 기체의 부품은 따로 물어봐 주세요.`,
+        `The parts of the ${craft} carried on the docking collar are not in this list. Ask about that craft separately.`)));
+    }
     const top = fitted[0];
     const topName = top ? pairName(top.ko, top.en, lang) : '';
     const shield = slots.find((slot) => slot.accepts.includes('Shield'));
@@ -119,12 +138,14 @@ export const shipLoadout = defineTool({
       status: fitted.length || slots.length ? 'ok' : 'empty', blocks,
       facts: {
         ship: name, id: args.ship,
-        fitted: fitted.map((item) => ({ name: pairName(item.ko, item.en, lang), en: item.en, type: item.type, size: item.size, count: item.count })),
-        slots: slots.map((slot) => ({ accepts: slot.accepts.join('+'), minSize: slot.minSize, maxSize: slot.maxSize, count: slot.count }))
+        fitted: fitted.map((item) => ({ name: pairName(item.ko, item.en, lang), en: item.en, type: item.type, size: item.size, count: item.count, ...(item.module ? { module: pairName(item.module.ko, item.module.en, lang) } : {}) })),
+        slots: slots.map((slot) => ({ accepts: slot.accepts.join('+'), minSize: slot.minSize, maxSize: slot.maxSize, count: slot.count })),
+        docked: docked.map((item) => item.name)
       },
       ...stamp,
       links: [openLoadout, { label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships', { ship: args.ship }) }],
       suggestions: [
+        docked[0] ? tr(`${docked[0].name} 순정 ${label} 뭐야?`, `What ${label.toLowerCase()} does the ${docked[0].name} come with?`) : null,
         topName ? tr(`${topName} 스펙 알려줘`, `Show the stats of the ${topName}`) : null,
         topName ? tr(`${topName} 어디서 팔아?`, `Where is the ${topName} sold?`) : null,
         shield && args.type !== 'Shield' ? tr(`S${shield.maxSize} 실드 중에 HP 제일 높은 거`, `Which S${shield.maxSize} shield has the most HP?`) : null,

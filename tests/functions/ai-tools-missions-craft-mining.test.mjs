@@ -219,7 +219,8 @@ test('hauling: contracts of a contractor by rank, and the largest single order (
   assert.match(covalex.text, /농업 용품 \| 288 SCU \| 24 SCU \| 마스터/);
   assert.match(covalex.text, /합친 총량은 게임 자료에 없어 계산하지 않습니다/);
   assert.match(covalex.text, /최소 192 SCU \(상한 게임 자료에 없음\)/, 'an order without an upper limit is not shown as a fixed amount');
-  assert.match(covalex.text, /보수 금액: 게임 자료에 없음/);
+  assert.match(covalex.text, /이 계약 목록에는 보수 금액이 적혀 있지 않습니다/);
+  assert.doesNotMatch(covalex.text, /보수 금액: 게임 자료에 없음/, 'fixed pay exists in the mission data, so the list must not say it is missing');
   assert.ok(covalex.links.some((link) => link.hash === '#hauling'));
 });
 
@@ -501,11 +502,17 @@ test('every tool reads at most one topic file next to the names index (two on a 
   }
 });
 
-test('fleet gate: with the fleet rule switched on, a member without the fleet role gets none of this data', async () => {
-  const env = realEnv({ FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' });
-  for (const message of ['폭스웰 미션 뭐뭐 있음', '옴니스키 III 캐논 만들려면 재료 뭐 필요해', '콴타늄 어디서 캠?', '레드윈드 계약 몇개 있고 등급별로 어케 나뉨']) {
-    const body = await ask(message, 'ko', env);
-    assert.doesNotMatch(body.text, /113 개|0\.36 SCU|아론 헤일로|221 개/, message);
+test('fleet gate: an account without the fleet role gets none of this data, whatever the helper switch says', async () => {
+  // VOLT AI itself is for fleet members only (POST /api/ai/chat -> requireFleetMember), so the
+  // question is turned away before any lookup: the same rule as the /data/ai/* files.
+  for (const env of [realEnv({ FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' }), realEnv()]) {
+    const outsider = { ...newMember(), roles: ['member'] }; // a role with a name in the role map, but not the fleet role
+    for (const message of ['폭스웰 미션 뭐뭐 있음', '옴니스키 III 캐논 만들려면 재료 뭐 필요해', '콴타늄 어디서 캠?', '레드윈드 계약 몇개 있고 등급별로 어케 나뉨']) {
+      const reply = await chat(env, { message }, { member: outsider });
+      assert.equal(reply.status, 403, message);
+      assert.doesNotMatch(reply.text, /113 개|0\.36 SCU|아론 헤일로|221 개/, message);
+    }
+    assert.ok(!env.ASSETS.requested.some((path) => path.startsWith('/data/')), 'no data file was read');
   }
 });
 

@@ -269,7 +269,17 @@ export async function runPipeline(input, emit = () => {}) {
     calls = pickFast(fast);
     outcome = 'fast';
   } else {
-    const shortlist = config.generative ? shortlistTools(planTools, q, fast) : [];
+    // The planner is asked only when a model call can really happen: a model is bound and today's
+    // neuron budget still allows one (the same reading callModel makes, so no extra database read).
+    // Otherwise the question goes on exactly as in data-only mode and is not counted here: the guide,
+    // "not in the data" and the off-topic line stay free when the budget has run out.
+    let planReady = canPlan;
+    if (planReady) {
+      await budget.load();
+      planReady = budget.tier() !== 'none';
+      if (!planReady) model.plan = 'budget';
+    } else if (config.generative) model.plan = 'no-binding';
+    const shortlist = planReady ? shortlistTools(planTools, q, fast) : [];
     if (shortlist.length) {
       const prompt = buildPlanPrompt({ tools: shortlist, q, history });
       await admitOnce(); // a model call is real work: it counts against the daily limits

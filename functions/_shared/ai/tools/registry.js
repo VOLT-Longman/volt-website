@@ -9,7 +9,7 @@
 //     kinds: ['ship'],                         // entity kinds that make this tool a candidate
 //     keywords: [/대여|rent/i],                // optional hints for the shortlist
 //     examples: { ko: ['...'], en: ['...'] },  // optional example questions (help text, suggestions)
-//     gate: 'member' | 'community' | 'fleet',  // who may use it (default 'member'; see gateAllows)
+//     gate: 'member' | 'community' | 'fleet',  // who may use it (default 'member' = any fleet member; see gateAllows)
 //     planner: true,                           // false = never offered to the planner (context tools)
 //     explain: true,                           // false = never send this result to the explain call
 //     quota: true,                             // false = an answer from this tool alone uses no daily quota (site guidance)
@@ -78,10 +78,13 @@ export function createRegistry(tools) {
 
 // env.ASSETS.fetch does not pass through the site middleware, so the gates are checked here.
 // 'community' and 'fleet' only bite when the owner has switched the matching membership rule back on.
+// 'member' (the default) is a VOLT AI member, which means the fleet member role and nothing less:
+// POST /api/ai/chat already demands it (requireFleetMember), and it is checked again here so that the
+// tools reading /data/ai/* never answer someone else if that entrance is ever loosened.
 export function gateAllows(tool, env, session) {
   if (tool.gate === 'fleet') return publicHelperTools(env) || session?.fleetAccess?.allowed === true;
   if (tool.gate === 'community') return !communityToolsRequireMembership(env) || session?.communityAccess?.allowed === true;
-  return true;
+  return session?.fleetAccess?.allowed === true;
 }
 
 function idKinds(spec) {

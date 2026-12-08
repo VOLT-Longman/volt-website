@@ -127,6 +127,14 @@ test('registry: definitions are validated, results are normalised and capped, ga
   assert.equal(gateAllows(sample, {}, { fleetAccess: { allowed: false } }), true, 'helper tools are public by default');
   assert.equal(gateAllows(sample, { FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' }, { fleetAccess: { allowed: false } }), false);
   assert.equal(gateAllows(sample, { FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' }, { fleetAccess: { allowed: true } }), true);
+  // The default gate ('member') is a fleet member, with every switch at its public setting too.
+  const plain = defineTool({ name: 'plain_tool', description: { ko: '시험', en: 'test' }, run: async () => ({}) });
+  assert.equal(plain.gate, 'member');
+  for (const env of [{}, { FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' }]) {
+    assert.equal(gateAllows(plain, env, { roles: ['커뮤니티 멤버'], fleetAccess: { allowed: false }, communityAccess: { allowed: true } }), false);
+    assert.equal(gateAllows(plain, env, undefined), false);
+    assert.equal(gateAllows(plain, env, { fleetAccess: { allowed: true } }), true);
+  }
 });
 
 test('blocks: a gap in the game files is the fixed text, never 0; links follow the site hash grammar', () => {

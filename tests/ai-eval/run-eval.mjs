@@ -115,6 +115,7 @@ const model = endpoint ? {
 const env = {
   ...TEST_ENV,
   VOLT_AI_ENABLED: 'true',
+  DISCORD_FLEET_ROLE_ID: '멤버', // VOLT AI is for fleet members only: the fake member below holds this role
   VOLT_AI_DAILY_REQUEST_LIMIT: '100000',
   ...(model ? { VOLT_AI_GENERATIVE_ENABLED: 'true', AI: model, VOLT_AI_COST_CAP: '100000000', VOLT_AI_COST_CAP_MONTHLY: '100000000' } : {}),
   ...(typeof option('model') === 'string' ? { VOLT_AI_MODEL: option('model') } : {}), // e.g. --model @cf/openai/gpt-oss-20b

@@ -5839,6 +5839,8 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .volt-ai-blocks + .volt-ai-status,
 .volt-ai-status + .volt-ai-blocks { margin-top: var(--space-3); }
+/* 자료 답은 받았지만 AI 설명이 오다 끊긴 답: 설명 자리에 한 줄로 알린다. */
+.volt-ai-message-bubble > .volt-ai-prose-missed { margin: 0 0 var(--space-3); }
 
 /* AI 해설 — 자료 답변과 구분되는 참고 글 */
 .volt-ai-note {

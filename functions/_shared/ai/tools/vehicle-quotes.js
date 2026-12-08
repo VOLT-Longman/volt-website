@@ -3,13 +3,19 @@
 import { shopName } from './shop-names.js';
 import { VEHICLE_PRICE_SOURCE } from '../../../api/uex/vehicle-prices.js';
 import { loadUexDerived } from '../../uex-proxy.js';
+import { gateAllows } from './registry.js';
 
 const WINDOW_MS = 3 * 86400000;
 const nameKey = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
+// The UEX vehicle price table is fleet-gated over HTTP (/api/uex/vehicle-prices, isFleetResource).
+// It is read in-process here, past the site middleware, so the same gate is checked before loading:
+// a ship tool behind the community gate keeps its game-file numbers but shows no prices or shops to
+// someone the fleet gate turns away. `gated` tells the caller that this, not an outage, is why.
 export async function vehicleQuotes(ctx) {
   let data;
-  if (globalThis.caches?.default && ctx.context?.request) {
+  const allowed = gateAllows({ gate: 'fleet' }, ctx.context?.env, ctx.session);
+  if (allowed && globalThis.caches?.default && ctx.context?.request) {
     try { data = (await loadUexDerived(ctx.context, VEHICLE_PRICE_SOURCE)).payload?.data; }
     catch { /* The verified ship specifications remain available during an outage. */ }
   }
@@ -30,6 +36,7 @@ export async function vehicleQuotes(ctx) {
   }));
   return {
     available: Array.isArray(data?.vehicles),
+    gated: !allowed,
     forShip(ship, withHistory = false) {
       const vehicle = byRef.get(String(ship.gameRef || '').toLowerCase()) || byName.get(nameKey(ship.en)) || byName.get(nameKey(ship.id));
       const buy = offers(vehicle?.buy, true);

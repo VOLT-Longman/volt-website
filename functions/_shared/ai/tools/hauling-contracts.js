@@ -5,14 +5,18 @@
 // Rules of the source data, repeated in every answer that needs them:
 //   - the orders of one contract are listed separately and are NOT added up (the game files do not)
 //   - a locality is where a contract is OFFERED, not its route
-//   - payouts are not in these contract definitions ("게임 자료에 없음")
+//   - payouts are not in these 290 contract definitions. Fixed pay amounts do exist in the mission list
+//     (missions.json, hauling mission types): a question about hauling pay goes to find_missions, and
+//     every answer here says where the amounts are instead of a bare "게임 자료에 없음"
+//   - a cargo named in the question filters the contracts by their listed orders; 53 contracts list no
+//     cargo at all, so "no contract lists it" is said as that, not as "it is never hauled"
 //   - an order without an upper limit (scuMax null) is shown as "at least"
 
 import { defineTool } from './registry.js';
 import { facts, table, note, buildHash, missingText } from '../blocks.js';
 import { getEntity, entityName } from '../resolver.js';
 import { loadTopic, columns, pickName, systemLabel, gameSource, gameFreshness, tally, candidates } from './game-data.js';
-import { HAULERS } from './find-missions.js';
+import { HAULERS, PAY_WORDS } from './find-missions.js';
 import { rankParts } from './reputation-ranks.js';
 
 const HAUL_WORDS = /운송|화물\s*계약|\bhaul(ing|s)?\b/i;
@@ -54,6 +58,7 @@ export const haulingContracts = defineTool({
     contractor: { type: 'id', kind: 'faction', description: 'hauling contractor' },
     rank: { type: 'id', kind: 'rank', description: 'hauling reputation rank of the member' },
     system: { type: 'id', kind: 'system', description: 'system where the contract is offered' },
+    cargo: { type: 'id', kinds: ['commodity', 'mineral'], description: 'cargo the contract orders (only contracts that list it)' },
     kind: { type: 'enum', values: Object.keys(KIND_LABELS) },
     only: { type: 'enum', values: ['new'], description: 'new = only contracts that first open at that rank' },
     focus: { type: 'enum', values: ['list', 'biggest'], default: 'list' }
@@ -66,17 +71,22 @@ export const haulingContracts = defineTool({
     const system = q.of('system')[0];
     const haulWord = HAUL_WORDS.test(q.lower);
     const contractWord = CONTRACT_WORDS.test(q.restText);
+    // "운송 임무 보상 얼마": the pay amounts are in the mission list, not in these contract definitions.
+    if (!ranks.length && PAY_WORDS.test(q.restText) && !BIGGEST.test(q.lower)) return null;
+    // "금 운송 계약": only the contracts that list that cargo.
+    const cargo = q.of('commodity')[0] || q.of('mineral')[0] || null;
     const args = {};
     if (hauler) args.contractor = hauler.id;
     if (ranks.length) args.rank = ranks[0];
     if (system) args.system = system.id;
+    if (cargo) args.cargo = { kind: cargo.kind, id: cargo.id };
     if (BIGGEST.test(q.lower)) args.focus = 'biggest';
     if (ranks.length && NEW_WORDS.test(q.restText)) args.only = 'new';
     if (ranks.length && contractWord) return { args, score: 0.92 };
     // A beginner asking what to haul: the contracts open at the first hauling rank.
     if (haulWord && contractWord && BEGINNER.test(q.lower)) return { args: { ...args, rank: FIRST_RANK }, score: 0.92 };
     if (haulWord && contractWord && /추천|할\s*만한|할만한|recommend|suggest|good/i.test(q.lower)) return { args, score: 0.9 };
-    if (haulWord && contractWord && (hauler || system || args.focus || COUNT_WORDS.test(q.restText))) return { args, score: 0.92 };
+    if (haulWord && contractWord && (hauler || system || cargo || args.focus || COUNT_WORDS.test(q.restText))) return { args, score: cargo ? 0.93 : 0.92 };
     if (hauler && /계약|\bcontracts?\b/i.test(q.restText) && !/임무|미션|\bmissions?\b/i.test(q.restText)) return { args, score: 0.92 };
     // 0.92: above the trade route rule (0.9), which also reacts to the word "hauling".
     // "그럼 파이로에서는?" style follow-ups are handled by the generic follow-up rule (system and rank are ids).
@@ -123,8 +133,14 @@ export const haulingContracts = defineTool({
       }
     }
 
+    // The cargo asked about, by the resource ids of the contract orders (the same ids as the goods).
+    const cargoId = args.cargo ? args.cargo.id : null;
+    const cargoEntity = args.cargo ? getEntity(ctx.index, args.cargo.kind, args.cargo.id) : null;
+    const cargoName = cargoId ? pickName(lang, file.resources[cargoId]?.[0], file.resources[cargoId]?.[1], cargoEntity ? entityName(cargoEntity, lang) : cargoId) : '';
+    const listsCargo = (row) => (row[col.cargo] || []).some((order) => order[0] === cargoId);
     const base = file.rows.filter((row) => {
       if (contractorId && row[col.contractor] !== contractorId) return false;
+      if (cargoId && !listsCargo(row)) return false;
       if (args.kind && row[col.kind] !== args.kind) return false;
       if (args.system && !row[col.localities].some((id) => localitySystems(id).includes(args.system))) return false;
       return true;
@@ -132,7 +148,7 @@ export const haulingContracts = defineTool({
     const openAt = (row) => row[col.minRank] <= rank && (row[col.maxRank] ?? Infinity) >= rank;
     const rows = rank === null ? base : args.only === 'new' ? base.filter((row) => row[col.minRank] === rank) : base.filter(openAt);
 
-    const conditions = [contractorId ? contractorName(contractorId) : '', args.system ? systemLabel(ctx, args.system) : '', args.kind ? pickName(lang, ...KIND_LABELS[args.kind]) : '',
+    const conditions = [contractorId ? contractorName(contractorId) : '', args.system ? systemLabel(ctx, args.system) : '', cargoId ? tr(`${cargoName} 주문이 있는`, `with a ${cargoName} order`) : '', args.kind ? pickName(lang, ...KIND_LABELS[args.kind]) : '',
       rank !== null ? (args.only === 'new' ? tr(`${rankName(rank)} 등급에서 새로 열리는`, `opening at ${rankName(rank)}`) : tr(`${rankName(rank)} 등급에서 받을 수 있는`, `open at ${rankName(rank)}`)) : ''].filter(Boolean);
     const title = tr(`${conditions.join(' · ')}${conditions.length ? ' ' : ''}운송 계약`, `Hauling contracts${conditions.length ? `: ${conditions.join(' · ')}` : ''}`);
     const numbers = { count: rows.length, total: file.rows.length };
@@ -148,9 +164,19 @@ export const haulingContracts = defineTool({
       numbers.newAtRank = fresh; numbers.upToRank = upTo; numbers.lowerOnly = upTo - rows.length;
     }
     const blocks = [facts(title, summary, lang)];
+    const remembered = [...(args.contractor ? [{ kind: 'faction', id: args.contractor }] : []), ...(args.rank ? [{ kind: 'rank', id: args.rank }] : []), ...(args.system ? [{ kind: 'system', id: args.system }] : []),
+      ...(args.cargo ? [{ kind: args.cargo.kind, id: args.cargo.id }] : [])];
+    // Contracts whose definition lists no cargo at all: a cargo filter can say nothing about them.
+    const noCargoListed = cargoId ? file.rows.filter((row) => !(row[col.cargo] || []).length).length : 0;
+    const cargoCaveat = cargoId && noCargoListed ? tr(`운송 계약 ${file.rows.length}개 중 ${noCargoListed}개는 화물 내역이 적혀 있지 않아, 그 계약들이 ${cargoName}을(를) 나르는지는 게임 자료에 없음.`,
+      `${noCargoListed} of the ${file.rows.length} hauling contracts list no cargo at all, so whether those carry ${cargoName} is ${missingText(lang).toLowerCase()}.`) : '';
+    if (cargoId) numbers.noCargoListed = noCargoListed;
     if (!rows.length) {
-      blocks.push(note('info', tr('조건에 맞는 운송 계약이 게임 자료에 없습니다.', 'No hauling contract in the game data matches.')));
-      return { status: 'empty', blocks, sources, freshness, links, facts: numbers, suggestions: [tr('운송 평판 등급 알려줘', 'Show the hauling reputation ranks')] };
+      blocks.push(note('info', cargoId
+        ? tr(`화물 내역에 ${cargoName}이(가) 적힌 운송 계약은 게임 자료에 없습니다${conditions.length > 1 ? ' (위 조건 기준)' : ''}.`, `No hauling contract in the game data lists ${cargoName} as cargo${conditions.length > 1 ? ' (with the conditions above)' : ''}.`)
+        : tr('조건에 맞는 운송 계약이 게임 자료에 없습니다.', 'No hauling contract in the game data matches.')));
+      if (cargoCaveat) blocks.push(note('limit', cargoCaveat));
+      return { status: 'empty', blocks, sources, freshness, links, facts: numbers, suggestions: [tr('운송 평판 등급 알려줘', 'Show the hauling reputation ranks'), ...(cargoId ? [tr(`${cargoName} 시세`, `${cargoName} prices`)] : [])], entities: remembered };
     }
 
     const byRank = file.ranks.map((_row, number) => [rankName(number), rows.filter((entry) => entry[col.minRank] === number).length]).filter((pair) => pair[1] > 0);
@@ -165,6 +191,7 @@ export const haulingContracts = defineTool({
     const orders = [];
     for (const row of rows) {
       for (const order of row[col.cargo] || []) {
+        if (cargoId && order[0] !== cargoId) continue; // a cargo was asked about: only its orders
         const size = typeof order[2] === 'number' ? order[2] : order[1];
         if (typeof size === 'number') orders.push({ row, resource: order[0], size, open: typeof order[2] !== 'number', box: order[3] });
       }
@@ -177,7 +204,7 @@ export const haulingContracts = defineTool({
       if (distinct.length >= (args.focus === 'biggest' ? 5 : 3)) break;
     }
     if (distinct.length) {
-      blocks.push(table(tr('가장 큰 단일 화물 주문', 'Largest single cargo orders'), [
+      blocks.push(table(cargoId ? tr(`가장 큰 ${cargoName} 주문`, `Largest ${cargoName} orders`) : tr('가장 큰 단일 화물 주문', 'Largest single cargo orders'), [
         { key: 'resource', label: tr('화물', 'Cargo') }, { key: 'size', label: tr('주문량', 'Order') }, { key: 'box', label: tr('상자', 'Box'), unit: 'SCU', align: 'right' },
         { key: 'rank', label: tr('필요 등급', 'Rank needed') }, { key: 'kind', label: tr('종류', 'Kind') }, ...(contractorId ? [] : [{ key: 'contractor', label: tr('의뢰처', 'Contractor') }])
       ], distinct.map((order) => ({
@@ -188,19 +215,20 @@ export const haulingContracts = defineTool({
       })), { lang }));
       numbers.orders = distinct.map((order) => [order.size, order.box]);
     } else blocks.push(note('missing', tr(`화물 주문 내역: ${missingText(lang)} (이 계약들에는 화물 내역이 적혀 있지 않습니다. 화물이 없다는 뜻은 아닙니다.)`, `Cargo orders: ${missingText(lang)} (these contracts list no cargo; that does not mean there is none).`)));
+    if (cargoCaveat) blocks.push(note('limit', cargoCaveat));
     blocks.push(note('limit', tr(
-      `주문량은 주문 하나의 값입니다. 한 계약의 주문을 합친 총량은 게임 자료에 없어 계산하지 않습니다. 성계·지역은 계약이 나오는 곳이며 실제 출발·도착 경로가 아닙니다. 보수 금액: ${missingText(lang)}.`,
-      `Order sizes are per single order; the total of a contract's orders is not in the game data and is not added up. Systems and regions are where a contract is offered, not its route. Payout: ${missingText(lang).toLowerCase()}.`)));
+      '주문량은 주문 하나의 값입니다. 한 계약의 주문을 합친 총량은 게임 자료에 없어 계산하지 않습니다. 성계·지역은 계약이 나오는 곳이며 실제 출발·도착 경로가 아닙니다. 이 계약 목록에는 보수 금액이 적혀 있지 않습니다. 금액이 게임 자료에 적힌 운송 임무는 "운송 임무 보수 얼마"로 물어보면 임무 목록에서 따로 보여 드립니다.',
+      'Order sizes are per single order; the total of a contract\'s orders is not in the game data and is not added up. Systems and regions are where a contract is offered, not its route. This contract list holds no pay amounts. Hauling missions whose amount is written in the game data are in the mission list: ask "how much do hauling missions pay".')));
 
     const next = rank !== null && rank + 1 < file.ranks.length ? rankName(rank + 1) : null;
     return {
       status: 'ok', blocks, sources, freshness, links, facts: numbers,
       suggestions: [
         next ? tr(`${next} 되면 새로 받을 수 있는 운송 계약`, `Hauling contracts that open at ${next}`) : '',
-        tr('운송 평판 등급 알려줘', 'Show the hauling reputation ranks'),
-        contractorId && args.focus !== 'biggest' ? tr(`${contractorName(contractorId)} 운송 계약 제일 큰 게 몇 SCU야?`, `What is the largest ${contractorName(contractorId)} hauling order?`) : ''
+        contractorId ? tr(`${contractorName(contractorId)} 운송 임무 보수 얼마`, `How much do ${contractorName(contractorId)} hauling missions pay?`) : tr('운송 임무 보수 얼마', 'How much do hauling missions pay?'),
+        contractorId && args.focus !== 'biggest' ? tr(`${contractorName(contractorId)} 운송 계약 제일 큰 게 몇 SCU야?`, `What is the largest ${contractorName(contractorId)} hauling order?`) : tr('운송 평판 등급 알려줘', 'Show the hauling reputation ranks')
       ].filter(Boolean),
-      entities: [...(args.contractor ? [{ kind: 'faction', id: args.contractor }] : []), ...(args.rank ? [{ kind: 'rank', id: args.rank }] : []), ...(args.system ? [{ kind: 'system', id: args.system }] : [])]
+      entities: remembered
     };
   }
 });

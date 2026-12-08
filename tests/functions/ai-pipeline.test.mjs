@@ -376,12 +376,12 @@ test('quota: answers that need no lookup and no model are free; a lookup or a mo
   }
   assert.equal(await shared(), null, 'nothing was reserved from the site-wide limit');
   for (const who of [first, member]) assert.equal(await personal(who.sub), null, 'nothing was reserved from the own limit of either member');
-  // Only how the answer was reached is tallied; the request count and cost stay as they were.
-  const tally = JSON.parse([...env.RATE_LIMIT_KV.store.entries()].find(([key]) => key.startsWith('ai_usage:d:'))[1]);
-  assert.equal(tally.count, 0);
-  assert.equal(tally.cost, 0);
+  // Only how the answer was reached is tallied, in a key of its own (capped per day); the key that
+  // holds the request count and the cost is not written at all.
+  const tally = JSON.parse([...env.RATE_LIMIT_KV.store.entries()].find(([key]) => key.startsWith('ai_usage:free:'))[1]);
+  assert.deepEqual(Object.keys(tally), ['outcome']);
   assert.equal(Object.values(tally.outcome).reduce((sum, value) => sum + value, 0), free.length);
-  assert.ok(![...env.RATE_LIMIT_KV.store.keys()].some((key) => key.startsWith('ai_stats:')));
+  assert.ok(![...env.RATE_LIMIT_KV.store.keys()].some((key) => key.startsWith('ai_stats:') || key.startsWith('ai_usage:d:') || key.startsWith('ai_usage:m:')));
   // The same member's one question of the day is still there, and is used by a real lookup.
   const counted = await chat(env, { message: '공지' }, { member });
   assert.equal(counted.status, 200);
@@ -470,4 +470,88 @@ test('wording: server-written text uses 청사진, 운영진, 함대원, 함선D
   assert.doesNotMatch(text, /무역\s*루트|무역경로/, '무역 경로');
   assert.doesNotMatch(text, /함대\s*멤버|VOLT\s*멤버/, '함대원'); // '길드원' in the examples is a rank name from the game's Korean patch
   assert.match(text, /함대원 역할이 있어야/);
+});
+
+// ---- review items 4 and 2 ----
+
+test('quota: with the model switched on but no model call possible, the guide and the off-topic line stay free', async () => {
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const never = stubModel(() => { throw new Error('must not be called'); });
+  const cases = {
+    'no AI binding': async () => aiEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true' }),
+    'neuron budget used up': async () => {
+      const env = aiEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: never });
+      await chat(env, { message: '안녕' }, { member: { ...MEMBER, sub: 'warm-up' } }); // creates the security tables
+      await env.DB.prepare('INSERT INTO security_ai_neurons (day, milli, calls) VALUES (?, ?, 9)').bind(day, 6000 * 0.9 * 1000).run(); // 90 % of the default 6,000
+      return env;
+    },
+    'neuron ledger unreadable': async () => {
+      const env = aiEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: never });
+      const prepare = env.DB.prepare.bind(env.DB);
+      env.DB.prepare = (sql) => { if (/SELECT milli FROM security_ai_neurons/.test(sql)) throw new Error('ledger down'); return prepare(sql); };
+      return env;
+    }
+  };
+  for (const [label, build] of Object.entries(cases)) {
+    const env = await build();
+    const member = { ...MEMBER, sub: `plan-${label}` };
+    for (const [message, intent] of [['뭐 할 수 있어?', 'site'], ['오늘 점심 뭐 먹지', 'help'], ['asdf qwer', 'help']]) {
+      const reply = await chat(env, { message }, { member });
+      assert.equal(reply.status, 200, `${label}: ${message}`);
+      assert.equal(reply.body.intent, intent, `${label}: ${message}`);
+      assert.equal(reply.body.usage.dayCount, null, `${label}: ${message} is not counted`);
+      assert.deepEqual([reply.body.usage.modelCalls, reply.body.usage.modelInvocations], [0, 0], `${label}: ${message} reports no model call`);
+    }
+    assert.equal(await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first(), null, `${label}: site limit untouched`);
+    assert.equal(await env.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_user_day:${day}:${member.sub}`).first(), null, `${label}: own limit untouched`);
+    // A real lookup is still counted, and still answered from the data.
+    const counted = await chat(env, { message: '공지' }, { member });
+    assert.equal(counted.body.intent, 'notices', label);
+    assert.equal(counted.body.usage.dayCount, 1, label);
+    assert.equal(counted.body.mode, 'data', label);
+  }
+  assert.equal(never.calls.length, 0);
+  // With a model that can run, the same question still goes to the planner and is counted (unchanged).
+  const model = stubModel((purpose) => (purpose === 'plan' ? '{"refuse":"offtopic"}' : ''));
+  const live = await chat(aiEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: model }), { message: 'asdf qwer' });
+  assert.equal(live.body.usage.dayCount, 1);
+  assert.equal(model.calls.length, 1);
+});
+
+test('access gates: UEX vehicle prices are read only for someone the fleet gate lets in, and the default tool gate is the fleet role', async () => {
+  const { runPipeline } = await import('../../functions/_shared/ai/pipeline.js');
+  const { registry } = await import('../../functions/_shared/ai/tools/index.js');
+  const { readAiConfig, createNeuronBudget } = await import('../../functions/_shared/ai/budget.js');
+  const { vehicleQuotes } = await import('../../functions/_shared/ai/tools/vehicle-quotes.js');
+  const request = new Request('https://volt.ceo/api/ai/chat');
+  const who = (fleet) => ({ sub: `quotes-${fleet}`, roles: [], fleetAccess: { allowed: fleet, configured: true }, communityAccess: { allowed: true, configured: true } });
+  const c2 = { id: 'c2-hercules', en: 'C2 Hercules', gameRef: '' };
+  // The pipeline is called directly: POST /api/ai/chat itself turns a non-fleet account away (ai-chat.test.mjs).
+  const answer = async (env, session, message) => {
+    const config = readAiConfig(env);
+    return (await runPipeline({ env, request, session, config, registry, budget: createNeuronBudget(env, config), message, lang: 'ko' })).body;
+  };
+  const closed = aiEnv({ FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' });
+  const outside = await vehicleQuotes({ session: who(false), context: { env: closed, request, waitUntil() {} } });
+  assert.deepEqual([outside.available, outside.gated], [false, true]);
+  assert.deepEqual(outside.forShip(c2, true), { buy: [], rent: [], history: { buy: [], rent: [] }, price: null, rentPrice: null });
+  const inside = await vehicleQuotes({ session: who(true), context: { env: closed, request, waitUntil() {} } });
+  assert.deepEqual([inside.available, inside.gated], [true, false]);
+  assert.ok(inside.forShip(c2).buy.length > 0 && inside.forShip(c2).price > 0);
+  // Through the community-gated ship tool: the live UEX table (its rows carry a report time) is shown to the fleet member only.
+  for (const message of ['c2 어디서 삼? 얼마임', '커블랙 대여']) {
+    assert.doesNotMatch(JSON.stringify((await answer(closed, who(false), message)).blocks), /보고 시각/, message);
+    assert.match(JSON.stringify((await answer(closed, who(true), message)).blocks), /보고 시각/, message);
+  }
+  // With the switch at its public default the price table is open, as the ship tools' own gate is.
+  const open = await vehicleQuotes({ session: who(false), context: { env: aiEnv(), request, waitUntil() {} } });
+  assert.deepEqual([open.available, open.gated], [true, false]);
+  // Tools with the default gate (gear, notices, the roster, site guidance) answer a fleet member only, whatever the switches say.
+  for (const env of [aiEnv(), closed]) {
+    const names = registry.available(env, who(false)).map((tool) => tool.name);
+    for (const name of ['fleet_roster', 'gear_item', 'find_weapons', 'find_armor', 'site_help']) assert.ok(!names.includes(name), name);
+    assert.ok(registry.available(env, who(true)).some((tool) => tool.name === 'fleet_roster'));
+    const outsider = await answer(env, who(false), '함대 운영진 누구야?');
+    assert.notEqual(outsider.intent, 'fleet');
+  }
 });

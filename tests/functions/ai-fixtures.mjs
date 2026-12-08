@@ -4,7 +4,9 @@
 import { namesFromEntries } from '../../functions/_shared/ai/resolver.js';
 import { TEST_ENV, createMockDb, createMockKV, jsonRequest, memberCookie } from './helpers.mjs';
 
-export const MEMBER = { sub: 'discord-7', username: 'tester', display_name: '테스터', roles: ['멤버'] };
+// VOLT AI is for fleet members only: the test member holds the role id that aiEnv() names as the fleet role.
+export const FLEET_ROLE = '멤버';
+export const MEMBER = { sub: 'discord-7', username: 'tester', display_name: '테스터', roles: [FLEET_ROLE] };
 
 export const NAMES = namesFromEntries([
   { kind: 'ship', id: 'c2-hercules', ko: '크루세이더 C2 허큘리스 스타리프터', en: 'C2 Hercules', aliases: ['c2', 'C2 허큘리스', '허큘리스'] },
@@ -82,6 +84,7 @@ export function aiEnv(overrides = {}) {
   return {
     ...TEST_ENV,
     VOLT_AI_ENABLED: 'true',
+    DISCORD_FLEET_ROLE_ID: FLEET_ROLE,
     RATE_LIMIT_KV: createMockKV(),
     DB: createMockDb(cmsRows),
     ASSETS: mockAssets(),

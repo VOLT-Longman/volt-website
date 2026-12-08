@@ -113,13 +113,23 @@ table of the same file are 0-based positions; `-1` or `null` means "none".
   "entityCols": ["id", "ko", "en", "extra"],
   "e": [["100i", "오리진 100i", "100i"], …],
   "k": ["100i", "125a", …],
-  "r": [0, 1, [12, 3077], …] }
+  "r": [0, 1, [12, 3077], …],
+  "v": [68, 110, 127, …] }
 ```
 
 - `e` lists the entities in the order of `kinds`: the first 221 are ships, the next 192 commodities, and so
   on. Entity number → kind by adding up the counts (`entityAt(index, n)` in the build script does it).
 - `k` is the sorted list of normalised keys (plain JavaScript string order). `r[i]` belongs to `k[i]`: one
   entity number, or a list of numbers when several entities share the wording, **best candidate first**.
+- `v` lists the positions in `k` of **vague** wordings: the key has several entities of one kind and names
+  none of them in particular ("호넷" is twelve ships, "슈퍼호넷" is Mk I and Mk II). The resolver marks such
+  a match `vague: true` and gives every candidate id in `variants` (the picked one first). Tools must not
+  answer for the first candidate silently: a comparison asks which variant is meant (`compareChoices`), and
+  a single-ship answer says which ship it is about and names the others. A key that is absent from `v`
+  ("글라디우스", "캐럭") gets no such note.
+- A name that ends in "Mk I" / "Mk II" also has `…mk1` / `…mk2` keys, and the resolver reads a mark typed
+  after a family name ("슈퍼 호넷 mk2", "마크2") to pick that mark.
+- The bare English word `hull` is not a key (it is the stat name "hull HP"); `hulla` / `hullb` / `hullc` are.
 - `extra`: ship part → part type; weapon → kind; armour → `"<class> <slot>"`; attachment → kind; blueprint →
   kind; place / region → system id; rank → scope id.
 
@@ -239,14 +249,22 @@ makers = [[en, ko], …]
 ### 4.3 `ship-loadouts.json`
 
 ```
-ships[shipId] = [slots, fitted]
+ships[shipId] = [slots, fitted, docked?]           shipCols
 slots:  [[accepts, minSize, maxSize, count], …]   top-level hardpoints; accepts = "Shield", "Turret+WeaponGun", …
-fitted: [[item number, count], …]                 every part of the default fit, including parts on gimbals and turrets
+fitted: [[item number, count, module?], …]        fittedCols: every part of the default fit, including parts on gimbals and turrets
+docked: ["p-52-merlin"]                           only for ships that carry a craft which is a ship of its own in the game data
 items[n] = [guid, type number, size, ko, en, sub]     types[] = part type names
 ```
 
 "아스가르드 쉴드 몇 개, 크기" → `slots` rows whose `accepts` is `Shield`. "글라디우스 순정 무기" → `fitted`
 rows whose item type is `WeaponGun`. Full stats of a fitted part: `parts.json` by `guid`.
+
+- `docked`: the parts of a carried craft with its own ship record (P-52 Merlin, P-72 Archimedes, Skylark) are
+  **not** in the mother ship's `fitted`; the craft's ship id is listed here so the answer can say "the parts of
+  the docked Merlin are not in this list".
+- `module` (third entry of a `fitted` row, present only when set): the part sits on a detachable module that
+  has no ship record of its own (the Drake Command Module of the Caterpillar and Ironclad). It stays in the
+  list and the answer marks it as a part of the detachable module.
 
 ### 4.4 `parts.json`
 
@@ -497,8 +515,10 @@ The scratch check is `C:/VOLT/ai-research/build/indexes/verify/screens.spec.js` 
 
 - `data/ai/**` is a fleet resource (`isFleetResource` in `functions/_shared/fleet-access.js`): a browser
   request goes through the same gate as `data/contracts/missions.json`, and the service worker never caches it.
-- The assistant reads the files through `env.ASSETS`, which skips that gate. Several files mix sources with
-  different gates (`names.json` has every kind). So the AI endpoint must decide per tool:
+- The assistant reads the files through `env.ASSETS`, which skips that gate. `POST /api/ai/chat` therefore
+  applies the same rule itself: fleet member role only (`requireFleetMember`), whatever the helper switches say.
+- Several files mix sources with different gates (`names.json` has every kind). Inside the endpoint each
+  tool still carries the gate of its source, for the day the owner switches a membership rule back on:
 
 | Data | Gate of the source |
 |---|---|

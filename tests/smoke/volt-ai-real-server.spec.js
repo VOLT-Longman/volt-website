@@ -13,10 +13,12 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 const REPO = path.resolve(__dirname, '..', '..');
 const load = (file) => import(pathToFileURL(path.join(REPO, file)).href);
 
+const FLEET_ROLE = '멤버';
 let server = null;
 async function realServer() {
     if (server) return server;
     const chat = await load('functions/api/ai/chat.js');
+    const me = await load('functions/auth/me.js');
     const helpers = await load('tests/functions/helpers.mjs');
     const { buildUexFixture, memoryCaches } = await load('tests/ai-eval/uex-fixture.mjs');
     const upstream = buildUexFixture(REPO);
@@ -26,6 +28,8 @@ async function realServer() {
     globalThis.fetch = (input, init) => upstream.respond(input) || outside(input, init);
     const makeEnv = (overrides = {}) => ({
         ...helpers.TEST_ENV, VOLT_AI_ENABLED: 'true', VOLT_AI_DAILY_REQUEST_LIMIT: '100000',
+        // VOLT AI 는 함대원 전용이다: 시험 계정의 '멤버' 역할을 함대원 역할로 지정한다(tests/functions/ai-fixtures.mjs 와 같다).
+        DISCORD_FLEET_ROLE_ID: FLEET_ROLE,
         RATE_LIMIT_KV: helpers.createMockKV(), DB: helpers.createMockDb(() => []),
         ASSETS: { async fetch(url) {
             try { return new Response(fs.readFileSync(path.join(REPO, decodeURIComponent(new URL(url).pathname)))); }
@@ -33,19 +37,25 @@ async function realServer() {
         } },
         ...overrides
     });
-    server = { chat, helpers, makeEnv };
+    server = { chat, me, helpers, makeEnv };
     return server;
 }
 
 let member = 0;
 // 화면이 보낸 요청 본문을 그대로 서버 코드에 넘기고, 서버가 준 상태·형식·본문을 그대로 돌려준다.
-async function openRealAi(page, envOverrides = {}) {
-    const { chat, helpers, makeEnv } = await realServer();
+// roles: 이 계정이 가진 Discord 역할. 로그인 상태(/auth/me)도 진짜 서버 코드(functions/auth/me.js)가 같은 계정으로 답한다.
+// phase: 화면이 열렸을 때 기대하는 상태(함대원이면 ready). realAuth: false 면 로그인 상태만 시험용 값(함대원)으로 답한다.
+async function openRealAi(page, envOverrides = {}, { roles = [FLEET_ROLE], phase = 'ready', realAuth = true } = {}) {
+    const { chat, me, helpers, makeEnv } = await realServer();
     const env = makeEnv(envOverrides);
     member += 1;
-    const cookie = await helpers.memberCookie({ sub: `smoke-real-${member}-${Date.now()}`, username: 'smoke', display_name: '시험', roles: ['멤버'] }, env);
+    const cookie = await helpers.memberCookie({ sub: `smoke-real-${member}-${Date.now()}`, username: 'smoke', display_name: '시험', roles }, env);
     const seen = [];
     await mockApi(page, { loggedIn: true });
+    if (realAuth) await page.route(/\/auth\/me(?:\?.*)?$/, async (route) => {
+        const response = await me.onRequestGet({ request: new Request('https://volt.ceo/auth/me', { headers: { cookie } }), env });
+        await route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body: await response.text() });
+    });
     await page.route('**/api/ai/chat', async (route) => {
         const request = route.request();
         const response = request.method() === 'GET'
@@ -56,7 +66,7 @@ async function openRealAi(page, envOverrides = {}) {
         await route.fulfill({ status: response.status, contentType: response.headers.get('content-type'), body });
     });
     await gotoSection(page, '#ai');
-    await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'ready');
+    await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', phase);
     return seen;
 }
 async function say(page, text) {
@@ -110,12 +120,16 @@ test.describe('VOLT AI: 진짜 서버 답을 화면이 그린다', () => {
         await say(page, 'F7C랑 글래디우스 비교해줘');
         const answer = lastAnswer(page);
         await expect(answer).toContainText('어느 F7C 호넷과 비교할까요?');
-        await expect(answer.getByRole('button', { name: '함선 비교표 열기' })).toHaveCount(0);
+        // 고르기 전에는 여는 단추가 잠겨 있고, 고르는 것만으로는 화면이 넘어가지 않는다.
+        const open = answer.getByRole('button', { name: '함선 비교표 열기' });
+        await expect(open).toBeDisabled();
         const choice = answer.getByRole('combobox', { name: '비교할 기종 선택' });
         const options = await choice.locator('option').evaluateAll((list) => list.map((option) => option.value).filter(Boolean));
         expect(options.length).toBeGreaterThanOrEqual(2);
         expect(options.every((id) => id.startsWith('f7c'))).toBe(true);
         await choice.selectOption(options[0]);
+        await expect(page).toHaveURL(/#ai$/);
+        await open.click();
         const stock = page.locator('[data-stock-comparison]');
         await expect(stock.getByText('조종사 지속 DPS')).toBeVisible();
         await expect(stock.locator('thead').first()).toContainText(/글라디우스|Gladius/);
@@ -161,6 +175,31 @@ test.describe('VOLT AI: 진짜 서버 답을 화면이 그린다', () => {
         await expect(answer).not.toHaveClass(/is-error/);
         await expect(answer.locator('.volt-ai-steps')).toContainText('가입 신청서');
         await expect(answer.locator('.volt-ai-links a[href="#join"]')).toBeVisible();
+    });
+
+    // 확인된 결함 1: 함대원 역할이 없는 계정은 다른 Discord 역할이 있어도 VOLT AI 를 쓸 수 없다. 화면도 서버도 같은 기준이다.
+    test('함대원 역할이 없는 계정: 서버가 함대원이 아니라고 답하고, 화면은 대화 대신 가입 안내를 보여 준다', async ({ page }) => {
+        const seen = await openRealAi(page, {}, { roles: ['member'], phase: 'nonMember' });
+        await expect(page.locator('#volt-ai-messages')).toContainText('함대원 역할이 아직 없습니다');
+        await expect(page.locator('#volt-ai-input')).toBeDisabled();
+        await expect(page.locator('.volt-ai-example')).toHaveCount(0);
+        expect(seen).toHaveLength(0);
+        // 화면을 거치지 않고 직접 보내도 서버가 막는다(403).
+        const status = await page.evaluate(async () => (await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: '금 시세 알려줘', lang: 'ko', history: [] }) })).status);
+        expect(status).toBe(403);
+        expect(seen[0].status).toBe(403);
+    });
+
+    test('함대원 역할을 잃은 뒤에 보낸 질문: 서버의 403 을 받아 가입 안내 상태로 바뀐다', async ({ page }) => {
+        // 화면은 앞서 확인한 값(함대원)으로 열려 있고, 서버는 지금 함대원 역할이 없다고 답하는 경우.
+        const seen = await openRealAi(page, { DISCORD_FLEET_ROLE_ID: 'another-role' }, { realAuth: false });
+        await say(page, '금 시세 알려줘');
+        expect(seen[0].status).toBe(403);
+        const error = page.locator('.volt-ai-message.is-error');
+        await expect(error).toContainText('함대원 역할이 필요합니다');
+        await expect(error.locator('.volt-ai-join-link')).toHaveAttribute('href', '#join');
+        await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'nonMember');
+        await expect(page.locator('#volt-ai-input')).toBeDisabled();
     });
 
     test('영어 화면: 서버가 영어 답과 영어 단추 글을 준다', async ({ page }) => {

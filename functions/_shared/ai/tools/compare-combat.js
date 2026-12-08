@@ -95,30 +95,45 @@ export function isCompareAlias(word) {
 }
 
 // What a compare rule needs from one message:
-//   ships   ids named in it (resolver entities first, then alias rules when it is a comparison)
-//   chooseF7c  true when "F7C" is written with no variant, next to at least one other ship
+//   ships      ids named in it without doubt (resolver entities first, then alias rules when it is a comparison)
+//   among      ids to choose from when a name was written that several ships share and none is singled
+//              out ("f7c-m", "슈퍼 호넷", "커틀러스"), next to at least one other ship; else null.
+//              The ship the resolver would have picked is never compared silently.
+//   chooseF7c  true when "F7C" is written with no variant at all, next to at least one other ship:
+//              every F7C is offered, as the first assistant did
+//   unclear    the typed words of every such name, when there is no other ship to compare with
 export function readCompareQuestion(q) {
   const comparing = COMPARING.test(q.text);
-  const bareEntity = q.entities.find((entity) => entity.kind === 'ship' && entity.ambiguous && /^f[- ]?7c$/i.test(String(entity.text || '').trim()));
+  const vague = q.entities.filter((entity) => entity.kind === 'ship' && entity.vague && Array.isArray(entity.variants) && entity.variants.length > 1);
+  const bareEntity = vague.find((entity) => /^f[- ]?7c$/i.test(String(entity.text || '').trim()));
   const seen = new Set();
   const ships = [];
   const add = (id) => { if (!seen.has(id)) { seen.add(id); ships.push(id); } };
-  for (const entity of q.entities) if (entity.kind === 'ship' && entity !== bareEntity) add(entity.id);
+  for (const entity of q.entities) if (entity.kind === 'ship' && !vague.includes(entity)) add(entity.id);
   if (comparing) for (const id of aliasShipIds(q.text)) add(id);
-  const chooseF7c = comparing && BARE_F7C.test(q.text) && ships.length > 0 && !ships.some((id) => id.startsWith('f7c-'));
-  return { ships, chooseF7c, comparing };
+  // A narrower shared name ("f7c-m": three ships) is asked about as it is; only a bare "F7C" offers every F7C.
+  const pick = vague.find((entity) => entity !== bareEntity);
+  const narrowed = pick && ships.length > 0 ? pick.variants.filter((id) => !seen.has(id)).slice(0, 12) : null;
+  const among = narrowed && narrowed.length > 1 ? narrowed : null;
+  const chooseF7c = !among && (comparing ? BARE_F7C.test(q.text) : Boolean(bareEntity)) && ships.length > 0 && !ships.some((id) => id.startsWith('f7c-'));
+  const unclear = !ships.length && vague.length >= 2 ? vague.map((entity) => ({ text: entity.text, variants: entity.variants.slice(0, 12) })) : null;
+  return { ships, chooseF7c, among, unclear, comparing };
 }
 
-// The answer that asks which F7C is meant. `choices` are ship ids, `nameOf(id)` their display names.
+// The answer that asks which variant is meant. `choices` are ship ids, `nameOf(id)` their display names.
+// The wording names the F7C Hornet when every choice is one; otherwise it stays general.
 export function f7cQuestion({ ships, choices, nameOf, lang = 'ko' }) {
   const en = lang === 'en';
-  const answer = en ? 'Which F7C Hornet variant do you mean?' : '어느 F7C 호넷과 비교할까요? 기종을 골라 주세요.';
+  const hornets = choices.every((id) => id.startsWith('f7c-'));
+  const answer = hornets ? (en ? 'Which F7C Hornet variant do you mean?' : '어느 F7C 호넷과 비교할까요? 기종을 골라 주세요.')
+    : (en ? 'That name fits several ships. Which one do you want to compare?' : '그 이름에 맞는 기종이 여러 가지예요. 어느 기종과 비교할까요? 골라 주세요.');
   const base = ships.slice(0, 2);
   const first = base[0] ? nameOf(base[0]) : '';
   return {
     answer,
     choices: choices.slice(0, 12),
     compareIds: base,
+    title: hornets ? (en ? 'F7C Hornet variants' : 'F7C 호넷 기종') : (en ? 'Ships that name fits' : '그 이름에 맞는 기종'),
     items: choices.slice(0, 12).map((id) => ({ title: nameOf(id) })),
     suggestions: first ? choices.slice(0, 3).map((id) => (en ? `${first} vs ${nameOf(id)}` : `${first} vs ${nameOf(id)} 비교`)) : []
   };

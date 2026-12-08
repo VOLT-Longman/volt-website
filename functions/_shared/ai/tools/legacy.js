@@ -126,10 +126,12 @@ export const compareShips = defineTool({
   kinds: ['ship'],
   keywords: [/비교|차이|vs\b|compare|versus|더 나|better/i],
   examples: { ko: ['커틀러스 블랙이랑 프리랜서 맥스 비교'], en: ['asgard vs aurora-es'] },
-  args: { ships: { type: 'id', kind: 'ship', list: 4, required: true }, choose: { type: 'enum', values: ['f7c'] } },
+  args: { ships: { type: 'id', kind: 'ship', list: 4, required: true }, choose: { type: 'enum', values: ['f7c', 'variant'] }, among: { type: 'id', kind: 'ship', list: 12 } },
   fast(q) {
     const asked = readCompareQuestion(q);
     if (asked.chooseF7c) return { args: { ships: asked.ships.slice(0, 3), choose: 'f7c' }, score: 0.9 };
+    // A name several ships share ("f7c-m"): ask which one instead of comparing the first of them.
+    if (asked.among) return { args: { ships: asked.ships.slice(0, 3), choose: 'variant', among: asked.among }, score: 0.9 };
     const now = asked.ships;
     if (now.length >= 2) return { args: { ships: now.slice(0, 4) }, score: 0.9 };
     const before = uniqueShips(q.prev?.entities || []);
@@ -140,14 +142,16 @@ export const compareShips = defineTool({
   async run(env, _request, args, ctx) {
     const lang = ctx.lang;
     const tr = (ko, en) => (lang === 'en' ? en : ko);
-    if (args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'))) {
+    const asksF7c = args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'));
+    const asksVariant = args.choose === 'variant' && Array.isArray(args.among) && args.among.length > 1;
+    if (asksF7c || asksVariant) {
       const layers = await loadShipLayers(env);
-      const known = args.ships.filter((id) => layers.ships[id]);
-      const choices = Object.keys(layers.ships).filter((id) => id.startsWith('f7c-'));
+      const choices = (asksF7c ? Object.keys(layers.ships).filter((id) => id.startsWith('f7c-')) : args.among).filter((id) => layers.ships[id]);
+      const known = args.ships.filter((id) => layers.ships[id] && !choices.includes(id));
       if (known.length && choices.length) {
         const ask = f7cQuestion({ ships: known, choices, nameOf: (id) => shipName(ctx, id), lang });
         return {
-          status: 'ok', answer: ask.answer, blocks: [note('info', ask.answer), list(tr('F7C 호넷 기종', 'F7C Hornet variants'), ask.items)], facts: {},
+          status: 'ok', answer: ask.answer, blocks: [note('info', ask.answer), list(ask.title, ask.items)], facts: {},
           sources: [], freshness: null, links: [{ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') }],
           suggestions: ask.suggestions, entities: known.map((id) => ({ kind: 'ship', id })),
           compareIds: ask.compareIds, compareChoices: ask.choices

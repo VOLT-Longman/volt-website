@@ -13,7 +13,7 @@ import { shopName } from './shop-names.js';
 import { loadJsonAsset, tryJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
 import { normalizeKey } from '../text.js';
-import { buildHash, formatNumber } from '../blocks.js';
+import { buildHash, formatNumber, note } from '../blocks.js';
 import { isExcludedShip } from '../../ship-catalog-policy.js';
 import { loadUexDerived, uexId } from '../../uex-proxy.js';
 
@@ -43,6 +43,21 @@ export function pairName(ko, en, lang = 'ko', { both = false } = {}) {
   if (lang === 'en') return en || ko || '';
   if (!ko) return en || '';
   return both && en && en !== ko ? `${ko} (${en})` : ko;
+}
+
+// A name several ships share ("호넷", "커틀러스", "허큘리스") was read as one of them. The line that says
+// which one this answer is for and names the others, or null when the name was exact. The resolver puts
+// what it needs on ctx.alternatives.ship (see resolver.js: of, typed, vague, more). Returns { note, others }.
+export function shipVariantNote(ctx, id, name) {
+  const others = (ctx.alternatives?.ship || []).filter((item) => item && item.vague === true && item.of === id);
+  if (!others.length) return null;
+  const typed = String(others[0].typed || '').trim().slice(0, 40);
+  const more = Math.max(Number(others[0].more) || 0, 0);
+  const names = others.map((item) => item.name).filter(Boolean).join(', ');
+  const text = ctx.lang === 'en'
+    ? `'${typed}' fits several ships. This answer is for the ${name}. Others: ${names}${more ? ` and ${more} more` : ''}. For another one, ask with its full name.`
+    : `'${typed}'에 맞는 기종이 여러 가지예요. 이 답은 ${name} 기준입니다. 다른 기종: ${names}${more ? ` 외 ${more}종` : ''}. 다른 기종이 궁금하면 이름을 끝까지 적어 주세요.`;
+  return { note: note('warning', text), others: others.map((item) => ({ id: item.id, name: item.name })) };
 }
 
 export function nameOf(ctx, kind, id, fallback = '') {
@@ -140,10 +155,14 @@ function loadoutsView(file) {
       if (!entry) return null;
       return {
         slots: (entry[0] || []).map((slot) => ({ accepts: String(slot[0] || '').split('+').filter(Boolean), minSize: slot[1], maxSize: slot[2], count: slot[3] })),
-        fitted: (entry[1] || []).map(([position, count]) => {
+        fitted: (entry[1] || []).map(([position, count, modulePosition]) => {
           const item = file.items?.[position];
-          return item ? { guid: item[0], type: file.types?.[item[1]] || '', size: item[2], ko: item[3], en: item[4], sub: item[5] || '', count } : null;
-        }).filter(Boolean)
+          // module: the detachable module the part sits on (the Drake command module), or null for a part on the hull.
+          const module = modulePosition === undefined || modulePosition === null ? null : file.items?.[modulePosition];
+          return item ? { guid: item[0], type: file.types?.[item[1]] || '', size: item[2], ko: item[3], en: item[4], sub: item[5] || '', count, module: module ? { ko: module[3], en: module[4] } : null } : null;
+        }).filter(Boolean),
+        // Ship ids of craft carried on a docking collar (P-52 Merlin on a Constellation). Their parts are not in `fitted`.
+        docked: Array.isArray(entry[2]) ? entry[2].filter((id) => typeof id === 'string') : []
       };
     }
   };

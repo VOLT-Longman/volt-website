@@ -9,8 +9,8 @@
 
 import { defineTool } from './registry.js';
 import { facts, table, note, missing, buildHash } from '../blocks.js';
-import { loadShips, shipSources, shortShipName, nameOf, wording } from './catalog.js';
-import { BOX_SIZES, readBoxSize, CARGO_AMOUNT } from './words.js';
+import { loadShips, shipSources, shortShipName, nameOf, wording, shipVariantNote } from './catalog.js';
+import { BOX_SIZES, readBoxSize, CARGO_AMOUNT, FUEL_WORD, CARGO_WORD } from './words.js';
 
 const ORIENTATIONS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 const MAX_CELLS = 20000; // a grid larger than this is not stacked here (none is today)
@@ -78,6 +78,8 @@ export const shipCargo = defineTool({
     const ships = q.of('ship');
     if (ships.length > 1) return null;
     const box = readBoxSize(q.text);
+    // "수소 연료 얼마나 들어가", "how much fuel does the C2 hold": the fuel tanks, not this hold (find_ship, focus fuel).
+    if (FUEL_WORD.test(q.text) && !CARGO_WORD.test(q.text)) return null;
     const asks = q.test(CARGO_WORDS) || CARGO_AMOUNT.test(q.text);
     if (ships.length === 1 && asks) return { args: { ship: ships[0].id, ...(box ? { box } : {}) }, score: 0.92 };
     // "그럼 16 SCU 상자는?" right after a ship answer.
@@ -102,6 +104,9 @@ export const shipCargo = defineTool({
     const boxes = view.boxes;
     const asked = BOX_SIZES.includes(args.box) ? boxes.find((box) => box.scu === args.box) || null : null;
     const blocks = [];
+    // "허큘리스 화물": three ships answer to that name. Say which one this is and name the others.
+    const variant = shipVariantNote(ctx, ship.id, name);
+    if (variant) blocks.push(variant.note);
     const minBox = ship.grids.length ? Math.min(...ship.grids.map((grid) => (typeof grid.minBox === 'number' ? grid.minBox : 1))) : null;
     blocks.push(facts(tr(`${name} · 화물칸`, `${name} · cargo hold`), [
       { label: tr('전체 화물', 'Total cargo'), value: ship.scu, unit: 'SCU' },

@@ -38,8 +38,11 @@ export const placeRoute = defineTool({
     places: { type: 'id', kinds: ['place', 'system'], list: 2, required: true, description: 'start, then destination' }
   },
   fast(q) {
-    if (!q.test(DISTANCE) || q.test(TRADE)) return null;
+    if (q.test(TRADE)) return null;
     const { targets, others } = placeTargets(q);
+    // "스탠턴에서 파이로 어떻게 가?": the resolver drops a lone "가" and "까지" as Korean endings, so the
+    // remaining words are just "어떻게". With two places named, the whole sentence is read instead.
+    if (!q.test(DISTANCE) && !(targets.length >= 2 && DISTANCE.test(q.text))) return null;
     if (others.length) return null;
     if (targets.length >= 2) {
       // Travel order: the place followed by "에서" (or after "from") is where the trip starts.

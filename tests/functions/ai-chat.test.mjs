@@ -64,6 +64,7 @@ function baseEnv(overrides = {}) {
     return {
         ...TEST_ENV,
         VOLT_AI_ENABLED: 'true',
+        DISCORD_FLEET_ROLE_ID: '멤버', // VOLT AI는 함대원 전용: 시험 계정 MEMBER 가 가진 역할을 함대원 역할로 둔다
         RATE_LIMIT_KV: createMockKV(),
         DB: createMockDb(cmsDbHandler),
         ASSETS: mockAssets(),
@@ -154,6 +155,8 @@ test('AI: VOLT_AI_ENABLED 아니면 503', async () => {
     const { context } = makeContext(env, chatRequest('아무거나'));
     const response = await onRequestPost(context);
     assert.equal(response.status, 503);
+    // 화면은 이 값으로 "꺼져 있음"과 "잠시 응답 불가"(다른 503)를 구분한다.
+    assert.equal((await response.json()).code, 'off');
 });
 
 test('AI: 비로그인 → 401', async () => {
@@ -614,4 +617,105 @@ test('AI market lookup forwards the member cookie to the site UEX proxy', async 
     cookies.length = 0;
     await toolMarketInfo(env, new Request('https://volt.ceo/api/ai/chat'), 'Gold');
     assert.deepEqual(cookies, [null, null]);
+});
+
+// ---- 함대원 전용 관문 (검토 1번) ----
+
+test('AI 관문: 함대원 역할이 없으면 403 — 다른 Discord 역할만 있어도, 도우미 도구가 공개여도 조회·집계가 일어나지 않는다', async () => {
+    const { onRequestGet: me } = await import('../../functions/auth/me.js');
+    for (const overrides of [{}, { FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true' }]) {
+        const requested = [];
+        const assets = mockAssets();
+        const kv = createMockKV();
+        let kvWrites = 0;
+        const put = kv.put.bind(kv);
+        kv.put = async (...args) => { kvWrites += 1; return put(...args); };
+        const env = baseEnv({ RATE_LIMIT_KV: kv, ASSETS: { fetch: async (url) => { requested.push(new URL(url).pathname); return assets.fetch(url); } }, ...overrides });
+        const outsiders = [
+            { sub: 'gate-mapped', roles: ['member'] },                       // 역할 이름표(DISCORD_ROLE_MAP)에는 있지만 함대원 역할은 아님
+            { sub: 'gate-community', roles: ['1150059971887771718'] },       // 커뮤니티 멤버 역할만
+            { sub: 'gate-admin', roles: ['admin'] },
+            { sub: 'gate-lapsed', roles: [] }                                // 역할을 모두 잃은 회원
+        ];
+        for (const who of outsiders) {
+            const cookie = await memberCookie({ username: 'x', display_name: 'x', ...who }, env);
+            for (const message of ['크루 2명 화물 100 SCU 추천', '공지', '안녕']) {
+                const { context, settle } = makeContext(env, chatRequest(message, cookie));
+                const response = await onRequestPost(context);
+                await settle();
+                assert.equal(response.status, 403, `${who.sub}: ${message}`);
+                assert.doesNotMatch(await response.text(), /asgard|정비 공지/);
+            }
+            // 화면은 /auth/me 의 features.fleetMember 로 판단한다. 도우미 공개 스위치(helperTools)와는 다른 값이다.
+            const features = (await (await me({ env, request: new Request('https://volt.ceo/auth/me', { headers: { Cookie: cookie } }) })).json()).features;
+            assert.equal(features.fleetMember, false, who.sub);
+            assert.equal(features.helperTools, !overrides.FLEET_TOOLS_REQUIRE_MEMBERSHIP, who.sub);
+        }
+        assert.deepEqual(requested, [], '자료 파일을 읽지 않는다');
+        assert.equal(kvWrites, 0, 'KV에 아무것도 쓰지 않는다');
+        assert.equal(await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first(), null, '사이트 한도를 쓰지 않는다');
+        assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM security_limits WHERE key LIKE 'ai_%'").first()).n, 0, '개인 한도·분당 한도도 쓰지 않는다');
+
+        // 함대원은 그대로 쓴다.
+        const cookie = await memberCookie(MEMBER, env);
+        const { context, settle } = makeContext(env, chatRequest('공지', cookie));
+        const response = await onRequestPost(context);
+        await settle();
+        assert.equal(response.status, 200);
+        const features = (await (await me({ env, request: new Request('https://volt.ceo/auth/me', { headers: { Cookie: cookie } }) })).json()).features;
+        assert.equal(features.fleetMember, true);
+    }
+});
+
+test('AI 관문: 함대원 역할 연결이 비어 있으면 503, 비로그인은 401', async () => {
+    const env = baseEnv({ DISCORD_FLEET_ROLE_ID: '' });
+    const cookie = await memberCookie(MEMBER, env);
+    const { context } = makeContext(env, chatRequest('공지', cookie));
+    const unconfigured = await onRequestPost(context);
+    assert.equal(unconfigured.status, 503);
+    // 꺼짐이 아니라 설정/확인 문제이므로 code 'off' 가 아니다(화면은 "잠시 뒤 다시"로 보여 준다).
+    assert.notEqual((await unconfigured.json()).code, 'off');
+    assert.equal((await onRequestPost(makeContext(env, chatRequest('공지')).context)).status, 401);
+    assert.equal((await onRequestPost(makeContext(baseEnv(), chatRequest('공지')).context)).status, 401);
+});
+
+// ---- 무료 답의 KV 쓰기 상한 (검토 3·32번) ----
+
+test('AI 집계: 한도를 쓰지 않는 답(인사·거절·안내)의 KV 쓰기는 하루 상한에서 멈추고, 요청 수·비용 키는 건드리지 않는다', async () => {
+    const { FREE_TALLY_WRITES_PER_DAY } = await import('../../functions/api/ai/chat.js');
+    assert.ok(FREE_TALLY_WRITES_PER_DAY + 200 * 3 < 1000, '집계되는 답 200개 x 3회 + 무료 답 상한이 KV 무료 쓰기 1,000회/일 아래');
+    const kv = createMockKV();
+    const puts = [];
+    let gets = 0;
+    const put = kv.put.bind(kv);
+    const get = kv.get.bind(kv);
+    kv.put = async (key, ...rest) => { puts.push(key); return put(key, ...rest); };
+    kv.get = async (...args) => { gets += 1; return get(...args); };
+    const env = baseEnv({ RATE_LIMIT_KV: kv });
+    const free = ['안녕', '고마워', 'write a poem', 'asdf qwer', 'aUEC 현금으로 팔아줘'];
+    const total = FREE_TALLY_WRITES_PER_DAY + 30;
+    let cookie = '';
+    for (let number = 0; number < total; number += 1) {
+        // 분당 8회 제한은 계정마다 따로 센다. 한 계정이 6번씩 묻는다.
+        if (number % 6 === 0) cookie = await memberCookie({ ...MEMBER, sub: `free-${number}` }, env);
+        const { context, settle } = makeContext(env, chatRequest(free[number % free.length], cookie));
+        const response = await onRequestPost(context);
+        await settle();
+        assert.equal(response.status, 200);
+        assert.equal((await response.json()).usage.dayCount, null, '한도에 세지 않는 답');
+    }
+    assert.equal(puts.length, FREE_TALLY_WRITES_PER_DAY, '상한까지만 쓴다');
+    assert.equal(gets, FREE_TALLY_WRITES_PER_DAY, '상한을 넘으면 KV를 읽지도 않는다');
+    assert.ok(puts.every((key) => key.startsWith('ai_usage:free:')), '요청 수·비용이 든 ai_usage:d 키에는 쓰지 않는다');
+    const tally = JSON.parse([...kv.store.entries()].find(([key]) => key.startsWith('ai_usage:free:'))[1]);
+    assert.equal(Object.values(tally.outcome).reduce((sum, value) => sum + value, 0), FREE_TALLY_WRITES_PER_DAY);
+    assert.doesNotMatch(JSON.stringify([...kv.store.entries()]), /안녕|poem|free-\d|discord/);
+
+    // 집계되는 답은 상한과 무관하게 예전처럼 3번 쓴다.
+    puts.length = 0;
+    const { context, settle } = makeContext(env, chatRequest('공지', await memberCookie({ ...MEMBER, sub: 'free-counted' }, env)));
+    assert.equal((await onRequestPost(context)).status, 200);
+    await settle();
+    assert.equal(puts.length, 3);
+    assert.ok(puts.some((key) => key.startsWith('ai_usage:d:')) && !puts.some((key) => key.startsWith('ai_usage:free:')));
 });

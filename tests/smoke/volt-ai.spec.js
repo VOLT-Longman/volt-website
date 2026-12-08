@@ -78,6 +78,40 @@ async function say(page, text) {
     await page.locator('#volt-ai-input').press('Enter');
 }
 const log = (page) => page.locator('#volt-ai-messages');
+// main.js 가 getAuth() 로 함대원 여부(fleetMember)를 넘겨주면 /auth/me 는 한 번이다.
+// 넘겨주지 않는 동안에는 AI 화면이 역할 이름으로 짐작하지 않고 한 번 더 묻는다(로그인한 계정만).
+const expectedAuthCalls = (page) => page.evaluate(() => (typeof window.VOLT_APP.getAuth().fleetMember === 'boolean' ? 1 : 2));
+
+// 이벤트 스트림을 시험에서 한 조각씩 흘려보낸다(page.route 는 본문을 한 번에만 줄 수 있다).
+// window.__aiStream.send(name, data) · close() · fail() 로 조종하고, 화면이 요청을 끊으면 aborted 가 된다.
+async function streamChat(page) {
+    await page.addInitScript(() => {
+        const original = window.fetch;
+        window.__aiStream = { requests: [], aborted: 0 };
+        window.fetch = (input, init = {}) => {
+            const url = typeof input === 'string' ? input : input.url;
+            if (init.method !== 'POST' || !String(url).endsWith('/api/ai/chat')) return original(input, init);
+            const control = window.__aiStream;
+            control.requests.push(JSON.parse(init.body));
+            const encoder = new TextEncoder();
+            return new Promise((resolve, reject) => {
+                const stream = new ReadableStream({ start(controller) {
+                    control.send = (name, data) => controller.enqueue(encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`));
+                    control.close = () => controller.close();
+                    control.fail = () => controller.error(new TypeError('network error'));
+                    init.signal?.addEventListener('abort', () => {
+                        control.aborted += 1;
+                        const error = new DOMException('Aborted', 'AbortError');
+                        try { controller.error(error); } catch (_error) { /* already closed */ }
+                        reject(error);
+                    });
+                } });
+                resolve(new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' } }));
+            });
+        };
+    });
+}
+const stream = (page, method, ...args) => page.evaluate(([name, list]) => window.__aiStream[name](...list), [method, args]);
 const idle = (page) => expect(log(page)).toHaveAttribute('aria-busy', 'false');
 
 test.describe('상태 안내', () => {
@@ -124,6 +158,31 @@ test.describe('상태 안내', () => {
         await expect(page.locator('.volt-ai-join-link')).toHaveClass(/btn-primary/);
         await expect(page.locator('#volt-ai-send')).toHaveAttribute('title', '함대원만 사용할 수 있습니다');
         await expect(page.locator('#volt-ai-input')).toBeDisabled();
+    });
+
+    // 확인된 결함 1: 함대원인지는 서버의 features.fleetMember 로만 정한다. 다른 Discord 역할이 있어도 함대원이 아니다.
+    test('다른 Discord 역할만 있는 계정은 함대원이 아니다: 대화 대신 가입 안내를 보여 준다', async ({ page }) => {
+        const requests = await openAi(page, { auth: { loggedIn: true, roles: ['커뮤니티 멤버', '손님'], fleetMember: false } });
+        await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'nonMember');
+        await expect(log(page)).toContainText('함대원 역할이 아직 없습니다');
+        await expect(page.locator('.volt-ai-join-link')).toHaveAttribute('href', '#join');
+        await expect(page.locator('#volt-ai-input')).toBeDisabled();
+        await expect(page.locator('.volt-ai-example')).toHaveCount(0);
+        expect(requests).toHaveLength(0);
+    });
+
+    test('함대원 역할이 있으면 표시용 역할 이름이 비어 있어도 쓸 수 있다', async ({ page }) => {
+        await openAi(page, { auth: { loggedIn: true, roles: [], fleetMember: true } });
+        await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'ready');
+        await expect(page.locator('#volt-ai-input')).toBeEnabled();
+    });
+
+    test('서버가 함대원 여부를 주지 않으면 함대원으로 짐작하지 않는다', async ({ page }) => {
+        await mockApi(page, { loggedIn: true });
+        await page.route(/\/auth\/me(?:\?.*)?$/, (route) => route.fulfill({ json: { logged_in: true, user: { sub: 'old-server', username: 'old', display_name: '옛 응답', avatar_url: '', roles: ['member'] }, features: { communityTools: true, helperTools: true } } }));
+        await mockConfig(page);
+        await gotoSection(page, '#ai');
+        await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'nonMember');
     });
 
     test('함대원: 화면 · 메뉴 배지 모두 "베타"이고 잠금 풍선말이 없다', async ({ page }) => {
@@ -417,6 +476,40 @@ test.describe('오류', () => {
         await expect(page.locator('#volt-ai-input')).toBeDisabled();
     });
 
+    // 확인된 결함 23: 로그인·역할을 잠시 확인하지 못한 503 은 '꺼져 있다'가 아니다. 다시 시도할 수 있어야 한다.
+    test('확인 실패(503): "꺼져 있다"가 아니라 잠시 뒤 다시 시도하라고 알리고, 다시 시도하면 답한다', async ({ page }) => {
+        const requests = await openAi(page, { answers: [{ status: 503, json: { error: '인증 상태를 확인할 수 없습니다. 잠시 후 다시 시도하세요.' } }, SIMPLE] });
+        await say(page, '최근 공지'); await idle(page);
+        const error = page.locator('.volt-ai-message.is-error');
+        await expect(error).toContainText('로그인 상태를 지금 확인하지 못했습니다');
+        await expect(error).not.toContainText('꺼져 있습니다');
+        await expect(error.locator('.volt-ai-notices-link')).toHaveCount(0);
+        await expect(page.locator('#volt-ai-input')).toBeEnabled();
+        await error.locator('.volt-ai-retry').click(); await idle(page);
+        await expect(page.locator('.volt-ai-message.is-error')).toHaveCount(0);
+        await expect(log(page)).toContainText('정비 공지');
+        expect(requests.map((request) => request.message)).toEqual(['최근 공지', '최근 공지']);
+    });
+
+    test('본문이 없는 503(앞단 오류)도 다시 시도할 수 있고, code: off 는 꺼짐 안내와 공지 링크다', async ({ page }) => {
+        await openAi(page);
+        await page.route('**/api/ai/chat', (route) => {
+            if (route.request().method() !== 'POST') return route.fallback();
+            return route.request().postDataJSON().message === '하나'
+                ? route.fulfill({ status: 503, contentType: 'text/html', body: '<h1>503</h1>' })
+                : route.fulfill({ status: 503, json: { error: 'Service off', code: 'off' } });
+        });
+        await say(page, '하나'); await idle(page);
+        const first = page.locator('.volt-ai-message.is-error').first();
+        await expect(first).toContainText('로그인 상태를 지금 확인하지 못했습니다');
+        await expect(first.locator('.volt-ai-retry')).toHaveCount(1);
+        await say(page, '둘'); await idle(page);
+        const second = page.locator('.volt-ai-message.is-error').nth(1);
+        await expect(second).toContainText('VOLT AI가 지금 꺼져 있습니다');
+        await expect(second.locator('.volt-ai-retry')).toHaveCount(0);
+        await expect(second.locator('.volt-ai-notices-link')).toHaveAttribute('href', '#notices');
+    });
+
     test('401이면 로그인 링크를 보여 주고 입력을 잠근다', async ({ page }) => {
         await openAi(page, { answers: [{ status: 401, json: { error: 'Unauthorized' } }] });
         await say(page, '하나'); await idle(page);
@@ -655,11 +748,37 @@ test.describe('함선 비교표 열기 (main 의 compareIds / compareChoices)', 
         await page.evaluate(() => { window.__compareOpened = []; const open = window.VOLT_TOOLS.open; window.VOLT_TOOLS.open = (action, ids) => { if (action === 'compare-ships') window.__compareOpened.push(ids); else open(action, ids); }; });
         await say(page, '라이트닝이랑 호넷 비교'); await idle(page);
         const answer = page.locator('.volt-ai-message:not(.is-user)').first();
-        await expect(answer.getByRole('button', { name: '함선 비교표 열기' })).toHaveCount(0);
+        // 확인된 결함 27: 고르는 것만으로는 화면이 넘어가지 않는다. 여는 것은 단추다.
+        const open = answer.getByRole('button', { name: '함선 비교표 열기' });
+        await expect(open).toBeDisabled();
         const choice = answer.getByRole('combobox', { name: '비교할 기종 선택' });
         await expect(choice.locator('option')).toHaveText(['비교할 기종 선택', 'F7C HORNET MK II', 'F7C M SUPER HORNET MK II']);
+        // 자판: 화살표 키로 후보를 훑어도 아무 데도 가지 않는다.
+        await choice.focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(choice).toHaveValue('f7c-hornet-mk-ii');
+        await page.keyboard.press('ArrowDown');
+        await expect(choice).toHaveValue('f7c-m-super-hornet-mk-ii');
+        expect(await page.evaluate(() => window.__compareOpened)).toEqual([]);
+        await expect(page).toHaveURL(/#ai$/);
         await choice.selectOption('f7c-hornet-mk-ii');
+        expect(await page.evaluate(() => window.__compareOpened)).toEqual([]);
+        await expect(open).toBeEnabled();
+        await open.click();
         expect(await page.evaluate(() => window.__compareOpened)).toEqual([['f8c-lightning', 'f7c-hornet-mk-ii']]);
+        // 같은 후보를 다시 열 수 있다(돌아온 뒤에도).
+        await open.click();
+        expect(await page.evaluate(() => window.__compareOpened)).toHaveLength(2);
+        // 고르지 않은 상태로 되돌리면 단추가 다시 잠긴다.
+        await choice.selectOption('');
+        await expect(open).toBeDisabled();
+        // 휴대폰 폭에서도 두 칸이 화면 안에 있고 손가락으로 누를 수 있는 크기다.
+        await page.setViewportSize({ width: 360, height: 780 });
+        for (const control of [choice, open]) {
+            const box = await control.boundingBox();
+            expect(box.height).toBeGreaterThanOrEqual(44);
+            expect(box.x + box.width).toBeLessThanOrEqual(360);
+        }
     });
 
     test('함선 id 가 아닌 값은 버리고, 함선이 하나뿐이면 단추를 만들지 않는다', async ({ page }) => {
@@ -760,7 +879,7 @@ test.describe('main 의 틀 위에서', () => {
         await expect(page.locator('#ai')).toHaveClass(/active/);
         expect(scripts).toEqual(['/js/volt-ai.js']);
         await expect(page.locator('#volt-ai-return')).toHaveCount(1);
-        expect(authCalls).toBe(1); // main.js 가 한 번 물은 값을 AI 화면이 그대로 쓴다.
+        expect(authCalls).toBe(await expectedAuthCalls(page));
     });
 
     test('주소로 바로 들어와도 로그인 상태는 한 번만 묻는다', async ({ page }) => {
@@ -768,6 +887,14 @@ test.describe('main 의 틀 위에서', () => {
         page.on('request', (request) => { if (new URL(request.url()).pathname === '/auth/me') authCalls += 1; });
         await openAi(page);
         await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'ready');
+        expect(authCalls).toBe(await expectedAuthCalls(page));
+    });
+
+    test('로그인하지 않은 방문자는 main.js 가 물은 값만 쓴다 (한 번)', async ({ page }) => {
+        let authCalls = 0;
+        page.on('request', (request) => { if (new URL(request.url()).pathname === '/auth/me') authCalls += 1; });
+        await openAi(page, { auth: { loggedIn: false } });
+        await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'loggedOut');
         expect(authCalls).toBe(1);
     });
 
@@ -807,5 +934,270 @@ test.describe('main 의 틀 위에서', () => {
         expect(await context.locator('.volt-ai-context-heading span').evaluate((node) => node.textContent)).toBe('연결된 계획 · 운송 입력 7\u00a0SCU');
         expect(await context.locator('p').nth(1).evaluate((node) => node.textContent)).toBe('1,500,000\u00a0aUEC · 1,200\u00a0SCU');
         await expect(page.locator('#volt-ai-input')).toHaveValue('현재 계획의 선택 조건과 다음 단계를 검토해 줘');
+    });
+});
+
+// 독립 검토에서 확인된 화면 결함(review-confirmed 21~28)을 붙잡는다.
+test.describe('확인된 화면 결함', () => {
+    const BLOCKS = { ...ANSWER, prose: null, aiNote: null, mode: 'assisted' };
+    const DONE = { ...BLOCKS, prose: PROSE, aiNote: PROSE };
+    const answerOf = (page, position = 0) => page.locator('.volt-ai-message:not(.is-user)').nth(position);
+
+    // 21: 자료 답(blocks)을 이미 보여 준 뒤에 연결이 끊겨도 그 답을 지우지 않는다.
+    for (const [name, end] of [['스트림이 done 없이 닫힘', 'close'], ['연결이 끊김', 'fail']]) {
+        test(`21 · 자료 답을 보여 준 뒤 ${name}: 답은 남고 설명만 빠졌다고 알린다`, async ({ page }) => {
+            await streamChat(page);
+            await openAi(page, { config: { ...CONFIG, mode: 'assisted' } });
+            await say(page, '커블랙 알려줘');
+            await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+            await stream(page, 'send', 'status', { step: 'lookup' });
+            await stream(page, 'send', 'blocks', BLOCKS);
+            const answer = answerOf(page);
+            await expect(answer.locator('.volt-ai-status')).toContainText('AI가 설명을 쓰는 중');
+            await expect(answer.locator('.volt-ai-facts')).toBeVisible();
+            await stream(page, end);
+            await idle(page);
+            await expect(answer).not.toHaveClass(/is-error/);
+            await expect(answer.locator('.volt-ai-facts')).toBeVisible();
+            await expect(answer.locator('.volt-ai-table-block')).toBeVisible();
+            await expect(answer.locator('.volt-ai-sources')).toContainText('게임 버전 4.10.200.58746');
+            await expect(answer.locator('.volt-ai-status')).toHaveCount(0);
+            await expect(answer.locator('.volt-ai-prose-missed')).toHaveText('연결이 끊겨 AI 설명은 받지 못했습니다. 아래 자료는 그대로입니다.');
+            await expect(answer.locator('.volt-ai-note')).toHaveCount(0);
+            await expect(answer.locator('.volt-ai-mode-tag')).toHaveText('자료 답변');
+            // 다시 보내게 하지 않는다(하루 질문 수를 한 번 더 쓴다). 이어 묻기는 그대로 된다.
+            await expect(page.locator('.volt-ai-retry')).toHaveCount(0);
+            await expect(answer.locator('.volt-ai-chip')).toHaveCount(2);
+            await say(page, '그건 얼마야?');
+            await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(2);
+            const second = await page.evaluate(() => window.__aiStream.requests[1]);
+            expect(second.state).toBe('tok-1');
+            expect(second.history).toEqual(['커블랙 알려줘']);
+        });
+    }
+
+    test('21 · 자료 답을 보여 준 뒤 서버가 오류를 알려도 답은 남는다. 자료 답이 없었으면 오류와 다시 시도다', async ({ page }) => {
+        await streamChat(page);
+        await openAi(page, { config: { ...CONFIG, mode: 'assisted' } });
+        await say(page, '커블랙 알려줘');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+        await stream(page, 'send', 'blocks', BLOCKS);
+        await stream(page, 'send', 'error', { error: '요청 처리 중 문제가 발생했습니다.' });
+        await stream(page, 'close');
+        await idle(page);
+        await expect(answerOf(page)).not.toHaveClass(/is-error/);
+        await expect(answerOf(page).locator('.volt-ai-facts')).toBeVisible();
+        await expect(answerOf(page).locator('.volt-ai-prose-missed')).toBeVisible();
+        // 자료 답이 오기 전에 끊기면 예전처럼 연결 오류다.
+        await say(page, '다음 질문');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(2);
+        await stream(page, 'send', 'status', { step: 'lookup' });
+        await stream(page, 'fail');
+        await idle(page);
+        await expect(answerOf(page, 1)).toHaveClass(/is-error/);
+        await expect(answerOf(page, 1)).toContainText('연결이 느리거나 끊겼습니다');
+        await expect(answerOf(page, 1).locator('.volt-ai-retry')).toHaveCount(1);
+        // 실패한 질문은 이어 묻기 기록에 들어가지 않는다.
+        expect(await page.evaluate(() => window.__aiStream.requests[1].history)).toEqual(['커블랙 알려줘']);
+    });
+
+    // 22: 답을 기다리는 중에 다른 화면에서 선택을 넘겨받으면, 앞선 대화가 새 선택에 붙지 않는다.
+    test('22 · 답을 기다리는 중에 선택을 넘겨받으면 요청을 끊고 대화를 처음부터 시작한다', async ({ page }) => {
+        await streamChat(page);
+        await openAi(page);
+        await say(page, '글라디우스 가격');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+        await stream(page, 'send', 'done', SIMPLE);
+        await stream(page, 'close');
+        await idle(page);
+        await say(page, '그건 어디서 사?');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(2);
+        expect(await page.evaluate(() => window.__aiStream.requests[1].state)).toBe('tok-2');
+        await expect(log(page)).toHaveAttribute('aria-busy', 'true');
+        await page.evaluate(() => window.VOLT_AI.openContext({ kind: 'ship', shipId: 'cutlass-black' }, '커틀러스 블랙'));
+        await idle(page);
+        expect(await page.evaluate(() => window.__aiStream.aborted)).toBe(1);
+        // 앞선 대화는 화면에서도 사라지고, 새 선택의 첫 질문이 입력 칸에 놓인다.
+        await expect(page.locator('.volt-ai-message')).toHaveCount(0);
+        await expect(page.locator('.volt-ai-empty')).toBeVisible();
+        await expect(page.locator('#volt-ai-context')).toContainText('커틀러스 블랙');
+        await expect(page.locator('#volt-ai-input')).toHaveValue('현재 구성의 장단점과 전력 상태를 검토해 줘');
+        await expect(page.locator('#volt-ai-send')).toBeEnabled();
+        await say(page, '그건 얼마야?');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(3);
+        const third = await page.evaluate(() => window.__aiStream.requests[2]);
+        expect(third.history).toEqual([]);
+        expect(third).not.toHaveProperty('state');
+        expect(third.context).toEqual({ kind: 'ship', shipId: 'cutlass-black' });
+        await expect(page.locator('.volt-ai-message.is-user')).toHaveCount(1);
+    });
+
+    test('22 · 기다리는 동안 적어 둔 글은 넘겨받은 선택의 예시 질문으로 덮어쓰지 않는다', async ({ page }) => {
+        await streamChat(page);
+        await openAi(page);
+        await say(page, '글라디우스 가격');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+        await page.locator('#volt-ai-input').fill('미리 적어 둔 질문');
+        await page.evaluate(() => window.VOLT_AI.openContext({ kind: 'ship', shipId: 'cutlass-black' }, '커틀러스 블랙'));
+        await idle(page);
+        await expect(page.locator('.volt-ai-empty')).toBeVisible();
+        await expect(page.locator('#volt-ai-input')).toHaveValue('미리 적어 둔 질문');
+        await page.locator('#volt-ai-input').press('Enter');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(2);
+        const second = await page.evaluate(() => window.__aiStream.requests[1]);
+        expect(second.history).toEqual([]);
+        expect(second).not.toHaveProperty('state');
+    });
+
+    // 24: 설명이 붙을 때 이미 그린 답을 다시 그리지 않는다. 읽던 자리와 초점이 그대로다.
+    test('24 · 설명이 도착해도 읽던 자리와 자판 초점이 그대로 남는다', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 620 });
+        await streamChat(page);
+        await openAi(page, { config: { ...CONFIG, mode: 'assisted' } });
+        await say(page, '커블랙 알려줘');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+        await stream(page, 'send', 'blocks', BLOCKS);
+        const answer = answerOf(page);
+        await expect(answer.locator('.volt-ai-table-scroll').first()).toBeVisible();
+        // 자료 답이 처음 보일 때는 질문이 맨 위에 오게 맞춘다.
+        const start = await page.evaluate(() => { const box = document.getElementById('volt-ai-messages'); return { top: box.scrollTop, question: box.querySelector('.volt-ai-message.is-user').offsetTop }; });
+        expect(start.top).toBe(Math.max(0, start.question - 12));
+        // 읽는 사람이 아래로 내려가 표에 초점을 둔다.
+        const before = await page.evaluate(() => {
+            const box = document.getElementById('volt-ai-messages');
+            const table = box.querySelector('.volt-ai-table-scroll');
+            table.dataset.kept = 'yes';
+            table.focus({ preventScroll: true });
+            box.scrollTop = box.scrollHeight;
+            return { top: box.scrollTop, room: box.scrollHeight - box.clientHeight };
+        });
+        expect(before.room).toBeGreaterThan(100);
+        expect(before.top).toBeGreaterThan(start.top + 50);
+        await stream(page, 'send', 'done', DONE);
+        await stream(page, 'close');
+        await idle(page);
+        await expect(answer.locator('.volt-ai-note-text')).toHaveText(PROSE);
+        await expect(answer.locator('.volt-ai-status')).toHaveCount(0);
+        await expect(answer.locator('.volt-ai-mode-tag')).toHaveText('AI 해설 포함');
+        await expect(answer.locator('.volt-ai-chip')).toHaveCount(2);
+        await expect(answer.locator('.volt-ai-facts')).toHaveCount(1);
+        expect(await answer.locator('.volt-ai-message-bubble > *').first().evaluate((node) => node.className)).toBe('volt-ai-note');
+        const after = await page.evaluate(() => {
+            const box = document.getElementById('volt-ai-messages');
+            return { top: box.scrollTop, focused: document.activeElement?.dataset?.kept || null, kept: box.querySelectorAll('[data-kept]').length };
+        });
+        expect(after.kept).toBe(1);
+        expect(after.focused).toBe('yes');
+        expect(Math.abs(after.top - before.top)).toBeLessThanOrEqual(1);
+    });
+
+    test('24 · 최종 답의 자료가 먼저 보여 준 것과 다르면 최종 답으로 다시 그린다', async ({ page }) => {
+        await streamChat(page);
+        await openAi(page, { config: { ...CONFIG, mode: 'assisted' } });
+        await say(page, '커블랙 알려줘');
+        await expect.poll(() => page.evaluate(() => window.__aiStream.requests.length)).toBe(1);
+        await stream(page, 'send', 'blocks', BLOCKS);
+        await expect(answerOf(page).locator('.volt-ai-facts')).toBeVisible();
+        await stream(page, 'send', 'done', { ...SIMPLE, prose: PROSE });
+        await stream(page, 'close');
+        await idle(page);
+        await expect(answerOf(page).locator('.volt-ai-facts')).toHaveCount(0);
+        await expect(answerOf(page)).toContainText('정비 공지');
+        await expect(answerOf(page).locator('.volt-ai-note-text')).toHaveText(PROSE);
+        await expect(answerOf(page).locator('.volt-ai-note')).toHaveCount(1);
+    });
+
+    // 25: 지난 오류의 '다시 시도'는 새 질문이 이어지면 사라진다.
+    test('25 · 새 질문이 이어지면 앞선 오류의 "다시 시도"를 치운다 (오류 글은 남는다)', async ({ page }) => {
+        const requests = await openAi(page, { answers: ['abort', ANSWER, SIMPLE] });
+        await say(page, '첫 질문'); await idle(page);
+        await expect(page.locator('.volt-ai-retry')).toHaveCount(1);
+        await say(page, '둘째 질문'); await idle(page);
+        await expect(page.locator('.volt-ai-retry')).toHaveCount(0);
+        await expect(page.locator('.volt-ai-error-actions')).toHaveCount(0);
+        await expect(page.locator('.volt-ai-message.is-error')).toContainText('연결이 느리거나 끊겼습니다');
+        await say(page, '셋째 질문'); await idle(page);
+        expect(requests.map((request) => request.message)).toEqual(['첫 질문', '둘째 질문', '셋째 질문']);
+        expect(requests[2].history).toEqual(['둘째 질문']);
+        expect(requests[2].state).toBe('tok-1');
+        await expect(page.locator('.volt-ai-suggestions')).toHaveCount(0);
+        // 마지막 질문의 오류는 그대로 다시 시도할 수 있다.
+        await page.unroute('**/api/ai/chat');
+        await mockConfig(page);
+        const later = await mockChat(page, ['abort', SIMPLE]);
+        await say(page, '넷째 질문'); await idle(page);
+        await page.locator('.volt-ai-retry').click(); await idle(page);
+        expect(later.map((request) => request.message)).toEqual(['넷째 질문', '넷째 질문']);
+        await expect(page.locator('.volt-ai-retry')).toHaveCount(0);
+    });
+
+    // 26: form.requestSubmit 이 없는 브라우저(Safari · iOS 16 이전)에서도 Enter 로 보낸다.
+    test('26 · form.requestSubmit 이 없는 브라우저에서도 Enter 와 보내기 단추가 모두 보낸다', async ({ page }) => {
+        const errors = trackConsoleErrors(page);
+        await page.addInitScript(() => { delete HTMLFormElement.prototype.requestSubmit; });
+        const requests = await openAi(page, { answers: [SIMPLE] });
+        expect(await page.evaluate(() => typeof document.getElementById('volt-ai-form').requestSubmit)).toBe('undefined');
+        await say(page, '최근 공지'); await idle(page);
+        await expect(log(page)).toContainText('정비 공지');
+        await expect(page.locator('#volt-ai-input')).toHaveValue('');
+        await page.locator('#volt-ai-input').fill('한 번 더');
+        await page.locator('#volt-ai-send').click(); await idle(page);
+        expect(requests.map((request) => request.message)).toEqual(['최근 공지', '한 번 더']);
+        expect(errors).toEqual([]);
+    });
+
+    // 28: field-sizing 을 모르는 브라우저(Firefox · 예전 iOS Safari)에서도 입력 칸이 내용만큼 자란다.
+    test('28 · field-sizing 이 없는 브라우저에서도 입력 칸이 줄 수에 맞춰 자라고, 보내면 한 줄로 돌아온다', async ({ page }) => {
+        const errors = trackConsoleErrors(page);
+        // 그런 브라우저를 흉내 낸다: 스타일에서 그 속성을 빼고, 지원 여부도 '아니오'로 답하게 한다.
+        await page.route(/\/css\/styles\.css(?:\?.*)?$/, async (route) => {
+            const response = await route.fetch();
+            const body = (await response.text()).replace(/field-sizing:\s*content;/g, '');
+            await route.fulfill({ response, body });
+        });
+        await page.addInitScript(() => {
+            const supports = CSS.supports.bind(CSS);
+            CSS.supports = (...args) => (String(args[0]).includes('field-sizing') ? false : supports(...args));
+        });
+        const requests = await openAi(page, { answers: [SIMPLE] });
+        const input = page.locator('#volt-ai-input');
+        const height = () => input.evaluate((node) => node.getBoundingClientRect().height);
+        const oneLine = await height();
+        expect(oneLine).toBeLessThanOrEqual(48);
+        await input.pressSequentially('첫 줄');
+        expect(await height()).toBe(oneLine);
+        await input.press('Shift+Enter');
+        await input.pressSequentially('둘째 줄');
+        await input.press('Shift+Enter');
+        await input.pressSequentially('셋째 줄');
+        const threeLines = await height();
+        expect(threeLines).toBeGreaterThan(oneLine + 30);
+        // 내용이 다 보인다(안에서 따로 스크롤하지 않는다).
+        expect(await input.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+        // 길어지면 css 의 가장 큰 높이(132px)에서 멈추고 그 안에서 스크롤한다.
+        await input.fill(Array.from({ length: 12 }, (_value, index) => `${index + 1}번째 줄`).join('\n'));
+        expect(await height()).toBe(132);
+        expect(await input.evaluate((node) => node.scrollHeight)).toBeGreaterThan(132);
+        // 지우면 줄고, 보내면 한 줄로 돌아온다.
+        await input.fill('한 줄\n두 줄');
+        expect(await height()).toBeLessThan(threeLines);
+        expect(await height()).toBeGreaterThan(oneLine);
+        await input.press('Enter'); await idle(page);
+        expect(requests).toHaveLength(1);
+        expect(await height()).toBe(oneLine);
+        // 다른 화면에서 넘겨받은 선택의 예시 질문을 눌러 채워도 맞춰진다.
+        await page.evaluate(() => window.VOLT_AI.openContext({ kind: 'ship', shipId: 'cutlass-black' }, '커틀러스 블랙'));
+        await page.setViewportSize({ width: 360, height: 780 });
+        await page.locator('.volt-ai-context-prompts button').first().click();
+        expect(await input.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeLessThanOrEqual(1);
+        expect(errors).toEqual([]);
+    });
+
+    test('28 · field-sizing 을 아는 브라우저에서는 높이를 직접 건드리지 않는다', async ({ page }) => {
+        await openAi(page);
+        const input = page.locator('#volt-ai-input');
+        await input.fill('한 줄\n두 줄\n세 줄');
+        expect(await input.evaluate((node) => node.style.height)).toBe('');
+        expect(await input.evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(60);
     });
 });

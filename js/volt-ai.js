@@ -11,6 +11,7 @@
     const MAX_INPUT = 500;
     const MAX_HISTORY = 3;
     const REQUEST_TIMEOUT_MS = 45000;
+    const INPUT_MAX_HEIGHT = 132; // css .volt-ai-input 의 max-height 와 같은 값
     const CONTEXT_KEY = 'volt-ai-selected-context';
     const TOPICS = ['trade', 'missions', 'mining', 'crafting', 'ships', 'gear', 'places', 'fleet'];
     const EXAMPLES_PER_TOPIC = 3;
@@ -23,6 +24,7 @@
         phase: 'loading', assisted: false, sending: false,
         history: [], token: null, turns: 0,
         context: null, contextLabel: '', contextVersion: 0,
+        abort: null, // 보내는 중인 요청을 끊는 손잡이 (선택이 바뀌면 끊는다)
         returnArmed: false, returnScroll: null
     };
 
@@ -77,17 +79,26 @@
         try { sessionStorage.removeItem(CONTEXT_KEY); } catch (_error) { /* optional handoff */ }
         renderContext();
     }
+    // 새 선택으로 대화를 처음부터 시작한다: 앞선 질문·상태 값을 버리고 빈 화면과 첫 질문 예시를 놓는다.
+    // keepTyped: 답을 기다리는 동안 적어 둔 글이 있으면 덮어쓰지 않는다.
+    function startFromContext(keepTyped) {
+        resetConversation();
+        if (ready()) renderEmpty();
+        const input = byId('volt-ai-input');
+        if (!input || !state.context || (keepTyped && input.value.trim())) return;
+        input.value = t(state.context.kind === 'journey' ? 'ai.ctx.prefill.journey' : 'ai.ctx.prefill.build');
+        updateCounter(); fitInput();
+    }
     function openContext(context, label) {
         state.context = JSON.parse(JSON.stringify(context));
         state.contextLabel = String(label || '').slice(0, 150);
         state.contextVersion += 1;
         try { sessionStorage.setItem(CONTEXT_KEY, JSON.stringify({ context: state.context, label: state.contextLabel })); } catch (_error) { /* optional handoff */ }
         renderContext();
-        if (state.sending) return;
-        resetConversation();
-        if (ready()) renderEmpty();
-        const input = byId('volt-ai-input');
-        if (input) { input.value = t(context.kind === 'journey' ? 'ai.ctx.prefill.journey' : 'ai.ctx.prefill.build'); updateCounter(); }
+        // 답을 기다리는 중에 선택이 바뀌면 그 요청을 끊는다. 앞선 대화(질문·상태 값)는 새 선택에 붙지 않게 지금 버리고,
+        // 화면은 요청이 끝나는 자리(deliver 의 finally)에서 똑같이 새로 시작한다.
+        if (state.sending) { resetConversation(); state.abort?.abort(); return; }
+        startFromContext(false);
     }
     function contextDescription(context) {
         if (context.kind === 'journey') {
@@ -128,7 +139,7 @@
         const keys = journey ? ['ai.ctx.q.journey.1', 'ai.ctx.q.journey.2'] : ['ai.ctx.q.build.1', 'ai.ctx.q.build.2', 'ai.ctx.q.build.3'];
         for (const key of keys) {
             const question = t(key);
-            const prompt = button('', question, () => { const input = byId('volt-ai-input'); if (!input) return; input.value = question; updateCounter(); input.focus(); });
+            const prompt = button('', question, () => { const input = byId('volt-ai-input'); if (!input) return; input.value = question; updateCounter(); fitInput(); input.focus(); });
             prompt.disabled = state.sending || !ready();
             prompts.append(prompt);
         }
@@ -308,8 +319,11 @@
             select.setAttribute('aria-label', prompt);
             select.add(new Option(prompt, ''));
             for (const id of choices) select.add(new Option(id.replaceAll('-', ' ').toUpperCase(), id));
-            select.addEventListener('change', () => { if (select.value) open([...ids, select.value]); });
-            row.append(select);
+            // 고르는 것만으로는 화면을 옮기지 않는다(화살표 키로 후보를 훑을 수 있게). 여는 것은 단추가 한다.
+            const go = button('btn btn-secondary volt-ai-compare-open', t('ai.compare.open'), () => { if (select.value) open([...ids, select.value]); });
+            go.disabled = true;
+            select.addEventListener('change', () => { go.disabled = !select.value; });
+            row.append(select, go);
         } else if (ids.length >= 2) {
             row.append(button('btn btn-secondary volt-ai-compare-open', t('ai.compare.open'), () => open(ids)));
         }
@@ -430,19 +444,72 @@
         log()?.querySelectorAll('.volt-ai-suggestions').forEach((node) => { node.remove(); });
     }
 
+    const proseOf = (data) => typeof data.prose === 'string' && data.prose ? data.prose : (typeof data.aiNote === 'string' && data.aiNote ? data.aiNote : '');
+    function proseNote(prose) {
+        const note = el('div', 'volt-ai-note');
+        note.append(el('span', 'volt-ai-note-label', t('ai.proseLabel')), el('p', 'volt-ai-note-text', prose));
+        return note;
+    }
+    function modeTag(data, prose) {
+        if (data.intent === 'refusal') return null;
+        const kind = prose ? 'assisted' : 'data';
+        return el('span', `volt-ai-mode-tag is-${kind}`, t(`ai.tag.${kind}`));
+    }
+    function suggestionChips(data) {
+        if (!Array.isArray(data.suggestions) || !data.suggestions.length) return null;
+        const chips = el('div', 'volt-ai-suggestions');
+        chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', t('ai.suggest'));
+        chips.append(el('span', 'volt-ai-suggestions-title', t('ai.suggest')));
+        for (const suggestion of data.suggestions.slice(0, 3)) {
+            if (typeof suggestion !== 'string' || !suggestion.trim()) continue;
+            chips.append(button('btn btn-secondary volt-ai-chip', suggestion, () => ask(suggestion, true)));
+        }
+        return chips.childElementCount > 1 ? chips : null;
+    }
+
+    // 스트림의 blocks 단계에서 이미 그린 답. 최종 답이 같은 자료면 다시 그리지 않고 설명만 끼워 넣는다.
+    const drawn = new WeakMap();
+    const BODY_FIELDS = ['intent', 'answer', 'blocks', 'links', 'sources', 'freshness', 'compareIds', 'compareChoices', 'review', 'actions'];
+    const bodyKey = (data) => JSON.stringify(BODY_FIELDS.map((field) => data[field] ?? null));
+
+    // 이미 그려 둔 답을 그대로 두고 끝맺는다: 진행 문구 자리에 설명을 놓고(없으면 지우고) 꼬리표와 이어 묻기를 붙인다.
+    // 읽던 자리, 표를 옆으로 민 정도, 자판 초점이 그대로 남는다.
+    function settleAnswer(article, data, missedProse) {
+        const prose = proseOf(data);
+        const pending = article.querySelector('.volt-ai-status');
+        const replacement = prose ? proseNote(prose) : (missedProse ? el('p', 'volt-ai-block-foot volt-ai-prose-missed', t('ai.proseMissed')) : null);
+        if (pending && replacement) pending.replaceWith(replacement);
+        else if (pending) pending.remove();
+        const meta = article.querySelector('.volt-ai-message-meta');
+        const tag = modeTag(data, prose);
+        if (meta && tag && !meta.querySelector('.volt-ai-mode-tag')) meta.append(tag);
+        const chips = suggestionChips(data);
+        if (chips) article.append(chips);
+        drawn.delete(article);
+    }
+
+    // 새 질문이 이어지면 앞선 오류의 '다시 시도'는 치운다(오류 글은 남는다). 지난 질문을 뒤늦게 다시 보내면
+    // 지금의 이어 묻기 상태로 풀려서 엉뚱한 답이 되고, 대화 순서도 어긋난다.
+    function removeStaleRetries() {
+        log()?.querySelectorAll('.volt-ai-retry').forEach((node) => {
+            const actions = node.parentElement;
+            node.remove();
+            if (actions?.classList.contains('volt-ai-error-actions') && !actions.childElementCount) actions.remove();
+        });
+    }
+
     // 답 하나를 그린다. final 이 아니면(스트림의 blocks 단계) 설명이 올 자리에 진행 문구를 둔다.
-    function renderAnswer(article, data, final) {
-        const prose = typeof data.prose === 'string' && data.prose ? data.prose : (typeof data.aiNote === 'string' && data.aiNote ? data.aiNote : '');
-        const fresh = message('ai', final && data.intent !== 'refusal' ? (prose ? 'assisted' : 'data') : null);
+    // missedProse: blocks 까지만 받고 연결이 끊긴 답이다. 받은 자료는 그대로 두고 설명만 빠졌다고 알린다.
+    function renderAnswer(article, data, final, missedProse) {
+        if (final && drawn.get(article) === bodyKey(data)) { settleAnswer(article, data, missedProse); return; }
+        const prose = proseOf(data);
+        const fresh = message('ai');
+        const tag = final ? modeTag(data, prose) : null;
+        if (tag) fresh.querySelector('.volt-ai-message-meta').append(tag);
         const bubble = bubbleOf(fresh);
         const seenLinks = new Set();
-        if (prose) {
-            const note = el('div', 'volt-ai-note');
-            note.append(el('span', 'volt-ai-note-label', t('ai.proseLabel')), el('p', 'volt-ai-note-text', prose));
-            bubble.append(note);
-        } else if (!final) {
-            bubble.append(statusLine('ai.status.explain'));
-        }
+        if (prose) bubble.append(proseNote(prose));
+        else if (!final) bubble.append(statusLine('ai.status.explain'));
         const blocks = renderBlocks(data.blocks, seenLinks);
         if (blocks.childElementCount) bubble.append(blocks);
         else if (data.answer) bubble.append(el('p', 'volt-ai-plain', strings(data.answer)));
@@ -453,21 +520,16 @@
         if (links) bubble.append(links);
         const sources = sourcesFooter(data.sources, data.freshness);
         if (sources) fresh.append(sources);
-        if (final && Array.isArray(data.suggestions) && data.suggestions.length) {
-            const chips = el('div', 'volt-ai-suggestions');
-            chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', t('ai.suggest'));
-            chips.append(el('span', 'volt-ai-suggestions-title', t('ai.suggest')));
-            for (const suggestion of data.suggestions.slice(0, 3)) {
-                if (typeof suggestion !== 'string' || !suggestion.trim()) continue;
-                chips.append(button('btn btn-secondary volt-ai-chip', suggestion, () => ask(suggestion, true)));
-            }
-            if (chips.childElementCount > 1) fresh.append(chips);
-        }
+        const chips = final ? suggestionChips(data) : null;
+        if (chips) fresh.append(chips);
         article.className = fresh.className;
         article.replaceChildren(...fresh.childNodes);
+        if (final) drawn.delete(article); else drawn.set(article, bodyKey(data));
     }
 
     function errorKind(status, data) {
+        // 503 은 두 가지다: 운영진이 꺼 둔 것(code: off)과, 로그인·역할을 잠시 확인하지 못한 것. 뒤쪽은 다시 시도하면 된다.
+        if (status === 503) return strings(data?.code) === 'off' || /비활성/.test(strings(data?.error)) ? '503' : '503.busy';
         if (status !== 429) return String(status);
         const code = strings(data?.code);
         const text = strings(data?.error);
@@ -484,7 +546,7 @@
     }
 
     function renderError(article, kind, retry) {
-        const known = ['400', '401', '403', '429', '429.rate', '429.daily', '500', '503', 'network'];
+        const known = ['400', '401', '403', '429', '429.rate', '429.daily', '500', '503', '503.busy', 'network'];
         const key = known.includes(kind) ? kind : '500';
         article.className = 'volt-ai-message is-error';
         const bubble = el('div', 'volt-ai-message-bubble');
@@ -492,7 +554,7 @@
         const text = t(`ai.error.${key}`);
         bubble.append(el('p', 'volt-ai-plain', text));
         const actions = el('div', 'volt-ai-error-actions');
-        if (['500', 'network', '429.rate'].includes(key) && retry) actions.append(button('btn btn-secondary volt-ai-retry', t('ai.retry'), retry));
+        if (['500', 'network', '429.rate', '503.busy'].includes(key) && retry) actions.append(button('btn btn-secondary volt-ai-retry', t('ai.retry'), retry));
         if (key === '401') actions.append(loginLink('btn btn-primary volt-ai-login-link', 'ai.login'));
         if (key === '403') actions.append(siteLink('btn btn-secondary volt-ai-join-link', t('ai.join'), '#join'));
         if (key === '503') actions.append(siteLink('btn btn-secondary volt-ai-notices-link', t('ai.notices'), '#notices'));
@@ -531,13 +593,13 @@
         if (buffer.trim()) flush(buffer);
     }
 
-    async function requestAnswer(payload, onProgress) {
+    async function requestAnswer(payload, onProgress, signal) {
         const response = await fetch('/api/ai/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
             credentials: 'same-origin',
             body: JSON.stringify(payload),
-            signal: timeoutSignal(REQUEST_TIMEOUT_MS)
+            signal
         });
         const type = response.headers.get('content-type') || '';
         if (!type.includes('text/event-stream') || !response.body) {
@@ -571,13 +633,31 @@
 
     async function deliver(text, answer) {
         const contextVersion = state.contextVersion;
+        const current = () => state.contextVersion === contextVersion; // 기다리는 동안 선택이 바뀌지 않았다
+        // 시간 제한과 "선택이 바뀌면 끊기"를 한 손잡이로 건다 (AbortSignal.timeout · any 가 없는 브라우저에서도 같다).
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        state.abort = controller;
         setBusy(true);
+        removeSuggestions();
+        drawn.delete(answer);
         answer.className = 'volt-ai-message is-pending';
         answer.replaceChildren(el('span', 'volt-ai-message-meta', 'VOLT AI'), el('div', 'volt-ai-message-bubble'));
         bubbleOf(answer).append(statusLine('ai.status.reading'));
         scrollToEnd();
         announce(t('ai.live.sent'));
-        const retry = () => { if (!state.sending && ready()) deliver(text, answer); };
+        const question = answer.previousElementSibling?.classList.contains('is-user') ? answer.previousElementSibling : answer;
+        // 다시 시도는 그 오류가 대화의 마지막일 때만 한다. 뒤에 다른 질문이 이어졌으면 순서와 이어 묻기 상태가 어긋난다.
+        const retry = () => { if (!state.sending && ready() && answer === log()?.lastElementChild) deliver(text, answer); };
+        let partial = null; // blocks 단계에서 이미 화면에 그린 자료 답
+        const finish = (data, missedProse) => {
+            if (current()) {
+                state.history = [...state.history, text].slice(-MAX_HISTORY);
+                state.token = typeof data.state === 'string' && data.state ? data.state : null;
+            }
+            renderAnswer(answer, data, true, missedProse);
+            announce(t('ai.live.answer', { text: strings(data.prose || data.answer).replace(/\s+/g, ' ').slice(0, 160) }));
+        };
         try {
             const result = await requestAnswer({
                 message: text, lang: english() ? 'en' : 'ko', history: state.history, stream: true,
@@ -588,26 +668,32 @@
                     const key = `ai.status.${strings(data?.step)}`;
                     bubbleOf(answer)?.replaceChildren(statusLine(t(key) === key ? 'ai.status.lookup' : key));
                 } else if (name === 'blocks' && data && typeof data === 'object') {
+                    // 자료 답이 처음 보일 때 한 번만 질문 자리로 맞춘다. 그 뒤로는 읽는 사람이 스크롤한 자리를 건드리지 않는다.
+                    const first = !partial;
+                    partial = data;
                     renderAnswer(answer, data, false);
+                    if (first) scrollToTurn(question);
                 }
-            });
+            }, controller.signal);
+            if (!current()) return; // 선택이 바뀌었다: finally 에서 새로 시작한다
             if (!result.ok) {
+                // 자료 답을 이미 보여 줬으면 지우지 않는다. 빠진 것은 설명뿐이고, 다시 보내면 하루 질문 수를 한 번 더 쓴다.
+                if (partial && result.status !== 401 && result.status !== 403) { finish(partial, true); return; }
                 renderError(answer, errorKind(result.status, result.data), retry);
                 if (result.status === 401) applyPhase('loggedOut', true);
                 else if (result.status === 403) applyPhase('nonMember', true);
                 return;
             }
-            if (state.contextVersion === contextVersion) {
-                state.history = [...state.history, text].slice(-MAX_HISTORY);
-                state.token = typeof result.data.state === 'string' && result.data.state ? result.data.state : null;
-            }
-            renderAnswer(answer, result.data, true);
-            announce(t('ai.live.answer', { text: strings(result.data.prose || result.data.answer).replace(/\s+/g, ' ').slice(0, 160) }));
+            finish(result.data, false);
         } catch (_error) {
-            renderError(answer, 'network', retry);
+            if (!current()) return;
+            if (partial) finish(partial, true); else renderError(answer, 'network', retry);
         } finally {
+            window.clearTimeout(timer);
+            if (state.abort === controller) state.abort = null;
             setBusy(false);
-            scrollToTurn(answer.previousElementSibling?.classList.contains('is-user') ? answer.previousElementSibling : answer);
+            if (!current()) startFromContext(true);
+            else if (!partial) scrollToTurn(question);
         }
     }
 
@@ -619,6 +705,7 @@
         if (!container) return false;
         if (!state.turns) container.replaceChildren();
         removeSuggestions();
+        removeStaleRetries();
         state.turns += 1;
         const user = message('user');
         bubbleOf(user).textContent = question;
@@ -710,6 +797,21 @@
         counter.classList.toggle('is-full', count >= MAX_INPUT);
     }
 
+    // 입력 칸이 내용에 맞춰 자라게 한다. css 의 field-sizing: content 를 아는 브라우저는 스스로 하므로,
+    // 모르는 브라우저(Firefox · 예전 iOS Safari)에서만 높이를 직접 맞춘다. 가장 큰 높이는 css 와 같다.
+    function fitInput() {
+        const input = byId('volt-ai-input');
+        if (!input || window.CSS?.supports?.('field-sizing', 'content')) return;
+        input.style.height = ''; // 먼저 css 가 정한 한 줄 높이로 되돌린다
+        if (input.scrollHeight <= input.clientHeight) return; // 그 안에 다 들어가면 그대로 둔다
+        // scrollHeight 는 안쪽 여백까지 센다. 상자 크기 계산 방식에 맞춰 테두리를 더하거나 여백을 뺀다.
+        const style = window.getComputedStyle(input);
+        const extra = style.boxSizing === 'border-box'
+            ? input.offsetHeight - input.clientHeight
+            : -(parseFloat(style.paddingTop) + parseFloat(style.paddingBottom));
+        input.style.height = `${Math.min(input.scrollHeight + extra, INPUT_MAX_HEIGHT)}px`;
+    }
+
     function updateControls() {
         const input = byId('volt-ai-input');
         const send = byId('volt-ai-send');
@@ -734,20 +836,21 @@
         const form = byId('volt-ai-form');
         const input = byId('volt-ai-input');
         if (!form || !input) return;
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
+        // 보내기 단추와 Enter 가 같은 길을 쓴다. form.requestSubmit 이 없는 브라우저(Safari 16 이전)에서도 Enter 로 보낼 수 있다.
+        const submit = () => {
             if (!ready() || state.sending) return;
             const text = input.value.trim();
             if (!text) return;
-            if (ask(text, false)) { input.value = ''; updateCounter(); }
-        });
+            if (ask(text, false)) { input.value = ''; updateCounter(); fitInput(); }
+        };
+        form.addEventListener('submit', (event) => { event.preventDefault(); submit(); });
         input.addEventListener('keydown', (event) => {
             // 한글 조합 중의 Enter는 글자를 확정하는 키다. 보내지 않는다.
             if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
             event.preventDefault();
-            form.requestSubmit();
+            submit();
         });
-        input.addEventListener('input', updateCounter);
+        input.addEventListener('input', () => { updateCounter(); fitInput(); });
         byId('volt-ai-new-chat')?.addEventListener('click', () => {
             if (!ready() || state.sending) return;
             clearContext();
@@ -805,10 +908,16 @@
             await new Promise((resolve) => { window.setTimeout(resolve, 100); });
             known = window.VOLT_APP?.getAuth?.();
         }
-        if (known?.status === 'ready') return { signedIn: Boolean(known.loggedIn), member: Boolean(known.loggedIn && known.roles?.length) };
+        // 함대원인지는 서버가 준 features.fleetMember 로만 정한다. 역할 이름 목록(roles)은 표시용이라 권한이 아니다.
+        if (known?.status === 'ready') {
+            if (!known.loggedIn) return { signedIn: false, member: false };
+            if (typeof known.fleetMember === 'boolean') return { signedIn: true, member: known.fleetMember };
+            // main.js 가 함대원 여부를 넘겨주지 않으면 짐작하지 않고 직접 묻는다.
+        }
         const auth = await fetchJson('/auth/me');
         if (!auth.ok && auth.status !== 401) return null;
-        return { signedIn: Boolean(auth.data.logged_in), member: Boolean(auth.data.logged_in && auth.data.user?.roles?.length) };
+        const signedIn = auth.data.logged_in === true;
+        return { signedIn, member: signedIn && auth.data.features?.fleetMember === true };
     }
 
     let loading = false;

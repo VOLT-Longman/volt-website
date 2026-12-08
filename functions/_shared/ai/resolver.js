@@ -8,6 +8,9 @@
 //   e:     [[id, ko, en, extra?], ...]       one row per entity
 //   k:     sorted normalised keys (official names, reviewed slang, rule-made aliases, typo variants)
 //   r:     r[i] = entity number, or a list of numbers (best first), for k[i]
+//   v:     positions in k of vague wordings: several entities of one kind and none singled out
+//          (a series word such as "호넷" or "커틀러스"). Absent in hand-made indexes: there every
+//          wording with several entities of one kind counts as vague.
 // The matcher below is the reference matcher from that build script, copied as its contract allows:
 // longest match, left to right, whole words only, with Korean endings ("c2로", "커블랙이랑") allowed
 // after a name. A binary search over the sorted keys: nothing is built at load time.
@@ -45,6 +48,7 @@ function prepare(source, origin) {
     e: valid ? source.e : [], k: valid ? source.k : [], r: valid ? source.r : [],
     offsets: valid ? offsets : [], kinds: new Set(valid ? offsets.map((item) => item.kind) : []),
     meta: { gameVersion: source?.gameVersion || null, builtAt: source?.builtAt || null, count: valid ? source.e.length : 0 },
+    vague: valid && Array.isArray(source.v) ? new Set(source.v) : null,
     ids: null
   };
 }
@@ -210,17 +214,35 @@ function matchNames(index, text) {
     }
     if (best < 0) { i += 1; continue; }
     const refs = index.r[best];
-    out.push({ key: keys[best], from: at[i], to: at[bestEnd - 1] + 1, refs: Array.isArray(refs) ? refs : [refs] });
+    out.push({ key: keys[best], position: best, from: at[i], to: at[bestEnd - 1] + 1, refs: Array.isArray(refs) ? refs : [refs] });
     i = bestEnd;
   }
   return { source, matches: out };
+}
+
+// "f7c-m mk2", "호넷 마크 2": a mark written after a name that several ships share picks the ships of
+// that mark. Returns { list, to } (the narrowed candidates and where the mark ends) or null.
+const MARK_AFTER = /^[\s-]*(?:mk|마크)[\s-]*(ii|2|i|1)(?![a-z0-9])/i;
+function narrowByMark(list, source, to) {
+  const found = MARK_AFTER.exec(source.slice(to));
+  if (!found) return null;
+  const second = found[1] === 'ii' || found[1] === '2';
+  const pattern = second ? /-mk-?(ii|2)(-|$)/ : /-mk-?(i|1)(-|$)/;
+  const kept = list.filter((entry) => pattern.test(entry.id));
+  return kept.length && kept.length < list.length ? { list: kept, to: to + found[0].length } : null;
 }
 
 // ---- resolve -----------------------------------------------------------------------------------
 
 // Every name in a message. One entity per matched wording and kind: the best candidate, with the
 // other candidates of that kind listed under `alternatives` (ambiguous = true).
-//   entities: [{ kind, id, ko, en, x, name, text, from, to, ambiguous, alternatives, hint }]
+//   entities: [{ kind, id, ko, en, x, name, text, from, to, ambiguous, vague, variants, alternatives, hint }]
+//   vague:    the wording does not single out the entity that was picked ("호넷" is twelve ships):
+//             a tool must ask which one, or say which one it answered for and name the others.
+//   variants: ids of every candidate of that kind when ambiguous (the picked one first), else null.
+//   alternatives: [{ id, ko, en, name, of, typed, vague, more }] — the next candidates (at most 4); each
+//             also carries the id that was picked (`of`), the words typed, the vague flag and how many
+//             further candidates are not listed (`more`), so a tool that only gets this list can still tell.
 //   rest / restText: the words that are not part of a name (hint kinds stay in)
 export function resolve(index, text, { lang = 'ko', kinds = null } = {}) {
   const { source, matches } = matchNames(index, text);
@@ -239,21 +261,27 @@ export function resolve(index, text, { lang = 'ko', kinds = null } = {}) {
     // A category word ("채광 레이저", "실드") that is also a loose alias of many parts is the category,
     // not the first of those parts.
     const category = byKind.has('term');
-    for (const [kind, list] of byKind) {
+    let end = match.to;
+    for (let [kind, list] of byKind) {
       if (entities.length >= MAX_ENTITIES) break;
-      const first = list[0];
       const hint = HINT_KINDS.has(kind);
       if (category && !hint && list.length > 1) continue;
+      const marked = kind === 'ship' && list.length > 1 ? narrowByMark(list, source, match.to) : null;
+      if (marked) { list = marked.list; end = Math.max(end, marked.to); }
+      const first = list[0];
       if (!hint) named = true;
       if (entities.some((known) => known.kind === kind && known.id === first.id)) continue;
+      const text = source.slice(match.from, marked ? marked.to : match.to);
+      const vague = list.length > 1 && !hint && (index.vague ? index.vague.has(match.position) : true);
+      const more = Math.max(0, list.length - 1 - MAX_ALTERNATIVES);
       entities.push({
         kind, id: first.id, ko: first.ko, en: first.en, x: first.x, name: entityName(first, lang),
-        text: source.slice(match.from, match.to), from: match.from, to: match.to, hint,
-        ambiguous: list.length > 1, candidates: list.length > 1 ? list.map((entry) => entry.id) : null,
-        alternatives: list.slice(1, 1 + MAX_ALTERNATIVES).map((entry) => ({ id: entry.id, ko: entry.ko, en: entry.en, name: entityName(entry, lang) }))
+        text, from: match.from, to: marked ? marked.to : match.to, hint,
+        ambiguous: list.length > 1, vague, candidates: list.length > 1 ? list.map((entry) => entry.id) : null,
+        alternatives: list.slice(1, 1 + MAX_ALTERNATIVES).map((entry) => ({ id: entry.id, ko: entry.ko, en: entry.en, name: entityName(entry, lang), of: first.id, typed: text, vague, more }))
       });
     }
-    if (named) consumed.push([match.from, match.to]);
+    if (named) consumed.push([match.from, end]);
   }
   // "허큘리스 a2": the series word alone could be three ships, but one of them is named right there.
   // The vague reading is dropped so the question is about the A2, not about "C2 and A2".
@@ -263,7 +291,7 @@ export function resolve(index, text, { lang = 'ko', kinds = null } = {}) {
     const exact = entities.some((other) => other !== vague && other.kind === vague.kind && !other.ambiguous && vague.candidates.includes(other.id));
     if (exact) entities.splice(position, 1);
   }
-  for (const entity of entities) delete entity.candidates;
+  for (const entity of entities) { entity.variants = entity.candidates; delete entity.candidates; }
   let remaining = '';
   let cursor = 0;
   for (const [from, to] of consumed) { remaining += source.slice(cursor, from) + ' '; cursor = to; }

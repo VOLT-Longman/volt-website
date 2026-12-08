@@ -1,10 +1,11 @@
 // VOLT AI — small readers for numbers a member types into a question ("S2", "200만", "2인", "100scu").
 // They only feed tool arguments (sizes, limits); nothing here is ever shown as a fact.
 
-// "s3 리피터", "2 사이즈", "사이즈 2", "size 2" -> 3, 2, 2, 2. null when the text names no size.
+// "s3 리피터", "2 사이즈", "사이즈 2", "크기 2", "2크기", "size 2" -> 3, 2, 2, 2, 2, 2. null when the text names no size.
+// 크기 is the word the answers themselves print for a part size.
 export function readSize(text) {
   const source = String(text ?? '').toLowerCase();
-  const match = /(?:^|[^a-z0-9])s\s?(\d{1,2})(?![0-9a-z])/.exec(source) || /(\d{1,2})\s*(?:사이즈|싸이즈)/.exec(source) || /(?:사이즈|싸이즈|size)\s*(\d{1,2})(?!\d)/.exec(source);
+  const match = /(?:^|[^a-z0-9])s\s?(\d{1,2})(?![0-9a-z])/.exec(source) || /(?<![\d.])(\d{1,2})\s*(?:사이즈|싸이즈|크기)/.exec(source) || /(?:사이즈|싸이즈|크기|size)\s*(\d{1,2})(?!\d)/.exec(source);
   if (!match) return null;
   const size = Number(match[1]);
   return size >= 0 && size <= 12 ? size : null;
@@ -55,6 +56,11 @@ export function readMinCargo(text) {
   const value = Number(match[1].replace(/,/g, ''));
   return value >= 1 && value <= 99999 ? value : null;
 }
+
+// "연료 얼마나 들어가", "how much fuel does it hold": the fuel tanks. Fuel and cargo are both counted in SCU,
+// so a fuel question must never be answered with the cargo hold (find_ship answers it, focus fuel).
+export const FUEL_WORD = /연료|\bfuel\b/i;
+export const CARGO_WORD = /화물|적재|짐칸|상자|박스|컨테이너|그리드|\b(cargo|box|boxes|crate|crates|container|containers|grids?|freight)\b/i;
 
 // "화물 얼마나 실려?", "화물 얼마야", "몇 SCU": how much a ship carries. "얼마" here is an amount, not a price.
 export const CARGO_AMOUNT = /(화물|적재|짐|scu)[^.?!]{0,10}(얼마|몇|많이)|얼마나\s*(실|들어|싣|적재)|몇\s*scu|how much (cargo|can (it|she|the|a|an)\b[^?]{0,24}(carry|hold|haul))|how many scu|cargo (capacity|size|space)/i;

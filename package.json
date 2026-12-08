@@ -19,7 +19,7 @@
     "shipdb:imagery:build": "node scripts/build-ship-imagery.mjs",
     "ai:index": "node scripts/ai/build-ai-indexes.mjs",
     "ai:index:check": "node scripts/ai/build-ai-indexes.mjs --check",
-    "bundle:critical-css": "node scripts/loadout/build-loadout-data.mjs",
+    "loadout:build": "node scripts/loadout/build-loadout-data.mjs",
     "loadout:ko": "node scripts/loadout/build-loadout-ko.mjs",
     "motion:vendor": "node scripts/sync-motion-vendor.mjs",
     "three:vendor": "node scripts/vendor-three.mjs",

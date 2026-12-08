@@ -2206,7 +2206,9 @@
                     authState = { loggedIn: true, user: payload.user, roles: Array.isArray(payload.user.roles) ? payload.user.roles : [],
                         communityTools: payload.features?.communityTools === true, communityConfigured: payload.features?.communityConfigured,
                         communityMember: payload.features?.communityMember === true,
-                        helperTools: payload.features?.helperTools === true, gunModding: payload.features?.gunModding === true, fleetConfigured: payload.features?.fleetConfigured };
+                        helperTools: payload.features?.helperTools === true, gunModding: payload.features?.gunModding === true, fleetConfigured: payload.features?.fleetConfigured,
+                        // VOLT AI(함대원 전용)가 /auth/me 를 다시 부르지 않게 서버가 준 값을 그대로 둔다. 값이 없으면 모른다(undefined).
+                        fleetMember: typeof payload.features?.fleetMember === 'boolean' ? payload.features.fleetMember : undefined };
                     if (changedAccount) {
                         window.clearTimeout(preferencesSaveTimer);
                         window.VOLT_SCHEDULE?.clearRsvpCache?.();
@@ -2945,6 +2947,7 @@
     window.VOLT_APP = { showSection, renderAll,
         // 다른 모듈(VOLT AI)이 /auth/me 를 다시 부르지 않도록 마지막 확인 결과를 읽기 전용 사본으로 준다.
         getAuth: () => ({ status: authStatus, loggedIn: authState.loggedIn, roles: [...(authState.roles || [])], communityMember: authState.communityMember === true,
+            fleetMember: authState.loggedIn ? authState.fleetMember : false,
             communityTools: canUseCommunityTools() }), // wave2b:builds — 빌드 모음이 함선 이름 자료(data/loadout)를 받아도 되는지
         // wave2b:roster — 함대 보유 함선 · 작전 배치가 함선 이름을 쓰기 전에 함선DB 자료를 받게 한다(Promise<boolean>).
         loadShips: () => loadShipData() };

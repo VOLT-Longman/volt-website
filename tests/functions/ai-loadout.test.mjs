@@ -11,7 +11,7 @@ const assets = { fetch: async url => {
     try { return new Response(await readFile(new URL(`../..${path}`, import.meta.url))); }
     catch (_error) { return new Response('missing', { status: 404 }); }
 } };
-const env = () => ({ ...TEST_ENV, VOLT_AI_ENABLED: 'true', ASSETS: assets, DB: createMockDb(), RATE_LIMIT_KV: createMockKV() });
+const env = () => ({ ...TEST_ENV, VOLT_AI_ENABLED: 'true', DISCORD_FLEET_ROLE_ID: '멤버', ASSETS: assets, DB: createMockDb(), RATE_LIMIT_KV: createMockKV() });
 const choice = { kind: 'loadout', ship: 'aegs_avenger_titan', slot: 'A', off: { hardpoint_shield_generator_left: true }, comparison: { overrides: {}, off: {} } };
 
 test('AI rebuilds the selected loadout from game files, ignoring client-supplied performance', async () => {

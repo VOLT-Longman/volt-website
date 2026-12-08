@@ -17,7 +17,8 @@ import { facts, table, note, missing, buildHash } from '../blocks.js';
 import { loadJsonAsset, tryJsonAsset } from '../assets.js';
 import { getEntity, entityName } from '../resolver.js';
 import { isExcludedShip } from '../../ship-catalog-policy.js';
-import { CARGO_AMOUNT } from './words.js';
+import { CARGO_AMOUNT, FUEL_WORD } from './words.js';
+import { shipVariantNote } from './catalog.js';
 
 const INDEX_PATH = '/data/ai/ships.json';
 const CANONICAL_PATH = '/data/canonical/ships-canonical.json';
@@ -82,6 +83,10 @@ const RENT = /렌트|대여|빌리|빌려|렌탈|\b(rent|rental|rentals|renting)
 const SPECS = /스펙|사양|제원|성능|속도|빠르|화물|적재|scu|승무원|몇\s*인|인승|내구|체력|hp|크기|길이|연료|무게|질량|상자|박스|\b(specs?|stats?|speed|fast|cargo|crew|hull|size|length|fuel|mass|weight|box|boxes)\b/i;
 const DRIVE = /퀀텀\s*드라이브|퀀드|quantum drive|\bqd\b/i;
 const ABOUT = /알려|정보|어때|뭐야|뭔가요|소개|설명|tell me|about|info|what is|describe/i;
+// "연료 가격", "연료 어디서 사": the fuel as goods, not how much the ship's tanks hold.
+// "체력 얼마", "hull hp 얼마", "how fast": an amount of a stat, not a price.
+const STAT_AMOUNT = /(체력|내구도?|\bhp|속도|승무원|길이|무게|질량)[^.?!]{0,6}(얼마|몇)|how (much|many) (hull|hp|crew|mass)|how (fast|long|heavy|big|wide|tall)\b/i;
+const FUEL_AS_GOODS = /가격|시세|구매|구입|어디서|파는|판매|\b(price|prices|cost|costs|buy|purchase|sell|sold)\b/i;
 
 export const findShip = defineTool({
   name: 'find_ship',
@@ -96,19 +101,24 @@ export const findShip = defineTool({
   gate: 'community',
   args: {
     ship: { type: 'id', kind: 'ship', required: true },
-    focus: { type: 'enum', values: ['overview', 'buy', 'rent', 'specs', 'drive'], default: 'overview', description: 'what the member asked about; drive = the stock quantum drive and its speed' }
+    focus: { type: 'enum', values: ['overview', 'buy', 'rent', 'specs', 'drive', 'fuel'], default: 'overview', description: 'what the member asked about; drive = the stock quantum drive and its speed; fuel = how much hydrogen and quantum fuel the tanks hold' }
   },
   fast(q) {
     const now = q.of('ship');
     if (now.length > 1) return null; // several ships: compare_ships
     // "화물 얼마나 실려?" asks for an amount, not a price: the specs (ship_cargo answers the hold itself).
-    const cargo = CARGO_AMOUNT.test(q.text);
-    const focus = q.test(RENT) ? 'rent' : cargo ? 'specs' : q.test(BUY) ? 'buy' : q.test(SPECS) ? 'specs' : 'overview';
+    // "퀀텀 연료 얼마야", "수소 연료 얼마나 들어가": how much fuel the tanks hold. Read from the whole message:
+    // "퀀텀 연료" is the name of a good, so the resolver takes it out of the remaining words. "얼마" here is
+    // an amount, not a price, and the answer is the fuel tanks, not the cargo hold.
+    const fuel = FUEL_WORD.test(q.text) && !FUEL_AS_GOODS.test(q.text);
+    const cargo = !fuel && CARGO_AMOUNT.test(q.text);
+    const focus = q.test(RENT) ? 'rent' : fuel ? 'fuel' : cargo || q.test(STAT_AMOUNT) ? 'specs' : q.test(BUY) ? 'buy' : q.test(SPECS) ? 'specs' : 'overview';
     // A part type in the question ("순정 쉴드 hp 얼마야") belongs to the loadout and part tools.
     const aboutParts = q.of('term').some((entity) => /^(part|gun)\./.test(entity.id) && entity.id !== 'part.QuantumDrive');
     // The stock quantum drive: its numbers are stored with the ship, so this tool answers it.
     const drive = q.of('term').some((entity) => entity.id === 'part.QuantumDrive') || q.test(DRIVE);
     if (now.length === 1 && drive && !q.test(BUY)) return { args: { ship: now[0].id, focus: 'drive' }, score: 0.92 };
+    if (now.length === 1 && focus === 'fuel') return { args: { ship: now[0].id, focus }, score: 0.93 };
     if (now.length === 1) {
       if (aboutParts) return { args: { ship: now[0].id, focus: 'overview' }, score: 0.35 };
       if (focus !== 'overview') return { args: { ship: now[0].id, focus }, score: 0.9 };
@@ -149,6 +159,9 @@ export const findShip = defineTool({
       };
     }
     const blocks = [];
+    // "호넷 체력": twelve ships answer to that name. Say which one this card is and name the others.
+    const variant = shipVariantNote(ctx, ship.id, name);
+    if (variant) blocks.push(variant.note);
     const shopColumns = [{ key: 'shop', label: tr('상점', 'Shop') }, { key: 'location', label: tr('위치', 'Location') }, { key: 'price', label: tr('가격', 'Price'), unit: 'aUEC', align: 'right' }];
     const priceDay = view.meta.priceCheckedAt;
     const priceNote = note('limit', priceWindowNote(lang));
@@ -181,6 +194,13 @@ export const findShip = defineTool({
       ];
       blocks.push(facts(name, [...summary, ...detail], lang));
       if (!ship.flightReady) blocks.push(note('warning', tr('이 함선은 아직 게임에서 탈 수 있는 상태로 표시되어 있지 않습니다.', 'This ship is not marked as flyable in game yet.')));
+    }
+    if (focus === 'fuel') {
+      blocks.push(facts(tr(`${name} · 연료통 용량`, `${name} · fuel tanks`), [
+        { label: tr('수소 연료', 'Hydrogen fuel'), value: ship.hydrogenScu, unit: 'SCU' },
+        { label: tr('퀀텀 연료', 'Quantum fuel'), value: ship.quantumScu, unit: 'SCU' }
+      ], lang));
+      blocks.push(note('info', tr('연료통에 들어가는 양입니다(게임 파일 값). 화물칸 크기나 연료 가격이 아닙니다.', 'How much the fuel tanks hold (game-file values). This is not the cargo hold and not a fuel price.')));
     }
     if (focus === 'drive') {
       const drive = ship.drive;
@@ -216,6 +236,13 @@ export const findShip = defineTool({
     }
     if (['overview', 'buy', 'rent'].includes(focus)) sources.push({ label: tr('UEX 함선 가격', 'UEX ship prices'), url: buildHash('market', { tab: 'ships' }) });
     const others = (ctx.alternatives?.ship || []).filter((item) => item.id !== ship.id).slice(0, 2);
+    // The other ships of a shared name are offered with the same question, not as a bare overview.
+    const ask = (item) => (focus === 'buy' ? tr(`${item.name} 어디서 사?`, `Where can I buy the ${item.name}?`)
+      : focus === 'rent' ? tr(`${item.name} 대여는 얼마야?`, `How much is it to rent the ${item.name}?`)
+        : focus === 'fuel' ? tr(`${item.name} 연료 용량`, `How much fuel does the ${item.name} hold?`)
+          : focus === 'specs' ? tr(`${item.name} 사양 알려줘`, `Show the specs of the ${item.name}`)
+            : focus === 'drive' ? tr(`${item.name} 퀀텀 드라이브`, `Quantum drive of the ${item.name}`)
+              : tr(`${item.name} 알려줘`, `Tell me about the ${item.name}`));
 
     return {
       status: 'ok', blocks, sources, freshness,
@@ -231,7 +258,7 @@ export const findShip = defineTool({
         { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }
       ],
       suggestions: [
-        ...others.map((item) => tr(`${item.name} 알려줘`, `Tell me about the ${item.name}`)),
+        ...others.map(ask),
         focus !== 'buy' ? tr(`${name} 어디서 사?`, `Where can I buy the ${name}?`) : tr(`${name} 대여는 얼마야?`, `How much is it to rent the ${name}?`),
         focus !== 'specs' ? tr(`${name} 사양 알려줘`, `Show the specs of the ${name}`) : tr(`${name} 대여는 얼마야?`, `How much is it to rent the ${name}?`)
       ].slice(0, 3),

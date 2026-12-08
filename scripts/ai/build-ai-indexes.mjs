@@ -179,6 +179,7 @@ const SLANG = {
     },
     mineral: {
         Raw_Quantainium: ['quantanium', 'quantainium', '퀀타', '콴타', '퀀텀늄', '퀀타니엄'],
+        Ore_Gold: ['골드'],   // "골드 어디서 캐": the ore, not only the refined good
     },
     place: {
         Stanton3_Area18: ['에어리어18', '에리어18', 'a18'],
@@ -291,7 +292,8 @@ const TERMS = {
 const ALIAS_STOP = new Set(['블랙', '레드', '블루', '스틸', '화이트', '그린', '옐로', '맥스', '화물', '무기', '함선', '채광', '무역', '임무', '미션',
     '추천', '어디', '시세', '평판', '가격', '스타', '알파', '베타', '감마', '델타', '오메가', '에메랄드', '포스', '익스페디션', '레스큐', '메딕', '투어링', '유틸리티', '슈퍼', '인터셉터', '리미티드', '점프', '스타', '러너', '카고', '퍼스널', '트랙터', '파이럿', '고스트', '트래커',
     'black', 'red', 'blue', 'steel', 'max', 'base', 'star', 'the', 'mk', 'ii', 'alpha', 'beta', 'gamma', 'delta', 'omega', 'force', 'cargo', 'local', 'priority',
-    'expedition', 'medic', 'utility', 'touring', 'scout', 'tractor', 'personnel', 'explorer', 'emerald', 'edition', 'pirate', 'station', 'standing', 'super', 'jump', 'runner', 'limited', 'interceptor', 'ghost', 'tracker', 'rescue']);
+    'expedition', 'medic', 'utility', 'touring', 'scout', 'tractor', 'personnel', 'explorer', 'emerald', 'edition', 'pirate', 'station', 'standing', 'super', 'jump', 'runner', 'limited', 'interceptor', 'ghost', 'tracker', 'rescue',
+    'hull']);   // "hull HP of the Polaris" is the ship's hull, not the MISC Hull A / B / C ("hull a", "hull c" still resolve)
 
 const KIND_ORDER = ['ship', 'commodity', 'mineral', 'material', 'system', 'place', 'region', 'faction', 'scope', 'rank', 'mtype', 'part', 'weapon', 'armor', 'attachment', 'blueprint', 'maker', 'term', 'site'];
 const KIND_FILES = {
@@ -331,6 +333,19 @@ function makeNameIndex() {
     function freeze() {
         const order = new Map(KIND_ORDER.map((kind, index) => [kind, index]));
         entities.sort((a, b) => order.get(a.kind) - order.get(b.kind));
+        // A part (or its blueprint) named like the category word of another kind of thing — the S3 shield generator
+        // "ARMOR" against 아머 / armor = personal armour. The bare word stays the category; the part answers to its
+        // name together with a word of its own type ("아머 실드", "armor shield generator").
+        const termKeys = new Map();
+        for (const entity of entities) if (entity.kind === 'term') for (const [key, rank] of entity.keys) if (rank <= 1) termKeys.set(key, entity.id);
+        for (const entity of entities) {
+            if (!entity.typeTerm || !TERMS[entity.typeTerm]) continue;
+            const clash = [...entity.keys.keys()].filter((key) => termKeys.has(key) && termKeys.get(key) !== entity.typeTerm);
+            if (!clash.length) continue;
+            for (const key of clash) entity.keys.delete(key);
+            const [typeKo, typeEn, typeWords] = TERMS[entity.typeTerm];
+            for (const name of [entity.ko, entity.en]) if (name) for (const word of [typeKo, typeEn, ...typeWords]) put(entity, `${name} ${word}`, 1);
+        }
         const byKey = new Map();
         entities.forEach((entity, index) => {
             for (const [key, rank] of entity.keys) {
@@ -354,21 +369,47 @@ function makeNameIndex() {
             }
         });
         const keys = [...byKey.keys()].sort();   // UTF-16 code unit order: the matcher's binary search relies on it
+        // A wording is "vague" when it does not single out one entity of a kind: the best owners are equally good
+        // (호넷, 커틀러스, f7c-m: every owner got it by rule), or the best owner is one ship of a series rather than the
+        // ship the others are editions of (허큘리스 is listed for the C2, but the A2 and M2 are Hercules too; "gladius" is
+        // the Gladius, and Gladius Valiant only adds to that name). The resolver reports it so a tool can ask or say which one it used.
+        const editionOf = (other, base) => (base.family || []).some((name, n) => name && (other.family?.[n] || '').length > name.length && other.family[n].startsWith(name));
+        const vagueKey = (kept) => {
+            const byKind = new Map();
+            for (const owner of kept) {
+                const kind = entities[owner[1]].kind;
+                if (!byKind.has(kind)) byKind.set(kind, []);
+                byKind.get(kind).push(owner);
+            }
+            for (const [kind, list] of byKind) {
+                if (list.length < 2 || kind === 'term' || kind === 'site') continue;
+                if (kind !== 'ship') { if (list[0][0] === list[1][0]) return true; continue; }
+                // The ship every other owner is an edition of, if it is among the best owners: it goes first (발리스타 = the Ballista).
+                const base = list.find((owner) => owner[0] === list[0][0] && !entities[owner[1]].marked && list.every((other) => other === owner || editionOf(entities[other[1]], entities[owner[1]])));
+                if (!base) return true;
+                if (base !== list[0]) { kept.splice(kept.indexOf(base), 1); kept.splice(kept.indexOf(list[0]), 0, base); }
+            }
+            return false;
+        };
+        const vague = new Set();
         const refs = keys.map((key) => {
             const list = byKey.get(key).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
             // A rule-made alias shared by many entities says nothing: keep official and curated owners only.
             const strong = list.filter(([rank]) => rank < 2);
             const kept = strong.length ? [...strong, ...(list.length - strong.length <= MAX_SHARED ? list.filter(([rank]) => rank >= 2) : [])] : list.length > MAX_SHARED ? [] : list;
+            if (kept.length > 1 && vagueKey(kept)) vague.add(key);
             const ids = kept.map(([, index]) => index);
             return ids.length === 1 ? ids[0] : ids;
         });
         const live = keys.map((_, i) => i).filter((i) => !(Array.isArray(refs[i]) && !refs[i].length));
         const counts = KIND_ORDER.map((kind) => [kind, entities.filter((entity) => entity.kind === kind).length, KIND_FILES[kind]]);
+        const k = live.map((i) => keys[i]);
         return {
             kinds: counts,
             e: entities.map((entity) => (entity.x ? [entity.id, entity.ko, entity.en, entity.x] : [entity.id, entity.ko, entity.en])),
-            k: live.map((i) => keys[i]),
+            k,
             r: live.map((i) => refs[i]),
+            v: k.map((key, i) => (vague.has(key) ? i : -1)).filter((i) => i >= 0),
         };
     }
     return { add, put, freeze, entities };
@@ -526,17 +567,31 @@ function buildShips(R, names) {
         const shortKo = koMaker.has(`${ship.manufacturer}\n${ship.nameKo.split(' ')[0]}`) ? ship.nameKo.split(' ').slice(1).join(' ') : ship.nameKo;
         const shortEn = lo && enMaker.has(`${ship.manufacturer}\n${lo.name.split(' ')[0]}`) ? lo.name.split(' ').slice(1).join(' ') : '';
         entity.typoKeys = new Set([normalizeName(shortKo)]);
+        const unmarked = (name) => name.replace(/\bMk\s+(I{1,3}|IV|V)\b/g, '');
+        // The name a series is told apart by, Korean and English: see vagueKey() in freeze().
+        entity.family = [normalizeName(unmarked(shortKo)), normalizeName(unmarked(shortEn))];
+        entity.marked = unmarked(shortKo) !== shortKo;   // "오로라 Mk II" is one mark of the Aurora, not the ship its editions add to
         for (const name of [shortKo, shortEn]) {
             if (!name) continue;
             names.put(entity, name, 2);
-            names.put(entity, name.replace(/\bMk\s+(I{1,3}|IV|V)\b/g, ''), 2);
+            names.put(entity, unmarked(name), 2);
             const words = name.split(' ').filter(Boolean);
             if (words.length > 1) {
                 names.put(entity, words[words.length - 1], 2);                                   // 타우러스, 안드로메다
                 if (HANGUL.test(words[0]) && words.length === 2) names.put(entity, words[0][0] + words[1], 2);   // 커 + 블랙
             }
+            // "슈퍼 호넷" from "F7C-M 슈퍼 호넷 Mk I": the name without its leading model code, with and without the mark.
+            if (words.length > 2 && /^(?=[\w-]*[A-Za-z])(?=[\w-]*\d)[\w-]+$/.test(words[0])) {
+                names.put(entity, words.slice(1).join(' '), 2);
+                names.put(entity, unmarked(words.slice(1).join(' ')), 2);
+            }
             // Every word of the name: model codes (C2, F7C-M, M50) and series words (커틀러스, 허큘리스, Hornet) that several ships share.
             for (const word of words) names.put(entity, word, 2);
+        }
+        // "mk2" / "mk1" as members type the mark: every key that ends in "Mk II" / "Mk I" also answers to the digit.
+        for (const [key, rank] of [...entity.keys]) {
+            const marked = /^(.+)mk(ii|i)$/.exec(key);
+            if (marked) names.put(entity, `${marked[1]}mk${marked[2].length}`, Math.max(rank, 1));
         }
         return [
             ship.id, ship.nameKo, en, ship.manufacturer, role, role.split(' / ').map((part) => roleKo[part] || part).join(' / '), ship.career || '', ship.size || '', ship.platform || '',
@@ -569,6 +624,12 @@ function buildShips(R, names) {
 function buildShipLoadouts(R) {
     const items = R.json('data/loadout/items.json').items;
     const ko = R.json('data/loadout/ko.json').names;
+    // A craft carried on a docking collar (the Constellation's P-52 Merlin) is a ship of its own in the game data: it has
+    // its own loadout record. Its parts are not the carrier's, so the walk stops there and the craft is listed under `docked`.
+    // A vehicle item with no ship record of its own (the Drake command module of the Caterpillar and Ironclad, which
+    // holds that ship's quantum drive, power plants and shields) is part of the ship and is walked like any other slot.
+    const shipByClass = new Map(R.json('data/loadout/index.json').ships.filter((ship) => ship.volt && ship.cls).map((ship) => [String(ship.cls).toLowerCase(), ship.volt]));
+    const dockedCraft = (slot) => (items[slot.item]?.type === 'NOITEM_Vehicle' ? shipByClass.get(String(items[slot.item].cls || '').toLowerCase()) || null : null);
     const types = [];
     const typeIndex = (type) => { let at = types.indexOf(type); if (at < 0) { at = types.length; types.push(type); } return at; };
     const table = [];
@@ -584,27 +645,34 @@ function buildShipLoadouts(R) {
     const ships = {};
     for (const [, ship] of R.folder('data/loadout/ships')) {
         if (!ship.volt) continue;
-        const fitted = new Map();
+        const fitted = new Map();   // "guid|module guid" → count
         const slots = new Map();
-        const walk = (list, top) => {
+        const docked = [];
+        const walk = (list, top, module) => {
             for (const slot of list || []) {
                 if (top) {
                     const key = `${(slot.acc || []).map((rule) => rule.type).filter(Boolean).join('+')}|${slot.min}|${slot.max}`;
                     slots.set(key, (slots.get(key) || 0) + 1);
                 }
-                if (slot.item && items[slot.item]) fitted.set(slot.item, (fitted.get(slot.item) || 0) + 1);
-                walk(slot.ch, false);
+                const craft = dockedCraft(slot);
+                if (craft) { if (craft !== ship.volt && !docked.includes(craft)) docked.push(craft); continue; }
+                if (slot.item && items[slot.item]) { const key = `${slot.item}|${module}`; fitted.set(key, (fitted.get(key) || 0) + 1); }
+                // Below a vehicle item that is not a ship of its own (the Drake command module): still this ship's parts, marked with the module.
+                walk(slot.ch, false, items[slot.item]?.type === 'NOITEM_Vehicle' ? slot.item : module);
             }
         };
-        walk(ship.slots, true);
+        walk(ship.slots, true, '');
         ships[ship.volt] = [
             [...slots.entries()].map(([key, count]) => { const [accepts, min, max] = key.split('|'); return [accepts, Number(min), Number(max), count]; }),
-            [...fitted.entries()].map(([guid, count]) => [itemIndex(guid), count]),
+            [...fitted.entries()].map(([key, count]) => { const [guid, module] = key.split('|'); return module ? [itemIndex(guid), count, itemIndex(module)] : [itemIndex(guid), count]; }),
+            ...(docked.length ? [docked] : []),
         ];
     }
     return {
-        note: 'Default (factory) fit only. slots = top-level hardpoints by what they accept; fitted = every part in the default fit, including parts mounted on turrets and gimbals.',
-        shipCols: ['slots', 'fitted'], slotCols: ['accepts', 'minSize', 'maxSize', 'count'], fittedCols: ['item', 'count'],
+        note: 'Default (factory) fit only. slots = top-level hardpoints by what they accept; fitted = every part in the default fit, including parts mounted on turrets and gimbals. A craft carried on a docking collar that has a loadout record of its own (P-52 Merlin, P-72 Archimedes, Skylark) is not part of the fit: its parts are left out and its ship id is listed under docked (third entry of a ship row, present only for such ships).',
+        shipCols: ['slots', 'fitted', 'docked'], slotCols: ['accepts', 'minSize', 'maxSize', 'count'],
+        // module = the item (a detachable module that is not a ship of its own, e.g. the Drake command module) the part sits on; absent for parts on the hull.
+        fittedCols: ['item', 'count', 'module'],
         itemCols: ['guid', 'type', 'size', 'ko', 'en', 'sub'],
         types, items: table, ships,
     };
@@ -658,6 +726,7 @@ function buildParts(R, names) {
             if (seen.has(dupe)) continue;
             seen.add(dupe);
             const entity = names.add('part', guid, koName, item.name, type);
+            entity.typeTerm = `part.${type}`;
             if (item.short && item.short !== item.name) names.put(entity, item.short, 2);
             for (const name of [koName, item.name]) { const words = name.split(' '); if (words.length > 1) names.put(entity, words[0], 2); }   // "옴니스키" from "옴니스키 III 캐논"
             // "판터 리피터" from "CF-337 판터 리피터": the name without its leading model code, unless what is left is only type words.
@@ -970,6 +1039,7 @@ function buildBlueprints(R, names) {
         if (bp.name) {
             const entity = names.add('blueprint', bp.id, ko, en, kind);
             entity.typo = false;
+            if (type.type) entity.typeTerm = `part.${type.type}`;
             if (kind !== 'armor') for (const name of [ko, en]) { const words = name.split(' '); if (words.length > 1) names.put(entity, words[0], 2); }
         }
         return [bp.id, ko, en, kind, type.type || '', type.sub || '', bp.z ?? null, bp.g ?? null, bp.m ?? -1, bp.r, bp.d ? 1 : 0, bpPools[index], bp.noOutput ? '' : outputClass(bp)];
@@ -1410,7 +1480,7 @@ export function buildAll() {
     const files = new Map();
     const header = (file, sources) => ({ schema: SCHEMA, file, gameVersion, builtAt: stampedAt, sources });
     files.set('names.json', { ...header('names.json', Object.fromEntries(Object.entries(allSources).sort(([a], [b]) => (a < b ? -1 : 1)))),
-        note: 'Resolver index. e = entities in kind order (kinds = [kind, count, topic file]); k = sorted normalised keys; r[i] = entity number or list of numbers for k[i], best first. Matching rule: docs/volt-ai-data.md.',
+        note: 'Resolver index. e = entities in kind order (kinds = [kind, count, topic file]); k = sorted normalised keys; r[i] = entity number or list of numbers for k[i], best first; v = positions in k of vague wordings (several entities of one kind and none singled out: a series word such as 호넷, 커틀러스). Matching rule: docs/volt-ai-data.md.',
         entityCols: ['id', 'ko', 'en', 'extra'], ...names.freeze() });
     for (const [file, { body, sources }] of out) files.set(file, { ...header(file, sources), ...body });
     shards.forEach((shard, n) => { const file = `missions/d${String(n).padStart(2, '0')}.json`; files.set(file, { ...header(file, missionSources), ...shard }); });

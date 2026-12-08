@@ -1,6 +1,6 @@
 import { reserveAiUsage } from '../../_shared/security-store.js';
 import { json, error, readJson } from '../../_shared/http.js';
-import { requireMember } from '../../_shared/rbac.js';
+import { requireFleetMember } from '../../_shared/rbac.js';
 import { checkRateLimit } from '../../_shared/rate-limit.js';
 import { validateAiContext } from '../../_shared/ai-loadout.js';
 import { validateJourneyContext } from '../../_shared/ai-journey.js';
@@ -56,19 +56,27 @@ function commitUsage(env, waitUntil, keys, usage, meta, estCost, failed) {
 }
 
 // An answer that needed neither a lookup nor a model (the guide, a fixed refusal, a greeting) is free:
-// it is not counted against the member's or the site's daily limit. Only how it was reached is
-// tallied, in one KV write, inside the day's value. Never text, never a user id.
+// it is not counted against the member's or the site's daily limit, so nothing but the per-minute
+// limit bounds how many there are. Their KV writes therefore have a ceiling of their own: at most
+// FREE_TALLY_WRITES_PER_DAY a day for the whole site (one atomic D1 counter decides; past it nothing
+// is read from or written to KV). Worst case a day: 200 counted answers x 3 writes + 100 = 700, under
+// the 1,000 writes of the KV Free plan. The tally lives in a key of its own so that it can never put
+// back an old request count or cost into the day's value that commitUsage writes.
+// Only how the answer was reached is tallied. Never text, never a user id. Best effort: when the sum
+// in the key equals the ceiling, later free answers of that day were not counted.
+export const FREE_TALLY_WRITES_PER_DAY = 100;
 function commitFreeAnswer(env, waitUntil, keys, meta) {
   if (!env.RATE_LIMIT_KV) return;
-  const dayKey = `ai_usage:d:${keys.day}`;
   const write = async () => {
-    const tally = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+    const gate = await checkRateLimit(env, `ai_free_tally:${keys.day}`, { limit: FREE_TALLY_WRITES_PER_DAY, windowSeconds: 86400 });
+    if (gate.limited) return;
+    const freeKey = `ai_usage:free:${keys.day}`;
     let before = null;
-    try { before = await env.RATE_LIMIT_KV.get(dayKey, { type: 'json' }); } catch (_error) { before = null; }
-    const outcome = tally(before?.outcome);
+    try { before = await env.RATE_LIMIT_KV.get(freeKey, { type: 'json' }); } catch (_error) { before = null; }
+    const outcome = before?.outcome && typeof before.outcome === 'object' && !Array.isArray(before.outcome) ? before.outcome : {};
     const how = String(meta.outcome).replace(/[^a-z:_-]/gi, '').slice(0, 40) || 'unknown';
     outcome[how] = (Number(outcome[how]) || 0) + 1;
-    await env.RATE_LIMIT_KV.put(dayKey, JSON.stringify({ count: Number(before?.count) || 0, cost: Number(before?.cost) || 0, outcome, mode: tally(before?.mode) }), { expirationTtl: 60 * 60 * 48 });
+    await env.RATE_LIMIT_KV.put(freeKey, JSON.stringify({ outcome }), { expirationTtl: 60 * 60 * 48 });
   };
   waitUntil(write().catch(() => {}));
 }
@@ -102,9 +110,13 @@ function limited(message, code) {
 
 export async function onRequestPost({ request, env, waitUntil }) {
   const config = readAiConfig(env);
-  if (!config.enabled) return error('VOLT AI가 비활성화되어 있습니다.', 503);
+  // code 'off' 는 화면이 "꺼져 있음"과 "잠시 응답 불가"(그 밖의 503)를 문구 대신 이 값으로 구분하게 한다.
+  if (!config.enabled) return json({ error: 'VOLT AI가 비활성화되어 있습니다.', code: 'off' }, { status: 503 });
 
-  const session = await requireMember(request, env);
+  // 함대원 역할이 있어야 한다(로그인만으로도, 다른 Discord 역할로도 안 된다). /data/ai/* 파일과 같은 기준이다:
+  // 401 로그인 안 함, 403 함대원 역할 없음(역할을 잃은 회원 포함), 503 함대원 역할 연결이 설정되지 않음.
+  // 도구는 env.ASSETS 로 파일을 읽어 사이트 미들웨어를 거치지 않으므로, 이 한 줄이 그 자료의 관문이다.
+  const session = await requireFleetMember(request, env);
   if (session instanceof Response) return session;
 
   // 사용자별 분당 제한 — 실패 여부와 무관하게 소비한다(남용 억제).

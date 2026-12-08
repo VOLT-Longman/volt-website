@@ -35,17 +35,23 @@ export const compareShips = defineTool({
   args: {
     ships: { type: 'id', kind: 'ship', list: 4, required: true },
     focus: { type: 'enum', values: ['compare', 'buy'], default: 'compare', description: 'buy = where each of the ships is sold, cheapest ship first' },
-    choose: { type: 'enum', values: ['f7c'], description: 'f7c = the member wrote "F7C" without a variant: ask which one' }
+    choose: { type: 'enum', values: ['f7c', 'variant'], description: 'f7c = the member wrote "F7C" without a variant: ask which one; variant = a name several ships share: ask which of `among`' },
+    among: { type: 'id', kind: 'ship', list: 12, description: 'with choose = variant: the ships the member has to choose from' }
   },
   fast(q) {
-    // Spoken names the index may not hold ("머라우더") and a bare "F7C" (ten variants): see compare-combat.js.
+    // Spoken names the index may not hold ("머라우더"), a bare "F7C" (ten variants) and any other name
+    // that several ships share ("f7c-m", "슈퍼 호넷", "커틀러스"): see compare-combat.js.
     const asked = readCompareQuestion(q);
     if (asked.chooseF7c) return { args: { ships: asked.ships.slice(0, 3), choose: 'f7c' }, score: 0.9 };
+    if (asked.among) return { args: { ships: asked.ships.slice(0, 3), choose: 'variant', among: asked.among }, score: 0.9 };
+    // Two names, each shared by several ships, and no other ship: both lists, no comparison of a guess.
+    if (asked.unclear) return { args: { ships: asked.unclear[0].variants.slice(0, 1), choose: 'variant', among: asked.unclear.flatMap((item) => item.variants).slice(0, 12) }, score: 0.9 };
     const now = asked.ships;
     const buys = BUY_WORDS.test(q.text);
-    // The answer to "which F7C?": that variant against the ships asked about before.
+    // The answer to "which one?": that variant against the ships asked about before.
     const pending = q.prevCall('compare_ships');
-    if (pending?.choose === 'f7c' && now.length === 1 && now[0].startsWith('f7c-') && Array.isArray(pending.ships)) {
+    const answersPending = pending?.choose === 'f7c' ? now[0]?.startsWith('f7c-') : pending?.choose === 'variant' && Array.isArray(pending.among) && pending.among.includes(now[0]);
+    if (answersPending && now.length === 1 && Array.isArray(pending.ships) && !(pending.among || []).includes(pending.ships[0])) {
       return { args: { ships: [...pending.ships.filter((id) => id !== now[0]).slice(0, 3), now[0]] }, score: 0.92 };
     }
     if (now.length >= 2) {
@@ -70,14 +76,30 @@ export const compareShips = defineTool({
     const lang = ctx.lang;
     const tr = wording(lang);
     const quotes = await vehicleQuotes(ctx);
-    if (args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'))) {
-      const known = args.ships.filter((id) => view.get(id));
-      const choices = view.list.map((ship) => ship.id).filter((id) => id.startsWith('f7c-'));
+    const asksF7c = args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'));
+    const asksVariant = args.choose === 'variant' && Array.isArray(args.among) && args.among.length > 1;
+    if (asksF7c || asksVariant) {
+      const choices = (asksF7c ? view.list.map((ship) => ship.id).filter((id) => id.startsWith('f7c-')) : args.among).filter((id) => view.get(id));
+      // Two shared names and no other ship: nothing is compared, the member is shown what each name could be.
+      const nothingSure = asksVariant && args.among.includes(args.ships[0]);
+      const known = nothingSure ? [] : args.ships.filter((id) => view.get(id) && !choices.includes(id));
+      if (nothingSure && choices.length) {
+        const answer = tr('적어 주신 이름마다 맞는 기종이 여러 가지라서 비교하지 않았어요. 아래에서 기종을 골라 정확한 이름으로 다시 물어봐 주세요.',
+          'Each name you wrote fits several ships, so nothing was compared. Pick the ships below and ask again with their full names.');
+        return {
+          status: 'ok', answer,
+          blocks: [note('info', answer), list(tr('그 이름에 맞는 기종', 'Ships those names fit'), choices.map((id) => ({ title: shortShipName(view.get(id), lang) })))],
+          facts: {}, ...shipSources(view, lang),
+          links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }],
+          suggestions: choices.length >= 2 ? [tr(`${shortShipName(view.get(choices[0]), lang)} vs ${shortShipName(view.get(choices[choices.length - 1]), lang)} 비교`, `${shortShipName(view.get(choices[0]), lang)} vs ${shortShipName(view.get(choices[choices.length - 1]), lang)}`)] : [],
+          entities: []
+        };
+      }
       if (known.length && choices.length) {
         const ask = f7cQuestion({ ships: known, choices, nameOf: (id) => shortShipName(view.get(id), lang), lang });
         return {
           status: 'ok', answer: ask.answer,
-          blocks: [note('info', ask.answer), list(tr('F7C 호넷 기종', 'F7C Hornet variants'), ask.items)],
+          blocks: [note('info', ask.answer), list(ask.title, ask.items)],
           facts: {}, ...shipSources(view, lang),
           links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }],
           suggestions: ask.suggestions,

@@ -28,10 +28,12 @@ async function mockMapTextures(page) {
     });
 }
 
-async function mockApi(page, { loggedIn = true, community = loggedIn, communityMember = community, configured = true, fleet = false, roles = TEST_USER.roles } = {}) {
+// fleetMember: 함대원 역할 그 자체(서버의 features.fleetMember). 도구 공개 스위치(helperTools 등)와 따로 간다.
+// VOLT AI 화면은 이 값으로만 함대원을 가린다. 기본값은 역할이 있는 로그인 계정이면 함대원이다(기존 스펙의 전제).
+async function mockApi(page, { loggedIn = true, community = loggedIn, communityMember = community, configured = true, fleet = false, roles = TEST_USER.roles, fleetMember = fleet || (loggedIn && roles.length > 0) } = {}) {
     await page.route('**/api/tool-access', route => route.fulfill({ json: { community: false, helpers: false } }));
     await page.route(/\/auth\/me(?:\?.*)?$/, (route) => route.fulfill({
-        json: loggedIn ? { logged_in: true, user: { ...TEST_USER, roles }, features: { communityTools: community, communityConfigured: configured, communityMember, helperTools: fleet, gunModding: fleet, starmap: fleet, fleetConfigured: true } } : { logged_in: false, features: { communityTools: community, communityConfigured: configured, helperTools: false, gunModding: false, starmap: false, fleetConfigured: true } },
+        json: loggedIn ? { logged_in: true, user: { ...TEST_USER, roles }, features: { communityTools: community, communityConfigured: configured, communityMember, helperTools: fleet, gunModding: fleet, starmap: fleet, fleetMember: loggedIn && fleetMember === true, fleetConfigured: true } } : { logged_in: false, features: { communityTools: community, communityConfigured: configured, helperTools: false, gunModding: false, starmap: false, fleetConfigured: true } },
     }));
     // wave1:patch-status — RSI 서버 상태 칩(/api/status). 상태별 검사는 tests/smoke/wave1-patch-status.spec.js 가 덮어쓴다.
     await page.route('**/api/status', (route) => route.fulfill({ json: { state: 'operational', incident: null, checkedAt: '2026-12-03T12:40:00.000Z', stale: false, source: 'https://status.robertsspaceindustries.com/' } }));

@@ -13,7 +13,7 @@ const assets = { fetch: async url => {
     catch (_error) { return new Response('missing', { status: 404 }); }
 } };
 const base = { kind: 'journey', origin: 'trade', shipId: 'avenger-titan', loadout: { kind: 'loadout', ship: 'aegs_avenger_titan', slot: 'A', off: { hardpoint_shield_generator_left: true } }, mode: 'buy', cargoScu: 8, budget: 500, quantity: 8, commodityId: 1, buyTerminal: 101, sellTerminal: 102, crafts: [], mineralId: 'Ore_Gold', locationId: null };
-const env = () => ({ ...TEST_ENV, VOLT_AI_ENABLED: 'true', ASSETS: assets, DB: createMockDb(), RATE_LIMIT_KV: createMockKV() });
+const env = () => ({ ...TEST_ENV, VOLT_AI_ENABLED: 'true', DISCORD_FLEET_ROLE_ID: '멤버', ASSETS: assets, DB: createMockDb(), RATE_LIMIT_KV: createMockKV() });
 const priceRows = () => [
     { id_commodity: 1, commodity_name: 'Gold', id_terminal: 101, terminal_name: 'Port A', price_buy: 100, scu_buy: 7, date_modified: Math.floor(Date.now() / 1000) },
     { id_commodity: 1, commodity_name: 'Gold', id_terminal: 102, terminal_name: 'Port B', price_sell: 180, scu_sell: 6, date_modified: Math.floor(Date.now() / 1000) },
