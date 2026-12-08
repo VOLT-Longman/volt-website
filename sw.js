@@ -102,7 +102,7 @@ self.addEventListener('fetch', (event) => {
         || url.pathname.startsWith('/data/canonical/') || url.pathname.startsWith('/data/loadout/')
         || url.pathname === '/data/ship-live-stats.js' || url.pathname === '/data/ship-market.js'
         || url.pathname === '/data/gear/models.json' || url.pathname === '/data/gear/attachments.json'
-        || url.pathname.startsWith('/data/starmap/')) return;
+        || url.pathname.startsWith('/data/starmap/') || url.pathname.startsWith('/data/ai/')) return;
     // Range 부분 요청(미션 컨트롤 콘솔의 레이어 헤더 조회)은 SW 우회 —
     // Cache API는 206을 저장하지 못하고, cache-first가 응답을 고정하면 syncedAt이 낡는다.
     if (request.headers.get('range')) return;

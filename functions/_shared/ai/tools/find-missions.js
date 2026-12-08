@@ -16,7 +16,7 @@ export const HAULERS = new Set(['Lawful_CovalexShipping', 'Lawful_RedWindLinehau
 const ILLEGAL = /불법|범죄|\b(illegal|unlawful|criminal)\b/i;
 const LEGAL = /합법|\b(legal|lawful)\b/i;
 const SHIP_REWARD = /(배|함선|우주선|탑승\s*장비|탈것)\s*(를|을)?\s*(주는|주나|줌|줘|받는|보상)|\b(reward|award|give|get)s?\b[^.?!]{0,24}\b(ships?|vehicles?)\b|\b(ships?|vehicles?)\b[^.?!]{0,16}\b(rewards?|as a reward)\b/i;
-const BLUEPRINT_REWARD = /(설계도|도면)\s*(를|을)?\s*(주는|주나|줌|보상)|\bblueprints?\b[^.?!]{0,16}\b(rewards?)\b|\b(reward|award|give|drop)s?\b[^.?!]{0,16}\bblueprints?\b/i;
+const BLUEPRINT_REWARD = /(설계도|청사진|도면)\s*(를|을)?\s*(주는|주나|줌|보상)|\bblueprints?\b[^.?!]{0,16}\b(rewards?)\b|\b(reward|award|give|drop)s?\b[^.?!]{0,16}\bblueprints?\b/i;
 const TOP_PAY = /(제일|가장|최고|최대|많이)[^.?!]{0,14}(보수|보상금|돈|벌|수익)|(보수|보상금|돈)[^.?!]{0,10}(제일|가장|많이|높은|최고)|\b(highest|most|best|top|biggest)\b[^.?!]{0,20}\b(pay|paying|paid|payout|reward|fixed-pay)\b/i;
 const TOP_REP = /(제일|가장|최고|많이)[^.?!]{0,14}평판|평판[^.?!]{0,10}(제일|가장|많이|높은)|\b(most|highest|best)\b[^.?!]{0,16}\b(rep|reputation|standing)\b/i;
 // Mission types members name without the full wording of the Korean patch ("현상금" for "현상금 사냥").
@@ -143,7 +143,7 @@ export const findMissions = defineTool({
       args.place ? name('place', args.place) : '',
       args.legal === 'illegal' ? tr('불법', 'illegal') : args.legal === 'legal' ? tr('합법', 'legal') : '',
       wantedType ? pickName(lang, file.types[typeNumber]?.[1], file.types[typeNumber]?.[2], wantedType) : '',
-      args.reward === 'blueprint' ? tr('설계도 보상', 'blueprint reward') : ''
+      args.reward === 'blueprint' ? tr('청사진 보상', 'blueprint reward') : ''
     ].filter(Boolean);
     const title = conditions.length ? tr(`${conditions.join(' · ')} 임무`, `Missions: ${conditions.join(' · ')}`) : tr('임무', 'Missions');
     const chips = {
@@ -171,7 +171,7 @@ export const findMissions = defineTool({
     const summary = [
       { label: tr('조건에 맞는 임무', 'Matching contracts'), value: rows.length, unit: tr('개', ''), note: tr(`전체 ${file.rows.length.toLocaleString('ko-KR')}개 중`, `of ${file.rows.length.toLocaleString('en-US')} in the game files`) },
       ...(args.legal ? [] : [{ label: tr('그중 불법', 'Illegal among them'), value: illegal, unit: tr('개', '') }]),
-      ...(args.reward === 'blueprint' ? [] : [{ label: tr('설계도를 주는 임무', 'Award blueprints'), value: withBlueprint, unit: tr('개', '') }]),
+      ...(args.reward === 'blueprint' ? [] : [{ label: tr('청사진을 주는 임무', 'Award blueprints'), value: withBlueprint, unit: tr('개', '') }]),
       { label: tr('보수 금액이 게임 자료에 있는 임무', 'Pay amount is in the game data'), value: fixed.length, unit: tr('개', ''), note: tr('나머지는 게임 안에서 계산됨', 'the rest is calculated in game') }
     ];
     const blocks = [facts(title, summary, lang)];

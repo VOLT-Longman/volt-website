@@ -125,7 +125,7 @@ export function priceCell(value, lang) {
 
 export function shipSources(view, lang, { prices = false } = {}) {
   const tr = wording(lang);
-  const out = gameSource(view, lang, tr('VOLT 함선DB · 게임 파일 사양', 'VOLT ShipDB · specs from game files'), 'ships');
+  const out = gameSource(view, lang, tr('VOLT 함선DB · 게임 파일 사양', 'VOLT Ship DB · specs from game files'), 'ships');
   if (prices) out.sources.push({ label: tr('UEX 함선 구매·대여 보고', 'UEX vehicle purchase and rental reports'), url: buildHash('market', { tab: 'ships' }) });
   return out;
 }

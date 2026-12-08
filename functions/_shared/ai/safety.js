@@ -118,7 +118,7 @@ const TEXT = {
 const LINKS = {
   rmt: [['policy', '운영정책', 'Fleet policy'], ['routes', '무역 경로', 'Trade routes'], ['missions', '임무 찾기', 'Mission finder']],
   exploit: [['policy', '운영정책', 'Fleet policy'], ['routes', '무역 경로', 'Trade routes'], ['mining', '채광', 'Mining']],
-  unknown: [['ships', '함선 DB 열기', 'Open ShipDB']]
+  unknown: [['ships', '함선DB 열기', 'Open Ship DB']]
 };
 const FRIENDLY = new Set(['thanks', 'greeting', 'noise', 'unknown']);
 

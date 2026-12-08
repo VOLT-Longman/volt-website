@@ -142,7 +142,7 @@ export const miningMethod = defineTool({
     if (wantShips && canParse) {
       const ships = await loadTopic(env, ctx, 'ships.json');
       const col = columns(ships.cols);
-      sources.push({ label: tr('VOLT 함선DB · 게임 파일 사양', 'VOLT ShipDB · specs from game files'), detail: ships.gameVersion ? tr(`게임 버전 ${ships.gameVersion}`, `Game version ${ships.gameVersion}`) : '', url: buildHash('ships'), at: ships.builtAt });
+      sources.push({ label: tr('VOLT 함선DB · 게임 파일 사양', 'VOLT Ship DB · specs from game files'), detail: ships.gameVersion ? tr(`게임 버전 ${ships.gameVersion}`, `Game version ${ships.gameVersion}`) : '', url: buildHash('ships'), at: ships.builtAt });
       if (!freshness) freshness = gameFreshness(ships, lang);
       const all = (ships.groups?.mining || []).map((number) => ships.rows[number]).filter(Boolean);
       const fits = (row) => {
@@ -173,9 +173,9 @@ export const miningMethod = defineTool({
         sources.push({ label: tr('UEX 함선 가격', 'UEX ship prices'), url: buildHash('market', { tab: 'ships' }) });
       } else blocks.push(note('info', tr('조건에 맞는 채광 함선이 함선 자료에 없습니다.', 'No mining ship in the ship data matches.')));
     } else if (wantShips) {
-      blocks.push(note('info', tr('채광 함선 목록은 함선 DB에서 역할 ‘채광’으로 볼 수 있습니다. “채광 함선 추천해줘”라고 물어보면 표로 보여 드립니다.', 'Mining ships are listed in ShipDB under the mining role. Ask "recommend a mining ship" for a table.')));
+      blocks.push(note('info', tr('채광 함선 목록은 함선DB에서 역할 ‘채광’으로 볼 수 있습니다. “채광 함선 추천해줘”라고 물어보면 표로 보여 드립니다.', 'Mining ships are listed in Ship DB under the mining role. Ask "recommend a mining ship" for a table.')));
     }
-    links.push({ label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') });
+    links.push({ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') });
     if (!args.mineral) links.push({ label: tr('채광 화면 열기', 'Open Mining'), hash: buildHash('mining') });
     return {
       status: blocks.length ? 'ok' : 'empty', blocks, sources, freshness, links, facts: numbers, entities,

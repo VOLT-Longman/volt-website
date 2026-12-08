@@ -8,12 +8,13 @@
 import { defineTool } from './registry.js';
 import { table, comparison, list, note, buildHash, missingText } from '../blocks.js';
 import { getEntity, entityName } from '../resolver.js';
-import { extractRecommendParams, toolRecommendShips, toolCompareShips, toolMarketInfo, toolUpcomingEvents, toolRecentNotices } from '../../ai-tools.js';
+import { extractRecommendParams, loadShipLayers, toolRecommendShips, toolCompareShips, toolMarketInfo, toolUpcomingEvents, toolRecentNotices } from '../../ai-tools.js';
+import { stockRows, stockFacts, combatText, readCompareQuestion, f7cQuestion } from './compare-combat.js';
 
 const ROLE_WORD = { cargo: '화물', combat: '전투', exploration: '탐사', mining: '채굴', salvage: '인양', medical: '의료', starter: '입문' };
 const ROLE_BY_TOKEN = { transport: 'cargo', combat: 'combat', exploration: 'exploration', mining: 'mining', salvage: 'salvage', medical: 'medical', starter: 'starter' };
 const ROLE_BY_TERM = { 'ship.cargo': 'cargo', 'ship.fighter': 'combat', 'ship.mining': 'mining', 'ship.salvage': 'salvage', 'ship.medical': 'medical', 'ship.starter': 'starter', 'ship.explore': 'exploration' };
-const SOURCE_EN = { recommend: 'VOLT ShipDB · game files', compare: 'VOLT ShipDB · game files', market: 'UEX prices · records updated within 3 days', events: 'VOLT public events', notices: 'VOLT public notices' };
+const SOURCE_EN = { recommend: 'VOLT Ship DB · game files', compare: 'VOLT Ship DB · game files', market: 'UEX prices · records updated within 3 days', events: 'VOLT public events', notices: 'VOLT public notices' };
 
 const price = (value) => Number(value).toLocaleString('en-US');
 const gap = (value, lang) => (value === null || value === undefined ? missingText(lang) : value);
@@ -47,7 +48,7 @@ function recommendArgsFromText(text) {
   return args;
 }
 
-const OTHER_TOPIC = /루트|경로|route|임무|미션|mission|총|무기|weapon|gun|rifle|방어구|armor|사이트|site|설계도|blueprint|광물|mineral|채광\s*(장소|위치)|부품|실드|쉴드|shield|리피터|캐논|cannon|repeater/i;
+const OTHER_TOPIC = /루트|경로|route|임무|미션|mission|총|무기|weapon|gun|rifle|방어구|armor|사이트|site|설계도|청사진|blueprint|광물|mineral|채광\s*(장소|위치)|부품|실드|쉴드|shield|리피터|캐논|cannon|repeater/i;
 
 export const recommendShips = defineTool({
   name: 'recommend_ships',
@@ -101,7 +102,7 @@ export const recommendShips = defineTool({
       status: ships.length ? 'ok' : 'empty', answer, blocks,
       facts: { ships, totalMatched: tool.data.totalMatched, criteria: args },
       ...(lang === 'en' ? english(tool, 'recommend') : { sources: tool.sources, freshness: tool.freshness }),
-      links: [{ label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') }],
+      links: [{ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') }],
       suggestions: ships.length ? [tr(`${first} 어디서 사?`, `Where can I buy the ${first}?`), tr('그럼 2인 이하로만', 'Then only 2 crew or fewer')] : [],
       entities: ships.map((ship) => ({ kind: 'ship', id: ship.id }))
     };
@@ -125,9 +126,11 @@ export const compareShips = defineTool({
   kinds: ['ship'],
   keywords: [/비교|차이|vs\b|compare|versus|더 나|better/i],
   examples: { ko: ['커틀러스 블랙이랑 프리랜서 맥스 비교'], en: ['asgard vs aurora-es'] },
-  args: { ships: { type: 'id', kind: 'ship', list: 4, required: true } },
+  args: { ships: { type: 'id', kind: 'ship', list: 4, required: true }, choose: { type: 'enum', values: ['f7c'] } },
   fast(q) {
-    const now = uniqueShips(q.entities);
+    const asked = readCompareQuestion(q);
+    if (asked.chooseF7c) return { args: { ships: asked.ships.slice(0, 3), choose: 'f7c' }, score: 0.9 };
+    const now = asked.ships;
     if (now.length >= 2) return { args: { ships: now.slice(0, 4) }, score: 0.9 };
     const before = uniqueShips(q.prev?.entities || []);
     if (now.length === 1 && before.length && /비교|vs\b|차이|compare|versus/i.test(q.text)) return { args: { ships: [...before.filter((id) => id !== now[0]).slice(0, 3), now[0]] }, score: 0.85 };
@@ -136,25 +139,47 @@ export const compareShips = defineTool({
   },
   async run(env, _request, args, ctx) {
     const lang = ctx.lang;
+    const tr = (ko, en) => (lang === 'en' ? en : ko);
+    if (args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'))) {
+      const layers = await loadShipLayers(env);
+      const known = args.ships.filter((id) => layers.ships[id]);
+      const choices = Object.keys(layers.ships).filter((id) => id.startsWith('f7c-'));
+      if (known.length && choices.length) {
+        const ask = f7cQuestion({ ships: known, choices, nameOf: (id) => shipName(ctx, id), lang });
+        return {
+          status: 'ok', answer: ask.answer, blocks: [note('info', ask.answer), list(tr('F7C 호넷 기종', 'F7C Hornet variants'), ask.items)], facts: {},
+          sources: [], freshness: null, links: [{ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') }],
+          suggestions: ask.suggestions, entities: known.map((id) => ({ kind: 'ship', id })),
+          compareIds: ask.compareIds, compareChoices: ask.choices
+        };
+      }
+    }
     const tool = await toolCompareShips(env, args.ships);
     const ships = tool.data.ships;
-    const answer = lang === 'en'
-      ? (ships.length ? ships.map((ship) => `${ship.id}: cargo ${gap(ship.cargoScu, lang)} SCU, crew ${gap(ship.crewSize, lang)}, HP ${gap(ship.hp, lang)}` + (ship.cheapestBuy ? `, lowest recorded price ${price(ship.cheapestBuy.price)} aUEC (${ship.cheapestBuy.shop}@${ship.cheapestBuy.location})` : ', no recorded in-game seller')).join(' / ') : 'No ships found. Try the ship ID shown in ShipDB.')
+    const basics = lang === 'en'
+      ? (ships.length ? ships.map((ship) => `${ship.id}: cargo ${gap(ship.cargoScu, lang)} SCU, crew ${gap(ship.crewSize, lang)}, HP ${gap(ship.hp, lang)}` + (ship.cheapestBuy ? `, lowest recorded price ${price(ship.cheapestBuy.price)} aUEC (${ship.cheapestBuy.shop}@${ship.cheapestBuy.location})` : ', no recorded in-game seller')).join(' / ') : 'No ships found. Try the ship ID shown in Ship DB.')
       : (ships.length ? ships.map((ship) => `${ship.id}: 화물 ${gap(ship.cargoScu, lang)} SCU, 승무원 ${gap(ship.crewSize, lang)}, HP ${gap(ship.hp, lang)}` + (ship.cheapestBuy ? `, 최저가 ${price(ship.cheapestBuy.price)} aUEC (${ship.cheapestBuy.shop}@${ship.cheapestBuy.location})` : ', 인게임 판매처 없음')).join(' / ') : '비교할 함선을 찾지 못했습니다. 함선DB의 함선 id로 다시 시도해 주세요.');
-    const tr = (ko, en) => (lang === 'en' ? en : ko);
     const names = ships.map((ship) => shipName(ctx, ship.id));
+    // Stock combat figures (pilot / turret DPS, shield, armour) come with a comparison of two or more ships.
+    const combat = Array.isArray(tool.compareIds) && tool.compareIds.length >= 2;
+    const stocks = ships.map((ship) => ship.stock || null);
+    const answer = combat ? [combatText(names, stocks, lang), basics].join('\n\n') : basics;
     const blocks = ships.length ? [comparison(tr('함선 비교', 'Ship comparison'), names, [
       { label: tr('화물', 'Cargo'), unit: 'SCU', values: ships.map((ship) => ship.cargoScu), better: 'high' },
       { label: tr('승무원', 'Crew'), values: ships.map((ship) => ship.crewSize) },
       { label: tr('선체 내구도', 'Hull HP'), unit: 'HP', values: ships.map((ship) => ship.hp), better: 'high' },
+      ...(combat ? stockRows(stocks, lang) : []),
       { label: tr('최저 구매가', 'Lowest price'), unit: 'aUEC', values: ships.map((ship) => ship.cheapestBuy?.price ?? null), better: 'low' },
       { label: tr('최저가 판매처', 'Cheapest seller'), values: ships.map((ship) => (ship.cheapestBuy ? `${ship.cheapestBuy.shop}` : tr('UEX 판매 기록 없음', 'No UEX seller record'))) },
       { label: tr('대여처 수', 'Rental places'), values: ships.map((ship) => ship.rentalCount) }
     ], lang)] : [note('info', answer)];
     return {
-      status: ships.length ? 'ok' : 'not-found', answer, blocks, facts: { ships },
+      status: ships.length ? 'ok' : 'not-found', answer, blocks,
+      facts: { ships: ships.map((ship) => (combat ? { ...ship, stock: stockFacts(ship.stock || null) } : ship)) },
       ...(lang === 'en' ? english(tool, 'compare') : { sources: tool.sources, freshness: tool.freshness }),
-      links: [{ label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') }],
+      ...(combat ? { compareIds: tool.compareIds } : {}),
+      links: [{ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') },
+        ...(combat ? [{ label: tr('함선DB 표로 비교', 'Compare in the Ship DB table'), hash: buildHash('ships', { tab: 'table', ids: tool.compareIds }) }] : [])],
       suggestions: names.slice(0, 2).map((name) => tr(`${name} 어디서 사?`, `Where can I buy the ${name}?`)),
       entities: ships.map((ship) => ({ kind: 'ship', id: ship.id }))
     };
@@ -237,6 +262,12 @@ export const marketInfo = defineTool({
 
 // ---- events and notices ------------------------------------------------------------------------
 
+// The start time (Korean time) goes after the event date. A date text that already holds a time is left as it is.
+function eventWhen(event) {
+  if (!event.dateLabel) return event.status;
+  return event.startTime && !/\d{1,2}\s*:\s*\d{2}|\d{1,2}\s*시|\d{1,2}\s*(?:am|pm)\b/i.test(event.dateLabel) ? `${event.dateLabel} ${event.startTime} KST` : event.dateLabel;
+}
+
 export const upcomingEvents = defineTool({
   name: 'upcoming_events',
   explain: false, // event titles are text typed into the CMS
@@ -254,10 +285,10 @@ export const upcomingEvents = defineTool({
     const data = tool.data;
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const answer = data.status === 'unavailable' ? unavailable(lang)
-      : data.events.length ? tr('다가오는 일정: ', 'Upcoming events: ') + data.events.map((event) => `${event.title}${lang === 'en' ? ' ' : ''}(${event.dateLabel || event.status})`).join(', ') + (lang === 'en' ? '' : '.')
+      : data.events.length ? tr('다가오는 일정: ', 'Upcoming events: ') + data.events.map((event) => `${event.title}${lang === 'en' ? ' ' : ''}(${eventWhen(event)})`).join(', ') + (lang === 'en' ? '' : '.')
         : tr('등록된 공개 일정이 없습니다.', 'No upcoming public events.');
     const blocks = data.status === 'ok' && data.events.length
-      ? [list(tr('다가오는 일정', 'Upcoming events'), data.events.map((event) => ({ title: event.title, detail: [event.dateLabel, event.status].filter(Boolean).join(' · ') })))]
+      ? [list(tr('다가오는 일정', 'Upcoming events'), data.events.map((event) => ({ title: event.title, detail: [event.dateLabel ? eventWhen(event) : '', event.status].filter(Boolean).join(' · ') })))]
       : [note(data.status === 'unavailable' ? 'warning' : 'info', answer)];
     return {
       status: data.status === 'unavailable' ? 'unavailable' : data.events.length ? 'ok' : 'empty', answer, blocks,

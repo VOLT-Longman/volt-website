@@ -506,7 +506,7 @@ test('fleet_roster: leadership and partner fleets from the CMS, without contact 
   const using = { ...ENV, DB: cmsDb() };
   const leaders = await run(fleetRoster, { about: 'leadership' }, { using });
   assert.equal(leaders.result.status, 'ok');
-  assert.match(leaders.text, /\[함대 임원진\]/);
+  assert.match(leaders.text, /\[함대 운영진\]/);
   assert.match(leaders.text, /- 롱만 — CEO · 함대 사령관: 함대를 이끕니다\./);
   assert.match(leaders.text, /- 가스펠 — COO · 운영총괄이사/);
   assert.doesNotMatch(JSON.stringify(leaders.result), /longman#0001|gospel"/, 'Discord handles stay out of the answer');
@@ -529,7 +529,8 @@ test('fleet_roster: database down shows the copy stored with the site and says s
   const empty = await run(fleetRoster, { about: 'partners' });
   assert.equal(empty.result.status, 'empty', 'the mock CMS has no partner row: that is what the screen shows too');
   // Routing: the roster questions reach this tool; other fleet topics stay with the site guide.
-  assert.equal((await ask('함대 임원진 누구야?')).body.intent, 'fleet');
+  assert.equal((await ask('함대 운영진 누구야?')).body.intent, 'fleet');
+  assert.equal((await ask('함대 임원진 누구야?')).body.intent, 'fleet', 'the older word is still understood');
   assert.equal((await ask('협력 함대 알려줘')).body.intent, 'fleet');
   assert.equal((await ask('How do I set VOLT as my main org?', { lang: 'en' })).body.intent, 'site');
   assert.equal((await ask('함대 가입 어떻게 함?')).body.intent, 'site');

@@ -13,7 +13,7 @@ import { getEntity, entityName } from '../resolver.js';
 import { loadTopic, columns, once, pickName, systemLabel, gameSource, gameFreshness, subject, unitLabel } from './game-data.js';
 
 export const MATERIAL_WORDS = /재료|만들려면|만드는\s*(법|데|방법)|만들\s*때|제작|들어가|\b(materials?|ingredients?|craft(ing)?|recipe|make|build)\b/i;
-export const BLUEPRINT_WORDS = /설계도|도면|\b(blueprints?|bp)\b/i;
+export const BLUEPRINT_WORDS = /설계도|청사진|도면|\b(blueprints?|bp)\b/i;
 const OBTAIN_WORDS = /어디서|어디에서|얻(는|어|을|으)|구하|구함|구해|주는|주나|드랍|드롭|획득|보상|\b(obtain|get|unlock|drops?|awards?|rewards?|find|where|how do i)\b/i;
 const QUANTITY = /(\d+)\s*(개|정|자루|벌|대|세트|x\b)|\bx\s*(\d+)\b/i;
 export const KIND_LABELS = {
@@ -58,12 +58,12 @@ export const blueprintInfo = defineTool({
   name: 'blueprint_info',
   intent: 'crafting',
   description: {
-    ko: '제작 설계도 하나: 만드는 데 필요한 재료와 양, 제작 시간, 설계도를 얻는 방법(처음부터 보유, 주는 임무, 이벤트, 위켈로 교환).',
+    ko: '제작 청사진 하나: 만드는 데 필요한 재료와 양, 제작 시간, 청사진을 얻는 방법(처음부터 보유, 주는 임무, 이벤트, 위켈로 교환).',
     en: 'One crafting blueprint: materials and amounts per part, craft time, and how the blueprint is obtained (default-owned, missions that award it, events, Wikelo trades). focus=materials for "what do I need to craft X", focus=obtain for "where do I get the X blueprint / which mission gives it".'
   },
   kinds: ['blueprint'],
   keywords: [MATERIAL_WORDS, BLUEPRINT_WORDS],
-  examples: { ko: ['옴니스키 III 캐논 만들려면 재료 뭐 필요해?', '스칼펠 저격총 설계도 어디서 구해?'], en: ['What materials do I need to craft a Scalpel sniper rifle?'] },
+  examples: { ko: ['옴니스키 III 캐논 만들려면 재료 뭐 필요해?', '스칼펠 저격총 청사진 어디서 구해?'], en: ['What materials do I need to craft a Scalpel sniper rifle?'] },
   gate: 'fleet',
   args: {
     item: { type: 'id', kinds: ['blueprint', 'weapon', 'armor'], required: true, description: 'the blueprint (or the weapon / armour it makes)' },
@@ -96,7 +96,7 @@ export const blueprintInfo = defineTool({
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const file = await loadTopic(env, ctx, 'blueprints.json');
     const { col, byId, byOutput } = blueprintLookup(file);
-    const sources = [gameSource(file, lang, { ko: '제작 설계도', en: 'Crafting blueprints' }, 'fabricator')];
+    const sources = [gameSource(file, lang, { ko: '제작 청사진', en: 'Crafting blueprints' }, 'fabricator')];
     const freshness = gameFreshness(file, lang);
     const asked = args.item;
     const number = asked.kind === 'blueprint' ? byId.get(asked.id) : byOutput.get(asked.id);
@@ -105,7 +105,7 @@ export const blueprintInfo = defineTool({
       const label = askedEntity ? entityName(askedEntity, lang) : asked.id;
       return {
         status: 'not-found', sources, freshness, facts: {},
-        blocks: [missing(tr(`${label} 설계도`, `Blueprint for ${label}`), tr('제작 설계도 자료에 이 아이템이 없습니다', 'this item is not in the crafting blueprint data'), lang)],
+        blocks: [missing(tr(`${label} 청사진`, `Blueprint for ${label}`), tr('제작 청사진 자료에 이 아이템이 없습니다', 'this item is not in the crafting blueprint data'), lang)],
         links: [{ label: tr('제작 화면 열기', 'Open Crafting'), hash: buildHash('fabricator') }],
         suggestions: [tr('옴니스키 III 캐논 만들려면 재료 뭐 필요해?', 'What do I need to craft an Omnisky III Cannon?')]
       };
@@ -118,7 +118,7 @@ export const blueprintInfo = defineTool({
     const numbers = {};
     const entities = [{ kind: 'blueprint', id }];
     const suggestions = [];
-    const links = [{ label: tr('제작 화면에서 이 설계도 열기', 'Open this blueprint in Crafting'), hash: buildHash('fabricator', { bp: id }) }];
+    const links = [{ label: tr('제작 화면에서 이 청사진 열기', 'Open this blueprint in Crafting'), hash: buildHash('fabricator', { bp: id }) }];
 
     // ---- materials ----
     const recipe = recipeSlots(file, row[col.recipe], lang);
@@ -151,7 +151,7 @@ export const blueprintInfo = defineTool({
     if (focus !== 'materials') {
       const pools = row[col.pools] || [];
       if (row[col.default] === 1) {
-        blocks.push(note('info', tr(`${name} 설계도는 처음부터 가지고 있는 기본 설계도입니다. 따로 얻을 필요가 없습니다.`, `The ${name} blueprint is owned from the start (a default blueprint). Nothing has to be earned.`)));
+        blocks.push(note('info', tr(`${name} 청사진은 처음부터 가지고 있는 기본 청사진입니다. 따로 얻을 필요가 없습니다.`, `The ${name} blueprint is owned from the start (a default blueprint). Nothing has to be earned.`)));
         numbers.default = 1;
       }
       const groups = [];
@@ -169,7 +169,7 @@ export const blueprintInfo = defineTool({
       if (groups.length) {
         const contracts = groups.reduce((sum, group) => sum + (group.mission[9] || 0), 0);
         groups.sort((left, right) => (right.mission[9] || 0) - (left.mission[9] || 0));
-        blocks.push(list(tr(`${name} 설계도를 주는 임무 (계약 ${contracts}개)`, `Missions that award the ${name} blueprint (${contracts} contracts)`), groups.slice(0, 6).map(({ mission }) => ({
+        blocks.push(list(tr(`${name} 청사진을 주는 임무 (계약 ${contracts}개)`, `Missions that award the ${name} blueprint (${contracts} contracts)`), groups.slice(0, 6).map(({ mission }) => ({
           title: pickName(lang, mission[0], mission[1], tr('이름 없는 임무', 'Untitled contract')),
           detail: [factionName(mission[2]), typeName(mission[3]), systemsText(mission[4]),
             mission[6] ? tr(`필요 등급 ${pickName(lang, mission[6][0], mission[6][1])}`, `needs ${pickName(lang, mission[6][0], mission[6][1])}`) : '',
@@ -182,7 +182,7 @@ export const blueprintInfo = defineTool({
         const givers = [...new Set(groups.map((group) => group.mission[2]).filter(Boolean))];
         for (const giver of givers.slice(0, 2)) if (getEntity(ctx.index, 'faction', giver)) entities.push({ kind: 'faction', id: giver });
         numbers.contracts = contracts; numbers.missionGroups = groups.length;
-        if (groups[0].mission[10]) links.push({ label: tr('설계도를 주는 임무 열기', 'Open a mission that awards it'), hash: buildHash('missions', { m: groups[0].mission[10] }) });
+        if (groups[0].mission[10]) links.push({ label: tr('청사진을 주는 임무 열기', 'Open a mission that awards it'), hash: buildHash('missions', { m: groups[0].mission[10] }) });
       }
       if (trades.length) {
         blocks.push(list(tr('위켈로 교환으로 얻기', 'From Wikelo trades'), trades.slice(0, 4).map((trade) => {
@@ -197,18 +197,18 @@ export const blueprintInfo = defineTool({
         numbers.events = events.map((event) => event[1]);
       }
       if (!groups.length && !trades.length && !events.length && row[col.default] !== 1) {
-        blocks.push(missing(tr(`${name} 설계도 얻는 방법`, `How to get the ${name} blueprint`), tr('보상 묶음에도 없고 기본 설계도도 아닙니다. 상점·전리품은 이 자료에 없습니다', 'it is in no reward pool and is not default-owned; shops and loot are not covered'), lang));
+        blocks.push(missing(tr(`${name} 청사진 얻는 방법`, `How to get the ${name} blueprint`), tr('보상 묶음에도 없고 기본 청사진도 아닙니다. 상점·전리품은 이 자료에 없습니다', 'it is in no reward pool and is not default-owned; shops and loot are not covered'), lang));
       } else if (groups.length || trades.length) {
-        blocks.push(note('limit', tr(`같은 보상 묶음에 설계도가 여러 개 들어 있습니다. 한 번에 하나가 나오는지 전부 주는지: ${missingText(lang)}.`, `A reward pool holds several blueprints. Whether one or all of them are granted per completion: ${missingText(lang).toLowerCase()}.`)));
+        blocks.push(note('limit', tr(`같은 보상 묶음에 청사진이 여러 개 들어 있습니다. 한 번에 하나가 나오는지 전부 주는지: ${missingText(lang)}.`, `A reward pool holds several blueprints. Whether one or all of them are granted per completion: ${missingText(lang).toLowerCase()}.`)));
       }
     }
 
     const others = (ctx.alternatives?.blueprint || []).filter((item) => item.id !== id).slice(0, 3);
-    if (others.length) blocks.push(note('info', tr(`같은 이름으로 시작하는 다른 설계도: ${others.map((item) => item.name).join(', ')}`, `Other blueprints matching that name: ${others.map((item) => item.name).join(', ')}`)));
-    if (focus === 'materials') suggestions.push(tr(`${name} 설계도 어디서 얻어?`, `Where do I get the ${name} blueprint?`));
+    if (others.length) blocks.push(note('info', tr(`같은 이름으로 시작하는 다른 청사진: ${others.map((item) => item.name).join(', ')}`, `Other blueprints matching that name: ${others.map((item) => item.name).join(', ')}`)));
+    if (focus === 'materials') suggestions.push(tr(`${name} 청사진 어디서 얻어?`, `Where do I get the ${name} blueprint?`));
     else suggestions.push(tr(`${name} 만들려면 재료 뭐 필요해?`, `What materials do I need to craft the ${name}?`));
     if (mineable) suggestions.push(tr(`${mineable.name} 어디서 캐?`, `Where can I mine ${mineable.name}?`));
-    if (others[0]) suggestions.push(focus === 'obtain' ? tr(`${others[0].name} 설계도 어디서 얻어?`, `Where do I get the ${others[0].name} blueprint?`) : tr(`${others[0].name} 만들려면 재료 뭐 필요해?`, `What materials do I need to craft the ${others[0].name}?`));
+    if (others[0]) suggestions.push(focus === 'obtain' ? tr(`${others[0].name} 청사진 어디서 얻어?`, `Where do I get the ${others[0].name} blueprint?`) : tr(`${others[0].name} 만들려면 재료 뭐 필요해?`, `What materials do I need to craft the ${others[0].name}?`));
 
     return { status: 'ok', blocks, sources, freshness, links, facts: numbers, suggestions, entities };
   }

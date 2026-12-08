@@ -33,7 +33,7 @@ const SORTS = Object.keys(ARMOR_STATS);
 const SUPERLATIVE = /제일|가장|젤|최고|최대|최강|순위|1위|쎈|센|강한|높은|큰|좋은|튼튼|\b(top|best|most|highest|strongest|biggest|largest|coldest|hottest|lightest|lowest)\b/i;
 const LIST = /뭐\s*있|뭐뭐|목록|종류|리스트|알려|보여|어떤|\b(list|show|which|what)\b/i;
 const VALUE = /몇\s*(퍼|%|프로|도)|얼마|how much|what(?:'s| is) the/i;
-const OTHER_TOPIC = /설계도|제작|재료|만들|임무|미션|파는|팔아|어디서|blueprint|craft|recipe|material|mission|where/i;
+const OTHER_TOPIC = /설계도|청사진|제작|재료|만들|임무|미션|파는|팔아|어디서|blueprint|craft|recipe|material|mission|where/i;
 
 function statFromText(text) {
   if (/추위|추운|저온|최저\s*온도|영하|\b(cold|coldest|freezing|lowest temp)/i.test(text)) return 'tempMin';

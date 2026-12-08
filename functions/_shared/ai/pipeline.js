@@ -27,6 +27,7 @@ import { blocksToText, listedCounts, note, sanitizeBlocks } from './blocks.js';
 import { normalizeKey } from './text.js';
 import { wantsLoadoutReview } from '../ai-loadout.js';
 import { wantsJourneyReview } from '../ai-journey.js';
+import { isCompareAlias } from './tools/compare-combat.js';
 
 const TOTAL_MODEL_WINDOW_MS = 22000; // the page gives up after 30 s
 const MAX_BLOCKS = 12;
@@ -85,7 +86,7 @@ function unresolvedPartner(q) {
   for (const match of text.matchAll(/([a-z0-9가-힣-]{1,24}?)(이랑|랑|하고)\s+/g)) {
     const from = match.index;
     const to = from + match[1].length;
-    if (inside(from, to) || PARTNER_IGNORE.test(match[1])) continue;
+    if (inside(from, to) || PARTNER_IGNORE.test(match[1]) || isCompareAlias(match[1])) continue;
     if (startsName(match.index + match[0].length)) return match[1];
   }
   for (const match of text.matchAll(/(\S+)\s+(vs\.?|versus)\s+(\S+)/g)) {
@@ -93,8 +94,8 @@ function unresolvedPartner(q) {
     const leftTo = leftFrom + match[1].length;
     const rightFrom = match.index + match[0].length - match[3].length;
     const rightTo = match.index + match[0].length;
-    if (!inside(leftFrom, leftTo) && inside(rightFrom, rightTo)) return match[1];
-    if (inside(leftFrom, leftTo) && !inside(rightFrom, rightTo) && endsName(leftTo)) return match[3];
+    if (!inside(leftFrom, leftTo) && inside(rightFrom, rightTo)) { if (isCompareAlias(match[1])) continue; return match[1]; }
+    if (inside(leftFrom, leftTo) && !inside(rightFrom, rightTo) && endsName(leftTo)) { if (isCompareAlias(match[3])) continue; return match[3]; }
   }
   return null;
 }
@@ -144,15 +145,38 @@ function assemble(results, lang) {
   const links = unique(results.flatMap((result) => result.links), (item) => item.hash).slice(0, 4);
   const suggestions = unique(results.flatMap((result) => result.suggestions), (item) => item).slice(0, 3);
   const review = results.find((result) => result.review);
-  return { blocks, answer, sources, freshness, links, suggestions, ...(review ? { review: review.review, actions: review.actions } : {}) };
+  // The ShipDB comparison window: which ships to open it with, and the variants to choose from first.
+  const compared = results.find((result) => result.compareIds);
+  return {
+    blocks, answer, sources, freshness, links, suggestions,
+    ...(review ? { review: review.review, actions: review.actions } : {}),
+    ...(compared ? { compareIds: compared.compareIds, ...(compared.compareChoices ? { compareChoices: compared.compareChoices } : {}) } : {})
+  };
+}
+
+// Thrown when the caller's admit() turned the question away (a daily limit). Nothing was looked up.
+export class AdmissionDenied extends Error {
+  constructor(denied) { super('VOLT AI admission denied'); this.name = 'AdmissionDenied'; this.denied = denied; }
 }
 
 // input: { env, request, session, config, registry, budget, message, lang, history, stateToken,
-//          selectedContext, waitUntil }
+//          selectedContext, waitUntil, admit }
+// admit(): optional. Called once, right before the first real work (a lookup or a model call), so the
+//   caller can count the question against the daily limits there. It returns null to go on, or a
+//   reason to stop (the pipeline then throws AdmissionDenied). Answers that need neither a lookup
+//   nor a model (fixed refusals, greetings, the general guide, "not in the data") never call it:
+//   they use no quota, as in the first assistant. meta.admitted says which kind an answer was.
 // emit(event, data): optional progress for the streaming response ('status', 'blocks').
 // Returns { body, meta: { intent, outcome, tools, mode } }; the caller adds request-usage numbers.
 export async function runPipeline(input, emit = () => {}) {
-  const { env, request, session, config, registry, budget, message, lang, history = [], stateToken = null, selectedContext = null, waitUntil = () => {} } = input;
+  const { env, request, session, config, registry, budget, message, lang, history = [], stateToken = null, selectedContext = null, waitUntil = () => {}, admit = null } = input;
+  let admitted = false;
+  const admitOnce = async () => {
+    if (admitted) return;
+    const denied = typeof admit === 'function' ? await admit() : null;
+    if (denied) throw new AdmissionDenied(denied);
+    admitted = true;
+  };
   const started = Date.now();
   const meter = { parses: 0 };
   const model = { calls: 0, plan: null, explain: null };
@@ -167,11 +191,13 @@ export async function runPipeline(input, emit = () => {}) {
       suggestions: parts.suggestions || [], links: parts.links || [],
       sources: parts.sources || [], freshness: parts.freshness || null,
       state: state || null,
-      ...(parts.review ? { review: parts.review, actions: parts.actions } : {})
+      ...(parts.review ? { review: parts.review, actions: parts.actions } : {}),
+      ...(parts.compareIds ? { compareIds: parts.compareIds } : {}),
+      ...(parts.compareChoices ? { compareChoices: parts.compareChoices } : {})
     };
     return {
       body,
-      meta: { intent, outcome, tools: toolNames, mode: body.mode, parses: meter.parses, ms: Date.now() - started,
+      meta: { intent, outcome, tools: toolNames, mode: body.mode, admitted, parses: meter.parses, ms: Date.now() - started,
         model: { calls: model.calls, invocations: answerCalls.invocations, plan: model.plan, explain: model.explain, neurons: Math.round(budget.spent * 100) / 100 } }
     };
   };
@@ -202,6 +228,7 @@ export async function runPipeline(input, emit = () => {}) {
   const contextTool = selectedContext?.kind === 'journey' && wantsJourneyReview(message) ? registry.get('review_journey')
     : selectedContext && selectedContext.kind !== 'journey' && wantsLoadoutReview(message) ? registry.get('review_loadout') : null;
   if (contextTool) {
+    await admitOnce();
     shared.ctx = { ...baseCtx, index: null, previous: null };
     const result = normalizeResult(contextTool, await contextTool.run(env, request, {}, shared.ctx), lang);
     const parts = assemble([result], lang);
@@ -245,6 +272,7 @@ export async function runPipeline(input, emit = () => {}) {
     const shortlist = config.generative ? shortlistTools(planTools, q, fast) : [];
     if (shortlist.length) {
       const prompt = buildPlanPrompt({ tools: shortlist, q, history });
+      await admitOnce(); // a model call is real work: it counts against the daily limits
       model.calls += 1;
       const reply = await callModel({ env, config, budget, system: prompt.system, user: prompt.user, maxTokens: 400, deadline: started + TOTAL_MODEL_WINDOW_MS, answer: answerCalls });
       model.plan = reply.ok ? reply.tier : reply.reason;
@@ -297,7 +325,8 @@ export async function runPipeline(input, emit = () => {}) {
     return finish({ intent: 'help', outcome: 'help', parts, state: await keepState(), toolNames: result ? ['site_help'] : [] });
   }
 
-  // 3. Run the lookups.
+  // 3. Run the lookups. Fixed site guidance alone (quota: false) is help, not a counted question.
+  if (calls.some((call) => registry.get(call.tool)?.quota !== false)) await admitOnce();
   calls = calls.slice(0, MAX_CALLS);
   const results = await Promise.all(calls.map((call) => runTool(registry.get(call.tool), call, shared)));
 
@@ -333,9 +362,9 @@ export async function runPipeline(input, emit = () => {}) {
   // written by people (notices, events, guidance): that text is shown as it is.
   const explainable = results.filter((result, position) => result.status === 'ok' && result.blocks.length && registry.get(calls[position].tool).explain !== false);
   const wantsExplain = config.generative && config.explain !== 'off' && (config.explain === 'always' || outcome === 'planned')
-    && outcome !== 'entity' && !stray && explainable.length > 0 && Date.now() - started < TOTAL_MODEL_WINDOW_MS - 3000;
+    && outcome !== 'entity' && !stray && !parts.compareChoices && explainable.length > 0 && Date.now() - started < TOTAL_MODEL_WINDOW_MS - 3000;
   let prose = null;
-  if (wantsExplain && budget.tier() !== 'none') {
+  if (wantsExplain && admitted && budget.tier() !== 'none') { // never a model call for a question that was not counted
     emit('blocks', (await finish({ intent: first.intent, outcome, parts, state, toolNames })).body);
     const prompt = buildExplainPrompt({ question: message, results: explainable, lang });
     model.calls += 1;

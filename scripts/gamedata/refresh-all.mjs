@@ -7,6 +7,7 @@
  *   2. 지금 data/ 의 게임 자료를 요약해 둔다(패치 변경 사항 비교용, 캐시 폴더에 저장. 저장소에 넣지 않는다).
  *   3. Data.p4k 에서 공용 캐시(Game2.dcb · 영어 global.ini · 함선 구조 XML · 빌드 표)를 한 번만 꺼낸다.
  *   4. 추출 스크립트를 정해진 순서로 돌린다(모두 같은 캐시 · 같은 한국어 패치 global.ini). 하나라도 실패하면 바로 멈춘다.
+ *      마지막 단계(ai-index)는 새로 뽑은 자료로 VOLT AI 색인(data/ai)을 다시 만든다. 게임 파일은 읽지 않는다.
  *   5. 모든 자료 파일의 gameVersion 이 설치본 빌드와 같은지 확인한다.
  *   6. data/build-info.json 에 새 빌드 줄을 더한다(공개 패치 이름은 비워 두고 소유자 확인 표시).
  *   7. 이전 요약과 비교해 data/patch-changes/<빌드>.json · index.json 을 쓴다.
@@ -66,6 +67,8 @@ export const STEPS = [
     { id: 'place-previews', script: 'scripts/contracts/build-place-previews.mjs', args: [], needs: ['contracts', 'starmap'], out: 'data/contracts/place-previews.json' },
     { id: 'obtain', script: 'scripts/obtain/build-obtain-index.mjs', args: [], needs: ['blueprints', 'contracts', 'loadout-crafting', 'shipdb', 'gear-attachments'], out: 'data/obtain/index.json' },
     { id: 'stock-comparison', script: 'scripts/loadout/build-stock-comparison.mjs', args: [], needs: ['loadout-ko', 'loadout-systems', 'shipdb'], out: 'data/loadout/stock-comparison.json' },
+    // VOLT AI 색인. 저장소 안의 자료만 읽으므로 맨 마지막에 돌린다(앞 단계의 출력이 모두 새 빌드여야 한다. 하나라도 옛 빌드면 스스로 멈춘다).
+    { id: 'ai-index', script: 'scripts/ai/build-ai-indexes.mjs', args: [], needs: ['loadout-ko', 'trade', 'mining', 'shipdb', 'gear-attachments', 'hauling', 'blueprints', 'starmap'], out: 'data/ai/*.json, data/ai/missions/*.json' },
 ];
 
 /** 다시 뽑은 뒤 gameVersion 이 설치본 빌드와 같아야 하는 파일. */

@@ -135,7 +135,13 @@ test('blocks: a gap in the game files is the fixed text, never 0; links follow t
   assert.equal(blocks.cell(undefined, { lang: 'en' }), 'Not in the game data');
   assert.equal(blocks.missing('현상금 보상', '게임 안에서 계산').text, '현상금 보상: 게임 자료에 없음 (게임 안에서 계산)');
   assert.equal(blocks.buildHash('market', { t: 12, c: 5, empty: '' }), '#market?c=5&t=12');
-  assert.equal(blocks.buildHash('ships', { id: 'c2' }), '#ships?id=c2', 'a ship link opens its detail');
+  // ShipDB reads #ships?ship=<id> (js/ships.js); the old "?id=" form opens only the list, so it is not a valid link.
+  assert.equal(blocks.buildHash('ships', { ship: 'c2' }), '#ships?ship=c2', 'a ship link opens its detail');
+  assert.equal(blocks.isValidHash('#ships?ship=c2-hercules'), true);
+  assert.equal(blocks.isValidHash('#ships?id=c2-hercules'), false);
+  assert.equal(blocks.buildHash('ships', { tab: 'table', ids: ['c2-hercules', 'm2-hercules'] }), '#ships?ids=c2-hercules%2Cm2-hercules&tab=table');
+  assert.equal(blocks.isValidHash('#ships?ids=c2-hercules%2Cm2-hercules&tab=table'), true, 'the ShipDB comparison table of chosen ships');
+  for (const section of ['fleet-ships', 'builds', 'links', 'patch']) assert.equal(blocks.buildHash(section), `#${section}`, 'a section js/navigation.js knows');
   assert.equal(blocks.buildHash('admin'), null);
   assert.equal(blocks.isValidHash('#starmap?focus=Stanton1&route=a,b'), true);
   for (const bad of ['https://example.com', '#ships?x=1', '#market?c=<script>', '/admin', '#unknown', 'javascript:alert(1)']) assert.equal(blocks.isValidHash(bad), false, bad);

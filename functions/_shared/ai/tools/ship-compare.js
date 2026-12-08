@@ -1,18 +1,20 @@
 // VOLT AI tool — two to four ships side by side ("커블랙이랑 프맥 뭐가 더 나음", "c2 vs m2").
 //
-// Data: game-file specifications from /data/ai/ships.json and recent UEX vehicle offers.
+// Data: game-file specifications from /data/ai/ships.json, stock combat figures (pilot / turret DPS,
+// shield, armour) from the ShipDB comparison file, and recent UEX vehicle offers.
 // Every gap is "게임 자료에 없음"; the better value of a row is marked only when every ship has one.
 // If the index file is missing the older lookup (tools/legacy.js) answers instead.
 
 import { vehicleQuotes, priceWindowNote } from './vehicle-quotes.js';
 import { defineTool } from './registry.js';
-import { comparison, facts, note, buildHash } from '../blocks.js';
+import { comparison, facts, list, note, buildHash, blocksToText } from '../blocks.js';
 import { loadShips, shipSources, shortShipName, priceCell, nameOf, wording } from './catalog.js';
 import { compareShips as legacyCompare } from './legacy.js';
+import { loadStock, stockOf, stockRows, stockFacts, combatText, readCompareQuestion, f7cQuestion, MAX_COMPARE_IDS } from './compare-combat.js';
 
 const BUY_WORDS = /어디서\s*(사|삼|살|구매|구입|팔|파)|파는\s*(곳|데)|판매처|사려|살까|\b(where (can|do) i (buy|get)|where (is|are) (it|they) sold|who sells)\b/i;
 const COMPARE_WORDS = /비교|차이|vs\b|versus|compare|뭐가\s*더|어느\s*(게|쪽|것)|중에|둘\s*중|더\s*(나|좋|큰|많|빠|싼|튼튼)|\b(which|better|more|bigger|faster|cheaper|or)\b/i;
-const OTHER_TOPIC = /폭탄|미사일|어뢰|쉴드|실드|무기|무장|임무|미션|설계도|채광|bomb|missile|torpedo|shield|weapon|mission|blueprint|mining/i;
+const OTHER_TOPIC = /폭탄|미사일|어뢰|쉴드|실드|무기|무장|임무|미션|설계도|청사진|채광|bomb|missile|torpedo|shield|weapon|mission|blueprint|mining/i;
 
 function uniqueShips(entities) {
   const seen = new Set();
@@ -23,8 +25,8 @@ export const compareShips = defineTool({
   name: 'compare_ships',
   intent: 'compare',
   description: {
-    ko: '함선 2~4척의 역할·화물·승무원·선체 내구도·속도·가장 큰 상자·최저 구매가와 대여가를 나란히 비교한다.',
-    en: 'Compares 2-4 ships side by side: role, cargo, crew, hull HP, speeds, largest cargo box, lowest purchase and rental price.'
+    ko: '함선 2~4척의 역할·화물·승무원·선체 내구도·속도·기본 장착 전투 수치(조종사·포탑 DPS, 실드, 장갑)·가장 큰 상자·최저 구매가와 대여가를 나란히 비교한다.',
+    en: 'Compares 2-4 ships side by side: role, cargo, crew, hull HP, speeds, stock combat figures (pilot and turret DPS, shield, armor), largest cargo box, lowest purchase and rental price.'
   },
   kinds: ['ship'],
   keywords: [/비교|차이|vs\b|compare|versus|더 나|better/i],
@@ -32,11 +34,20 @@ export const compareShips = defineTool({
   gate: 'community',
   args: {
     ships: { type: 'id', kind: 'ship', list: 4, required: true },
-    focus: { type: 'enum', values: ['compare', 'buy'], default: 'compare', description: 'buy = where each of the ships is sold, cheapest ship first' }
+    focus: { type: 'enum', values: ['compare', 'buy'], default: 'compare', description: 'buy = where each of the ships is sold, cheapest ship first' },
+    choose: { type: 'enum', values: ['f7c'], description: 'f7c = the member wrote "F7C" without a variant: ask which one' }
   },
   fast(q) {
-    const now = uniqueShips(q.entities);
+    // Spoken names the index may not hold ("머라우더") and a bare "F7C" (ten variants): see compare-combat.js.
+    const asked = readCompareQuestion(q);
+    if (asked.chooseF7c) return { args: { ships: asked.ships.slice(0, 3), choose: 'f7c' }, score: 0.9 };
+    const now = asked.ships;
     const buys = BUY_WORDS.test(q.text);
+    // The answer to "which F7C?": that variant against the ships asked about before.
+    const pending = q.prevCall('compare_ships');
+    if (pending?.choose === 'f7c' && now.length === 1 && now[0].startsWith('f7c-') && Array.isArray(pending.ships)) {
+      return { args: { ships: [...pending.ships.filter((id) => id !== now[0]).slice(0, 3), now[0]] }, score: 0.92 };
+    }
     if (now.length >= 2) {
       // Two ships and a question about something this table does not hold (bombs, shields, missions):
       // not sure enough to skip the planner.
@@ -59,17 +70,38 @@ export const compareShips = defineTool({
     const lang = ctx.lang;
     const tr = wording(lang);
     const quotes = await vehicleQuotes(ctx);
+    if (args.choose === 'f7c' && !args.ships.some((id) => id.startsWith('f7c-'))) {
+      const known = args.ships.filter((id) => view.get(id));
+      const choices = view.list.map((ship) => ship.id).filter((id) => id.startsWith('f7c-'));
+      if (known.length && choices.length) {
+        const ask = f7cQuestion({ ships: known, choices, nameOf: (id) => shortShipName(view.get(id), lang), lang });
+        return {
+          status: 'ok', answer: ask.answer,
+          blocks: [note('info', ask.answer), list(tr('F7C 호넷 기종', 'F7C Hornet variants'), ask.items)],
+          facts: {}, ...shipSources(view, lang),
+          links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }],
+          suggestions: ask.suggestions,
+          entities: known.map((id) => ({ kind: 'ship', id })),
+          compareIds: ask.compareIds, compareChoices: ask.choices
+        };
+      }
+    }
     const ships = args.ships.map((id) => view.get(id)).filter(Boolean).map(ship => ({ ...ship, ...quotes.forShip(ship) }));
     const unknown = args.ships.filter((id) => !view.get(id));
     if (ships.length < 1) {
       return {
         status: 'not-found', ...shipSources(view, lang), facts: {},
-        blocks: [note('missing', tr('비교할 함선이 함선DB에 없습니다.', 'None of these ships is in ShipDB.'))],
-        links: [{ label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships') }]
+        blocks: [note('missing', tr('비교할 함선이 함선DB에 없습니다.', 'None of these ships is in Ship DB.'))],
+        links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }]
       };
     }
     const names = ships.map((ship) => nameOf(ctx, 'ship', ship.id, ship.ko || ship.en));
     const each = (pick) => ships.map(pick);
+    // Stock combat figures, only for a real comparison (two ships or more, not the "where to buy" view).
+    const combat = ships.length >= 2 && args.focus !== 'buy';
+    const stockCatalog = combat ? await loadStock(env, ctx) : null;
+    const stocks = ships.map((ship) => stockOf(stockCatalog, ship.id));
+    const combatRows = combat ? stockRows(stocks, lang) : [];
     const rows = [
       { label: tr('역할', 'Role'), values: each((ship) => (lang === 'en' ? ship.role : ship.roleKo || ship.role)) },
       { label: tr('화물', 'Cargo'), unit: 'SCU', values: each((ship) => ship.scu), better: 'high' },
@@ -78,6 +110,7 @@ export const compareShips = defineTool({
       { label: tr('선체 내구도', 'Hull HP'), unit: 'HP', values: each((ship) => ship.hullHp), better: 'high' },
       { label: tr('일반 비행 속도 (SCM)', 'SCM speed'), unit: 'm/s', values: each((ship) => ship.scm), better: 'high' },
       { label: tr('항행 최고 속도 (NAV)', 'NAV top speed'), unit: 'm/s', values: each((ship) => ship.navMax), better: 'high' },
+      ...combatRows,
       { label: tr('최저 구매가', 'Lowest price'), unit: 'aUEC', values: each((ship) => ship.price), better: 'low', uex: true },
       { label: tr('최저가 판매처', 'Cheapest seller'), values: each((ship) => ship.buy[0]?.shop || tr('UEX 판매 기록 없음', 'No UEX seller record')) },
       { label: tr('최저 대여가', 'Lowest rental'), unit: 'aUEC', values: each((ship) => ship.rentPrice), better: 'low', uex: true }
@@ -95,14 +128,23 @@ export const compareShips = defineTool({
         note: tr(`파는 곳: ${cheapest.buy.slice(0, 3).map((offer) => offer.shop).join(' / ')}`, `sold at: ${cheapest.buy.slice(0, 3).map((offer) => offer.shop).join(' / ')}`)
       }], lang));
     }
-    if (unknown.length) blocks.push(note('missing', tr(`함선DB에 없는 함선은 뺐습니다: ${unknown.join(', ')}`, `Left out, not in ShipDB: ${unknown.join(', ')}`)));
+    if (unknown.length) blocks.push(note('missing', tr(`함선DB에 없는 함선은 뺐습니다: ${unknown.join(', ')}`, `Left out, not in Ship DB: ${unknown.join(', ')}`)));
+    if (combat) blocks.push(note('info', tr('DPS·실드·장갑은 게임 자료의 기본 장착(순정) 기준입니다. 부품을 바꾸면 달라집니다.', 'DPS, shield and armor are for the stock loadout in the game data. They change with other parts.')));
     blocks.push(note('limit', priceWindowNote(lang)));
+    const compareIds = ships.length >= 2 ? ships.slice(0, MAX_COMPARE_IDS).map((ship) => ship.id) : null;
+    const sourceSet = shipSources(view, lang, { prices: true });
+    if (combat && stockCatalog) sourceSet.sources = [...sourceSet.sources, { label: tr('기본 장착 전투 수치 · 게임 파일', 'Stock combat figures · game files'), url: buildHash('ships') }];
     return {
       status: 'ok', blocks,
+      // Plain text for clients that draw no blocks: the combat sentences of the first assistant, then the table.
+      ...(combat ? { answer: [combatText(names, stocks, lang), blocksToText(blocks, { lang })].join('\n\n') } : {}),
       facts: { ships: ships.map((ship, position) => ({ name: names[position], id: ship.id, scu: ship.scu, maxBoxScu: ship.maxBoxScu, crew: ship.crew, hullHp: ship.hullHp, scm: ship.scm, navMax: ship.navMax,
-        price: ship.price, seller: ship.buy[0] ? `${ship.buy[0].shop} ${ship.buy[0].location}` : null, rentPrice: ship.rentPrice })) },
-      ...shipSources(view, lang, { prices: true }),
-      links: [...ships.slice(0, 3).map((ship, pos) => ({ label: names[pos], hash: buildHash('ships', { id: ship.id }) })), { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
+        price: ship.price, seller: ship.buy[0] ? `${ship.buy[0].shop} ${ship.buy[0].location}` : null, rentPrice: ship.rentPrice, ...(combat ? { stock: stockFacts(stocks[position]) } : {}) })) },
+      ...sourceSet,
+      ...(compareIds ? { compareIds } : {}),
+      links: [...ships.slice(0, compareIds ? 2 : 3).map((ship, pos) => ({ label: names[pos], hash: buildHash('ships', { ship: ship.id }) })),
+        ...(compareIds ? [{ label: tr('함선DB 표로 비교', 'Compare in the Ship DB table'), hash: buildHash('ships', { tab: 'table', ids: compareIds }) }] : []),
+        { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
       suggestions: [
         ...ships.slice(0, 2).map((ship) => tr(`${shortShipName(ship, lang)} 어디서 사?`, `Where can I buy the ${shortShipName(ship, lang)}?`)),
         tr(`${shortShipName(ships[0], lang)} 순정 무기 뭐야?`, `What weapons does the ${shortShipName(ships[0], lang)} come with?`)

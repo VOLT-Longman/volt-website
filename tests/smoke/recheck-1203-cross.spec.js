@@ -240,11 +240,11 @@ test('J13 · N53 손님: AI 단추에 "멤버 전용" 표시가 있고, 넘어�
     await expect(login).toHaveAttribute('href', '/auth/discord/login');
     await expect(login).toHaveClass(/btn-primary/);
     expect((await login.boundingBox()).height).toBeGreaterThanOrEqual(44);
-    // 휴대폰: 안쪽 머리(VOLT AI · 설명 · 배지)는 화면 제목과 겹치므로 없고, 로그인 안내가 도구 묶음보다 위에 있다.
+    // 휴대폰: 안쪽 머리(VOLT AI · 설명 · 배지)는 화면 제목과 겹치므로 손님 화면에는 없고, 로그인 안내가 입력 칸보다 위에 있다.
     await expect(page.locator('#ai .volt-ai-chat-header')).toBeHidden();
     // 두 위치는 같은 순간에 잰다(따로 재면 그 사이 화면이 움직여 값이 어긋날 수 있다).
     expect(await page.evaluate(() => document.querySelector('.volt-ai-login-link').getBoundingClientRect().top
-        < document.querySelector('#ai .volt-ai-sidebar').getBoundingClientRect().top)).toBe(true);
+        < document.querySelector('#volt-ai-form').getBoundingClientRect().top)).toBe(true);
 });
 
 test('J13 멤버: AI 단추에 "멤버 전용" 표시가 없다', async ({ page }) => {

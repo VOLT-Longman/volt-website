@@ -25,7 +25,7 @@ export const DAMAGE_KO = { physical: '물리', energy: '에너지', distortion: 
 const DAMAGE_TYPES = ['physical', 'energy', 'distortion', 'thermal', 'biochemical', 'stun'];
 const SUPERLATIVE = /제일|가장|젤|최고|최대|최강|순위|1위|쎈|쎔|쎄|센|강한|높은|큰|빠른|좋은|긴|먼|\b(top|best|most|highest|strongest|fastest|biggest|largest|longest|lightest|hardest)\b/i;
 const LIST = /뭐\s*있|뭐뭐|목록|종류|리스트|알려|보여|어떤|\b(list|show|which|what)\b/i;
-const OTHER_TOPIC = /설계도|제작|재료|만들|임무|미션|blueprint|craft|recipe|material|mission|함선|기총|\bship\b/i;
+const OTHER_TOPIC = /설계도|청사진|제작|재료|만들|임무|미션|blueprint|craft|recipe|material|mission|함선|기총|\bship\b/i;
 
 function statFromText(text) {
   if (/탄창|장탄|몇\s*발|\bmag(azine)?\b|rounds/i.test(text)) return 'mag';
@@ -60,7 +60,7 @@ export const findWeapons = defineTool({
     if (!term) return null;
     // "저격총 설계도 주는 임무" is about blueprints; "best sniper rifle for bunker missions" is still about the rifle.
     const picks = SUPERLATIVE.test(q.text) || /추천|recommend|suggest|뭐\s*(들|쓸|써)|what (should|to) (i )?(use|bring|take)/i.test(q.text);
-    if (OTHER_TOPIC.test(q.text) && !(picks && !/설계도|제작|재료|만들|blueprint|craft|recipe|material|함선|기총|\bship\b/i.test(q.text))) return null;
+    if (OTHER_TOPIC.test(q.text) && !(picks && !/설계도|청사진|제작|재료|만들|blueprint|craft|recipe|material|함선|기총|\bship\b/i.test(q.text))) return null;
     const kind = term.id.slice(4);
     const args = KINDS.includes(kind) ? { kind } : {};
     const sort = statFromText(q.text);

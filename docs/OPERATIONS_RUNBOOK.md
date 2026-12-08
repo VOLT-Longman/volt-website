@@ -274,7 +274,7 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
 | `VOLT_AI_GENERATIVE_ENABLED` | (없음=비활성) | 생성형 의도 분류·해설의 별도 스위치. 데이터 베타에서는 설정하지 않는다. |
 | 모델 | `@cf/meta/llama-3.1-8b-instruct-fp8-fast` | 코드에서 고정. 모델 교체 시 무료 할당량·입출력 상한을 재검토한다. |
 | `VOLT_AI_DAILY_REQUEST_LIMIT` | 200 | 전 멤버 합산 일일 요청 상한 |
-| `VOLT_AI_PER_USER_DAILY_LIMIT` | 30 | 멤버 1명의 일일 요청 상한(UTC 기준). 공용 한도보다 먼저 확인해 한 사람이 공용 한도를 다 쓰지 못하게 한다 |
+| `VOLT_AI_USER_DAILY_LIMIT` | 40 | 함대원 1명의 일일 질문 상한(UTC 기준). 공용 한도보다 먼저 확인해 한 사람이 공용 한도를 다 쓰지 못하게 한다. 예전 이름 `VOLT_AI_PER_USER_DAILY_LIMIT`도 새 이름이 없을 때 그대로 읽는다(둘 다 있으면 새 이름이 우선). 이용 안내·인사·정해진 거절 문구처럼 조회도 모델도 쓰지 않는 답은 세지 않는다 |
 | `VOLT_AI_MAX_INPUT_CHARS` | 500 | 입력 길이 상한 |
 | `VOLT_AI_MAX_OUTPUT_TOKENS` | 400 | 문장화 출력 요청값. 어댑터에서 최대 256으로 제한 |
 | `VOLT_AI_COST_CAP` | 3000 | 일 예산 보호 장치(₩, 근사 집계) — 초과 시 자동 429 |
@@ -320,7 +320,7 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
 - **JSON 본문은 `Content-Type: application/json` 필수:** `readJson` 은 다른 형식(폼·`text/plain`)의 본문을 읽지 않는다(빈 본문으로 취급해 엔드포인트별 400·401·422 등으로 거절). 스크립트·curl 로 API 를 호출할 때 헤더를 붙인다.
 - **관리자 비밀번호 로그인 잠금:** IP별 잠금(15분 5회, IPv6 는 /64 단위)에 더해, 전체 실패가 **15분에 30회**를 넘으면 모든 IP 의 비밀번호 로그인을 15분간 잠근다(D1 `security_limits`, 키 `login_fail_global`).
   분산 대입 공격 중에는 운영자도 잠길 수 있으므로, 급하면 Discord 역할 로그인(`/api/admin/discord-login`, 이 잠금과 무관)을 쓰거나 15분 뒤 다시 시도한다.
-- **VOLT AI 사용자별 한도:** 멤버 1명당 하루 `VOLT_AI_PER_USER_DAILY_LIMIT`(기본 30)회. 초과 시 429 — 공용 일일 한도(200)와 별개다.
+- **VOLT AI 사용자별 한도:** 함대원 1명당 하루 `VOLT_AI_USER_DAILY_LIMIT`(기본 40, 예전 이름 `VOLT_AI_PER_USER_DAILY_LIMIT`도 읽음)회. 초과 시 429 — 공용 일일 한도(200)와 별개다.
 - **공지 경량 응답:** `GET /api/notices?fields=summary` 는 같은 목록에서 본문(`content`·`contentEn`)만 뺀다. 본문이 필요한 화면(공지 읽기 창·첫 화면 공지)은 쿼리 없이 전체 목록을 쓴다.
 
 ---

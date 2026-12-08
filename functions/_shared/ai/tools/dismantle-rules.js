@@ -55,7 +55,7 @@ export const dismantleRules = defineTool({
     ];
     return {
       status: 'ok', blocks,
-      sources: [gameSource(file, lang, { ko: '제작 설계도', en: 'Crafting blueprints' }, 'fabricator')],
+      sources: [gameSource(file, lang, { ko: '제작 청사진', en: 'Crafting blueprints' }, 'fabricator')],
       freshness: gameFreshness(file, lang),
       facts: { efficiency: rule.efficiency ?? null, percent, seconds: rule.seconds ?? null, lost: lost.length, lostItems: lostItems.length },
       links: [{ label: tr('제작 화면 열기', 'Open Crafting'), hash: buildHash('fabricator') }],

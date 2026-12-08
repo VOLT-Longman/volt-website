@@ -10,13 +10,13 @@ import { getEntity, entityName } from '../resolver.js';
 import { loadTopic, columns, pickName, gameSource, gameFreshness, tally, subject, unitLabel } from './game-data.js';
 import { KIND_LABELS } from './blueprint-info.js';
 
-const USE_WORDS = /뭐\s*(를|을)?\s*만들|뭘\s*만들|만들\s*수|만드는\s*데\s*(쓰|써)|어디(에|다)\s*(쓰|써)|쓰는\s*(설계도|곳|데)|쓰임|용도|들어가는|\b(what can i (make|craft|build)|used (for|in)|uses? of|which blueprints|what uses)\b/i;
+const USE_WORDS = /뭐\s*(를|을)?\s*만들|뭘\s*만들|만들\s*수|만드는\s*데\s*(쓰|써)|어디(에|다)\s*(쓰|써)|쓰는\s*(설계도|청사진|곳|데)|쓰임|용도|들어가는|\b(what can i (make|craft|build)|used (for|in)|uses? of|which blueprints|what uses)\b/i;
 
 export const materialUses = defineTool({
   name: 'material_uses',
   intent: 'crafting',
   description: {
-    ko: '재료(광물) 하나로 만들 수 있는 것: 그 재료를 쓰는 설계도 수와 분류별 수, 예시.',
+    ko: '재료(광물) 하나로 만들 수 있는 것: 그 재료를 쓰는 청사진 수와 분류별 수, 예시.',
     en: 'What a crafting material (mineral) is used for: how many blueprints use it, split by kind, with examples. Use for "what can I make with X", "which blueprints need X".'
   },
   kinds: ['material'],
@@ -39,7 +39,7 @@ export const materialUses = defineTool({
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const file = await loadTopic(env, ctx, 'blueprints.json');
     const col = columns(file.cols);
-    const sources = [gameSource(file, lang, { ko: '제작 설계도', en: 'Crafting blueprints' }, 'fabricator', { tab: 'mats' })];
+    const sources = [gameSource(file, lang, { ko: '제작 청사진', en: 'Crafting blueprints' }, 'fabricator', { tab: 'mats' })];
     const freshness = gameFreshness(file, lang);
     const asked = args.material;
     const material = file.materials.find((row) => (asked.kind === 'mineral' ? row[3] === asked.id : row[0] === asked.id))
@@ -49,7 +49,7 @@ export const materialUses = defineTool({
       const label = askedEntity ? entityName(askedEntity, lang) : asked.id;
       return {
         status: 'empty', sources, freshness, facts: { blueprints: 0 },
-        blocks: [note('info', tr(`${label}: 이 재료를 쓰는 설계도는 게임 자료에 없습니다 (제작 재료가 아닙니다).`, `${label}: no blueprint in the game data uses it (it is not a crafting material).`))],
+        blocks: [note('info', tr(`${label}: 이 재료를 쓰는 청사진은 게임 자료에 없습니다 (제작 재료가 아닙니다).`, `${label}: no blueprint in the game data uses it (it is not a crafting material).`))],
         links: [{ label: tr('제작 화면의 재료 목록 열기', 'Open the material list in Crafting'), hash: buildHash('fabricator', { tab: 'mats' }) }],
         suggestions: [tr('하다나이트로 뭐 만들 수 있음?', 'What can I craft with Hadanite?')]
       };
@@ -60,8 +60,8 @@ export const materialUses = defineTool({
     for (const use of uses) if (!byBlueprint.has(use[0])) byBlueprint.set(use[0], use);
     const rows = [...byBlueprint.values()].map((use) => ({ row: file.rows[use[0]], amount: use[1], unit: use[2] })).filter((entry) => entry.row);
     const byKind = tally(rows.map((entry) => entry.row[col.kind])).map(([kind, count]) => [pickName(lang, ...(KIND_LABELS[kind] || [kind, kind])), count]);
-    const blocks = [facts(tr(`${name}를(을) 쓰는 설계도`, `Blueprints that use ${name}`), [
-      { label: tr('설계도 수', 'Blueprints'), value: rows.length, unit: tr('개', '') },
+    const blocks = [facts(tr(`${name}를(을) 쓰는 청사진`, `Blueprints that use ${name}`), [
+      { label: tr('청사진 수', 'Blueprints'), value: rows.length, unit: tr('개', '') },
       ...byKind.map(([label, count]) => ({ label, value: count, unit: tr('개', '') }))
     ], lang)];
     const smallest = [...rows].sort((left, right) => (left.row[col.size] ?? 99) - (right.row[col.size] ?? 99) || (left.amount ?? 0) - (right.amount ?? 0));
@@ -83,7 +83,7 @@ export const materialUses = defineTool({
       status: rows.length ? 'ok' : 'empty', blocks, sources, freshness,
       facts: { blueprints: rows.length, byKind, examples: examples.map((entry) => entry.amount), rest: rows.length - examples.length },
       links: [
-        { label: tr(`제작 화면에서 ${name} 쓰는 설계도 보기`, `See blueprints using ${name} in Crafting`), hash: buildHash('fabricator', { mat: material[0] }) },
+        { label: tr(`제작 화면에서 ${name} 쓰는 청사진 보기`, `See blueprints using ${name} in Crafting`), hash: buildHash('fabricator', { mat: material[0] }) },
         ...(mineral ? [{ label: tr(`${name} 캐는 곳`, `Where to mine ${name}`), hash: buildHash('mining', { m: mineral }) }] : [])
       ],
       suggestions: [

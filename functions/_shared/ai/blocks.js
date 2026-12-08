@@ -24,10 +24,12 @@ const MAX_CELL = 160;
 const MAX_TEXT = 600;
 
 // Sections of the site an answer may link to, and the ones that accept "?key=value" after the name.
+// Kept in step with VALID_SECTIONS / PARAM_SECTIONS in js/navigation.js ('home' is the page top).
 const SECTIONS = new Set(['home', 'about', 'join', 'notices', 'schedule', 'faq', 'policy', 'guide', 'hub', 'ships', 'loadout',
   'trade-planner', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap', 'gear', 'ai', 'leadership',
-  'timeline', 'gallery', 'partner-fleets', 'streamers', 'comms']);
-const PARAM_SECTIONS = new Set(['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap']);
+  'timeline', 'gallery', 'partner-fleets', 'streamers', 'comms', 'links', 'patch', 'fleet-ships', 'builds']);
+const PARAM_SECTIONS = new Set(['ships', 'gear', 'routes', 'market', 'tours', 'missions', 'fabricator', 'mining', 'hauling', 'starmap',
+  'notices', 'links', 'patch', 'builds', 'fleet-ships']);
 
 function text(value, max = MAX_CELL) {
   const out = String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -72,7 +74,8 @@ export function isValidHash(hash) {
   if (typeof hash !== 'string' || hash.length > 300) return false;
   const match = /^#([a-z][a-z-]*)(\?[A-Za-z0-9=&%.,_~+:*'()!-]*)?$/.exec(hash);
   if (!match || !SECTIONS.has(match[1])) return false;
-  if (match[1] === 'ships' && match[2]) return /^\?id=[a-z0-9-]{1,80}$/.test(match[2]);
+  // ShipDB (js/ships.js, js/ship-rank.js): one ship's detail window, or the comparison table of chosen ships.
+  if (match[1] === 'ships' && match[2]) return /^\?ship=[a-z0-9-]{1,80}$/.test(match[2]) || /^\?ids=[a-z0-9-]{1,80}(%2C[a-z0-9-]{1,80}){1,3}&tab=table$/.test(match[2]);
   return !match[2] || PARAM_SECTIONS.has(match[1]);
 }
 

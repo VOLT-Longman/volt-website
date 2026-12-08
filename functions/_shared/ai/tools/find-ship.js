@@ -136,7 +136,7 @@ export const findShip = defineTool({
     const entity = getEntity(ctx.index, 'ship', args.ship);
     const name = entity ? entityName(entity, lang) : (lang === 'en' ? ship?.en || args.ship : ship?.ko || args.ship);
     const sources = [{
-      label: tr('VOLT 함선DB · 게임 파일 사양', 'VOLT ShipDB · specs from game files'),
+      label: tr('VOLT 함선DB · 게임 파일 사양', 'VOLT Ship DB · specs from game files'),
       detail: view.meta.gameVersion ? tr(`게임 버전 ${view.meta.gameVersion}`, `Game version ${view.meta.gameVersion}`) : '',
       url: buildHash('ships'), at: view.meta.builtAt || view.meta.priceCheckedAt
     }];
@@ -144,8 +144,8 @@ export const findShip = defineTool({
     if (!ship) {
       return {
         status: 'not-found', sources, freshness,
-        blocks: [missing(name, tr('함선DB에 등록되지 않은 함선', 'this ship is not in ShipDB'), lang)],
-        facts: {}, links: [{ label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') }]
+        blocks: [missing(name, tr('함선DB에 등록되지 않은 함선', 'this ship is not in Ship DB'), lang)],
+        facts: {}, links: [{ label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') }]
       };
     }
     const blocks = [];
@@ -227,7 +227,7 @@ export const findShip = defineTool({
         drive: focus === 'drive' && ship.drive ? [ship.drive.ko, ship.drive.en, ship.drive.size, ship.drive.speed, ship.drive.spool, ship.drive.cool] : null
       },
       links: [
-        { label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships', { id: ship.id }) },
+        { label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships', { ship: ship.id }) },
         { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }
       ],
       suggestions: [

@@ -138,10 +138,9 @@ test.describe('헤더 역할 표시와 가입 안내', () => {
 });
 
 test.describe('글자 다듬기', () => {
-    test('AI 화면 사이드 제목·머리 꼬리표는 한국어, 무역플래너 2단계 제목은 이용자 보고라고 밝힌다', async ({ page }) => {
+    test('AI 화면 머리 꼬리표는 한국어, 무역플래너 2단계 제목은 이용자 보고라고 밝힌다', async ({ page }) => {
         await mockApi(page);
         await gotoSection(page, '#ai');
-        await expect(page.locator('#ai .volt-ai-side-title')).toHaveText('AI 도구');
         await expect(page.locator('#ai .section-header .doc-tag')).toHaveText('VOLT 함대 AI');
         await expect(page.locator('#uex-live-title')).toContainText('UEX 거래 후보 (이용자 보고)');
         await expect(page.locator('#uex-live-title')).not.toContainText('실시간');

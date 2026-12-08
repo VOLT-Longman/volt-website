@@ -115,7 +115,7 @@ export const shipsForBudget = defineTool({
     ];
     const freshness = { label: tr('표에 포함된 최근 보고', 'Newest matching report'), at: day };
     const pickerLink = { label: tr('시세 화면의 화물선 고르기 열기', 'Open the freighter picker on Prices'), hash: buildHash('market', { tab: 'ships', ...(mode === 'rent' ? { mode: 'rent' } : {}) }) };
-    const dbLink = { label: tr('함선 DB 열기', 'Open ShipDB'), hash: buildHash('ships') };
+    const dbLink = { label: tr('함선DB 열기', 'Open Ship DB'), hash: buildHash('ships') };
     if (!quotes.available || !priced) {
       return { status: quotes.available ? 'empty' : 'unavailable', facts: {}, sources, freshness, links: [pickerLink, dbLink],
         blocks: [note('info', tr(`최근 3일 안에 보고된 ${roleWord} 가격을 확인하지 못해 예산을 비교할 수 없어요.`, `No verified price from the last 3 days is available to check the budget for ${roleWord}.`))] };
@@ -144,7 +144,7 @@ export const shipsForBudget = defineTool({
       suggestions: [
         tr(`${shown[0].name} 어디서 사?`, `Where can I buy the ${shown[0].name}?`),
         ...(shown[1] ? [tr(`${shown[0].name}이랑 ${shown[1].name} 비교`, `Compare ${shown[0].name} and ${shown[1].name}`)] : []),
-        ...(args.role === 'cargo' ? [tr(`${shown[0].name}로 돌 만한 무역 루트`, `Trade routes for the ${shown[0].name}`)] : [])
+        ...(args.role === 'cargo' ? [tr(`${shown[0].name}로 돌 만한 무역 경로`, `Trade routes for the ${shown[0].name}`)] : [])
       ].slice(0, 3),
       entities: shown.slice(0, 5).map((ship) => ({ kind: 'ship', id: ship.id }))
     };

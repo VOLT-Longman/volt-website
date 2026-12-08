@@ -94,8 +94,8 @@ export const shipCargo = defineTool({
     if (!view || !ship) {
       return {
         status: view ? 'not-found' : 'unavailable', facts: {}, ...(view ? shipSources(view, lang) : {}),
-        blocks: [view ? missing(name, tr('함선DB에 등록되지 않은 함선', 'this ship is not in ShipDB'), lang) : note('warning', tr('지금은 함선 화물칸 자료를 불러올 수 없습니다.', 'The cargo hold data cannot be loaded right now.'))],
-        links: [{ label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships') }]
+        blocks: [view ? missing(name, tr('함선DB에 등록되지 않은 함선', 'this ship is not in Ship DB'), lang) : note('warning', tr('지금은 함선 화물칸 자료를 불러올 수 없습니다.', 'The cargo hold data cannot be loaded right now.'))],
+        links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }]
       };
     }
     const short = shortShipName(ship, lang);
@@ -141,7 +141,7 @@ export const shipCargo = defineTool({
       status: 'ok', blocks,
       facts: { name, id: ship.id, scu: ship.scu, maxBoxScu: ship.maxBoxScu, minBoxScu: minBox, grids: ship.grids.map((grid) => [grid.x, grid.y, grid.z, grid.count, grid.x * grid.y * grid.z, grid.maxBox]), counts: counts.map((row) => [row.box, row.count, row.count === null ? null : row.count * row.box]) },
       ...shipSources(view, lang),
-      links: [{ label: tr('화물선 고르기 화면에서 보기', 'Open the freighter picker'), hash: buildHash('market', { tab: 'ships' }) }, { label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships', { id: args.ship }) }],
+      links: [{ label: tr('화물선 고르기 화면에서 보기', 'Open the freighter picker'), hash: buildHash('market', { tab: 'ships' }) }, { label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships', { ship: args.ship }) }],
       suggestions: [
         other ? tr(`${short}에 ${other} SCU 상자 몇 개 들어가?`, `How many ${other} SCU boxes fit in the ${short}?`) : null,
         tr(`${short} 어디서 사?`, `Where can I buy the ${short}?`)

@@ -23,7 +23,7 @@ const ATTACH = /달\s*수|달수|부착|장착|맞는|호환|끼울|개조|스�
 const SPECS = /스펙|사양|제원|성능|수치|스탯|데미지|피해|사거리|탄속|연사|탄창|몇\s*발|무게|방어|온도|방사선|수납|스킨|버전|\b(specs?|stats?|damage|range|fire rate|rpm|mag(azine)?|rounds|weight|protection|temperature|skins?)\b/i;
 const ABOUT = /알려|정보|어때|뭐야|뭔가요|소개|설명|tell me|about|info|what is|describe/i;
 const COMPARE = /비교|차이|vs\b|compare|versus|더 나|better/i;
-const OTHER_TOPIC = /설계도|제작|재료|만들|분해|임무|미션|blueprint|craft|recipe|material|dismantle|mission/i;
+const OTHER_TOPIC = /설계도|청사진|제작|재료|만들|분해|임무|미션|blueprint|craft|recipe|material|dismantle|mission/i;
 const MODE_KO = { single: '단발', rapid: '연사', burst: '점사', charged: '충전', beam: '빔', sequence: '순차 발사' };
 
 function attachKindFromQuery(q) {
@@ -273,8 +273,8 @@ export const gearItem = defineTool({
       blocks.push(note('limit', tr('게임 파일 값이며 게임 안에서 잰 값이 아닙니다.', 'Game-file values, not measured in game.')));
     }
     if (blueprint && args.focus !== 'attachments') {
-      blocks.push(note('info', tr(`${label}은(는) 제작 설계도가 있습니다. 재료와 얻는 방법은 제작 화면에서 볼 수 있습니다.`, `The ${label} has a crafting blueprint. The crafting screen shows its materials and how to get it.`)));
-      links.push({ label: tr('제작 화면에서 설계도 보기', 'Open the blueprint'), hash: buildHash('fabricator', { bp: blueprint.id }) });
+      blocks.push(note('info', tr(`${label}은(는) 제작 청사진이 있습니다. 재료와 얻는 방법은 제작 화면에서 볼 수 있습니다.`, `The ${label} has a crafting blueprint. The crafting screen shows its materials and how to get it.`)));
+      links.push({ label: tr('제작 화면에서 청사진 보기', 'Open the blueprint'), hash: buildHash('fabricator', { bp: blueprint.id }) });
     }
     return {
       status, blocks, sources, freshness, links,

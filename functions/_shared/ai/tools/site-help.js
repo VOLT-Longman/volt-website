@@ -25,7 +25,7 @@ const SCREENS = [
   ['market', '시세', 'Prices', '상품 가격과 거래소 정보, 가진 돈으로 살 수 있는 화물선을 확인합니다.', 'Check commodity prices and trading posts, and see which cargo ships your money can buy.'],
   ['missions', '임무', 'Missions', '임무의 보상과 조건을 찾아보고, 평판 등급을 올리는 길을 계산합니다.', 'Look up mission rewards and requirements, and work out a path up the reputation ranks.'],
   ['mining', '채광', 'Mining', '광물마다 캐는 곳과 암석 함량, 정제 후 시세를 확인합니다.', 'See where each mineral is mined, how much a rock holds and what it sells for once refined.'],
-  ['fabricator', '제작', 'Crafting', '설계도마다 필요한 재료와 얻는 방법을 확인합니다.', 'See the materials each blueprint needs and how to get it.'],
+  ['fabricator', '제작', 'Crafting', '청사진마다 필요한 재료와 얻는 방법을 확인합니다.', 'See the materials each blueprint needs and how to get it.'],
   ['starmap', '성계지도', 'Star Map', '무역·임무·채광 화면에 나오는 장소가 실제로 어디에 있는지 지도에서 확인합니다.', 'See on a map where the places on the trade, mission and mining screens really are.'],
   ['join', '가입 안내', 'Join', '함대 가입 절차는 가입 안내 화면에 있습니다.', 'The steps for joining the fleet are on the Join screen.'],
   ['policy', '운영정책', 'Fleet policy', '함대 규칙과 제재 기준은 운영정책 화면에 있습니다.', 'Fleet rules and sanctions are on the Policy screen.'],
@@ -95,6 +95,7 @@ export const siteHelp = defineTool({
   examples: { ko: ['함대 가입은 어떻게 해?', '무역 경로 도구는 어떻게 써?'], en: ['How do I join the fleet?'] },
   fallback: true,
   explain: false, // guidance written by staff is shown as written
+  quota: false, // help text: an answer made of this alone does not use up a member's or the site's daily questions
   args: {
     about: { type: 'id', kinds: ['site', 'term'], list: 3, description: 'fleet topics, site screens or topic words the question is about' },
     query: { type: 'text', maxLength: 80, description: 'the question words, used to pick the best passage' }

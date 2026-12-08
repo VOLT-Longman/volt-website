@@ -18,7 +18,7 @@ export const craftShoppingList = defineTool({
   name: 'craft_shopping_list',
   intent: 'crafting',
   description: {
-    ko: '여러 설계도(또는 같은 것 여러 개)를 만들 때 모아야 할 재료를 재료별로 합친 목록.',
+    ko: '여러 청사진(또는 같은 것 여러 개)를 만들 때 모아야 할 재료를 재료별로 합친 목록.',
     en: 'Shopping list: total materials to gather for several blueprints, or for several copies of one (quantity applies to every item). Use when two or more craftable items are named, or a count is given.'
   },
   kinds: ['blueprint'],
@@ -43,7 +43,7 @@ export const craftShoppingList = defineTool({
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const file = await loadTopic(env, ctx, 'blueprints.json');
     const { col, byId } = blueprintLookup(file);
-    const sources = [gameSource(file, lang, { ko: '제작 설계도', en: 'Crafting blueprints' }, 'fabricator', { tab: 'cart' })];
+    const sources = [gameSource(file, lang, { ko: '제작 청사진', en: 'Crafting blueprints' }, 'fabricator', { tab: 'cart' })];
     const freshness = gameFreshness(file, lang);
     const quantity = args.quantity || 1;
     const totals = new Map(); // "material|unit" -> { name, unit, amount, mine, used: Set }
@@ -100,7 +100,7 @@ export const craftShoppingList = defineTool({
       ],
       suggestions: [
         mineable ? tr(`${mineable.name} 어디서 캐?`, `Where can I mine ${mineable.name}?`) : '',
-        tr(`${made[0].name} 설계도 어디서 얻어?`, `Where do I get the ${made[0].name} blueprint?`)
+        tr(`${made[0].name} 청사진 어디서 얻어?`, `Where do I get the ${made[0].name} blueprint?`)
       ].filter(Boolean),
       entities: [...made.map((item) => ({ kind: 'blueprint', id: item.id })), ...rows.filter((row) => row.mine && getEntity(ctx.index, 'mineral', row.mine)).slice(0, 3).map((row) => ({ kind: 'mineral', id: row.mine }))]
     };

@@ -4,6 +4,7 @@
 //   숫자·출처·자료 날짜를 화면에서 만들어 내지 않는다.
 // - 대화는 저장하지 않는다. 이어 묻기에 쓰는 상태 값(state)은 메모리에만 두고 새 대화에서 버린다.
 // - 그리기는 전부 DOM API와 textContent로만 한다 (innerHTML 없음).
+// - 이 파일은 AI 화면을 처음 열 때 받는다(js/helper-common.js 의 TABS.ai). index.html 에 script 태그를 두지 않는다.
 (function () {
     'use strict';
 
@@ -13,7 +14,9 @@
     const CONTEXT_KEY = 'volt-ai-selected-context';
     const TOPICS = ['trade', 'missions', 'mining', 'crafting', 'ships', 'gear', 'places', 'fleet'];
     const EXAMPLES_PER_TOPIC = 3;
+    const GUEST_TOPICS = 4;
     const HASH_PATTERN = /^#[a-z][a-z0-9-]{0,30}(?:\?[^\s#]{0,600})?$/;
+    const SHIP_ID_PATTERN = /^[a-z0-9_-]{1,100}$/;
 
     // phase: loading | ready | off | loggedOut | nonMember | offline
     const state = {
@@ -24,6 +27,7 @@
     };
 
     const english = () => window.VOLT_I18N?.getLang() === 'en';
+    const locale = () => english() ? 'en-US' : 'ko-KR';
     function t(key, values) {
         let text = window.VOLT_I18N?.t(key) ?? key;
         if (values) for (const name of Object.keys(values)) text = text.split(`{${name}}`).join(String(values[name]));
@@ -45,7 +49,17 @@
     const byId = (id) => document.getElementById(id);
     const log = () => byId('volt-ai-messages');
     const ready = () => state.phase === 'ready';
+    const guest = (phase = state.phase) => phase === 'loggedOut' || phase === 'nonMember';
     const strings = (value) => typeof value === 'string' ? value : (value === null || value === undefined ? '' : String(value));
+
+    // AbortSignal.timeout 이 없는 브라우저(iOS 15.0~15.3)에서도 같은 시간 제한을 건다.
+    function timeoutSignal(ms) {
+        if (window.VOLT_HELPER?.timeoutSignal) return window.VOLT_HELPER.timeoutSignal(ms);
+        if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+        const controller = new AbortController();
+        window.setTimeout(() => controller.abort(), ms);
+        return controller.signal;
+    }
 
     function announce(text) {
         const live = byId('volt-ai-live');
@@ -96,15 +110,17 @@
         const journey = context.kind === 'journey';
         const heading = el('div', 'volt-ai-context-heading');
         heading.append(el('strong', '', state.contextLabel || context.shipId || context.ship), el('span', '', contextDescription(context)));
-        const remove = button('loadout-link', t('ai.ctx.clear'), () => { clearContext(); if (ready()) renderEmpty(); });
+        // "선택 해제"는 사이트 공통 단추 모양을 쓴다.
+        const remove = button('btn btn-secondary', t('ai.ctx.clear'), () => { clearContext(); if (ready()) renderEmpty(); });
         remove.disabled = state.sending;
         heading.append(remove); panel.append(heading);
         panel.append(el('p', '', t(journey ? 'ai.ctx.note.journey' : context.kind === 'loadout' ? 'ai.ctx.note.loadout' : 'ai.ctx.note.ship')));
         if (journey) {
+            // 숫자와 단위 사이는 줄이 바뀌지 않는 공백으로 잇고, 숫자는 화면 언어에 맞춰 적는다.
             const summary = [];
             if (context.loadout) summary.push(t('ai.ctx.sum.loadout', { slot: context.loadout.slot }));
-            if (context.budget !== null && context.budget !== undefined) summary.push(`${Number(context.budget).toLocaleString()} aUEC`);
-            if (context.quantity !== null && context.quantity !== undefined) summary.push(`${Number(context.quantity).toLocaleString()} SCU`);
+            if (context.budget !== null && context.budget !== undefined) summary.push(`${Number(context.budget).toLocaleString(locale())} aUEC`);
+            if (context.quantity !== null && context.quantity !== undefined) summary.push(`${Number(context.quantity).toLocaleString(locale())} SCU`);
             if (context.crafts?.length) summary.push(t('ai.ctx.sum.crafts', { n: context.crafts.length }));
             if (summary.length) panel.append(el('p', '', summary.join(' · ')));
         }
@@ -179,7 +195,7 @@
         }
         table.append(thead, body); box.append(table); section.append(box);
         if (Number.isFinite(block.total) && Number.isFinite(block.shown) && block.total > block.shown) {
-            section.append(el('p', 'volt-ai-block-foot', t('ai.table.more', { total: block.total.toLocaleString(), shown: block.shown.toLocaleString() })));
+            section.append(el('p', 'volt-ai-block-foot', t('ai.table.more', { total: block.total.toLocaleString(locale()), shown: block.shown.toLocaleString(locale()) })));
         }
         return section;
     }
@@ -255,7 +271,7 @@
             const hash = safeHash(item?.hash);
             if (!hash || !item.label || seen.has(hash)) continue;
             seen.add(hash);
-            row.append(siteLink('volt-ai-link-button', strings(item.label), hash));
+            row.append(siteLink('btn btn-secondary volt-ai-link-button', strings(item.label), hash));
         }
         return row.childElementCount ? row : null;
     }
@@ -277,6 +293,29 @@
         return wrap;
     }
 
+    // 함선 비교 답: 함선DB 의 비교표(기본 장착 전투 수치 포함)를 고른 함선으로 바로 연다.
+    // compareIds 는 비교할 함선, compareChoices 는 하나를 더 골라야 할 때의 후보다(예: F7C 계열).
+    function compareOpener(data) {
+        if (!Array.isArray(data.compareIds)) return null;
+        const valid = (list) => (Array.isArray(list) ? list : []).filter((id) => typeof id === 'string' && SHIP_ID_PATTERN.test(id));
+        const ids = valid(data.compareIds).slice(0, 4);
+        const choices = valid(data.compareChoices).slice(0, 12);
+        const open = (list) => { rememberPlace(); window.VOLT_TOOLS?.open?.('compare-ships', list); };
+        const row = el('div', 'volt-ai-compare');
+        if (choices.length && ids.length) {
+            const select = el('select', 'volt-ai-compare-choice');
+            const prompt = t('ai.compare.choose');
+            select.setAttribute('aria-label', prompt);
+            select.add(new Option(prompt, ''));
+            for (const id of choices) select.add(new Option(id.replaceAll('-', ' ').toUpperCase(), id));
+            select.addEventListener('change', () => { if (select.value) open([...ids, select.value]); });
+            row.append(select);
+        } else if (ids.length >= 2) {
+            row.append(button('btn btn-secondary volt-ai-compare-open', t('ai.compare.open'), () => open(ids)));
+        }
+        return row.childElementCount ? row : null;
+    }
+
     // 로드아웃·계획 검토 (기존 계약 그대로).
     function appendReview(bubble, review, actions) {
         if (!bubble || !review || !Array.isArray(review.metrics) || !Array.isArray(review.checks)) return;
@@ -286,7 +325,7 @@
         for (const metric of review.metrics.slice(0, 12)) {
             // Match the loadout cards' display precision; keep raw server values.
             const digits = metric.digits ?? (metric.key === 'power' ? 1 : 0);
-            const number = value => Number.isFinite(value) ? value.toLocaleString(english() ? 'en-US' : 'ko-KR', { maximumFractionDigits: digits }) : '—';
+            const number = value => Number.isFinite(value) ? value.toLocaleString(locale(), { maximumFractionDigits: digits }) : '—';
             const cell = el('div'); cell.append(el('dt', '', metric.label));
             const value = el('dd', '', `${number(metric.value)} ${metric.unit || ''}`);
             if (review.comparisonLabel) value.append(el('small', '', `${review.comparisonLabel}: ${number(metric.baseline)} ${metric.unit || ''}`));
@@ -311,7 +350,7 @@
                 links.append(button('', action.label, () => window.VOLT_JOURNEY?.open?.(action.action === 'trade' ? 'planner' : action.action)));
                 continue;
             }
-            if (!['loadout', 'ship', 'planner'].includes(action.action) || !/^[a-z0-9_-]{1,100}$/.test(action.shipId || '')) continue;
+            if (!['loadout', 'ship', 'planner'].includes(action.action) || !SHIP_ID_PATTERN.test(action.shipId || '')) continue;
             links.append(button('', action.label, () => window.VOLT_TOOLS?.open?.(action.action, action.shipId)));
         }
         section.append(links); bubble.append(section);
@@ -332,7 +371,7 @@
         if (minutes < 1) return t('ai.age.now');
         if (minutes < 60) return t('ai.age.minutes', { n: minutes });
         if (minutes < 60 * 48) return t('ai.age.hours', { n: Math.floor(minutes / 60) });
-        return t('ai.age.days', { n: Math.floor(minutes / 1440).toLocaleString() });
+        return t('ai.age.days', { n: Math.floor(minutes / 1440).toLocaleString(locale()) });
     }
     function asOf(iso) {
         const age = ageText(iso);
@@ -407,6 +446,8 @@
         const blocks = renderBlocks(data.blocks, seenLinks);
         if (blocks.childElementCount) bubble.append(blocks);
         else if (data.answer) bubble.append(el('p', 'volt-ai-plain', strings(data.answer)));
+        const compare = compareOpener(data);
+        if (compare) bubble.append(compare);
         appendReview(bubble, data.review, data.actions);
         const links = linkButtons(data.links, seenLinks);
         if (links) bubble.append(links);
@@ -418,7 +459,7 @@
             chips.append(el('span', 'volt-ai-suggestions-title', t('ai.suggest')));
             for (const suggestion of data.suggestions.slice(0, 3)) {
                 if (typeof suggestion !== 'string' || !suggestion.trim()) continue;
-                chips.append(button('volt-ai-chip', suggestion, () => ask(suggestion, true)));
+                chips.append(button('btn btn-secondary volt-ai-chip', suggestion, () => ask(suggestion, true)));
             }
             if (chips.childElementCount > 1) fresh.append(chips);
         }
@@ -431,8 +472,15 @@
         const code = strings(data?.code);
         const text = strings(data?.error);
         if (code === 'rate' || /잦|too many|frequent/i.test(text)) return '429.rate';
-        if (code === 'daily' || code === 'user-daily' || /오늘|내일|today|tomorrow/i.test(text)) return '429.daily';
+        if (code === 'daily') return '429'; // 사이트 전체 한도: 본인 질문 수를 다 쓴 것이 아니다
+        if (code === 'user-daily' || /오늘|내일|today|tomorrow/i.test(text)) return '429.daily';
         return '429';
+    }
+
+    function loginLink(className, key) {
+        const login = el('a', className, t(key));
+        login.href = '/auth/discord/login';
+        return login;
     }
 
     function renderError(article, kind, retry) {
@@ -444,10 +492,10 @@
         const text = t(`ai.error.${key}`);
         bubble.append(el('p', 'volt-ai-plain', text));
         const actions = el('div', 'volt-ai-error-actions');
-        if (['500', 'network', '429.rate'].includes(key) && retry) actions.append(button('volt-ai-chip volt-ai-retry', t('ai.retry'), retry));
-        if (key === '401') { const login = el('a', 'volt-ai-login-link', t('ai.login')); login.href = '/auth/discord/login'; actions.append(login); }
-        if (key === '403') actions.append(siteLink('volt-ai-login-link', t('ai.join'), '#join'));
-        if (key === '503') actions.append(siteLink('volt-ai-login-link', t('ai.notices'), '#notices'));
+        if (['500', 'network', '429.rate'].includes(key) && retry) actions.append(button('btn btn-secondary volt-ai-retry', t('ai.retry'), retry));
+        if (key === '401') actions.append(loginLink('btn btn-primary volt-ai-login-link', 'ai.login'));
+        if (key === '403') actions.append(siteLink('btn btn-secondary volt-ai-join-link', t('ai.join'), '#join'));
+        if (key === '503') actions.append(siteLink('btn btn-secondary volt-ai-notices-link', t('ai.notices'), '#notices'));
         if (actions.childElementCount) bubble.append(actions);
         article.replaceChildren(el('span', 'volt-ai-message-meta', 'VOLT AI'), bubble);
         announce(text);
@@ -489,7 +537,7 @@
             headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
             credentials: 'same-origin',
             body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+            signal: timeoutSignal(REQUEST_TIMEOUT_MS)
         });
         const type = response.headers.get('content-type') || '';
         if (!type.includes('text/event-stream') || !response.body) {
@@ -508,7 +556,7 @@
     }
 
     async function fetchJson(url) {
-        const response = await fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(15000) });
+        const response = await fetch(url, { credentials: 'same-origin', signal: timeoutSignal(15000) });
         const data = await response.json().catch(() => ({}));
         return { status: response.status, ok: response.ok, data: data || {} };
     }
@@ -563,7 +611,7 @@
         }
     }
 
-    // 질문 하나를 보낸다. fromChip: 예시나 이어 묻기 버튼에서 온 경우(입력창을 건드리지 않는다).
+    // 질문 하나를 보낸다. fromChip: 예시나 이어 묻기 단추에서 온 경우(입력창을 건드리지 않는다).
     function ask(text, fromChip) {
         const question = strings(text).trim().slice(0, MAX_INPUT);
         if (!question || !ready() || state.sending) return false;
@@ -577,7 +625,7 @@
         const answer = message('ai');
         container.append(user, answer);
         if (fromChip) {
-            // 누른 버튼이 사라지므로 초점을 옮긴다. 손가락으로 쓰는 기기에서는 자판이 올라오지 않게 대화 영역에 둔다.
+            // 누른 단추가 사라지므로 초점을 옮긴다. 손가락으로 쓰는 기기에서는 자판이 올라오지 않게 대화 영역에 둔다.
             const coarse = window.matchMedia?.('(pointer: coarse)').matches;
             (coarse ? container : byId('volt-ai-input'))?.focus({ preventScroll: true });
         }
@@ -606,7 +654,7 @@
             card.append(title);
             for (let position = 1; position <= EXAMPLES_PER_TOPIC; position += 1) {
                 const question = t(`ai.ex.${topic}.${position}`);
-                card.append(button('volt-ai-example', question, () => ask(question, true)));
+                card.append(button('btn btn-secondary volt-ai-example', question, () => ask(question, true)));
             }
             grid.append(card);
         }
@@ -615,19 +663,35 @@
         container.scrollTop = 0;
     }
 
+    // 손님 화면(2026-12-03 결정): 대화 흉내 없이 "무엇을 해 주는지 · 함대원 전용 · 로그인/가입"만 보여 준다.
+    function renderGuest(phase) {
+        const signedIn = phase === 'nonMember';
+        const card = el('section', 'volt-ai-guest');
+        card.setAttribute('aria-label', t('ai.guest.label'));
+        const list = el('ul', 'volt-ai-guest-list');
+        for (let position = 1; position <= GUEST_TOPICS; position += 1) list.append(el('li', '', t(`ai.guest.topic.${position}`)));
+        const notice = el('p', 'volt-ai-guest-notice');
+        notice.append(el('strong', '', t('ai.guest.members')));
+        notice.append(t(signedIn ? 'ai.guest.notice.nonMember' : 'ai.guest.notice.loggedOut'));
+        const actions = el('div', 'volt-ai-guest-actions');
+        if (!signedIn) actions.append(loginLink('btn btn-primary volt-ai-login-link', 'ai.guest.login'));
+        actions.append(siteLink(`btn ${signedIn ? 'btn-primary' : 'btn-secondary'} volt-ai-join-link`, t('ai.guest.join'), '#join'));
+        card.append(el('h3', 'volt-ai-guest-title', t('ai.guest.title')), el('p', 'volt-ai-guest-lead', t('ai.guest.lead')), list, notice, actions);
+        return card;
+    }
+
     function renderGate(phase) {
         const container = log();
         if (!container) return;
+        if (guest(phase)) { container.replaceChildren(renderGuest(phase)); return; }
         const gate = el('div', `volt-ai-gate is-${phase}`);
         if (phase === 'loading') {
             gate.append(statusLine('ai.mode.loading'));
         } else {
             gate.append(el('p', 'volt-ai-gate-text', t(`ai.gate.${phase}`)));
             const actions = el('div', 'volt-ai-error-actions');
-            if (phase === 'loggedOut') { const login = el('a', 'volt-ai-login-link', t('ai.login')); login.href = '/auth/discord/login'; actions.append(login); }
-            if (phase === 'nonMember') actions.append(siteLink('volt-ai-login-link', t('ai.join'), '#join'));
-            if (phase === 'off') actions.append(siteLink('volt-ai-login-link', t('ai.notices'), '#notices'));
-            if (phase === 'offline') actions.append(button('volt-ai-chip volt-ai-retry', t('ai.retry'), load));
+            if (phase === 'off') actions.append(siteLink('btn btn-secondary volt-ai-notices-link', t('ai.notices'), '#notices'));
+            if (phase === 'offline') actions.append(button('btn btn-secondary volt-ai-retry', t('ai.retry'), load));
             gate.append(actions);
         }
         container.replaceChildren(gate);
@@ -654,10 +718,16 @@
         if (input) {
             input.disabled = !usable; // 기다리는 동안에도 다음 질문을 미리 적을 수 있다
             input.maxLength = MAX_INPUT;
-            input.placeholder = t(`ai.placeholder.${usable ? 'ready' : state.phase === 'offline' ? 'off' : state.phase}`);
+            input.placeholder = t(`ai.placeholder.${state.phase}`);
         }
         if (send) send.disabled = !usable || state.sending;
         if (newChat) newChat.disabled = !usable || state.sending;
+        // 손님에게 잠긴 단추의 풍선말은 실제 이유를 말한다.
+        for (const control of [send, newChat]) {
+            if (!control) continue;
+            if (guest()) control.title = t(`ai.guest.reason.${state.phase}`);
+            else control.removeAttribute('title');
+        }
     }
 
     function setupForm() {
@@ -689,14 +759,36 @@
 
     // ---------- 상태 ----------
 
+    // 화면 배지(제목 · 대화 머리)와 메뉴 배지가 같은 상태를 말하게 한다(2026-12-03 결정):
+    // 꺼져 있으면 모두 '준비 중', 켜져 있으면 '베타'. 손님에게는 화면 배지만 '함대원 전용'이고 메뉴 배지는 기능의 상태(베타)다.
+    function setBadges(phase) {
+        const screen = { ready: 'beta', off: 'off', loggedOut: 'members', nonMember: 'members', offline: 'offline' }[phase];
+        if (!screen) return; // 확인 중에는 그대로 둔다
+        document.querySelectorAll('.volt-ai-status-badge, .volt-ai-chat-badge').forEach((badge) => { badge.textContent = t(`ai.badge.${screen}`); });
+        const nav = phase === 'off' ? 'off' : phase === 'offline' ? null : 'beta';
+        if (nav) document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = t(`ai.badge.${nav}`); });
+    }
+
+    // 화면 제목 아래 설명: 쓸 수 있을 때 · 손님 · 준비 중이 각각 다른 말을 한다. 언어를 바꿔도 같은 열쇠로 다시 그려진다.
+    function setLead(phase) {
+        const lead = document.querySelector('#ai .section-header p');
+        if (!lead || phase === 'loading' || phase === 'offline') return;
+        const key = phase === 'ready' ? 'ai.subtitle.ready' : guest(phase) ? 'ai.subtitle.guest' : 'ai.subtitle';
+        lead.setAttribute('data-i18n', key);
+        lead.textContent = t(key);
+    }
+
     function applyPhase(phase, keepLog) {
         state.phase = phase;
-        byId('ai')?.setAttribute('data-ai-phase', phase);
-        const badge = { ready: 'beta', loading: 'beta', off: 'off', loggedOut: 'members', nonMember: 'members', offline: 'offline' }[phase];
-        const badgeNode = byId('volt-ai-badge');
-        if (badgeNode) badgeNode.textContent = t(`ai.badge.${badge}`);
+        const section = byId('ai');
+        section?.setAttribute('data-ai-phase', phase);
+        // 손님 안내는 대화 칸 안에서 따로 스크롤하지 않고 한 번에 다 보이게 한다(css .volt-ai.is-guest).
+        section?.classList.toggle('is-guest', guest(phase) && !keepLog);
+        setBadges(phase);
+        setLead(phase);
         const modeText = byId('volt-ai-mode-text');
-        if (modeText) modeText.textContent = t(phase === 'ready' ? (state.assisted ? 'ai.mode.assisted' : 'ai.mode.data') : `ai.mode.${phase}`);
+        // 손님 화면에서는 제목 아래 설명이 같은 말을 하므로 안쪽 머리의 설명을 비운다.
+        if (modeText) modeText.textContent = guest(phase) ? '' : t(phase === 'ready' ? (state.assisted ? 'ai.mode.assisted' : 'ai.mode.data') : `ai.mode.${phase}`);
         updateControls();
         updateCounter();
         renderContext();
@@ -704,17 +796,37 @@
         if (phase === 'ready') { if (!state.turns) renderEmpty(); } else renderGate(phase);
     }
 
+    // 로그인 상태: main.js 가 이미 확인했으면 그 값을 쓰고(두 번째 /auth/me 생략), 아니면 직접 묻는다.
+    // 일시적인 실패(네트워크·5xx)는 "함대원 전용"으로 단정하지 않고 '연결 안 됨'으로 두어 다시 확인할 수 있게 한다.
+    async function readAuth() {
+        // main.js 가 아직 확인하는 중이면 잠깐 기다린다(주소로 바로 들어온 경우). 끝내 모르면 직접 묻는다.
+        let known = window.VOLT_APP?.getAuth?.();
+        for (let waited = 0; known?.status === 'loading' && waited < 2500; waited += 100) {
+            await new Promise((resolve) => { window.setTimeout(resolve, 100); });
+            known = window.VOLT_APP?.getAuth?.();
+        }
+        if (known?.status === 'ready') return { signedIn: Boolean(known.loggedIn), member: Boolean(known.loggedIn && known.roles?.length) };
+        const auth = await fetchJson('/auth/me');
+        if (!auth.ok && auth.status !== 401) return null;
+        return { signedIn: Boolean(auth.data.logged_in), member: Boolean(auth.data.logged_in && auth.data.user?.roles?.length) };
+    }
+
+    let loading = false;
     async function load() {
-        applyPhase('loading');
-        let config; let auth;
+        if (loading) return;
+        loading = true;
         try {
-            [config, auth] = await Promise.all([fetchJson('/api/ai/chat'), fetchJson('/auth/me')]);
-        } catch (_error) { applyPhase('offline'); return; }
-        if (!config.ok || !auth.ok) { applyPhase('offline'); return; }
-        state.assisted = config.data.mode === 'assisted';
-        if (!config.data.enabled) { applyPhase('off'); return; }
-        if (!auth.data.logged_in) { applyPhase('loggedOut'); return; }
-        applyPhase(auth.data.user?.roles?.length ? 'ready' : 'nonMember');
+            applyPhase('loading');
+            let config; let auth;
+            try {
+                [config, auth] = await Promise.all([fetchJson('/api/ai/chat'), readAuth()]);
+            } catch (_error) { applyPhase('offline'); return; }
+            if (!config.ok) { applyPhase('offline'); return; }
+            state.assisted = config.data.mode === 'assisted';
+            if (!config.data.enabled) { applyPhase('off'); return; }
+            if (!auth) { applyPhase('offline'); return; }
+            applyPhase(auth.member ? 'ready' : auth.signedIn ? 'nonMember' : 'loggedOut');
+        } finally { loading = false; }
     }
 
     // ---------- 다른 화면으로 갔다가 돌아오기 ----------
@@ -737,6 +849,8 @@
         const pill = byId('volt-ai-return');
         if (currentSection() !== 'ai') { if (pill) pill.hidden = !state.returnArmed; return; }
         if (pill) pill.hidden = true;
+        // 연결이 끊겨 상태를 못 읽었던 화면은 다시 열 때 한 번 더 묻는다.
+        if (state.phase === 'offline') load();
         if (!state.returnArmed) return;
         const saved = state.returnScroll;
         state.returnArmed = false; state.returnScroll = null;

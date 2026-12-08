@@ -266,7 +266,7 @@ test('part_info: numbers, blueprint link, ambiguous name, comparison', async () 
   assert.equal(spec.intent, 'parts');
   assert.match(spec.text, /\[FR-76\]/);
   assert.match(spec.text, /실드 HP: 10560 HP/);
-  assert.match(spec.text, /제작 설계도가 있습니다/);
+  assert.match(spec.text, /제작 청사진이 있습니다/);
   assert.ok(spec.links.some((link) => link.hash === '#fabricator?bp=BP_CRAFT_SHLD_GODI_S02_FR76_SCItem'));
   // "옴니스키" is six cannons: the best candidate is answered and the others are offered.
   const omni = await ask(env, '옴니스키 스펙 알려줘');
@@ -307,7 +307,7 @@ test('part_info: UEX shops with the report day; the 3-day window; nothing invent
   const none = await run(env, 'part_info', { parts: ['be9729fb-c973-4c49-93cb-6a6f7c877408'], focus: 'buy' }, { now: RECORDED_AT });
   assert.equal(none.status, 'empty');
   assert.match(none.text, /UEX에 판매 기록이 없습니다/);
-  assert.match(none.text, /제작 설계도가 있습니다/);
+  assert.match(none.text, /제작 청사진이 있습니다/);
   assert.doesNotMatch(none.text, /aUEC/);
 });
 
@@ -448,7 +448,8 @@ test('each answer reads at most two data files and stays small', async () => {
   ];
   for (const [name, args] of cases) {
     const result = await run(realEnv(), name, args); // a fresh env each time = a cold isolate
-    assert.ok(result.parses <= 2, `${name} parsed ${result.parses} files`);
+    // The comparison also reads the ShipDB stock-comparison file (stock DPS, shield, armour): one small extra file.
+    assert.ok(result.parses <= (name === 'compare_ships' ? 3 : 2), `${name} parsed ${result.parses} files`);
     assert.ok(result.blocks.length >= 1 && result.blocks.length <= 6, `${name}: ${result.blocks.length} blocks`);
     assert.ok(result.text.length <= 3500, `${name}: ${result.text.length} characters`);
     assert.ok(result.sources.length >= 1 && result.freshness?.at, `${name} has a source and a data age`);
@@ -483,4 +484,99 @@ test('with a model: a planned part search runs with checked arguments, and only 
   const filtered = await ask(realEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: sneaky }), '쉴드 추천좀 해줘 중형기에 달거');
   assert.match(filtered.text, /조건에 맞는 부품이 자료에 없습니다/);
   assert.doesNotMatch(JSON.stringify(filtered), /ignore the rules/);
+});
+
+// ---- what the first assistant's comparison had (main ccabb11): stock combat figures, spoken names, the F7C question ----
+
+test('compare_ships: stock combat figures from the ShipDB comparison file, the best value marked, a gap never 0', async () => {
+  const stock = JSON.parse(fs.readFileSync(path.join(REPO, 'data/loadout/stock-comparison.json'), 'utf8')).ships;
+  const env = realEnv();
+  const body = await ask(env, '라이트닝 vs 인페르노 vs 이온');
+  assert.equal(body.intent, 'compare');
+  assert.deepEqual(new Set(body.compareIds), new Set(['f8c-lightning', 'ares-inferno', 'ares-ion']));
+  assert.equal(body.compareChoices, undefined);
+  assert.match(body.answer, /조종사 순간 \/ 지속 DPS/);
+  const table = body.blocks.find((block) => block.type === 'comparison');
+  const row = (label) => table.rows.find((item) => item.label.startsWith(label));
+  const shown = (value, unit = '') => value.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + (unit ? ` ${unit}` : '');
+  const ids = body.compareIds;
+  assert.deepEqual(row('조종사 순간 DPS').values, ids.map((id) => shown(stock[id].pilot)));
+  assert.deepEqual(row('조종사 지속 DPS').values, ids.map((id) => shown(stock[id].sustain)));
+  assert.deepEqual(row('포탑 순간 DPS').values, ids.map((id) => shown(stock[id].turret)));
+  assert.deepEqual(row('실드').values, ids.map((id) => shown(stock[id].shield, 'HP')));
+  assert.deepEqual(row('실드 재생').values, ids.map((id) => shown(stock[id].regen, 'HP/s')));
+  assert.deepEqual(row('장갑').values, ids.map((id) => shown(stock[id].armor, 'HP')));
+  const sustained = ids.map((id) => stock[id].sustain);
+  if (sustained.filter((value) => value === Math.max(...sustained)).length === 1) {
+    assert.equal(row('조종사 지속 DPS').best, sustained.indexOf(Math.max(...sustained)));
+    assert.match(body.answer, /조종사 지속 DPS 1위는 .+입니다\./);
+  }
+  assert.ok(body.blocks.some((block) => block.type === 'note' && /기본 장착\(순정\) 기준/.test(block.text)), 'says the figures are for the stock loadout');
+  assert.ok(body.sources.some((source) => /기본 장착 전투 수치/.test(source.label)));
+  // Links: each ship's detail window in main's address form, and the ShipDB table of the same ships.
+  const hashes = body.links.map((item) => item.hash);
+  assert.ok(hashes.includes(`#ships?ship=${ids[0]}`), hashes.join(' '));
+  assert.ok(hashes.includes(`#ships?ids=${ids.join('%2C')}&tab=table`), hashes.join(' '));
+  assert.ok(!hashes.some((hash) => /[?&]id=/.test(hash)));
+
+  const english = await run(env, 'compare_ships', { ships: ['f8c-lightning', 'ares-ion'] }, { lang: 'en' });
+  assert.match(english.answer, /pilot burst \/ sustained DPS/);
+  assert.match(blocksToText(english.blocks, { lang: 'en' }), /Pilot sustained DPS \(stock\)/);
+  assert.deepEqual(english.compareIds, ['f8c-lightning', 'ares-ion']);
+
+  // A ship the stock file does not hold, and a missing file: "게임 자료에 없음", never 0, and the rest still answers.
+  const partial = realEnv();
+  const original = partial.ASSETS.fetch.bind(partial.ASSETS);
+  partial.ASSETS.fetch = async (url) => (new URL(url).pathname === '/data/loadout/stock-comparison.json'
+    ? new Response(JSON.stringify({ ships: { 'c2-hercules': stock['c2-hercules'] } })) : original(url));
+  const gap = await run(partial, 'compare_ships', { ships: ['c2-hercules', 'm2-hercules'] });
+  const gapRow = gap.blocks.find((block) => block.type === 'comparison').rows.find((item) => item.label.startsWith('실드 ('));
+  assert.equal(gapRow, undefined);
+  const shield = gap.blocks.find((block) => block.type === 'comparison').rows.find((item) => item.label === '실드');
+  assert.deepEqual(shield.values, [shown(stock['c2-hercules'].shield, 'HP'), '게임 자료에 없음']);
+  assert.equal(shield.best, undefined, 'no winner is marked when a ship has no value');
+  assert.match(gap.answer, /기본 장착 전투 수치: 게임 자료에 없음/);
+  const none = realEnv();
+  const originalNone = none.ASSETS.fetch.bind(none.ASSETS);
+  none.ASSETS.fetch = async (url) => (new URL(url).pathname === '/data/loadout/stock-comparison.json' ? new Response('gone', { status: 404 }) : originalNone(url));
+  const without = await run(none, 'compare_ships', { ships: ['c2-hercules', 'm2-hercules'] });
+  assert.match(without.text, /화물: 696 SCU \| 522 SCU/);
+  assert.match(without.text, /장갑: 게임 자료에 없음 \| 게임 자료에 없음/);
+  // "어디서 사" after a comparison is about sellers: no combat rows there.
+  const buy = await run(env, 'compare_ships', { ships: ['c2-hercules', 'm2-hercules'], focus: 'buy' });
+  assert.doesNotMatch(buy.text, /DPS/);
+});
+
+test('compare_ships: spoken names of the first assistant, and a bare "F7C" asks which variant', async () => {
+  const env = realEnv();
+  const member = someone();
+  const choice = await ask(env, '머라우더 vs F-7C', { member });
+  assert.equal(choice.intent, 'compare');
+  assert.deepEqual(choice.compareIds, ['marauder']);
+  assert.ok(choice.compareChoices.includes('f7c-hornet-mk-ii'));
+  assert.ok(choice.compareChoices.every((id) => id.startsWith('f7c-')));
+  assert.match(choice.answer, /어느 F7C 호넷과 비교할까요\? 기종을 골라 주세요\./);
+  assert.doesNotMatch(choice.text, /찾지 못해서 빼고/, 'a name read by rule is not reported as unknown');
+  assert.ok(choice.blocks.some((block) => block.type === 'list' && block.items.length === choice.compareChoices.length));
+  assert.ok(choice.suggestions.length >= 1 && choice.suggestions.every((item) => / vs /.test(item)));
+  // Picking a variant (typed, or a suggestion pressed) compares it with the ship asked about before.
+  const picked = await ask(env, 'f7c-hornet-mk-ii', { member, state: choice.state });
+  assert.equal(picked.intent, 'compare');
+  assert.deepEqual(picked.compareIds, ['marauder', 'f7c-hornet-mk-ii']);
+  assert.equal(picked.compareChoices, undefined);
+  assert.match(picked.answer, /조종사 순간 \/ 지속 DPS/);
+  const suggested = await ask(env, choice.suggestions[0], { member: someone() });
+  assert.equal(suggested.compareIds.length, 2);
+  assert.equal(suggested.compareIds[0], 'marauder');
+  // A named variant is not asked about again, and one ship alone is not a "which F7C" question.
+  const named = await ask(env, '머로더 vs F7C 호넷 Mk II 비교', { member: someone() });
+  assert.equal(named.compareChoices, undefined);
+  assert.equal(named.compareIds.length, 2);
+  const english = await ask(env, 'marauder vs F7C', { lang: 'en', member: someone() });
+  assert.equal(english.answer, 'Which F7C Hornet variant do you mean?');
+  assert.deepEqual(english.compareIds, ['marauder']);
+  for (const [text, id] of [['lightning vs gladius', 'f8c-lightning'], ['인페르노랑 글라디우스 비교', 'ares-inferno'], ['이온 vs 글라디우스', 'ares-ion'], ['머라더 vs 글라디우스', 'marauder']]) {
+    const answer = await ask(env, text, { member: someone() });
+    assert.ok(answer.compareIds?.includes(id), `${text} -> ${JSON.stringify(answer.compareIds)}`);
+  }
 });

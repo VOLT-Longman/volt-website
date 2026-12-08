@@ -12,6 +12,7 @@
 //     gate: 'member' | 'community' | 'fleet',  // who may use it (default 'member'; see gateAllows)
 //     planner: true,                           // false = never offered to the planner (context tools)
 //     explain: true,                           // false = never send this result to the explain call
+//     quota: true,                             // false = an answer from this tool alone uses no daily quota (site guidance)
 //     args: {                                  // every argument the tool accepts
 //       ship:  { type: 'id', kind: 'ship', required: true },        // or kinds: [...]; list: 4 for an array
 //       focus: { type: 'enum', values: ['overview', 'buy', 'rent'], default: 'overview' },
@@ -48,7 +49,7 @@ const ARG_TYPES = new Set(['id', 'enum', 'number', 'boolean', 'text']);
 const GATES = new Set(['member', 'community', 'fleet']);
 
 export function defineTool(definition) {
-  const tool = { gate: 'member', planner: true, explain: true, kinds: [], keywords: [], args: {}, ...definition };
+  const tool = { gate: 'member', planner: true, explain: true, quota: true, kinds: [], keywords: [], args: {}, ...definition };
   if (!/^[a-z][a-z0-9_]{2,40}$/.test(tool.name || '')) throw new Error(`Invalid tool name: ${tool.name}`);
   if (typeof tool.run !== 'function') throw new Error(`Tool ${tool.name} has no run()`);
   if (!tool.description?.ko || !tool.description?.en) throw new Error(`Tool ${tool.name} needs description.ko and description.en`);
@@ -225,6 +226,10 @@ export function normalizeResult(tool, result, lang = 'ko') {
     answer: typeof result?.answer === 'string' && result.answer.trim() ? result.answer.trim() : null
   };
   if (result?.review) { out.review = result.review; out.actions = result.actions; }
+  // Ship ids for the ShipDB comparison window (compare_ships only): ids as the site writes them, nothing else.
+  const shipIds = (value, max) => (Array.isArray(value) ? value.filter((id) => typeof id === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/.test(id)).slice(0, max) : []);
+  if (Array.isArray(result?.compareIds)) out.compareIds = shipIds(result.compareIds, 3);
+  if (Array.isArray(result?.compareChoices) && result.compareChoices.length) out.compareChoices = shipIds(result.compareChoices, 12);
   const currentBlocks = result?.blocks?.some(block => block?.referenceOnly)
     ? sanitizeBlocks(result.blocks.filter(block => !block?.referenceOnly)) : blocks;
   out.explanationBlocks = currentBlocks;

@@ -56,12 +56,12 @@ export const fleetRoster = defineTool({
   explain: false, // names and roles are text typed into the CMS
   intent: 'fleet',
   description: {
-    ko: '함대 임원진(누가 어떤 직책인지)과 협력 함대 목록을 사이트에 올라와 있는 그대로 보여 준다.',
+    ko: '함대 운영진(누가 어떤 직책인지)과 협력 함대 목록을 사이트에 올라와 있는 그대로 보여 준다.',
     en: 'VOLT fleet leadership (who holds which role) and the partner fleets, as currently published on the site.'
   },
   kinds: [],
   keywords: [LEADERS, PARTNERS],
-  examples: { ko: ['함대 임원진 누구야?', '협력 함대 어디 있어?'], en: ['Who leads the fleet?'] },
+  examples: { ko: ['함대 운영진 누구야?', '협력 함대 어디 있어?'], en: ['Who leads the fleet?'] },
   args: {
     about: { type: 'enum', values: ['leadership', 'partners'], required: true }
   },
@@ -80,9 +80,9 @@ export const fleetRoster = defineTool({
     const tr = (ko, en) => (lang === 'en' ? en : ko);
     const leadership = args.about === 'leadership';
     const hash = buildHash(leadership ? 'leadership' : 'partner-fleets');
-    const title = leadership ? tr('함대 임원진', 'Fleet leadership') : tr('협력 함대', 'Partner fleets');
-    const links = [{ label: leadership ? tr('임원진 화면 열기', 'Open Leadership') : tr('협력 함대 화면 열기', 'Open Partner Fleets'), hash }];
-    const suggestions = [leadership ? tr('협력 함대 알려줘', 'Which fleets are VOLT partners?') : tr('함대 임원진 누구야?', 'Who leads the fleet?'), tr('함대 가입은 어떻게 해?', 'How do I join the fleet?')];
+    const title = leadership ? tr('함대 운영진', 'Fleet leadership') : tr('협력 함대', 'Partner fleets');
+    const links = [{ label: leadership ? tr('운영진 화면 열기', 'Open Leadership') : tr('협력 함대 화면 열기', 'Open Partner Fleets'), hash }];
+    const suggestions = [leadership ? tr('협력 함대 알려줘', 'Which fleets are VOLT partners?') : tr('함대 운영진 누구야?', 'Who leads the fleet?'), tr('함대 가입은 어떻게 해?', 'How do I join the fleet?')];
     let items = null;
     try { items = await fromCms(env, args.about, lang); } catch (_error) { items = null; }
     if (items && items.length) {
@@ -99,7 +99,7 @@ export const fleetRoster = defineTool({
       // The database answered and has no published row: that is the answer.
       return {
         status: 'empty', links, suggestions, facts: {}, sources: [{ label: tr('VOLT 사이트 운영진 등록 내용 (CMS)', 'VOLT site content entered by staff (CMS)'), url: hash }], freshness: null,
-        blocks: [note('info', leadership ? tr('사이트에 공개된 임원진 정보가 없습니다.', 'No leadership information is published on the site.') : tr('사이트에 공개된 협력 함대가 없습니다.', 'No partner fleet is published on the site.'))]
+        blocks: [note('info', leadership ? tr('사이트에 공개된 운영진 정보가 없습니다.', 'No leadership information is published on the site.') : tr('사이트에 공개된 협력 함대가 없습니다.', 'No partner fleet is published on the site.'))]
       };
     }
     const copy = await fromSiteCopy(env, args.about, lang, ctx);

@@ -47,7 +47,8 @@ export function readAiConfig(env = {}) {
     enabled: env.VOLT_AI_ENABLED === 'true',
     generative,
     dailyLimit: positiveInt(env.VOLT_AI_DAILY_REQUEST_LIMIT, DEFAULTS.DAILY_REQUEST_LIMIT),
-    userDailyLimit: positiveInt(env.VOLT_AI_USER_DAILY_LIMIT, DEFAULTS.USER_DAILY_LIMIT),
+    // VOLT_AI_PER_USER_DAILY_LIMIT is the name the first assistant used; a value set under it still counts.
+    userDailyLimit: positiveInt(env.VOLT_AI_USER_DAILY_LIMIT, positiveInt(env.VOLT_AI_PER_USER_DAILY_LIMIT, DEFAULTS.USER_DAILY_LIMIT)),
     maxInputChars: positiveInt(env.VOLT_AI_MAX_INPUT_CHARS, DEFAULTS.MAX_INPUT_CHARS, 2000),
     maxOutputTokens: positiveInt(env.VOLT_AI_MAX_OUTPUT_TOKENS, DEFAULTS.MAX_OUTPUT_TOKENS, 1200),
     costCapDay: positiveInt(env.VOLT_AI_COST_CAP, DEFAULTS.COST_CAP_DAY_KRW),

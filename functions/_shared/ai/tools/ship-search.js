@@ -33,7 +33,7 @@ const ROLE_WORDS = [
   ['cargo', /화물|운송|수송|무역|cargo|freight|haul/i], ['ground', /지상\s*차량|ground vehicle|\brover\b|탱크|\btank\b/i]
 ];
 const SORTS = ['cargo', 'price', 'crew', 'speed', 'hull'];
-const OTHER_TOPIC = /계약|운송\s*(계약|임무)|무역(?!선)|장사|돈\s*(벌|되|버는)|수익|컨텐츠|콘텐츠|방법|contract|trade route|make money|루트|경로|route|임무|미션|mission|총|무기|weapon|gun|rifle|방어구|armor|사이트|site|설계도|blueprint|광물|mineral|채광\s*(장소|위치)|부품|실드|쉴드|shield|리피터|캐논|cannon|repeater/i;
+const OTHER_TOPIC = /계약|운송\s*(계약|임무)|무역(?!선)|장사|돈\s*(벌|되|버는)|수익|컨텐츠|콘텐츠|방법|contract|trade route|make money|루트|경로|route|임무|미션|mission|총|무기|weapon|gun|rifle|방어구|armor|사이트|site|설계도|청사진|blueprint|광물|mineral|채광\s*(장소|위치)|부품|실드|쉴드|shield|리피터|캐논|cannon|repeater/i;
 const ASKS = /추천|골라|어떤\s*(함선|배)|뭐\s*탈|뭘\s*살|뭐\s*사야|뭐\s*있|더\s*(싼|저렴한|큰|좋은|빠른)|없어\??$|없나|없을까|가장\s*(싼|큰|빠른)|제일\s*(싼|큰|빠른)|recommend|suggest|which ship|what ship|cheaper|cheapest|bigger|biggest|any other/i;
 const SHIP_WORD = /함선|기체|우주선|(^|\s)배(\s|$|[가는를은도])|\bships?\b|\bvessels?\b/i;
 
@@ -176,7 +176,7 @@ export const recommendShips = defineTool({
       status: shown.length ? 'ok' : 'empty', blocks,
       facts: { criteria: args, matched: pool.length, ships: shown.map((row) => ({ name: row.name, id: row.id, scu: row.scu, crew: row.crew, price: row.price, scm: row.scm, hullHp: row.hullHp })), alternativeCount: alternative?.pool.length ?? null },
       ...shipSources(view, lang, { prices: true }),
-      links: [{ label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships') }, { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
+      links: [{ label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships') }, { label: tr('함선 가격 보기', 'Ship prices'), hash: buildHash('market', { tab: 'ships' }) }],
       suggestions: shown.length ? [
         tr(`${first} 어디서 사?`, `Where can I buy the ${first}?`),
         second ? tr(`${first}랑 ${second} 비교`, `Compare ${first} and ${second}`) : null,

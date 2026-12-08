@@ -25,7 +25,7 @@ export const missionDetails = defineTool({
   name: 'mission_details',
   intent: 'missions',
   description: {
-    ko: '임무 하나의 상세: 의뢰 세력, 나오는 성계, 보수, 필요 등급, 평판 보상, 화물, 설계도 보상, 다시 받기 대기 시간. 임무 이름의 낱말로 찾는다.',
+    ko: '임무 하나의 상세: 의뢰 세력, 나오는 성계, 보수, 필요 등급, 평판 보상, 화물, 청사진 보상, 다시 받기 대기 시간. 임무 이름의 낱말로 찾는다.',
     en: 'Details of ONE mission found by words of its title (query): giver, systems, pay, rank requirement, reputation reward, cargo, blueprint rewards, cooldown. Use when the member names a specific mission.'
   },
   keywords: [MISSION_WORDS, DETAIL_WORDS],
@@ -117,7 +117,7 @@ export const missionDetails = defineTool({
         ...(repScope && typeof rep === 'number' ? { note: pickName(lang, repScope[1], repScope[2], repScope[0]) } : rep === 'calc' ? { note: tr('게임 안에서 계산되는 값', 'calculated in game') } : {}) },
       ...(flags & file.flagBits.cargo ? [{ label: tr('화물', 'Cargo'), value: typeof row[col.scuMin] === 'number' ? (row[col.scuMax] && row[col.scuMax] !== row[col.scuMin] ? `${row[col.scuMin]} ~ ${row[col.scuMax]} SCU` : `${row[col.scuMin]} SCU`) : null,
         ...(typeof row[col.maxBoxScu] === 'number' ? { note: tr(`가장 큰 상자 ${row[col.maxBoxScu]} SCU`, `largest box ${row[col.maxBoxScu]} SCU`) } : {}) }] : []),
-      { label: tr('설계도 보상', 'Blueprint reward'), value: pools.length ? tr(`묶음 ${pools.length}개 (설계도 ${blueprintCount}종)`, `${pools.length} pool(s), ${blueprintCount} blueprints`) : tr('없음', 'none') },
+      { label: tr('청사진 보상', 'Blueprint reward'), value: pools.length ? tr(`묶음 ${pools.length}개 (청사진 ${blueprintCount}종)`, `${pools.length} pool(s), ${blueprintCount} blueprints`) : tr('없음', 'none') },
       ...(flags & file.flagBits.once ? [{ label: tr('반복', 'Repeatable'), value: tr('한 번만 할 수 있음', 'once only') }] : []),
       ...(flags & file.flagBits.event ? [{ label: tr('이벤트', 'Event'), value: tr('이벤트 때만 나오는 임무', 'event-only contract') }] : [])
     ];
@@ -138,12 +138,12 @@ export const missionDetails = defineTool({
       if (extra.length) blocks.push(facts(tr('더 자세히 (게임 파일 값)', 'More (game-file values)'), extra, lang));
       const awarded = (full.blueprints || []).flatMap((entry) => (shard.pools?.[entry.pool] || []).map((blueprint) => ({ id: blueprint[0], name: pickName(lang, blueprint[1], blueprint[2], blueprint[0]) })));
       if (awarded.length) {
-        blocks.push(list(tr(`보상 설계도 묶음 (${awarded.length}종)`, `Blueprint reward pool (${awarded.length})`), awarded.slice(0, 6).map((blueprint) => ({ title: blueprint.name, hash: buildHash('fabricator', { bp: blueprint.id }) }))));
+        blocks.push(list(tr(`보상 청사진 묶음 (${awarded.length}종)`, `Blueprint reward pool (${awarded.length})`), awarded.slice(0, 6).map((blueprint) => ({ title: blueprint.name, hash: buildHash('fabricator', { bp: blueprint.id }) }))));
         blocks.push(note('limit', tr('한 번 끝낼 때 묶음에서 하나가 나오는지 전부 주는지는 게임 자료에 없음.', 'Whether one blueprint or the whole pool is granted per completion is not in the game data.')));
         numbers.awarded = awarded.length;
       }
     } else {
-      blocks.push(note('info', tr('다시 받기 대기 시간, 임무 장소, 보상 설계도 이름은 임무 화면에서 확인할 수 있습니다.', 'Cooldown, locations and the names of reward blueprints are on the mission screen.')));
+      blocks.push(note('info', tr('다시 받기 대기 시간, 임무 장소, 보상 청사진 이름은 임무 화면에서 확인할 수 있습니다.', 'Cooldown, locations and the names of reward blueprints are on the mission screen.')));
     }
     if (sameTitle.length > 1) blocks.push(note('info', tr(`같은 이름의 계약이 ${sameTitle.length}개 있습니다 (등급·성계·난이도가 다름). 위는 그중 하나입니다.`, `${sameTitle.length} contracts share this title (different rank, system or difficulty). The one above is one of them.`)));
     if (otherTitles.length) {

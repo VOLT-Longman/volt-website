@@ -76,7 +76,7 @@ export const tradeRoutes = defineTool({
   // (six places, and many tools take places). Its keywords and its fast rule do.
   kinds: [],
   keywords: [ROUTE, /예산|budget|aUEC|만\s*(들고|있|으로)|억/i],
-  examples: { ko: ['C2로 500만 들고 스탠턴에서 돌 만한 무역 루트', '에어리어 18에서 사서 로어빌에 팔 만한 거'], en: ['Trade routes in Pyro for a Caterpillar with 3 million'] },
+  examples: { ko: ['C2로 500만 들고 스탠턴에서 돌 만한 무역 경로', '에어리어 18에서 사서 로어빌에 팔 만한 거'], en: ['Trade routes in Pyro for a Caterpillar with 3 million'] },
   gate: 'fleet',
   args: {
     ship: { type: 'id', kind: 'ship', description: 'the ship that carries the cargo' },
@@ -342,7 +342,7 @@ export const tradeRoutes = defineTool({
       ...uexSources(trade, ctx, { hash: buildHash('routes'), reports: used || null, newestAt: newest || null }),
       links: links.slice(0, 4),
       suggestions: [
-        ...(withShip ? [] : [tr('C2로 500만 들고 스탠턴에서 돌 만한 무역 루트', 'Trade routes in Stanton for a C2 with 5 million')]),
+        ...(withShip ? [] : [tr('C2로 500만 들고 스탠턴에서 돌 만한 무역 경로', 'Trade routes in Stanton for a C2 with 5 million')]),
         ...(args.system !== 'pyro' && withShip ? [tr('그럼 파이로에서는?', 'What about Pyro?')] : []),
         ...(factOut.routes?.[0] ? [tr(`${factOut.routes[0].commodity} 시세`, `${factOut.routes[0].commodity} prices`)] : factOut.goods?.[0] ? [tr(`${factOut.goods[0].commodity} 시세`, `${factOut.goods[0].commodity} prices`)] : [])
       ].slice(0, 3),

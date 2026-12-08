@@ -66,9 +66,11 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
         await expect(page.locator('#ai .volt-ai-chat-subtitle')).toHaveText('');
         // 잠긴 단추의 풍선말은 "준비 중"이 아니라 실제 이유다.
         await expect(page.locator('#volt-ai-input')).toBeDisabled();
-        for (const selector of ['#volt-ai-send', '#volt-ai-new-chat', '#ai .volt-ai-example']) {
+        for (const selector of ['#volt-ai-send', '#volt-ai-new-chat']) {
             await expect(page.locator(selector).first()).toHaveAttribute('title', '로그인 후 사용할 수 있습니다');
         }
+        // 손님에게는 예시 질문 단추(누르면 바로 질문하는 단추)를 보여 주지 않는다.
+        await expect(page.locator('#ai .volt-ai-example')).toHaveCount(0);
         // 메뉴의 배지는 기능의 상태(베타)를 말한다 — 화면 배지와 같은 한국어로 적는다.
         await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('베타');
         await join.click();
@@ -112,12 +114,15 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
         await gotoSection(page, '#ai');
         await expect(page.locator('#volt-ai-input')).toBeEnabled();
         await expect(page.locator('#volt-ai-messages .volt-ai-guest')).toHaveCount(0);
-        await expect(page.locator('#volt-ai-messages .volt-ai-message')).toHaveCount(1);
+        // 함대원의 첫 화면은 안내 말풍선이 아니라 주제별 예시 질문이다.
+        await expect(page.locator('#volt-ai-messages .volt-ai-message')).toHaveCount(0);
+        await expect(page.locator('#volt-ai-messages .volt-ai-empty')).toBeVisible();
+        await expect(page.locator('#volt-ai-messages .volt-ai-example')).toHaveCount(24);
         await expect(page.locator('#ai .volt-ai-status-badge')).toHaveText('베타');
         await expect(page.locator('#volt-ai-send')).not.toHaveAttribute('title', /.+/);
     });
 
-    test('휴대폰: 안내가 도구 묶음보다 위에 있고, 단추는 44px 이상이며 옆으로 넘치지 않는다', async ({ page }) => {
+    test('휴대폰: 안내가 입력 칸보다 위에 있고, 단추는 44px 이상이며 옆으로 넘치지 않는다', async ({ page }) => {
         await page.setViewportSize(PHONE);
         await mockApi(page, { loggedIn: false });
         await mockAi(page);
@@ -131,7 +136,10 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
             expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
         }
         const top = (locator) => locator.evaluate((node) => node.getBoundingClientRect().top);
-        expect(await top(card)).toBeLessThan(await top(page.locator('#ai .volt-ai-sidebar')));
+        expect(await top(card)).toBeLessThan(await top(page.locator('#volt-ai-form')));
+        // 화면 제목(VOLT AI · 함대원 전용)은 그대로 보이고, 대화 머리는 겹치므로 없다.
+        await expect(page.locator('#ai .section-header h2')).toBeVisible();
+        await expect(page.locator('#ai .volt-ai-chat-header')).toBeHidden();
         expect(await noSideScroll(page)).toBe(true);
     });
 });

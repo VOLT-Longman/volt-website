@@ -25,7 +25,7 @@ const SELL = /팔|파는|매도|판매|처분|사줌|사줘|사주|쳐줘|쳐주
 const BUY = /어디서\s*(사|삼|살|구매|구입)|사는\s*(곳|데)|살\s*수|사려|매수|구매|구입|\b(buy|buying|purchase)\b/i;
 const PRICE = /시세|가격|얼마|값|price|prices|cost|worth|how much/i;
 const KEYWORD = /^(불법|합법|걸리|통제|금지|팔|파는|매도|판매|사|살|매수|구매|시세|가격|값|illegal|legal|controlled|sell|buy|price|prices|cost|worth)/i;
-const NOT_MINE = /캐|채광|채굴|\bmin(e|ing)\b|재료|만들|제작|craft|recipe|설계도|blueprint|루트|경로|route/i;
+const NOT_MINE = /캐|채광|채굴|\bmin(e|ing)\b|재료|만들|제작|craft|recipe|설계도|청사진|blueprint|루트|경로|route/i;
 
 function view(file) {
   if (!views.has(file)) {

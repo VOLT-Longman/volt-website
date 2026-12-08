@@ -81,6 +81,11 @@ Errors are `{ "error": "<text>" }` with: 400 (empty or too long message, bad `hi
 `context`), 401 (not signed in), 403 (no mapped role), 429 (per-minute, per-user daily or site daily limit),
 500, 503 (`VOLT_AI_ENABLED` is not `true`). A rejected request does not use up a daily allowance.
 
+A 429 also carries `"code"`, so the screen can say which limit it was: `rate` (more than 8 questions in a
+minute), `user-daily` (the member's own daily limit) or `daily` (the site-wide daily limit or cost budget).
+A daily limit is answered as plain JSON with status 429 for a `stream: true` request too: the stream is
+opened only after the question has been admitted.
+
 `GET /api/ai/chat` is public and unchanged: `{ enabled, memberOnly: true, mode: 'assisted' | 'data', dailyLimit, v: 2 }`.
 
 ## 4. Response
@@ -100,10 +105,21 @@ Errors are `{ "error": "<text>" }` with: 400 (empty or too long message, bad `hi
   "sources": [{ "label": "…", "detail": "…", "url": "#ships", "at": "2026-11-18" }],
   "freshness": { "label": "…", "at": "…", "status": "stale" | "unavailable", "ttlSeconds": 1800 } | null,
   "state": "s.<…>" | null,       // send back with the next question
-  "usage": { "dayCount": 12, "dayLimit": 200, "userDayLimit": 40, "modelCalls": 1 },
-  "review": { … }, "actions": [ … ]   // only for loadout / journey reviews, unchanged shape
+  "usage": { "dayCount": 12, "dayLimit": 200, "userDayLimit": 40, "modelCalls": 1 },   // dayCount is null for an answer that used no quota (section 9)
+  "review": { … }, "actions": [ … ],  // only for loadout / journey reviews, unchanged shape
+  "compareIds": ["c2-hercules", "m2-hercules"],   // only for ship comparisons: ship ids for the ShipDB comparison window
+  "compareChoices": ["f7c-hornet-mk-ii", "…"]     // only when one more ship must be picked first (a bare "F7C")
 }
 ```
+
+`compareIds` holds 2 or 3 ship ids (the limit of `openComparisonIds` in `js/ships.js`); the screen draws a
+"함선 비교표 열기" button that calls `VOLT_TOOLS.open('compare-ships', ids)`. When `compareChoices` is present,
+`compareIds` holds the 1 or 2 ships already known and the screen draws a picker of the choices instead; the
+same choices are also sent as a `list` block and as `suggestions`, so the question can be answered by text too.
+The comparison block itself takes up to 4 ships. The six stock combat rows (pilot burst and sustained DPS,
+turret burst DPS, shield HP, shield regeneration, armour HP) are read from `/data/loadout/stock-comparison.json`,
+the file the ShipDB comparison window reads; nothing is calculated, and a value that file lacks is shown as
+the fixed missing-data text with no winner marked.
 
 `sources[].url` is always an in-page hash or absent. `freshness` is the data age of the first tool; each
 source may also carry its own `at`. Help and refusal answers have `sources: []` and `freshness: null`.
@@ -132,6 +148,11 @@ screen may ignore a `type` it does not know.
 `hash` always matches `#<section>` or `#<section>?<query>` for a section in the whitelist of `blocks.js`
 (`buildHash` writes the site's grammar: keys sorted, empty values left out; only the helper sections and
 `#gear` take a query). Navigate with the site's own router. The player's own ship and money are never in a link.
+The section lists in `blocks.js` are kept in step with `VALID_SECTIONS` / `PARAM_SECTIONS` in `js/navigation.js`.
+ShipDB links have exactly two forms: `#ships?ship=<id>` (that ship's detail window) and
+`#ships?ids=<id>%2C<id>&tab=table` (the comparison table of 2 to 4 ships). The old `#ships?id=` form is rejected.
+`tests/functions/ai-screen-contract.test.mjs` runs the real handler on the repository data and checks every
+block type, link, ship id and error code against what `js/volt-ai.js` and `js/navigation.js` accept.
 
 ## 5. Streaming
 
@@ -280,8 +301,10 @@ the other tools of the same answer still show.
   (`COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP`, `FLEET_TOOLS_REQUIRE_MEMBERSHIP`). Use the gate of the source data
   (table in `docs/volt-ai-data.md`, section 6).
 - Never use Erkul, scmdb.net, cargodeck or other fan sites. `tools/legacy.js` still calls the old
-  `ai-tools.js`, which imports a parser from an Erkul-named file; do not build on that. Replace those five
-  tools with index-based ones when their successors exist.
+  `ai-tools.js` (the first assistant's five lookups, used when the index files cannot be read); do not build
+  on that. Replace those five tools with index-based ones when their successors exist.
+- `quota: false` on a tool (only `site_help` today) means an answer made by that tool alone uses no daily
+  allowance (section 9).
 
 ### 7.5 Ship, ship part and personal gear tools
 
@@ -349,7 +372,7 @@ prompt forbids it, and the blocks under the text remain the answer of record.
 | Model on / off | off | `VOLT_AI_GENERATIVE_ENABLED=true` (and an `AI` binding) |
 | Input length | 500 characters | `VOLT_AI_MAX_INPUT_CHARS` |
 | Per member, per minute | 8 | fixed; counted even for rejected requests |
-| Per member, per day | 40 | `VOLT_AI_USER_DAILY_LIMIT` |
+| Per member, per day | 40 | `VOLT_AI_USER_DAILY_LIMIT` (the first assistant's name `VOLT_AI_PER_USER_DAILY_LIMIT` is read when the new name is unset; the new name wins) |
 | Whole site, per day | 200 | `VOLT_AI_DAILY_REQUEST_LIMIT` |
 | Estimated cost caps | 3,000 KRW/day, 30,000 KRW/month at 3 KRW per request | `VOLT_AI_COST_CAP`, `VOLT_AI_COST_CAP_MONTHLY`, `VOLT_AI_EST_COST_PER_REQ_KRW` |
 | Neurons per day (assistant's share) | 6,000 | `VOLT_AI_DAILY_NEURON_BUDGET` |
@@ -366,9 +389,17 @@ Days are UTC days (they turn over at 09:00 KST), like the Workers AI allocation.
 whole account 10,000 neurons a day and stops when they are gone; 6,000 leaves room for anything else on
 the account. `VOLT_AI_EXPLAIN=planned` saves neurons by explaining only answers that needed a plan call.
 
+What counts against the daily limits. The two daily reservations (member, then site) are made by the
+`admit()` hook that `chat.js` hands to the pipeline. The pipeline calls it once, right before the first
+lookup or model call. Answers that need neither are free: fixed refusals, greetings and thanks, the
+off-topic redirect, "not in the data", the general guide, and `site_help` alone (`quota: false`). A free
+answer has `usage.dayCount: null` and writes one KV tally (how it was reached) and no per-tool counter.
+When the site-wide limit turns a question away, the member's own reservation is given back. The
+per-minute limit still counts every request.
+
 Storage: D1 `security_limits` (per-minute and per-day counters keyed by Discord id and date),
 `security_ai_usage` (site counters), `security_ai_neurons` (one row per day: thousandths of a neuron and the
-number of model calls; migration 0019, also created on first use). KV, best effort: `ai_usage:*`,
+number of model calls; migration 0026, also created on first use). KV, best effort: `ai_usage:*`,
 `ai_stats:tool:<intent>:<month>`, `ai_stats:outcome:<outcome>:<month>`, `ai_stats:mode:<mode>:<month>`,
 `ai_stats:err:<month>`. None of these holds text.
 
@@ -445,14 +476,19 @@ Twelve calls are a smoke test, not a measurement.
   Back button returns to the conversation. While away, a "VOLT AI 대화로 돌아가기" button stays at the
   bottom of the page. The log's scroll position is put back on return.
 - States: `data-ai-phase` on `#ai` is `loading`, `ready`, `off` (kill switch), `loggedOut`, `nonMember`
-  or `offline` (status could not be loaded; has a retry button).
-- Errors: 429 is shown as "per-minute" or "daily" by an optional `code` field (`rate`, `daily`) and,
-  until the endpoint sends one, by the wording of the Korean error text. 500, a broken stream, a network
+  or `offline` (status could not be loaded; has a retry button). `off` is shown as "준비 중" with a link to
+  the notices; `loggedOut` and `nonMember` show the guest card ("함대원 전용").
+- Ship comparisons: `compareIds` draws "함선 비교표 열기" (`VOLT_TOOLS.open('compare-ships', ids)`);
+  `compareChoices` draws a picker first (section 4).
+- Errors: 429 is shown by its `code` field: `rate` = "too often" (with a retry button), `user-daily` =
+  "today's questions are used up", `daily` = the general limit text. Without a code the wording of the
+  Korean error text decides. 500, a broken stream, a network
   failure and the per-minute limit get a retry button that resends the same question once.
 - The 24 example questions on the empty screen (`ai.ex.<topic>.<n>`, 3 per topic, Korean and English)
-  were each asked through the real handler with no model and all return a data answer. Re-check them
-  when tools change.
-- Tests: `tests/smoke/volt-ai.spec.js` (mocked endpoint).
+  are each asked through the real handler with no model by `tests/functions/ai-screen-contract.test.mjs`
+  and must all return a data answer.
+- Tests: `tests/smoke/volt-ai.spec.js` (mocked endpoint) and `tests/functions/ai-screen-contract.test.mjs`
+  (real handler, checked against the screen's own patterns).
 
 ### Local verification and price history
 

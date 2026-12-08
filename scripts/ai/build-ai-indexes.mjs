@@ -162,6 +162,7 @@ const SLANG = {
         '890-jump': ['890점프', '팔구공'],
         'starfarer-gemini': ['스파제미니'],
         'reclaimer': ['리클'],
+        'marauder': ['머라우더', '머라더'],
         'prospector': ['프로스', '프스펙터'],
         'mole': ['몰', '아르고몰', '몰채광선'],
         'carrack': ['캐락', '카락'],
@@ -276,7 +277,7 @@ const TERMS = {
     'mode.vehicle': ['차량 채광', 'Vehicle mining', ['지상 차량 채광', 'roc 채광', '록 채광']],
     'mode.hand': ['손 채광', 'Hand mining', ['손채광', '핸드 마이닝', 'fps 채광', 'fps mining']],
     'law.illegal': ['불법', 'Illegal', ['금지 품목', '밀수', '범죄', 'contraband', 'unlawful']],
-    'topic.blueprint': ['설계도', 'Blueprint', ['블루프린트', '도면', 'blueprints', 'bp']],
+    'topic.blueprint': ['청사진', 'Blueprint', ['설계도', '블루프린트', '도면', 'blueprints', 'bp']],
     'topic.craft': ['제작', 'Crafting', ['만들', '크래프팅', '재료', 'craft', 'materials']],
     'topic.dismantle': ['분해', 'Dismantling', ['해체', 'dismantle']],
     'topic.reputation': ['평판', 'Reputation', ['랭크', '등급', '계급', 'rep', 'rank', 'ranks', 'standing']],
@@ -1270,7 +1271,7 @@ const SITE_TOOLS = {
     missions: ['임무 찾기', '임무 화면', 'mission finder'],
     mining: ['채광 안내', '채광 화면', 'mining guide'],
     hauling: ['운송 계약', '운송 계약 화면', 'hauling contracts'],
-    fabricator: ['제작 화면', '설계도 화면', 'crafting screen'],
+    fabricator: ['제작 화면', '청사진 화면', '설계도 화면', 'crafting screen'],
     starmap: ['성계지도', '성계 지도', '지도', '스타맵', 'star map', 'starmap'],
     hub: ['무역허브', '무역 허브', 'trade hub'],
     guide: ['무역가이드', '무역 가이드', 'trade guide'],
@@ -1285,7 +1286,7 @@ const SITE_TOPICS = {
     policy: ['운영정책', '규정', '정책', '규칙', '경고', '추방', '제재', 'policy', 'rules', 'warnings'],
     faq: ['faq', '자주 묻는 질문'],
     fleet: ['volt', '볼트', '함대 소개', '볼트 함대', 'about volt'],
-    leadership: ['임원진', '운영진', '함대장', '대표', 'leadership', 'staff'],
+    leadership: ['운영진', '임원진', '함대장', '대표', 'leadership', 'staff'],
     departments: ['부서', 'departments'],
     timeline: ['연혁', '역사', 'history'],
     partners: ['협력함대', '협력 함대', '파트너', 'partner fleets'],
@@ -1317,7 +1318,7 @@ function buildSite(R, names) {
     });
     add('hub', 'hub', { ko: data.hub.title, en: 'VOLT Trade Hub' },
         { ko: lines([data.hub.description, ...data.hub.features.map((feature) => `${feature.title}: ${feature.items.join(', ')}`), data.hub.notice]), en: lines([strings.en['hub.description'], ...data.hub.features.map((feature) => `${feature.title_en}: ${feature.items_en.join(', ')}`)]) }, '#hub');
-    add('leadership', 'leadership', { ko: '함대 임원진', en: 'Fleet leadership' },
+    add('leadership', 'leadership', { ko: '함대 운영진', en: 'Fleet leadership' },
         { ko: lines(data.leadership.map((person) => `${person.name} — ${person.role}`)), en: lines(data.leadership.map((person) => `${person.name} — ${person.role_en || person.role}`)) }, '#leadership');
     add('timeline', 'timeline', { ko: '함대 연혁', en: 'Fleet history' },
         { ko: lines(data.timeline.map((entry) => `${entry.date} ${entry.title}: ${entry.description}`)), en: lines(data.timeline.map((entry) => `${entry.date} ${entry.title_en}: ${entry.description_en}`)) }, '#timeline');

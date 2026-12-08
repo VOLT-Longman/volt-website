@@ -11,6 +11,11 @@ node scripts/ai/build-ai-indexes.mjs --report   # sizes and parse times
 node --test tests/functions/ai-indexes.test.mjs
 ```
 
+A game patch refresh rebuilds these files by itself: `ai-index` is the last step of `npm run gamedata:refresh`
+(`scripts/gamedata/refresh-all.mjs`). The step reads only files in this repository, so it runs after every
+extraction step and stops when the sources disagree on `gameVersion`. Outside a refresh, run
+`npm run ai:index` (no game files needed).
+
 ## 1. Why these files exist
 
 A Pages Function on Workers Free has about 10 ms of CPU per request. `data/contracts/missions.json` alone takes
@@ -31,26 +36,28 @@ Rules for a Function:
 
 ## 2. Files, sizes, parse times
 
-Measured on the build PC (Node 26, best of 9 parses), game version `4.10.200.58746`. Cloudflare's CPUs are
+Measured on the build PC (Node 26, best of 9 parses), game version `4.10.201.48085` (rebuilt 2026-12-09). Cloudflare's CPUs are
 slower; nobody has measured these files inside Cloudflare yet.
 
 | File | What it answers | Raw B | Gzip B | Parse ms |
 |---|---|---:|---:|---:|
-| `names.json` | resolver index: every nameable thing, 4,621 entities, 12,719 keys | 759,338 | 187,703 | 1.2 |
-| `ships.json` | 221 ships: specs, cargo grids, box shapes, default quantum drive, sellers and rentals, role groups | 69,797 | 18,281 | 0.2 |
-| `ship-loadouts.json` | default fit of 221 ships: hardpoints and fitted parts | 168,313 | 44,088 | 0.5 |
-| `parts.json` | ship parts by type and size with key stats (1,077 parts, 19 types) | 191,402 | 58,132 | 0.4 |
-| `gear.json` | 62 personal weapons, 488 armour pieces, 151 attachments, what fits which weapon, game record ids of every skin (for UEX prices) | 269,593 | 94,900 | 0.5 |
-| `missions.json` | search index of 2,259 contracts + rank ladders | 322,082 | 84,399 | 0.7 |
-| `missions/d00.json` … `d35.json` | full decoded contracts, 64 per file | 5,138,727 total, largest 206,711 | 697,509 total | ≤ 0.3 each |
-| `reputation.json` | 9 reputation ladders, who gives which reputation, rank pay bonus | 6,188 | 2,074 | 0.01 |
-| `hauling.json` | 290 hauling contracts, grouped by the rank that opens them | 64,172 | 7,074 | 0.1 |
-| `blueprints.json` | 1,634 blueprints, recipes, how each is obtained, awarding missions, material → blueprint reverse index, Wikelo trades | 580,308 | 101,464 | 1.3–1.6 |
-| `mining.json` | 38 minerals (where, rock content, traits), 43 locations, 63 rocks, scanner signal candidates, 31 refineries | 56,233 | 10,282 | 0.2 |
-| `commodities.json` | 192 commodities: group, box sizes, legal flags by jurisdiction | 21,553 | 5,893 | 0.05 |
-| `places.json` | 1,236 star map objects: names, kind, parent, position, distances, law, amenities, joins; jump points; mining regions | 190,628 | 46,013 | 0.4 |
-| `site.json` | fleet knowledge: join, policy, FAQ, guide, tools and their links | 33,108 | 14,375 | 0.03 |
-| `manifest.json` | list of all files with bytes and hash | 4,549 | 1,684 | 0.01 |
+| `names.json` | resolver index: every nameable thing, 4,620 entities, 12,665 keys | 756,508 | 186,664 | 1.1 |
+| `ships.json` | 221 ships: specs, cargo grids, box shapes, default quantum drive, sellers and rentals, role groups | 78,547 | 23,920 | 0.2 |
+| `ship-loadouts.json` | default fit of 221 ships: hardpoints and fitted parts | 168,313 | 44,083 | 0.4 |
+| `parts.json` | ship parts by type and size with key stats (1,077 parts, 19 types) | 191,244 | 58,091 | 0.3 |
+| `gear.json` | 62 personal weapons, 488 armour pieces, 151 attachments, what fits which weapon, game record ids of every skin (for UEX prices) | 268,586 | 93,731 | 0.5 |
+| `missions.json` | search index of 2,259 contracts + rank ladders | 322,082 | 84,396 | 0.7 |
+| `missions/d00.json` … `d35.json` | full decoded contracts, 64 per file | 5,138,727 total, largest 206,711 | 697,485 total | ≤ 0.3 each |
+| `reputation.json` | 9 reputation ladders, who gives which reputation, rank pay bonus | 6,188 | 2,072 | 0.01 |
+| `hauling.json` | 290 hauling contracts, grouped by the rank that opens them | 72,460 | 8,029 | 0.1 |
+| `blueprints.json` | 1,634 blueprints, recipes, how each is obtained, awarding missions, material → blueprint reverse index, Wikelo trades | 580,336 | 101,471 | 1.3–1.6 |
+| `mining.json` | 38 minerals (where, rock content, traits), 43 locations, 63 rocks, scanner signal candidates, 31 refineries | 56,233 | 10,284 | 0.2 |
+| `commodities.json` | 192 commodities: group, box sizes, legal flags by jurisdiction | 183,086 | 39,295 | 0.4 |
+| `places.json` | 1,236 star map objects: names, kind, parent, position, distances, law, amenities, joins; jump points; mining regions | 190,629 | 46,020 | 0.3 |
+| `site.json` | fleet knowledge: join, policy, FAQ, guide, tools and their links | 32,989 | 14,304 | 0.02 |
+| `manifest.json` | list of all files with bytes and hash | 4,606 | 1,712 | 0.01 |
+
+Total: 50 files, 8,050,534 B raw (about 7.7 MiB), about 1.41 MB gzipped. Only `.json` files; no game art.
 
 `tests/functions/ai-indexes.test.mjs` fails when a file grows past its byte limit (names 900 KB, blueprints
 650 KB, a shard 300 KB, anything else 400 KB).
@@ -62,7 +69,7 @@ slower; nobody has measured these files inside Cloudflare yet.
 Every file starts with the same stamp. Answers take source and data age from here, by server code only.
 
 ```json
-{ "schema": 1, "file": "ships.json", "gameVersion": "4.10.200.58746",
+{ "schema": 1, "file": "ships.json", "gameVersion": "4.10.201.48085",
   "builtAt": "2026-11-19T04:34:01.365Z",
   "sources": { "data/canonical/ships-canonical.json": "<first 16 hex of sha256>", "…": "…" } }
 ```
@@ -202,6 +209,8 @@ Result: `[{ key, from, to, refs }]`, `from`/`to` index the lower-cased NFKC ques
   `armor.slot.<slot>`, `armor.cls.<class>`, `armor.any`; `attach.<kind>`; `ship.<group>` = key of
   `ships.json` `groups`; `amenity.<code>` = amenity code in `places.json`; `mode.<ship|vehicle|hand>`;
   `law.illegal`; `topic.<blueprint|craft|dismantle|reputation|signal|price|route|distance>`.
+  Wording follows the in-game Korean patch: the name of `topic.blueprint` is 청사진, and 설계도 stays as a
+  synonym so either word resolves (the same holds for the `tool:fabricator` aliases 청사진 화면 / 설계도 화면).
 
 Sizes such as `S2` and numbers are not names; the fast path reads them.
 
@@ -503,7 +512,8 @@ The scratch check is `C:/VOLT/ai-research/build/indexes/verify/screens.spec.js` 
 - No prices, stock or shop lists for commodities, parts and gear (UEX only).
 - No per-ship cargo packing result; no whole-market trade ranking; no multi-stop tours.
 - Variant (colour) names of weapons and armour are not in `names.json`; only the group names are.
-- Fan sites are not a source for anything here. `data/external/erkul` is not read.
+- Fan sites are not a source for anything here. The only outside source is the UEX ship price snapshot
+  (`data/external/uex/ship-market.json`), marked `priceSource: 'UEX'` with its check date.
 - Parse times are from a desktop PC. Measure inside Cloudflare before trusting the 10 ms budget.
 
 The game records for Caterpillar, HoverQuad and both Nox entries store their declared length along the third bounding-box field. The axis order was checked against the exterior geometry in Data.p4k. ShipDB keeps the declared envelope sizes, including HoverQuad's recorded envelope, rather than substituting a mesh measurement.

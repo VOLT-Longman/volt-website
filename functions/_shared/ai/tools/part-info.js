@@ -16,7 +16,7 @@ const BUY = /어디서\s*(사|삼|살|구매|구입|팔|파)|파는\s*(곳|데)|
 const SPECS = /스펙|사양|제원|성능|수치|스탯|hp|dps|데미지|피해|사거리|속도|재생|전력|등급|크기|사이즈|\b(specs?|stats?|damage|range|speed|regen|power|grade|size)\b/i;
 const ABOUT = /알려|정보|어때|뭐야|뭔가요|소개|설명|tell me|about|info|what is|describe/i;
 const COMPARE = /비교|차이|vs\b|compare|versus|더 나|better/i;
-const OTHER_TOPIC = /설계도|제작|재료|만들|분해|임무|미션|blueprint|craft|recipe|material|dismantle|mission/i;
+const OTHER_TOPIC = /설계도|청사진|제작|재료|만들|분해|임무|미션|blueprint|craft|recipe|material|dismantle|mission/i;
 const COMMON = ['hp', 'powerUse', 'em', 'ir'];
 const SKIP = new Set(['guid', 'ko', 'en', 'maker', 'size', 'grade', 'class', 'cls', 'type', 'gunType', 'damageType', 'tracking', ...COMMON]);
 
@@ -176,12 +176,12 @@ export const partInfo = defineTool({
         blocks.push(note('limit', tr('"계산값"은 게임 파일 수치로 로드아웃 화면과 같은 방식으로 계산한 값입니다.', '"Calculated" values are computed from game-file numbers the same way as the loadout screen.')));
       }
     }
-    if (blueprint) blocks.push(note('info', tr(`${short}은(는) 제작 설계도가 있습니다. 재료와 얻는 방법은 제작 화면에서 볼 수 있습니다.`, `The ${short} has a crafting blueprint. The crafting screen shows its materials and how to get it.`)));
+    if (blueprint) blocks.push(note('info', tr(`${short}은(는) 제작 청사진이 있습니다. 재료와 얻는 방법은 제작 화면에서 볼 수 있습니다.`, `The ${short} has a crafting blueprint. The crafting screen shows its materials and how to get it.`)));
     const others = (ctx.alternatives?.part || []).filter((item) => item.id !== part.guid).slice(0, 2);
     return {
       status, blocks, sources, freshness,
       facts: { name, en: part.en, type: part.type, size: part.size, grade: part.grade, ...Object.fromEntries(statsOf(part).map((stat) => [stat, part[stat] ?? null])), shops: shops.map((row) => [row.shop, row.place, row.price, row.reported]) },
-      links: [openLoadout, ...(blueprint ? [{ label: tr('제작 화면에서 설계도 보기', 'Open the blueprint'), hash: buildHash('fabricator', { bp: blueprint.id }) }] : [])],
+      links: [openLoadout, ...(blueprint ? [{ label: tr('제작 화면에서 청사진 보기', 'Open the blueprint'), hash: buildHash('fabricator', { bp: blueprint.id }) }] : [])],
       suggestions: [
         ...others.map((item) => tr(`${item.name} 스펙 알려줘`, `Show the stats of the ${item.name}`)),
         args.focus === 'buy' ? tr(`${short} 스펙 알려줘`, `Show the stats of the ${short}`) : tr(`${short} 어디서 팔아?`, `Where is the ${short} sold?`),

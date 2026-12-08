@@ -11,7 +11,7 @@ import { TEST_ENV, createMockDb, createMockKV, jsonRequest, memberCookie } from 
 
 const MEMBER = { sub: 'discord-7', username: 'tester', display_name: '테스터', roles: ['멤버'] };
 
-// 2.7: AI는 canonical(사실·시장) + operational(erkulLocalName·syncedAt)을 읽는다(live 레이어 아님).
+// 2.7: AI는 canonical(사실·시장) + operational(syncedAt)을 읽는다(live 레이어 아님).
 const CANONICAL_LAYER = JSON.stringify({
     schema: 'ships-canonical', count: 2,
     ships: [
@@ -31,8 +31,8 @@ const CANONICAL_LAYER = JSON.stringify({
 const OPERATIONAL_LAYER = JSON.stringify({
     schema: 'operational-ships', count: 2,
     records: [
-        { id: 'asgard', syncedAt: '2026-07-08T12:00:00.000Z', erkulLocalName: 'misc_asgard', erkulStatus: 'matched' },
-        { id: 'aurora-es', syncedAt: '2026-07-08T12:00:00.000Z', erkulLocalName: 'rsi_aurora_es', erkulStatus: 'matched' }
+        { id: 'asgard', syncedAt: '2026-07-08T12:00:00.000Z' },
+        { id: 'aurora-es', syncedAt: '2026-07-08T12:00:00.000Z' }
     ]
 });
 
@@ -407,4 +407,211 @@ test('Generative failure retains sourced data; English commentary uses English i
     assert.equal(body.aiNote, null);
     assert.match(body.answer, /asgard/);
     assert.ok(body.sources.length);
+});
+
+// ---- main 의 첫 어시스턴트가 하던 일(ccabb11 · 84841c9)을 계약 v2 위에서 그대로 지킨다 ----
+
+test('ship combat comparison uses stock totals and resolves a bare F7C before comparing', async () => {
+    const env = baseEnv({ ASSETS: { async fetch(url) {
+        try { return new Response(await readFile(new URL('../..' + new URL(url).pathname, import.meta.url))); }
+        catch (_error) { return new Response('not found', { status: 404 }); }
+    } } });
+    const cookie = await memberCookie(MEMBER, env);
+    const ask = async message => {
+        const { context, settle } = makeContext(env, chatRequest(message, cookie));
+        const response = await onRequestPost(context);
+        await settle();
+        return response.json();
+    };
+    resetShipCacheForTests();
+    try {
+        const answer = await ask('라이트닝 vs 인페르노 vs 이온');
+        assert.deepEqual(new Set(answer.compareIds), new Set(['f8c-lightning', 'ares-inferno', 'ares-ion']));
+        assert.match(answer.answer, /조종사 순간 \/ 지속 DPS/);
+        const choice = await ask('머라우더 vs F-7C');
+        assert.deepEqual(choice.compareIds, ['marauder']);
+        assert.ok(choice.compareChoices.includes('f7c-hornet-mk-ii'));
+    } finally { resetShipCacheForTests(); }
+});
+
+test('색인 파일이 없는 예전 경로에서도 비교 답에 기본 장착 전투 수치와 F7C 선택이 나온다', async () => {
+    const ships = [
+        { id: 'f8c-lightning', manufacturer: 'Anvil', role: 'Heavy Fighter', career: 'Combat', size: 'M', crewSize: 1, cargoScu: 0, hp: 40000, market: { purchase: [], rentals: [] } },
+        { id: 'ares-inferno', manufacturer: 'Crusader', role: 'Heavy Fighter', career: 'Combat', size: 'M', crewSize: 1, cargoScu: 0, hp: 38000, market: { purchase: [], rentals: [] } },
+        { id: 'marauder', manufacturer: 'Drake', role: 'Fighter', career: 'Combat', size: 'S', crewSize: 1, cargoScu: 0, hp: 9000, market: { purchase: [], rentals: [] } },
+        { id: 'f7c-hornet-mk-i', manufacturer: 'Anvil', role: 'Medium Fighter', career: 'Combat', size: 'S', crewSize: 1, cargoScu: 2, hp: 12000, market: { purchase: [], rentals: [] } },
+        { id: 'f7c-hornet-mk-ii', manufacturer: 'Anvil', role: 'Medium Fighter', career: 'Combat', size: 'S', crewSize: 1, cargoScu: 2, hp: 13000, market: { purchase: [], rentals: [] } }
+    ];
+    const names = { 'f8c-lightning': 'F8C Lightning', 'ares-inferno': 'Ares Star Fighter Inferno', marauder: 'Marauder', 'f7c-hornet-mk-i': 'F7C Hornet Mk I', 'f7c-hornet-mk-ii': 'F7C Hornet Mk II' };
+    const bodies = {
+        '/data/canonical/ships-canonical.json': JSON.stringify({ schema: 'ships-canonical', ships }),
+        '/data/canonical/operational-ships.json': JSON.stringify({ records: ships.map(ship => ({ id: ship.id, syncedAt: '2026-07-08T12:00:00.000Z' })) }),
+        '/data/canonical/presentation-ships.json': JSON.stringify({ records: ships.map(ship => ({ id: ship.id, name: names[ship.id] })) }),
+        '/data/volt-localization.js': LOCALIZATION_LAYER,
+        // 게임 자료에 없는 값은 0 이 아니라 '게임 자료에 없음'으로 보인다(ares-inferno 의 포탑, marauder 전체).
+        '/data/loadout/stock-comparison.json': JSON.stringify({ ships: {
+            'f8c-lightning': { pilot: 3266.6, sustain: 2059.84, turret: 0, shield: 14960, regen: 2992, armor: 10890 },
+            'ares-inferno': { pilot: 4320, sustain: 3703.3, shield: 21120, regen: 4012, armor: 14400 }
+        } })
+    };
+    const env = baseEnv({ ASSETS: { async fetch(url) {
+        const body = bodies[new URL(url).pathname];
+        return body ? new Response(body) : new Response('not found', { status: 404 });
+    } } });
+    const cookie = await memberCookie(MEMBER, env);
+    const ask = async (body) => {
+        const { context, settle } = makeContext(env, jsonRequest('https://volt.ceo/api/ai/chat', { cookie, body }));
+        const response = await onRequestPost(context);
+        await settle();
+        return response.json();
+    };
+    const answer = await ask({ message: '라이트닝 vs 인페르노' });
+    assert.equal(answer.intent, 'compare');
+    assert.deepEqual(answer.compareIds, ['f8c-lightning', 'ares-inferno']);
+    assert.match(answer.answer, /조종사 지속 DPS 1위는 Ares Star Fighter Inferno입니다\./);
+    assert.match(answer.answer, /실드 총량 1위는 Ares Star Fighter Inferno입니다\./);
+    assert.match(answer.answer, /F8C Lightning · 조종사 순간 \/ 지속 DPS 3,266\.6 \/ 2,059\.8, 포탑 순간 DPS 0, 실드 14,960 HP \(초당 2,992 재생\), 장갑 10,890 HP/);
+    assert.match(answer.answer, /Ares Star Fighter Inferno · 조종사 순간 \/ 지속 DPS 4,320 \/ 3,703\.3, 포탑 순간 DPS 게임 자료에 없음/);
+    assert.match(answer.answer, /f8c-lightning: 화물 0 SCU, 승무원 1, HP 40000/, '예전 사양 문장도 그대로 남는다');
+    const table = answer.blocks.find(block => block.type === 'comparison');
+    const turret = table.rows.find(row => row.label.startsWith('포탑 순간 DPS'));
+    assert.deepEqual(turret.values, ['0', '게임 자료에 없음']);
+    assert.equal(turret.best, undefined);
+    assert.equal(table.rows.find(row => row.label.startsWith('조종사 지속 DPS')).best, 1);
+    assert.ok(answer.links.some(link => link.hash === '#ships?ids=f8c-lightning%2Cares-inferno&tab=table'));
+    const english = await ask({ message: 'lightning vs inferno', lang: 'en' });
+    assert.match(english.answer, /Highest pilot sustained DPS: Ares Star Fighter Inferno\./);
+    assert.match(english.answer, /turret burst DPS Not in the game data/);
+    assert.doesNotMatch(english.answer, /[가-힣]/);
+    // 기본 장착 자료에 없는 함선: 숫자를 지어내지 않는다.
+    const gap = await ask({ message: '머라우더 vs 라이트닝' });
+    assert.deepEqual(gap.compareIds, ['f8c-lightning', 'marauder']);
+    assert.match(gap.answer, /Marauder · 기본 장착 전투 수치: 게임 자료에 없음/);
+    assert.doesNotMatch(gap.answer, /1위는/);
+    // 기종 없이 "F7C"만 쓰면 먼저 어느 기종인지 묻는다.
+    const choice = await ask({ message: '머라우더 vs F-7C' });
+    assert.equal(choice.intent, 'compare');
+    assert.equal(choice.answer, '어느 F7C 호넷과 비교할까요? 기종을 골라 주세요.');
+    assert.deepEqual(choice.compareIds, ['marauder']);
+    assert.deepEqual(choice.compareChoices, ['f7c-hornet-mk-i', 'f7c-hornet-mk-ii']);
+    assert.ok(!JSON.stringify(choice.blocks).includes('찾지 못해서'));
+    const englishChoice = await ask({ message: 'marauder vs F7C', lang: 'en' });
+    assert.equal(englishChoice.answer, 'Which F7C Hornet variant do you mean?');
+    const named = await ask({ message: 'marauder vs f7c-hornet-mk-ii' });
+    assert.equal(named.compareChoices, undefined);
+    assert.deepEqual(named.compareIds, ['marauder', 'f7c-hornet-mk-ii']);
+});
+
+test('AI: per-member daily limit is checked before the shared budget and leaves it untouched', async () => {
+    // main 의 환경 변수 이름(VOLT_AI_PER_USER_DAILY_LIMIT)도 계속 통한다.
+    const env = baseEnv({ VOLT_AI_PER_USER_DAILY_LIMIT: '2' });
+    const cookie = await memberCookie(MEMBER, env);
+    const other = await memberCookie({ ...MEMBER, sub: 'discord-8' }, env);
+    const ask = async (who) => {
+        const { context, settle } = makeContext(env, chatRequest('공지', who));
+        const response = await onRequestPost(context);
+        await settle();
+        return response;
+    };
+    assert.equal((await ask(cookie)).status, 200);
+    assert.equal((await ask(cookie)).status, 200);
+    const limited = await ask(cookie);
+    assert.equal(limited.status, 429);
+    assert.match((await limited.json()).error, /오늘 사용할 수 있는/);
+    const shared = await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first();
+    assert.equal(shared.day_count, 2, 'the rejected request reserved nothing from the shared budget');
+    assert.equal((await ask(other)).status, 200, 'another member still has access');
+    assert.equal(baseEnv().VOLT_AI_PER_USER_DAILY_LIMIT, undefined);
+});
+
+test('AI: 개인 하루 한도 환경 변수 — 새 이름이 우선하고, 예전 이름도 통하고, 둘 다 없으면 기본값', async () => {
+    const { readAiConfig, DEFAULTS } = await import('../../functions/_shared/ai/budget.js');
+    assert.equal(readAiConfig({}).userDailyLimit, DEFAULTS.USER_DAILY_LIMIT);
+    assert.equal(readAiConfig({ VOLT_AI_PER_USER_DAILY_LIMIT: '12' }).userDailyLimit, 12);
+    assert.equal(readAiConfig({ VOLT_AI_USER_DAILY_LIMIT: '7' }).userDailyLimit, 7);
+    assert.equal(readAiConfig({ VOLT_AI_USER_DAILY_LIMIT: '7', VOLT_AI_PER_USER_DAILY_LIMIT: '12' }).userDailyLimit, 7);
+    assert.equal(readAiConfig({ VOLT_AI_USER_DAILY_LIMIT: 'abc', VOLT_AI_PER_USER_DAILY_LIMIT: '12' }).userDailyLimit, 12, 'an unusable new value falls back to the old name');
+    assert.equal(readAiConfig({ VOLT_AI_PER_USER_DAILY_LIMIT: '0' }).userDailyLimit, DEFAULTS.USER_DAILY_LIMIT);
+    assert.equal(readAiConfig({}).generative, false, 'the model stays off unless it is switched on');
+});
+
+test('AI: a full shared budget returns the personal reservation', async () => {
+    const env = baseEnv({ VOLT_AI_DAILY_REQUEST_LIMIT: '1', VOLT_AI_PER_USER_DAILY_LIMIT: '5' });
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    await env.DB.prepare('INSERT INTO security_ai_usage VALUES (1, ?, ?, 1, 0, 0)').bind(day, day.slice(0, 6)).run();
+    const cookie = await memberCookie(MEMBER, env);
+    const { context } = makeContext(env, chatRequest('공지', cookie));
+    assert.equal((await onRequestPost(context)).status, 429);
+    const personal = await env.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_user_day:${day}:${MEMBER.sub}`).first();
+    assert.equal(personal.count, 0);
+});
+
+test('AI: help answers without a model call do not reserve shared or personal budget', async () => {
+    const env = baseEnv({ VOLT_AI_PER_USER_DAILY_LIMIT: '1' });
+    const cookie = await memberCookie(MEMBER, env);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const { context, settle } = makeContext(env, chatRequest('write a poem', cookie));
+        const response = await onRequestPost(context);
+        await settle();
+        assert.equal(response.status, 200);
+        const body = await response.json();
+        assert.equal(body.intent, 'help');
+        assert.equal(body.usage.dayCount, null, 'no request was counted');
+    }
+    assert.equal(await env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first(), null);
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+    assert.equal(await env.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_user_day:${day}:${MEMBER.sub}`).first(), null);
+    const { context } = makeContext(env, chatRequest('공지', cookie));
+    assert.equal((await onRequestPost(context)).status, 200, 'the personal allowance is still available');
+});
+
+test('AI 일정: 시작 시각(한국 시간)을 날짜 뒤에 붙이고, 날짜 글에 이미 시각이 있으면 다시 붙이지 않는다', async () => {
+    const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+    const rows = [
+        { title: '저녁 작전', date_label: day(3), event_date: day(3), start_time: '21:30', status: '예정', translations_json: JSON.stringify({ title: 'Evening op' }) },
+        { title: '종일 행사', date_label: day(5), event_date: day(5), start_time: '', status: '예정' },
+        { title: '시각 적힌 행사', date_label: `${day(7)} 20시 집결`, event_date: day(7), start_time: '20:00', status: '예정' },
+        { title: '날짜 미정', date_label: '', event_date: '', start_time: '19:00', status: '계획' }
+    ];
+    const env = baseEnv({ DB: createMockDb((sql) => {
+        if (sql.includes('PRAGMA') || sql.includes('pragma_table_info')) return [{ name: 'start_time' }];
+        return sql.includes('FROM events') ? rows : [];
+    }) });
+    const cookie = await memberCookie(MEMBER, env);
+    const ask = async (body) => {
+        const { context, settle } = makeContext(env, jsonRequest('https://volt.ceo/api/ai/chat', { cookie, body }));
+        const response = await onRequestPost(context);
+        await settle();
+        return response.json();
+    };
+    const body = await ask({ message: '다가오는 일정 알려줘' });
+    assert.equal(body.intent, 'events');
+    assert.ok(body.answer.includes(`저녁 작전(${day(3)} 21:30 KST)`), body.answer);
+    assert.ok(body.answer.includes(`종일 행사(${day(5)})`), body.answer);
+    assert.ok(body.answer.includes(`시각 적힌 행사(${day(7)} 20시 집결)`), body.answer);
+    assert.ok(body.answer.includes('날짜 미정(계획)'), body.answer);
+    assert.equal((body.answer.match(/KST/g) || []).length, 1);
+    const items = body.blocks.find(block => block.type === 'list').items;
+    assert.deepEqual(items.map(item => item.detail), [`${day(3)} 21:30 KST · 예정`, `${day(5)} · 예정`, `${day(7)} 20시 집결 · 예정`, '계획']);
+    const english = await ask({ message: 'upcoming events', lang: 'en' });
+    assert.ok(english.answer.includes(`Evening op (${day(3)} 21:30 KST)`), english.answer);
+});
+
+test('AI market lookup forwards the member cookie to the site UEX proxy', async (t) => {
+    const env = baseEnv();
+    const originalFetch = globalThis.fetch;
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const cookies = [];
+    globalThis.fetch = async (url, init) => {
+        cookies.push(new Headers(init?.headers).get('Cookie'));
+        return new URL(url).pathname.endsWith('/prices')
+            ? Response.json({ data: [{ terminal_name: 'T', price_buy: 100, date_modified: Math.floor(Date.now() / 1000) - 60 }] })
+            : Response.json({ data: [{ id: 1, name: 'Gold' }] });
+    };
+    const request = new Request('https://volt.ceo/api/ai/chat', { headers: { Cookie: 'volt_user_session=abc' } });
+    assert.equal((await toolMarketInfo(env, request, 'Gold')).data.commodity, 'Gold');
+    assert.deepEqual(cookies, ['volt_user_session=abc', 'volt_user_session=abc']);
+    cookies.length = 0;
+    await toolMarketInfo(env, new Request('https://volt.ceo/api/ai/chat'), 'Gold');
+    assert.deepEqual(cookies, [null, null]);
 });

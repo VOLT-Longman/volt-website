@@ -41,7 +41,7 @@ const COLUMN_NAME = { grade: ['등급', 'Grade'], class: ['분류', 'Class'], gu
 const SUPERLATIVE = /제일|가장|젤|최고|최대|최강|순위|1위|쎈|센|강한|높은|큰|빠른|좋은|\b(top|best|most|highest|strongest|fastest|biggest|largest|lowest|least)\b/i;
 const LIST = /뭐\s*있|뭐뭐|목록|종류|리스트|알려|보여|어떤|\b(list|show|which|what)\b/i;
 const LOWEST = /낮은|적은|작은|짧은|최소|가벼운|\b(lowest|least|smallest|shortest|weakest)\b/i;
-const OTHER_TOPIC = /설계도|제작|재료|만들|임무|미션|평판|blueprint|craft|recipe|material|mission|contract/i;
+const OTHER_TOPIC = /설계도|청사진|제작|재료|만들|임무|미션|평판|blueprint|craft|recipe|material|mission|contract/i;
 
 // The stat a question asks about, for one part type. null = the type's default.
 function statFromText(type, text) {

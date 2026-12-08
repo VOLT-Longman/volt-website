@@ -172,7 +172,7 @@ export const mineralWhere = defineTool({
       status: focus === 'where' && !lines.length ? 'empty' : 'ok', blocks, sources, freshness, facts: numbers,
       links: [
         { label: tr('채광 화면에서 열기', 'Open in Mining'), hash: link },
-        ...(material ? [{ label: tr('이 광물을 쓰는 설계도', 'Blueprints using it'), hash: buildHash('fabricator', { mat: material }) }] : [])
+        ...(material ? [{ label: tr('이 광물을 쓰는 청사진', 'Blueprints using it'), hash: buildHash('fabricator', { mat: material }) }] : [])
       ],
       suggestions: [
         focus === 'traits' ? tr(`${name} 어디서 캐?`, `Where can I mine ${name}?`) : tr(`${name} 불안정성이랑 저항 알려줘`, `Instability and resistance of ${name}`),

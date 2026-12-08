@@ -128,7 +128,7 @@ const INTENT_TOOLS = [
   [/시세|가격|얼마|값|파는\s*(곳|데)|사는\s*(곳|데)|어디서\s*(사|팔|삼)|사줌|사줘|사주|price|\bsell\b|\bbuy\b|cost|how much|where (can|do) i/i, ['commodity_price', 'find_ship', 'part_info', 'gear_item', 'trade_place']],
   [/채광|채굴|캐는|캐려|캘|캐\b|광물|광석|원석|\bmin(e|ing)\b|\bore\b|rocks?\b/i, ['mineral_where', 'mining_method', 'mining_location']],
   [/정제|refin/i, ['best_refinery', 'find_places']],
-  [/제작|설계도|재료|만들|쓰임|쓰이|쓰는데|craft|blueprint|material|used for/i, ['blueprint_info', 'material_uses', 'craft_shopping_list']],
+  [/제작|설계도|청사진|재료|만들|쓰임|쓰이|쓰는데|craft|blueprint|material|used for/i, ['blueprint_info', 'material_uses', 'craft_shopping_list']],
   [/평판|등급|랭크|계급|\brank|reputation|standing/i, ['reputation_ranks', 'rank_path']],
   [/쉴드|실드|무기|무장|기총|파워\s*플랜트|쿨러|미사일|폭탄|어뢰|장착|순정|달려|슬롯|shield|weapon|\bguns?\b|missile|bomb|torpedo|loadout|hardpoint|power plant|cooler|mount/i, ['ship_loadout', 'find_parts', 'part_info']],
   [/화물칸|상자|박스|그리드|적재|\bscu\b|cargo|box(es)?\b|grid/i, ['ship_cargo', 'find_ship', 'recommend_ships']],

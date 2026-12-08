@@ -125,7 +125,7 @@ export const reputationRanks = defineTool({
       flag: rank[3] ? tr('관문 표시', 'gate flag') : (target && number === target.number ? tr('← 물어본 등급', '← asked') : '')
     }));
     blocks.push(table(tr(`${heading} 등급표`, `${heading} ranks`), [{ key: 'name', label: tr('등급', 'Rank') }, { key: 'need', label: tr('필요 평판', 'Points needed'), align: 'right' }, { key: 'flag', label: tr('표시', 'Note') }],
-      rows.map((row) => ({ ...row, flag: row.flag || '—' })), { lang, total: ladder.length > rows.length ? ladder.length : rows.length }));
+      rows.map((row) => ({ ...row, flag: row.flag || '—' })), { lang, total: Math.max(ladder.length, rows.length) }));
     if (givers.length) {
       blocks.push(facts(tr('이 평판을 주는 세력 (끝내면 평판을 주는 계약 수)', 'Who gives this reputation (contracts that pay it)'),
         givers.slice(0, 6).map((row) => ({ label: factionName(row[0]), value: row[1], unit: tr('개', '') })), lang));

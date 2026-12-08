@@ -123,7 +123,7 @@ export const shipLoadout = defineTool({
         slots: slots.map((slot) => ({ accepts: slot.accepts.join('+'), minSize: slot.minSize, maxSize: slot.maxSize, count: slot.count }))
       },
       ...stamp,
-      links: [openLoadout, { label: tr('함선 DB에서 보기', 'Open ShipDB'), hash: buildHash('ships', { id: args.ship }) }],
+      links: [openLoadout, { label: tr('함선DB에서 보기', 'Open Ship DB'), hash: buildHash('ships', { ship: args.ship }) }],
       suggestions: [
         topName ? tr(`${topName} 스펙 알려줘`, `Show the stats of the ${topName}`) : null,
         topName ? tr(`${topName} 어디서 팔아?`, `Where is the ${topName} sold?`) : null,

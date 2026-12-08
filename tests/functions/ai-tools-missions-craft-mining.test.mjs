@@ -68,7 +68,7 @@ test('missions: what a faction offers — count, split by type and system, link 
   assert.match(body.text, /조건에 맞는 임무: 113 개/);
   assert.match(body.text, /용병: 105 개/);
   assert.match(body.text, /스탠턴: 63 개/);
-  assert.match(body.text, /설계도를 주는 임무: 94 개/);
+  assert.match(body.text, /청사진을 주는 임무: 94 개/);
   assert.ok(body.links.some((link) => link.hash === '#missions?org=Lawful_FoxwellEnforcement'));
   assert.ok(body.sources.length && body.freshness?.at, 'source and data age are attached by code');
   assert.ok(body.blocks.some((block) => block.type === 'list' && block.items.every((item) => /^#missions\?m=/.test(item.hash))), 'examples open the mission');
@@ -122,7 +122,7 @@ test('mission details: found by a quoted title; the pay that the game calculates
   // Warm isolate: one more parse is free, and the full record adds cooldown and the reward blueprints.
   const warm = await chatting.ask('"전술 타격대 필요" 임무 조건 알려줘');
   assert.ok(dataFiles(chatting.env).some((file) => /^\/data\/ai\/missions\/d\d\d\.json$/.test(file)));
-  assert.match(warm.text, /보상 설계도 묶음 \(24종\)/);
+  assert.match(warm.text, /보상 청사진 묶음 \(24종\)/);
   assert.match(warm.text, /끝낸 뒤 다시 받기까지: 게임 자료에 없음/);
   assert.match(warm.text, /하나가 나오는지 전부 주는지는 게임 자료에 없음/);
   assert.ok(warm.links.some((link) => /^#missions\?m=24ac3c24/.test(link.hash)));
@@ -273,20 +273,20 @@ test('blueprint: how to get it — awarding missions, a default blueprint, an am
   // "옴니스키" alone matches six cannons: the answer names the one it used and offers the others.
   const omni = await ask('옴니스키 설계도 주는 미션 있음?');
   assert.match(omni.text, /전술 타격대 필요: 인터섹 디펜스 솔루션 · 용병 · 닉스/);
-  assert.match(omni.text, /다른 설계도: 옴니스키 VI 캐논/);
+  assert.match(omni.text, /다른 청사진: 옴니스키 VI 캐논/);
   assert.match(omni.text, /하나가 나오는지 전부 주는지: 게임 자료에 없음/);
   assert.ok(omni.suggestions.some((text) => /옴니스키 VI 캐논/.test(text)));
 
   const scalpel = await ask('스칼펠 저격총 설계도 어디서 구함');
-  assert.match(scalpel.text, /설계도를 주는 임무 \(계약 12개\)/);
+  assert.match(scalpel.text, /청사진을 주는 임무 \(계약 12개\)/);
   assert.match(scalpel.text, /헤드헌터즈 · 용병 · 파이로/);
 
   const stock = await ask('p4-ar 설계도는 어디서 얻어?');
-  assert.match(stock.text, /처음부터 가지고 있는 기본 설계도/);
-  assert.doesNotMatch(stock.text, /설계도를 주는 임무/);
+  assert.match(stock.text, /처음부터 가지고 있는 기본 청사진/);
+  assert.doesNotMatch(stock.text, /(설계도|청사진)을? ?를? 주는 임무/);
 
   const unknown = await run('blueprint_info', { item: { kind: 'blueprint', id: 'BP_CRAFT_apar_hmg_ballistic_01' }, focus: 'obtain' });
-  assert.match(unknown.text, /설계도 얻는 방법: 게임 자료에 없음/);
+  assert.match(unknown.text, /청사진 얻는 방법: 게임 자료에 없음/);
   assert.equal(unknown.blocks.find((block) => block.type === 'note' && block.kind === 'missing')?.kind, 'missing');
 
   // A weapon the names index knows but that has no blueprint at all.
@@ -298,14 +298,14 @@ test('blueprint: how to get it — awarding missions, a default blueprint, an am
 test('materials: what a mineral is used for, by kind, from the material, the mineral or slang', async () => {
   const hadanite = await ask('하다나이트로 뭐 만들 수 있음?');
   assert.equal(hadanite.intent, 'crafting');
-  assert.match(hadanite.text, /설계도 수: 61 개/);
+  assert.match(hadanite.text, /청사진 수: 61 개/);
   assert.match(hadanite.text, /함선 무기: 43 개/);
   assert.match(hadanite.text, /개인 무기: 18 개/);
   assert.ok(hadanite.links.some((link) => link.hash === '#fabricator?mat=Hadanite'));
 
   const slang = await ask('퀀타로 뭐 만들 수 있어?');
   assert.equal(slang.intent, 'crafting');
-  assert.match(slang.text, /퀀터늄를\(을\) 쓰는 설계도/);
+  assert.match(slang.text, /퀀터늄를\(을\) 쓰는 청사진/);
   assert.match(slang.text, /분해해도 돌려받지 못하는 재료/);
 
   const english = await ask('What can I craft with Hadanite?', 'en');
@@ -482,7 +482,7 @@ test('follow-ups: the previous answer\'s blueprint and mineral are remembered by
   await second.ask('스칼펠 저격총 만들려면 재료 뭐 필요해');
   const source = await second.ask('그 설계도는 어디서 얻어?');
   assert.equal(source.intent, 'crafting');
-  assert.match(source.text, /스칼펠 저격소총 설계도를 주는 임무/);
+  assert.match(source.text, /스칼펠 저격소총 청사진을 주는 임무/);
 });
 
 test('every tool reads at most one topic file next to the names index (two on a warm question that needs them)', async () => {

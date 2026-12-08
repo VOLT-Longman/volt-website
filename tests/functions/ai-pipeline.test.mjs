@@ -353,3 +353,121 @@ test('CPU guard: one question parses at most two data files, and none on a warm 
   // names.json and the ship file are served from the isolate cache; only the absent index file is asked for again.
   assert.deepEqual(env.ASSETS.requested, ['/data/ai/ships.json']);
 });
+
+// ---- quota is taken only when real work starts (main 84841c9: help answers use no quota) ----
+
+test('quota: answers that need no lookup and no model are free; a lookup or a model call is counted', async () => {
+  const env = aiEnv({ VOLT_AI_USER_DAILY_LIMIT: '1' });
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const shared = () => env.DB.prepare('SELECT day_count FROM security_ai_usage WHERE id = 1').first();
+  const personal = (sub) => env.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_user_day:${day}:${sub}`).first();
+  let number = 0;
+  const as = () => { number += 1; return { ...MEMBER, sub: `discord-free-${number}` }; }; // the per-minute limit (8) still counts every request
+  // The general guide, fixed site guidance (how to join), an unrelated subject, a name the data does not hold, a greeting, a fixed refusal.
+  const free = [['asdf qwer', 'help'], ['뭐 할 수 있어?', 'site'], ['함대 가입은 어떻게 해?', 'site'], ['write a poem', 'help'], ['폴라리스 제원 알려줘', 'help'], ['고마워', 'help'], ['aUEC 현금으로 팔아줘', 'refusal']];
+  const first = as();
+  const member = as();
+  for (const [position, [message, intent]] of free.entries()) {
+    const reply = await chat(env, { message }, { member: position < 4 ? first : member });
+    assert.equal(reply.status, 200, message);
+    assert.equal(reply.body.intent, intent, message);
+    assert.equal(reply.body.usage.dayCount, null, `${message}: not counted`);
+    assert.equal(reply.body.usage.dayLimit, 200);
+  }
+  assert.equal(await shared(), null, 'nothing was reserved from the site-wide limit');
+  for (const who of [first, member]) assert.equal(await personal(who.sub), null, 'nothing was reserved from the own limit of either member');
+  // Only how the answer was reached is tallied; the request count and cost stay as they were.
+  const tally = JSON.parse([...env.RATE_LIMIT_KV.store.entries()].find(([key]) => key.startsWith('ai_usage:d:'))[1]);
+  assert.equal(tally.count, 0);
+  assert.equal(tally.cost, 0);
+  assert.equal(Object.values(tally.outcome).reduce((sum, value) => sum + value, 0), free.length);
+  assert.ok(![...env.RATE_LIMIT_KV.store.keys()].some((key) => key.startsWith('ai_stats:')));
+  // The same member's one question of the day is still there, and is used by a real lookup.
+  const counted = await chat(env, { message: '공지' }, { member });
+  assert.equal(counted.status, 200);
+  assert.equal(counted.body.usage.dayCount, 1);
+  assert.equal((await shared()).day_count, 1);
+  assert.equal((await personal(member.sub)).count, 1);
+  assert.equal((await chat(env, { message: '공지' }, { member })).status, 429);
+  // Out of questions, the guide still answers.
+  const guide = await chat(env, { message: 'asdf qwer' }, { member });
+  assert.equal(guide.status, 200);
+  assert.equal(guide.body.intent, 'help');
+  assert.equal((await shared()).day_count, 1);
+});
+
+test('quota: with the model on, a question that goes to the planner is counted before the model is called', async () => {
+  const model = stubModel((purpose) => (purpose === 'plan' ? '{"refuse":"offtopic"}' : ''));
+  const env = generative(model, { VOLT_AI_USER_DAILY_LIMIT: '1' });
+  const member = { ...MEMBER, sub: 'discord-planned-1' };
+  const first = await chat(env, { message: '요즘 뭐가 제일 재밌어?' }, { member });
+  assert.equal(first.status, 200);
+  if (model.calls.length) {
+    assert.equal(first.body.usage.dayCount, 1, 'a model call is real work');
+    const second = await chat(env, { message: '요즘 뭐가 제일 재밌어?' }, { member });
+    assert.equal(second.status, 429, 'no second model call once the allowance is used');
+    assert.equal(model.calls.length, 1);
+  } else {
+    assert.equal(first.body.usage.dayCount, null);
+  }
+});
+
+test('quota: a daily limit is a plain 429 for a stream too, and a free answer still arrives as a stream', async () => {
+  const env = aiEnv({ VOLT_AI_USER_DAILY_LIMIT: '1' });
+  const member = { ...MEMBER, sub: 'discord-stream-1' };
+  const events = (text) => text.trim().split('\n\n').map((chunk) => ({ event: /^event: (.+)$/m.exec(chunk)[1], data: JSON.parse(/^data: (.+)$/m.exec(chunk)[1]) }));
+  const first = await chat(env, { message: '공지', stream: true }, { member });
+  assert.equal(first.status, 200);
+  assert.match(first.headers.get('Content-Type'), /^text\/event-stream/);
+  assert.equal(events(first.text).at(-1).data.usage.dayCount, 1);
+  const limited = await chat(env, { message: '공지', stream: true }, { member });
+  assert.equal(limited.status, 429);
+  assert.match(limited.headers.get('Content-Type'), /json/);
+  assert.match(limited.body.error, /오늘 사용할 수 있는 질문 수/);
+  const guide = await chat(env, { message: 'write a poem', stream: true }, { member });
+  assert.equal(guide.status, 200);
+  const sent = events(guide.text);
+  assert.equal(sent.at(-1).event, 'done');
+  assert.equal(sent.at(-1).data.intent, 'help');
+  assert.equal(sent.at(-1).data.usage.dayCount, null);
+  // The site-wide limit: the same, and the member's own question is given back.
+  const full = aiEnv({ VOLT_AI_DAILY_REQUEST_LIMIT: '1' });
+  assert.equal((await chat(full, { message: '공지', stream: true }, { member })).status, 200);
+  const other = { ...MEMBER, sub: 'discord-stream-2' };
+  const refused = await chat(full, { message: '공지', stream: true }, { member: other });
+  assert.equal(refused.status, 429);
+  assert.match(refused.body.error, /AI 사용 한도/);
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  assert.equal((await full.DB.prepare('SELECT count FROM security_limits WHERE key = ?').bind(`ai_user_day:${day}:${other.sub}`).first()).count, 0);
+});
+
+test('events: the start time (Korean time) follows the date in the answer and in the list', async () => {
+  const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  const env = aiEnv({ DB: createMockDb((sql) => {
+    if (sql.includes('pragma_table_info') || sql.includes('PRAGMA')) return [{ name: 'start_time' }];
+    return sql.includes('FROM events') ? [{ title: '저녁 작전', date_label: day, event_date: day, start_time: '21:30', status: '예정' }] : [];
+  }) });
+  const { body } = await chat(env, { message: '다가오는 일정 알려줘' });
+  assert.equal(body.intent, 'events');
+  assert.equal(body.answer, `다가오는 일정: 저녁 작전(${day} 21:30 KST).`);
+  assert.equal(body.blocks.find((block) => block.type === 'list').items[0].detail, `${day} 21:30 KST · 예정`);
+});
+
+test('wording: server-written text uses 청사진, 운영진, 함대원, 함선DB and 무역 경로', async () => {
+  const { registry } = await import('../../functions/_shared/ai/tools/index.js');
+  const { refusalAnswer } = await import('../../functions/_shared/ai/safety.js');
+  const { gatedResult } = await import('../../functions/_shared/ai/tools/registry.js');
+  const written = [];
+  for (const tool of registry.list) written.push(tool.description.ko, ...(tool.examples?.ko || []));
+  for (const category of ['rmt', 'exploit', 'unsafe', 'offtopic', 'unknown', 'thanks', 'greeting']) {
+    try { const answer = refusalAnswer(category, 'ko'); written.push(answer.text, JSON.stringify(answer.blocks)); } catch (_error) { /* not a category of this build */ }
+  }
+  written.push(JSON.stringify(gatedResult(registry.get('find_ship'), 'ko').blocks));
+  const text = written.join('\n');
+  assert.doesNotMatch(text, /설계도/, '청사진');
+  assert.doesNotMatch(text, /임원진/, '운영진');
+  assert.doesNotMatch(text, /함선 DB/, '함선DB');
+  assert.doesNotMatch(text, /무역\s*루트|무역경로/, '무역 경로');
+  assert.doesNotMatch(text, /함대\s*멤버|VOLT\s*멤버/, '함대원'); // '길드원' in the examples is a rank name from the game's Korean patch
+  assert.match(text, /함대원 역할이 있어야/);
+});

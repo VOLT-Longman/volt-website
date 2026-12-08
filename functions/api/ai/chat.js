@@ -5,7 +5,7 @@ import { checkRateLimit } from '../../_shared/rate-limit.js';
 import { validateAiContext } from '../../_shared/ai-loadout.js';
 import { validateJourneyContext } from '../../_shared/ai-journey.js';
 import { readAiConfig, dateKeys, reserveUserDaily, createNeuronBudget } from '../../_shared/ai/budget.js';
-import { runPipeline } from '../../_shared/ai/pipeline.js';
+import { runPipeline, AdmissionDenied } from '../../_shared/ai/pipeline.js';
 import { registry } from '../../_shared/ai/tools/index.js';
 
 // VOLT AI 챗 엔드포인트 — 어시스턴트의 단일 관문 (계약 v2, docs/volt-ai.md).
@@ -55,21 +55,49 @@ function commitUsage(env, waitUntil, keys, usage, meta, estCost, failed) {
   waitUntil(Promise.all(writes).catch(() => {}));
 }
 
+// An answer that needed neither a lookup nor a model (the guide, a fixed refusal, a greeting) is free:
+// it is not counted against the member's or the site's daily limit. Only how it was reached is
+// tallied, in one KV write, inside the day's value. Never text, never a user id.
+function commitFreeAnswer(env, waitUntil, keys, meta) {
+  if (!env.RATE_LIMIT_KV) return;
+  const dayKey = `ai_usage:d:${keys.day}`;
+  const write = async () => {
+    const tally = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+    let before = null;
+    try { before = await env.RATE_LIMIT_KV.get(dayKey, { type: 'json' }); } catch (_error) { before = null; }
+    const outcome = tally(before?.outcome);
+    const how = String(meta.outcome).replace(/[^a-z:_-]/gi, '').slice(0, 40) || 'unknown';
+    outcome[how] = (Number(outcome[how]) || 0) + 1;
+    await env.RATE_LIMIT_KV.put(dayKey, JSON.stringify({ count: Number(before?.count) || 0, cost: Number(before?.cost) || 0, outcome, mode: tally(before?.mode) }), { expirationTtl: 60 * 60 * 48 });
+  };
+  waitUntil(write().catch(() => {}));
+}
+
 // Same-origin event stream (allowed by connect-src 'self'). Events: status, blocks, done, error.
 // Model text is never streamed token by token: it is checked as a whole first.
-function eventStream(run) {
+// `events` holds what was emitted before the stream opened; `outcome` settles to { value } or { error }.
+function eventStream(events, attach, outcome) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event, data) => controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
-      try { send('done', await run(send)); }
-      catch (_error) { send('error', { error: '요청 처리 중 문제가 발생했습니다. 잠시 후 다시 시도하세요.' }); }
+      for (const [event, data] of events.splice(0)) send(event, data);
+      attach(send);
+      const settled = await outcome;
+      if (settled.error) send('error', { error: '요청 처리 중 문제가 발생했습니다. 잠시 후 다시 시도하세요.' });
+      else send('done', settled.value);
       controller.close();
     }
   });
   return new Response(stream, {
     headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
   });
+}
+
+// HTTP 429 with the reason as a code the page reads (docs/volt-ai.md): rate = too many in a minute,
+// user-daily = the member's own daily limit, daily = the site-wide daily limit or cost budget.
+function limited(message, code) {
+  return json({ error: message, code }, { status: 429 });
 }
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -81,7 +109,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
 
   // 사용자별 분당 제한 — 실패 여부와 무관하게 소비한다(남용 억제).
   const gate = await checkRateLimit(env, `ai_rl:${session.sub}`, { limit: config.perUserPerMinute, windowSeconds: 60 });
-  if (gate.limited) return error('요청이 너무 잦습니다. 잠시 후 다시 시도하세요.', 429);
+  if (gate.limited) return limited('요청이 너무 잦습니다. 잠시 후 다시 시도하세요.', 'rate');
   await gate.commit();
 
   const body = await readJson(request);
@@ -98,38 +126,62 @@ export async function onRequestPost({ request, env, waitUntil }) {
   catch (_error) { return error('Invalid selected tool context.', 400); }
 
   const keys = dateKeys();
-  // 사용자별 하루 한도 → 사이트 전체 하루 한도·추정 비용 예산. 둘 다 작업 전에 D1에서 원자적으로 잡는다.
-  const personal = await reserveUserDaily(env, session.sub, keys.day, config.userDailyLimit);
-  if (personal.limited) return error('오늘 사용할 수 있는 질문 수를 모두 썼습니다. 내일 다시 이용해 주세요.', 429);
-  const reserved = await reserveAiUsage(env, keys, config);
-  if (!reserved) {
-    await personal.release(); // the site-wide limit turned this away: it must not use up one of the member's own questions
-    return error('AI 사용 한도에 도달했습니다. 나중에 다시 이용해 주세요.', 429);
-  }
-  const usage = { day: { count: reserved.day_count - 1, cost: reserved.day_cost - config.estCostPerReq },
-    month: { cost: reserved.month_cost - config.estCostPerReq } };
-  const usageOut = { dayCount: usage.day.count + 1, dayLimit: config.dailyLimit, userDayLimit: config.userDailyLimit };
+  // 사용자별 하루 한도 → 사이트 전체 하루 한도·추정 비용 예산. 둘 다 D1에서 원자적으로 잡는다.
+  // 잡는 시점은 "실제 조회나 모델 호출 직전"이다(pipeline 의 admit). 조회도 모델도 쓰지 않는 답
+  // (이용 안내, 정해진 거절 문구, 인사)은 개인 한도도 공용 한도도 쓰지 않는다 — 처음 어시스턴트와 같다.
+  let usage = null;
+  let usageOut = { dayCount: null, dayLimit: config.dailyLimit, userDayLimit: config.userDailyLimit };
+  let settleAdmission;
+  const admission = new Promise((resolve) => { settleAdmission = resolve; }); // null = go on, or the refusal { text, code }
+  const admit = async () => {
+    const personal = await reserveUserDaily(env, session.sub, keys.day, config.userDailyLimit);
+    let denied = personal.limited ? { text: '오늘 사용할 수 있는 질문 수를 모두 썼습니다. 내일 다시 이용해 주세요.', code: 'user-daily' } : null;
+    if (!denied) {
+      const reserved = await reserveAiUsage(env, keys, config);
+      if (!reserved) {
+        await personal.release(); // the site-wide limit turned this away: it must not use up one of the member's own questions
+        denied = { text: 'AI 사용 한도에 도달했습니다. 나중에 다시 이용해 주세요.', code: 'daily' };
+      } else {
+        usage = { day: { count: reserved.day_count - 1, cost: reserved.day_cost - config.estCostPerReq },
+          month: { cost: reserved.month_cost - config.estCostPerReq } };
+        usageOut = { ...usageOut, dayCount: usage.day.count + 1 };
+      }
+    }
+    settleAdmission(denied);
+    return denied;
+  };
+
+  // Progress events are kept until the response is a stream (it is opened only after admission is known).
+  const early = [];
+  let sink = (event, data) => early.push([event, data]);
+  const emit = (event, data) => sink(event, event === 'blocks' ? { ...data, usage: usageOut } : data);
 
   const budget = createNeuronBudget(env, config, keys.day);
-  const run = async (emit) => {
+  const run = async () => {
     try {
       const { body: answer, meta } = await runPipeline({
         env, request, session, config, registry, budget, message, lang, history,
-        stateToken: body.state || null, selectedContext, waitUntil
-      }, (event, data) => emit(event, event === 'blocks' ? { ...data, usage: usageOut } : data));
-      commitUsage(env, waitUntil, keys, usage, meta, config.estCostPerReq, false);
+        stateToken: body.state || null, selectedContext, waitUntil, admit
+      }, emit);
+      if (usage) commitUsage(env, waitUntil, keys, usage, meta, config.estCostPerReq, false);
+      else commitFreeAnswer(env, waitUntil, keys, meta);
       return { ...answer, usage: { ...usageOut, modelCalls: meta.model.calls, modelInvocations: meta.model.invocations } };
     } catch (caught) {
-      commitUsage(env, waitUntil, keys, usage, { intent: 'unknown' }, config.estCostPerReq, true);
+      if (caught instanceof AdmissionDenied) throw caught;
+      if (usage) commitUsage(env, waitUntil, keys, usage, { intent: 'unknown' }, config.estCostPerReq, true);
       console.error('VOLT AI chat failed', caught?.message || caught); // never the question text
       throw caught;
     }
   };
 
-  if (body.stream === true) return eventStream(run);
-  try {
-    return json(await run(() => {}));
-  } catch (_error) {
-    return error('요청 처리 중 문제가 발생했습니다. 잠시 후 다시 시도하세요.', 500);
-  }
+  const outcome = run().then((value) => ({ value }), (caught) => ({ error: caught }));
+  outcome.then(() => settleAdmission(null)); // an answer that never asked for admission
+  // A daily limit is still answered with HTTP 429, for the stream too: nothing is sent before this point.
+  const denied = await admission;
+  if (denied) return limited(denied.text, denied.code);
+
+  if (body.stream === true) return eventStream(early, (send) => { sink = send; }, outcome);
+  const settled = await outcome;
+  if (settled.error) return error('요청 처리 중 문제가 발생했습니다. 잠시 후 다시 시도하세요.', 500);
+  return json(settled.value);
 }
