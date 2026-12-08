@@ -1,5 +1,5 @@
 import { error } from '../../_shared/http.js';
-import { loadUexDerived, proxyUexDerived, uexId } from '../../_shared/uex-proxy.js';
+import { loadUexDerived, proxyUexDerived, uexErrorResponse, uexId } from '../../_shared/uex-proxy.js';
 import { MARKET_SOURCE, trimTradeFields } from './market.js';
 
 // 터미널 + 상품 한 쌍의 가격 보고 이력 (출처: UEX commodities_prices_history, 현재 게임 버전분만).
@@ -28,7 +28,7 @@ export async function onRequestGet(context) {
   // 시장 스냅샷에 실제로 있는 쌍만 허용한다. 임의 숫자 조합으로 캐시 키를 계속 만들어
   // UEX를 반복 호출시키는 남용을 막는다. 스냅샷은 /api/uex/market과 같은 캐시를 쓴다.
   const market = await loadUexDerived(context, MARKET_SOURCE);
-  if (market.error) return error(market.error, market.status);
+  if (market.error) return uexErrorResponse(market);
   const known = market.payload.data.some((row) => row.t === Number(terminal) && row.c === Number(commodity));
   if (!known) return error('Unknown terminal and commodity pair', 404);
   return proxyUexDerived(context, {

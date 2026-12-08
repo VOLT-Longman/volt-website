@@ -1,5 +1,5 @@
 import { json, error } from '../../_shared/http.js';
-import { fetchUex, getUpstreamUrl, readUexPayload } from '../../_shared/uex-proxy.js';
+import { busyResponse, fetchUex, getUpstreamUrl, readUexPayload, upstreamBudgetSpent } from '../../_shared/uex-proxy.js';
 
 // UEX's all-vehicle purchase table has a documented 12-hour upstream cache.
 // One shared catalog avoids upstream requests for each selected ship.
@@ -39,6 +39,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const key = new Request(new URL('/__uex-cache/ship-prices/v1', request.url));
   const cached = await cache.match(key);
   if (cached) return cached;
+  if (await upstreamBudgetSpent(env, 3)) return busyResponse();
   const results = await Promise.all(['vehicles', 'vehicles_purchases_prices_all', 'terminals'].map(async (path) => {
     const result = await fetchUex(getUpstreamUrl(env, path));
     if (result.error || !result.response.ok) return null;

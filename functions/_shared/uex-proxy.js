@@ -1,4 +1,5 @@
 import { json, error } from './http.js';
+import { checkRateLimit } from './rate-limit.js';
 
 const DEFAULT_UEX_API_BASE_URL = 'https://api.uexcorp.space/2.0';
 const UEX_REQUEST_TIMEOUT_MS = 10_000;
@@ -6,6 +7,37 @@ const UEX_REQUEST_TIMEOUT_MS = 10_000;
 export function getUpstreamUrl(env, upstreamPathWithQuery) {
   const baseUrl = (env.UEX_API_BASE_URL || DEFAULT_UEX_API_BASE_URL).replace(/\/+$/, '');
   return `${baseUrl}/${upstreamPathWithQuery}`;
+}
+
+// 사이트 전체가 1분 동안 UEX 원본을 부를 수 있는 횟수. 캐시에 있는 응답은 세지 않는다.
+// 누군가 번호를 바꿔 가며 호출해도 UEX 한도를 다 쓰지 못하게 한다.
+export const UEX_UPSTREAM_PER_MINUTE = 120;
+export const UEX_BUSY_MESSAGE = 'UEX requests are busy. Try again shortly.';
+
+// true면 원본 호출을 미룬다. cost는 이번에 부를 원본 호출 수.
+// 기록 저장소 장애가 시세 조회를 막지 않도록 실패 시에는 통과시킨다.
+export async function upstreamBudgetSpent(env, cost = 1) {
+  try {
+    for (let i = 0; i < cost; i += 1) {
+      const gate = await checkRateLimit(env, 'uex_upstream:minute', { limit: UEX_UPSTREAM_PER_MINUTE, windowSeconds: 60 });
+      if (gate.limited) return true;
+    }
+    return false;
+  } catch (_error) {
+    return false;
+  }
+}
+
+export function busyResponse() {
+  const response = error(UEX_BUSY_MESSAGE, 429);
+  response.headers.set('Retry-After', '60');
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
+}
+
+// loadUexDerived의 { error, status }를 응답으로 바꾼다. 한도 초과(429)는 재시도 안내를 붙인다.
+export function uexErrorResponse(result) {
+  return result.status === 429 ? busyResponse() : error(result.error, result.status);
 }
 
 export async function fetchUex(url) {
@@ -69,6 +101,12 @@ export async function proxyUexJson({ request, env, waitUntil }, upstreamPathWith
     waitUntil(putCacheJson(cache, failureKey, { at: Date.now(), error: message, status }, Math.ceil(FAILURE_HOLD_MS / 1000)));
     return error(message, status);
   };
+
+  // 분당 한도를 넘으면 가지고 있던 응답을 그대로 주고, 없을 때만 잠시 뒤 다시 시도하게 한다.
+  // (UEX 장애가 아니므로 실패로 기억하지 않는다.)
+  if (await upstreamBudgetSpent(env)) {
+    return payload ? json({ ...payload, meta: { ...payload.meta, cached: true } }, { cacheControl: 'no-store' }) : busyResponse();
+  }
 
   const upstreamResult = await fetchUex(getUpstreamUrl(env, upstreamPathWithQuery));
   if (upstreamResult.error) return fail(upstreamResult.error, 503);
@@ -172,6 +210,8 @@ export async function loadUexDerived({ request, env, waitUntil }, { cacheName, u
     // 처음 읽은 뒤 다른 요청이 방금 새로 받아 두었으면 그 사본을 쓴다(동시 새로고침의 꼬리 요청).
     const latest = await readEntry();
     if (latest?.fresh && (!refresh || latest.ageMs < 60000)) return hit(latest);
+    // 분당 한도를 넘으면 원본을 부르지 않는다: 사본이 있으면 그것을, 없으면 429.
+    if (await upstreamBudgetSpent(env, upstreamPaths.length)) return entry ? hit(entry) : { error: UEX_BUSY_MESSAGE, status: 429 };
     await putCacheJson(cache, stateKey, { kind: 'pending', at: Date.now() }, Math.ceil(PENDING_HOLD_MS / 1000));
     const results = await Promise.all(upstreamPaths.map(async (path) => {
       const result = await fetchUex(getUpstreamUrl(env, path));
@@ -213,7 +253,7 @@ export async function loadUexDerived({ request, env, waitUntil }, { cacheName, u
 export async function proxyUexDerived(context, { allowRefresh = false, ...options }) {
   const refresh = allowRefresh && new URL(context.request.url).searchParams.get('refresh') === '1';
   const result = await loadUexDerived(context, { ...options, refresh });
-  if (result.error) return error(result.error, result.status);
+  if (result.error) return uexErrorResponse(result);
   const { payload, cached, ageMs, stale } = result;
   const remaining = stale ? 60 : cached ? Math.max(0, options.ttlSeconds - Math.floor(ageMs / 1000)) || 0 : options.ttlSeconds;
   return json(cached ? { ...payload, meta: { ...payload.meta, cached: true, ...(stale ? { stale: true } : {}) } } : payload, {

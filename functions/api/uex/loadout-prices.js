@@ -1,5 +1,5 @@
 import { json, error } from '../../_shared/http.js';
-import { loadUexDerived } from '../../_shared/uex-proxy.js';
+import { loadUexDerived, uexErrorResponse } from '../../_shared/uex-proxy.js';
 
 // 로드아웃 편집기용 부품 구매처·가격 (출처: UEX).
 // UEX의 품목 목록(items)과 가격표(items_prices)를 분류별로 받아, 게임 고유번호(uuid)로 묶은
@@ -64,7 +64,7 @@ export async function onRequestGet(context) {
     build: (items, prices) => ({ table: buildPriceTable(items, prices), byName: buildNamedPrices(items, prices) }),
     refresh,
   });
-  if (result.error) return error(result.error, result.status);
+  if (result.error) return uexErrorResponse(result);
   const { payload, cached, ageMs, stale } = result;
   const remaining = stale ? 60 : cached ? Math.max(0, CACHE_TTL_SECONDS - Math.floor(ageMs / 1000)) || 0 : CACHE_TTL_SECONDS;
   return json({
