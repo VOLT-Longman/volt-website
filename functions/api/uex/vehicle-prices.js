@@ -60,9 +60,11 @@ export function buildVehiclePrices(vehicles, purchases, rentals, terminalRows) {
   return { terminals, vehicles: data };
 }
 
+export const VEHICLE_PRICE_SOURCE = {
+  cacheName: 'vehicle-prices/v1', ttlSeconds: CACHE_TTL_SECONDS, build: buildVehiclePrices, isUsable: (data) => data.vehicles.length > 0,
+  upstreamPaths: ['vehicles', 'vehicles_purchases_prices_all', 'vehicles_rentals_prices_all', 'terminals'],
+};
+
 export async function onRequestGet(context) {
-  return proxyUexDerived(context, {
-    cacheName: 'vehicle-prices/v1', ttlSeconds: CACHE_TTL_SECONDS, build: buildVehiclePrices, isUsable: (data) => data.vehicles.length > 0,
-    upstreamPaths: ['vehicles', 'vehicles_purchases_prices_all', 'vehicles_rentals_prices_all', 'terminals'],
-  });
+  return proxyUexDerived(context, VEHICLE_PRICE_SOURCE);
 }

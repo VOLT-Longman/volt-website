@@ -1,6 +1,6 @@
 import { communityToolsRequireMembership, isCommunityResource, privateResponse } from './_shared/community-access.js';
 import { requireCommunityMember, requireFleetMember } from './_shared/rbac.js';
-import { isFleetResource, publicHelperTools } from './_shared/fleet-access.js';
+import { isAiIndex, isFleetResource, publicHelperTools } from './_shared/fleet-access.js';
 import { serveGearModel } from './_shared/gear-models.js';
 import { serveStarmapTexture } from './_shared/starmap-textures.js';
 import { error } from './_shared/http.js';
@@ -99,7 +99,7 @@ async function serveRequest(context) {
 
 async function routeRequest(context, path) {
   if (isFleetResource(path)) {
-    if (!publicHelperTools(context.env)) {
+    if (isAiIndex(path) || !publicHelperTools(context.env)) {
       const member = await requireFleetMember(context.request, context.env);
       if (member instanceof Response) return privateResponse(member);
     }
