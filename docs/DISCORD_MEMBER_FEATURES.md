@@ -29,7 +29,7 @@ wrangler d1 execute <DB_NAME> --file ./migrations/0005_member_features.sql --rem
 - 자료는 지우지 않으므로 역할을 다시 받으면 모두 그대로 돌아온다.
 - 한계: 봇이 없어 사이트에 다시 들어오지 않는 사람의 역할은 알 수 없다. 그런 사람의 자료는 마지막 확인 상태 그대로다.
 - 본인 정리: 마이페이지 '내 자료'(`/api/me/data`)에서 로그인한 계정이면 역할이 없어도 종류별(보유 함선·작전 배치, 공유 빌드, 계정 로드아웃, 빌드 댓글, 참가 표시)로 수를 보고 지울 수 있다. 빌드를 지우면 그 빌드의 추천·댓글도 함께 지워진다. 두 번 눌러야 지워진다.
-- 규칙 코드: `functions/_shared/member-lapses.js`, `functions/_shared/member-data.js`. 표는 `migrations/0025_member_role_lapses.sql`. 표가 없으면 가리기만 꺼지고(예전과 같음) 내 자료 정리는 그대로 동작한다.
+- 규칙 코드: `functions/_shared/member-lapses.js`, `functions/_shared/member-data.js`. 표는 `migrations/0025_member_role_lapses.sql`. 표가 없으면 가리기만 꺼지고(예전과 같음) 내 자료 정리는 그대로 동작한다. 운영 D1에는 2026-12-08에 적용했다(적용 전 백업: `backup-20261208-before-0025.sql`).
 
 ## 주의
 
