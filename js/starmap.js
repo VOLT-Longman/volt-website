@@ -763,7 +763,7 @@
     function drawHud() {
         if (!ui.parts || ui.phase !== 'ready') return;
         const has3d = ui.view === 'ready';
-        ui.parts.view.hidden = !has3d;
+        ui.parts.view.hidden = ui.view === 'none' || ui.view === 'lost';
         ui.parts.root.dataset.view = ui.view;
         const legend = ['city', 'station', 'outpost', 'jump', 'lagrange', 'asteroid']
             .map((kind) => `<li><i class="starmap-key is-${kind}" aria-hidden="true"></i>${esc(kindName(kind))}</li>`).join('');

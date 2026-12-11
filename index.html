@@ -33,9 +33,9 @@
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
   <link rel="preload" href="assets/images/VOLT_logo-384.webp" as="image">
-  <script src="js/theme-init.js?v=20261211-02"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261211-02">
-  <link rel="stylesheet" href="css/motion.css?v=20261211-02">
+  <script src="js/theme-init.js?v=20261211-03"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261211-03">
+  <link rel="stylesheet" href="css/motion.css?v=20261211-03">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,7 +74,7 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261211-02">
+   <link rel="stylesheet" href="css/noscript.css?v=20261211-03">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
@@ -990,6 +990,7 @@
        </div>
        <button class="btn btn-secondary planner-reset-btn" id="planner-reset" type="button" data-i18n="planner.reset">입력 초기화</button>
       </div>
+      <div class="planner-input-column">
       <div class="planner-ship-column">
       <h3 class="planner-step-title"><span class="planner-step-num">1</span><span data-i18n="planner.step1Title">함선과 화물량</span></h3>
      <div class="trade-planner-form">
@@ -1041,7 +1042,11 @@
         <span class="uex-loc-filter-label" data-i18n="planner.sys.label">행성계</span>
         <div class="uex-system-chips" id="uex-system-chips"></div>
        </div>
+      </div>
+      </div>
+      <div class="planner-results-column">
        <div class="uex-live-results" id="uex-results"></div>
+       <div class="planner-plan-column">
        <div class="profit-selection-panel" id="profit-selection-panel" aria-live="polite">
         <div class="profit-selection-header">
          <div>
@@ -1080,6 +1085,7 @@
          <button class="btn btn-primary" id="ledger-add" type="button" data-i18n="ledger.add">수익표에 추가</button>
          <p class="ledger-add-hint" id="ledger-add-hint" data-i18n="ledger.addHint">구매처와 판매처를 선택하고 수량을 입력하면 수익표에 저장됩니다.</p>
         </div>
+       </div>
        </div>
        <details class="uex-recommend-panel trade-secondary-block" aria-labelledby="uex-recommend-title">
         <summary data-i18n="planner.rec.summary">추천 무역품 보기</summary>
@@ -1320,32 +1326,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261211-02" defer></script>
-<script src="js/shipdb-canonical.js?v=20261211-02" defer></script>
-<script src="data/volt-data.js?v=20261211-02" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261211-03" defer></script>
+<script src="js/shipdb-canonical.js?v=20261211-03" defer></script>
+<script src="data/volt-data.js?v=20261211-03" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261211-02" defer></script>
-<script src="js/i18n.js?v=20261211-02" defer></script>
-<script src="js/helper-common.js?v=20261211-02" defer></script>
-<script src="js/table-sort.js?v=20261211-02" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261211-02" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261211-02" defer></script>
-<script src="js/cinematic-motion.js?v=20261211-02" defer></script>
-<script src="js/motion.js?v=20261211-02" defer></script>
-<script src="js/navigation.js?v=20261211-02" defer></script>
-<script src="js/notices.js?v=20261211-02" defer></script>
-<script src="js/schedule.js?v=20261211-02" defer></script>
-<script src="js/leadership.js?v=20261211-02" defer></script>
-<script src="js/landing.js?v=20261211-02" defer></script>
-<script src="js/site-content.js?v=20261211-02" defer></script>
-<script src="js/journey.js?v=20261211-02" defer></script>
-<script src="js/search-render.js?v=20261211-02" defer></script>
+<script src="data/volt-localization.js?v=20261211-03" defer></script>
+<script src="js/i18n.js?v=20261211-03" defer></script>
+<script src="js/helper-common.js?v=20261211-03" defer></script>
+<script src="js/table-sort.js?v=20261211-03" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261211-03" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261211-03" defer></script>
+<script src="js/cinematic-motion.js?v=20261211-03" defer></script>
+<script src="js/motion.js?v=20261211-03" defer></script>
+<script src="js/navigation.js?v=20261211-03" defer></script>
+<script src="js/notices.js?v=20261211-03" defer></script>
+<script src="js/schedule.js?v=20261211-03" defer></script>
+<script src="js/leadership.js?v=20261211-03" defer></script>
+<script src="js/landing.js?v=20261211-03" defer></script>
+<script src="js/site-content.js?v=20261211-03" defer></script>
+<script src="js/journey.js?v=20261211-03" defer></script>
+<script src="js/search-render.js?v=20261211-03" defer></script>
 
-<script src="js/starmap-links.js?v=20261211-02" defer></script>
-<script src="js/search-modal.js?v=20261211-02" defer></script>
-<script src="js/community-access.js?v=20261211-02" defer></script>
- <script src="js/auth-ui.js?v=20261211-02" defer></script>
-<script src="js/mypage.js?v=20261211-02" defer></script>
-<script src="js/main.js?v=20261211-02" defer></script>
+<script src="js/starmap-links.js?v=20261211-03" defer></script>
+<script src="js/search-modal.js?v=20261211-03" defer></script>
+<script src="js/community-access.js?v=20261211-03" defer></script>
+ <script src="js/auth-ui.js?v=20261211-03" defer></script>
+<script src="js/mypage.js?v=20261211-03" defer></script>
+<script src="js/main.js?v=20261211-03" defer></script>
  </body>
 </html>
