@@ -1,10 +1,13 @@
 import { securityDb } from './security-store.js';
-import { constantTimeEqual, hmac, parseCookies } from './auth.js';
+import { constantTimeEqual, hmac, parseCookies, readPrefixedCookie } from './auth.js';
 import { communityAccess } from './community-access.js';
 import { fleetAccess } from './fleet-access.js';
 import { recordMembership } from './member-lapses.js';
 
-const USER_SESSION_COOKIE = 'volt_user_session';
+// __Host- 접두사: 같은 도메인의 다른 호스트나 평문 HTTP 가 이 쿠키를 심어 넣을 수 없다(auth.js 참고).
+const USER_SESSION_COOKIE = '__Host-volt_user_session';
+// 이름을 바꾸기 전에 발급된 쿠키. 만료(최대 7일)까지 그대로 인정해 아무도 로그아웃되지 않게 한다.
+const LEGACY_USER_SESSION_COOKIE = 'volt_user_session';
 const OAUTH_STATE_COOKIE = 'volt_oauth_state';
 const OAUTH_RETURN_COOKIE = 'volt_oauth_return';
 const USER_SESSION_MAX_AGE = 60 * 60 * 24 * 7;
@@ -184,8 +187,12 @@ async function refreshMembership(env, db, session, row) {
   return roleIds;
 }
 
+export function hasUserSessionCookie(request) {
+  return Boolean(readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE));
+}
+
 export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS } = {}) {
-  const value = parseCookies(request)[USER_SESSION_COOKIE];
+  const value = readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE);
   if (!value) return null;
   const [payload, signature] = value.split('.');
   if (!payload || !signature) return null;
@@ -216,17 +223,22 @@ export async function readUserSession(request, env, { membershipTtlMs = MEMBERSH
 }
 
 export async function revokeUserSession(request, env) {
-  const value = parseCookies(request)[USER_SESSION_COOKIE];
-  if (!value) return;
-  const [payload, signature] = value.split('.');
-  if (!payload || !signature || !constantTimeEqual(signature, await hmac(payload, getSecretOrThrow(env, 'DISCORD_SESSION_SECRET')))) return;
-  let session;
-  try { session = decodePayload(payload); } catch (_error) { return; }
-  if (session.sid) await (await securityDb(env)).prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
+  // 새 이름과 이전 이름의 쿠키가 함께 남아 있으면 둘 다 끝낸다.
+  const cookies = parseCookies(request);
+  for (const name of [USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE]) {
+    const value = cookies[name];
+    if (!value) continue;
+    const [payload, signature] = value.split('.');
+    if (!payload || !signature || !constantTimeEqual(signature, await hmac(payload, getSecretOrThrow(env, 'DISCORD_SESSION_SECRET')))) continue;
+    let session;
+    try { session = decodePayload(payload); } catch (_error) { continue; }
+    if (session.sid) await (await securityDb(env)).prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
+  }
 }
 
-export function clearUserSessionCookie() {
-  return createCookie(USER_SESSION_COOKIE, '', 0);
+// 새 이름과 이전 이름을 함께 지운다. 하나만 지우면 남은 쿠키로 다시 로그인된 것처럼 보인다.
+export function clearUserSessionCookies() {
+  return [createCookie(USER_SESSION_COOKIE, '', 0), createCookie(LEGACY_USER_SESSION_COOKIE, '', 0)];
 }
 
 export function mapRoles(roleIds, env) {

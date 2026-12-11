@@ -71,8 +71,8 @@ test.describe('C07 손님용 VOLT AI 안내', () => {
         }
         // 손님에게는 예시 질문 단추(누르면 바로 질문하는 단추)를 보여 주지 않는다.
         await expect(page.locator('#ai .volt-ai-example')).toHaveCount(0);
-        // 메뉴의 배지는 기능의 상태(베타)를 말한다 — 화면 배지와 같은 한국어로 적는다.
-        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('베타');
+        // 손님에게는 메뉴의 배지도 '함대원 전용'이다(2026-12-11: '준비 중'·'베타'는 덜 만든 기능처럼 읽혔다).
+        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('함대원 전용');
         await join.click();
         await expect.poll(() => page.evaluate(() => location.hash)).toBe('#join');
         await expect(page.locator('#join')).toHaveClass(/active/);

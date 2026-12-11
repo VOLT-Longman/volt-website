@@ -1,4 +1,4 @@
-import { clearSessionCookie, revokeSessionCookie } from '../../_shared/auth.js';
+import { clearSessionCookies, revokeSessionCookie } from '../../_shared/auth.js';
 import { error, json } from '../../_shared/http.js';
 
 export async function onRequestPost({ request, env }) {
@@ -8,5 +8,7 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return error('로그아웃을 완료하지 못했습니다. 잠시 후 다시 시도하세요.', 503);
   }
-  return json({ ok: true }, { headers: { 'Set-Cookie': clearSessionCookie() } });
+  const response = json({ ok: true });
+  for (const cookie of clearSessionCookies()) response.headers.append('Set-Cookie', cookie);
+  return response;
 }

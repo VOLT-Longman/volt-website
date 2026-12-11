@@ -17,7 +17,7 @@ const NOTICES = [
 
 async function routeNotices(page) {
     // helpers의 포괄 라우트({})보다 나중에 등록해 우선 적용한다.
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items: NOTICES } }));
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: NOTICES } }));
 }
 
 test.describe('공지 다국어 (KO/EN)', () => {

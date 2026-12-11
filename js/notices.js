@@ -10,12 +10,12 @@
 
     // main.js가 주입하는 의존성 (이름 동일 → 이동 코드 무수정)
     let getAnnouncements, escapeHtml, i18nT, currentLang, formatMultilineText,
-        observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery;
+        observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery, loadNoticeBodies;
 
     function init(deps) {
         ({
             getAnnouncements, escapeHtml, i18nT, currentLang, formatMultilineText,
-            observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery,
+            observeNewReveals, openModal, showToast, closeModal, showSection, isConfirmed, dropNoticeQuery, loadNoticeBodies,
         } = deps || {});
         restoreNoticeState();
         syncGroupFromHash();
@@ -47,8 +47,21 @@
         noticeState.group = tab === 'site' ? 'site' : 'fleet';
         return groupNow() !== before;
     }
+    // 열어 둔 공지도 주소에 적는다: #notices?notice=<번호> (사이트 업데이트 글은 &tab=site). 함선 상세(#ships?ship=)와 같은 방식이다.
+    // 그 주소는 새로고침해도 같은 공지를 열고, 뒤로 · 앞으로 가기로 닫히고 다시 열리며, 주소창에서 그대로 복사해 보낼 수 있다.
+    // 예전 링크(?notice=<번호>#notices)로 들어온 경우는 그 주소를 그대로 두고 해시에는 적지 않는다.
+    let openNoticeId = '';
+    const noticeHashParams = () => {
+        const match = window.location.hash.match(/^#notices(?:\?(.*))?$/);
+        return match ? new URLSearchParams(match[1] || '') : null;
+    };
+    const noticeIdInHash = () => noticeHashParams()?.get('notice') || '';
     function writeGroupHash() {
-        const hash = groupHash(noticeState.group);
+        if (!noticeHashParams()) return; // 공지 화면의 주소가 아니면 건드리지 않는다
+        const open = openNoticeId ? findAnnouncement(openNoticeId) : null;
+        const hash = open
+            ? `#notices?${new URLSearchParams({ notice: openNoticeId, ...(groupOf(open) === 'site' ? { tab: 'site' } : {}) })}`
+            : groupHash(noticeState.group);
         if (window.location.hash === hash) return;
         try {
             history.replaceState(history.state, '', window.location.pathname + window.location.search + hash);
@@ -117,6 +130,13 @@
         ));
         const text = lines.join(' ').replace(/\s+/g, ' ');
         return text.length > EXCERPT_MAX_LENGTH ? `${text.slice(0, EXCERPT_MAX_LENGTH).trimEnd()}…` : text;
+    }
+    // 본문이 아직 없는 가벼운 목록(홈에서 받은 ?fields=summary)에는 서버가 같은 규칙으로 만든 미리보기(excerpt · excerptEn)가 들어 있다.
+    // 그것을 그대로 쓰면 본문이 든 목록이 도착해도 카드의 글과 높이가 바뀌지 않는다(functions/api/notices.js).
+    function cardExcerpt(announcement) {
+        if (typeof announcement?.content === 'string') return noticeExcerpt(noticeField(announcement, 'content'));
+        const en = announcement?.excerptEn;
+        return currentLang() === 'en' && typeof en === 'string' ? en : String(announcement?.excerpt || '');
     }
 
     function getNoticeTags() {
@@ -224,7 +244,7 @@
                     <span class="notice-date">${escapeHtml(formatDisplayDate(announcement.date))}</span>
                 </div>
                 <h3 class="notice-title">${escapeHtml(noticeField(announcement, 'title'))}</h3>
-                <p class="notice-content notice-excerpt">${escapeHtml(noticeExcerpt(noticeField(announcement, 'content')))}</p>
+                <p class="notice-content notice-excerpt">${escapeHtml(cardExcerpt(announcement))}</p>
                 <span class="notice-more" aria-hidden="true">${escapeHtml(i18nT('notices.readMore', '자세히 보기 →'))}</span>
             </button>`).join('') || `<div class="notice-empty"><span class="notice-empty-mark" aria-hidden="true">↗</span>
                 <h3>${escapeHtml(i18nT('notices.emptyTitle', '표시할 공지가 없습니다.'))}</h3>
@@ -243,6 +263,20 @@
             noticeState.visibleCount = PAGE_SIZE;
             renderNoticeFilters();
             renderAnnouncements();
+        }
+        // 주소의 #notices?notice=<번호>: 그 공지를 연다(새로고침 · 앞으로 가기 · 받은 주소). 이미 열려 있으면 그대로 둔다.
+        const hashId = noticeIdInHash();
+        if (hashId) {
+            const linked = findAnnouncement(hashId);
+            if (linked && !readerOpenFor(hashId)) {
+                setGroup(groupOf(linked));
+                openNoticeModal(linked);
+            } else if (!linked && isConfirmed?.()) {
+                openNoticeId = '';
+                writeGroupHash();
+                showToast(i18nT('notices.missing', '삭제되었거나 없는 공지입니다.'));
+            }
+            return;
         }
         const noticeId = new URLSearchParams(window.location.search).get('notice');
         if (!noticeId) return;
@@ -393,7 +427,30 @@
         return blocks.join('');
     }
 
+    // 홈은 본문을 뺀 가벼운 목록만 받는다(main.js loadNoticeBodies). 그 목록의 공지에는 content 값이 아예 없다.
+    const hasBody = (announcement) => typeof announcement?.content === 'string';
+    const readerOpenFor = (id) => document.querySelector('#global-modal.active [data-notice-reader-id]')?.dataset.noticeReaderId === String(id);
+    const bodyFailed = new Set(); // 본문을 받지 못한 공지 번호: 창을 다시 그릴 때 같은 안내를 유지한다
+
     function openNoticeModal(announcement, refresh = false) {
+        // 본문이 아직 없으면 제목부터 보여 주고 본문을 받아 채운다. 받지 못하면 그렇게 알린다(빈 본문으로 두지 않는다).
+        const waiting = !hasBody(announcement);
+        if (!refresh) bodyFailed.delete(announcement.id); // 새로 열 때마다 한 번 더 받아 본다
+        const failed = waiting && (bodyFailed.has(announcement.id) || typeof loadNoticeBodies !== 'function');
+        if (waiting && !failed) {
+            const id = announcement.id;
+            Promise.resolve().then(() => loadNoticeBodies()).catch(() => {}).then(() => {
+                const loaded = findAnnouncement(id);
+                if (!hasBody(loaded)) bodyFailed.add(id);
+                else bodyFailed.delete(id);
+                if (readerOpenFor(id)) openNoticeModal(loaded || announcement, true);
+            });
+        }
+        const article = waiting
+            ? `<p class="notice-body-status" role="status">${escapeHtml(failed
+                ? i18nT('notices.bodyFailed', '본문을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.')
+                : i18nT('notices.bodyLoading', '본문을 불러오는 중입니다…'))}</p>`
+            : renderNoticeArticle(noticeField(announcement, 'content'));
         openModal(`<div class="modal-header notice-reader-header" data-notice-reader-id="${escapeHtml(announcement.id)}">
                 <div>
                     <div class="reader-eyebrow">VOLT · ${escapeHtml(noticeField(announcement, 'tag'))}</div>
@@ -410,8 +467,26 @@
                   </div>
                 <button class="btn btn-secondary notice-copy-link" type="button" data-copy-notice-id="${escapeHtml(announcement.id)}">${escapeHtml(i18nT('notices.copyLink', '공지 링크 복사'))}</button>
                 </aside>
-                <article class="notice-reader-article">${renderNoticeArticle(noticeField(announcement, 'content'))}</article>
+                <article class="notice-reader-article">${article}</article>
             </div>`, true, { refresh });
+        // 공지 화면에서 열었으면 창이 쌓은 뒤로 가기 칸의 주소에 이 공지를 적는다(아래 칸의 목록 주소는 그대로).
+        if (!refresh) {
+            const inSection = Boolean(noticeHashParams()) && !new URLSearchParams(window.location.search).has('notice');
+            openNoticeId = inSection ? String(announcement.id) : '';
+            if (openNoticeId) writeGroupHash();
+        }
+    }
+
+    // 공지 창이 닫혔다(main.js closeModal 이 알려 준다): 주소에서 공지를 지운다.
+    // keepAddress: 닫기 단추 · Esc 로 닫아 기록을 한 칸 물러나는 중이다 — 지금 칸의 notice= 는 남겨 두어 브라우저 '앞으로'가
+    // 같은 공지를 다시 열게 하고, 물러난 뒤의 주소는 main.js 가 syncNoticeAddress 로 맞춘다.
+    function onNoticeModalClosed(keepAddress = false) {
+        if (!openNoticeId) return;
+        openNoticeId = '';
+        if (keepAddress) return;
+        writeGroupHash();
+        // 뒤로 가기로 닫힐 때는 겹침 창 처리가 끝난 뒤의 주소에도 한 번 더 적는다(js/ships.js 의 함선 상세와 같다).
+        window.setTimeout(() => { if (!openNoticeId) writeGroupHash(); }, 0);
     }
 
     function onLanguageChange() {
@@ -441,6 +516,9 @@
         openNoticeFromQuery,
         findAnnouncement,
         openNoticeModal,
+        onNoticeModalClosed,
+        noticeInAddress: () => Boolean(openNoticeId) && noticeIdInHash() === openNoticeId,
+        syncNoticeAddress: () => { if (!openNoticeId) writeGroupHash(); },
         onLanguageChange,
         copyNoticeLink,
         isSiteUpdate,

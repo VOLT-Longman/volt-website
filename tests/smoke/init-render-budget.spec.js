@@ -17,7 +17,7 @@ test.describe('초기 로드 렌더 예산 (P1)', () => {
     test('CMS 실패해도 초기화가 멈추지 않고 함선·랜딩이 렌더된다', async ({ page }) => {
         await mockApi(page);
         // CMS 계열 응답만 실패시킨다(canonical 정적 JSON은 그대로).
-        for (const route of ['**/api/ship-overrides', '**/api/notices', '**/api/events', '**/api/gallery']) {
+        for (const route of ['**/api/ship-overrides', '**/api/notices*', '**/api/events', '**/api/gallery']) {
             await page.route(route, (r) => r.fulfill({ status: 500, body: 'fail' }));
         }
         await gotoSection(page, SHIPS_ALL);

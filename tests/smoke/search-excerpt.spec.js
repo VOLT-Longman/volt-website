@@ -6,7 +6,7 @@ for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: 844 });
         await mockApi(page, { loggedIn: false, community: true });
         const content = `${'긴 공지의 앞부분입니다.\n'.repeat(80)}끝부분검색어 <img src=x onerror=alert(1)> ${'마지막 설명입니다. '.repeat(30)}`;
-        await page.route('**/api/notices', route => route.fulfill({ json: { items: [
+        await page.route('**/api/notices*', route => route.fulfill({ json: { items: [
             { id: 'long-notice', title: '긴 공지 검수', content, date: '2026-11-17', published: true },
         ] } }));
         await gotoSection(page, '#notices');
@@ -38,7 +38,8 @@ for (const width of [1280, 390]) {
         await input.fill('끝부분검색어');
         await result.click();
         await expect(page.locator('#search-overlay')).not.toHaveClass(/active/);
-        await expect(page).toHaveURL(/#notices$/);
+        // 열린 공지는 주소에 남는다(새로고침 · 뒤로 · 앞으로에서 같은 공지가 다시 열린다).
+        await expect(page).toHaveURL(/#notices\?notice=long-notice$/);
         await expect(page.locator('#global-modal [data-notice-reader-id="long-notice"]')).toBeVisible();
     });
 }

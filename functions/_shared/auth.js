@@ -4,8 +4,15 @@ import { securityDb } from './security-store.js';
 const verifiedIdentities = new WeakMap();
 export function getVerifiedAdminIdentity(request) { return verifiedIdentities.get(request) || null; }
 
-const SESSION_COOKIE = 'volt_admin_session';
+// __Host- 접두사: 브라우저가 Secure·Path=/·Domain 없음일 때만 받아들이므로, 같은 도메인의
+// 다른 호스트나 평문 HTTP 가 이 쿠키를 심어 넣을 수 없다.
+const SESSION_COOKIE = '__Host-volt_admin_session';
+// 이름을 바꾸기 전에 발급된 쿠키. 만료(최대 8시간)까지 그대로 인정해 아무도 로그아웃되지 않게 한다.
+const LEGACY_SESSION_COOKIE = 'volt_admin_session';
 const SESSION_MAX_AGE = 60 * 60 * 8;
+// 비밀번호 로그인에 성공한 브라우저 표시. 세션이 아니며 아무 권한도 주지 않는다(login.js 참고).
+const DEVICE_COOKIE = '__Host-volt_admin_device';
+const DEVICE_MAX_AGE = 60 * 60 * 24 * 180;
 const MISCONFIGURED_SECRET_MESSAGE = 'Server misconfigured: ADMIN_SESSION_SECRET';
 
 function getSecret(env) {
@@ -57,8 +64,39 @@ export async function createSessionCookie(env, discordSession = null) {
   return `${SESSION_COOKIE}=${payload}.${signature}; Path=/; Max-Age=${SESSION_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;
 }
 
-export function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+// 새 이름과 이전 이름을 함께 지운다. 하나만 지우면 남은 쿠키로 다시 로그인된 것처럼 보인다.
+export function clearSessionCookies() {
+  return [SESSION_COOKIE, LEGACY_SESSION_COOKIE].map((name) => `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+}
+
+// 접두사 쿠키가 있으면 그것만 본다(이전 이름으로 끼워 넣은 값은 무시). 없을 때만 이전 이름을 읽는다.
+export function readPrefixedCookie(request, name, legacyName) {
+  const cookies = parseCookies(request);
+  return Object.hasOwn(cookies, name) ? cookies[name] : cookies[legacyName];
+}
+
+// 비밀번호 로그인 성공 시 발급하는 '이 브라우저는 전에 로그인한 적 있음' 표시.
+// 값은 device.만료.임의번호.서명 — 세션 쿠키 형식(admin / discord:…)과 겹치지 않아 세션으로 쓸 수 없다.
+export async function createDeviceCookie(env) {
+  const expires = Math.floor(Date.now() / 1000) + DEVICE_MAX_AGE;
+  const id = [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  const payload = `device.${expires}.${id}`;
+  return `${DEVICE_COOKIE}=${payload}.${await hmac(payload, deviceKey(env))}; Path=/; Max-Age=${DEVICE_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+// 서명 열쇠에 현재 비밀번호를 섞는다. 비밀번호를 바꾸면 예전에 발급된 표시는 모두 무효가 된다.
+function deviceKey(env) {
+  return `${getSecret(env)}\ndevice\n${getPassword(env)}`;
+}
+
+// 서명과 만료가 맞으면 표시의 임의번호를, 아니면 null 을 돌려준다.
+export async function readDeviceId(request, env) {
+  const parts = String(parseCookies(request)[DEVICE_COOKIE] || '').split('.');
+  if (parts.length !== 4 || parts[0] !== 'device' || !/^[0-9a-f]{32}$/u.test(parts[2])) return null;
+  const expiry = Number(parts[1]);
+  if (!Number.isSafeInteger(expiry) || expiry <= Math.floor(Date.now() / 1000)) return null;
+  if (!constantTimeEqual(parts[3], await hmac(parts.slice(0, 3).join('.'), deviceKey(env)))) return null;
+  return parts[2];
 }
 
 export function getAdminDiscordRoles(env) {
@@ -80,7 +118,10 @@ export async function readAdminDiscordUser(request, env) {
 
 // 쿠키 형식·만료·서명을 검증해 { role, expiry, signature }를 돌려준다. 실패 시 null.
 async function readSignedSession(request, env) {
-  const value = parseCookies(request)[SESSION_COOKIE];
+  return verifySessionValue(readPrefixedCookie(request, SESSION_COOKIE, LEGACY_SESSION_COOKIE), env);
+}
+
+async function verifySessionValue(value, env) {
   if (!value) return null;
   const parts = value.split('.');
   // 현재 형식: role.expires.nonce.signature. 이전 배포가 발급한 3칸 쿠키(nonce 없음)는
@@ -100,11 +141,17 @@ async function readSignedSession(request, env) {
 // 로그아웃 시 호출: 유효한 세션 쿠키를 서버에서 폐기한다. 쿠키는 서명만으로 검증되므로
 // 브라우저에서 지워도 복사해 둔 값은 만료(8시간)까지 통한다 — 폐기 목록으로 막는다.
 export async function revokeSessionCookie(request, env) {
-  const session = await readSignedSession(request, env);
-  if (!session) return false;
-  await (await securityDb(env)).prepare('INSERT OR IGNORE INTO security_revoked_sessions (signature, expires_at) VALUES (?, ?)')
-    .bind(session.signature, session.expiry * 1000).run();
-  return true;
+  // 새 이름과 이전 이름의 쿠키가 함께 남아 있으면 둘 다 폐기한다.
+  const cookies = parseCookies(request);
+  let revoked = false;
+  for (const name of [SESSION_COOKIE, LEGACY_SESSION_COOKIE]) {
+    const session = await verifySessionValue(cookies[name], env);
+    if (!session) continue;
+    await (await securityDb(env)).prepare('INSERT OR IGNORE INTO security_revoked_sessions (signature, expires_at) VALUES (?, ?)')
+      .bind(session.signature, session.expiry * 1000).run();
+    revoked = true;
+  }
+  return revoked;
 }
 
 export async function getAdminIdentity(request, env) {

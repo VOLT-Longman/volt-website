@@ -8,7 +8,7 @@ test('a CMS-only notice opens after its delayed API response, and a retry preser
   let release;
   const hold = new Promise(resolve => { release = resolve; });
   let reads = 0;
-  await page.route('**/api/notices', async route => {
+  await page.route('**/api/notices*', async route => {
     reads++;
     if (reads === 1) await hold;
     await route.fulfill({ json: { items: [notice] } });
@@ -32,7 +32,7 @@ test('a CMS-only notice opens after its delayed API response, and a retry preser
 
 test('a notice query waits for navigation to the notices section', async ({ page }) => {
   await mockApi(page);
-  await page.route('**/api/notices', route => route.fulfill({ json: { items: [notice] } }));
+  await page.route('**/api/notices*', route => route.fulfill({ json: { items: [notice] } }));
   await page.goto('/?notice=cms-only-new#home');
   await expect(page.locator('#loading-splash')).toBeHidden();
   await expect(page.locator('.modal-title')).toHaveCount(0);

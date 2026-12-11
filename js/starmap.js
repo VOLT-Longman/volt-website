@@ -722,7 +722,7 @@
             inner = `<ul class="starmap-list is-nested">${sorted.map((kid) => (['planet', 'moon'].includes(kid.kind) ? branch(kid, system, depth + 1) : `<li>${row(kid, st.sys)}</li>`)).join('')}</ul>`;
         }
         const toggle = kids.length
-            ? `<button type="button" class="starmap-toggle" data-act="toggle" data-id="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t(open ? 'close' : 'open', { name: label }))}"><span aria-hidden="true">${open ? '−' : '+'}</span></button>`
+            ? `<button type="button" class="starmap-toggle" data-act="toggle" data-id="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t(open ? 'close' : 'open', { name: label }))}"><span class="v-glyph" aria-hidden="true" data-glyph="${open ? '−' : '+'}"></span></button>`
             : '<span class="starmap-toggle is-empty" aria-hidden="true"></span>';
         return `<li class="starmap-branch">${toggle}${row(object, st.sys, kids.length ? `<span class="starmap-tag is-count">${esc(tn('places', kids.length))}</span>` : '')}${inner}</li>`;
     }
@@ -742,7 +742,7 @@
             const key = `g:${group}`;
             const open = st.open.has(key);
             const label = t(`group_${group}`);
-            return `<li class="starmap-branch"><button type="button" class="starmap-toggle" data-act="toggle" data-id="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t(open ? 'close' : 'open', { name: label }))}"><span aria-hidden="true">${open ? '−' : '+'}</span></button>
+            return `<li class="starmap-branch"><button type="button" class="starmap-toggle" data-act="toggle" data-id="${esc(key)}" aria-expanded="${open}" aria-label="${esc(t(open ? 'close' : 'open', { name: label }))}"><span class="v-glyph" aria-hidden="true" data-glyph="${open ? '−' : '+'}"></span></button>
                 <button type="button" class="starmap-row is-group" data-act="toggle" data-id="${esc(key)}"><span class="starmap-row-name">${esc(label)}</span><span class="starmap-row-tags"><span class="starmap-tag is-count">${esc(tn('places', regions.length + members.length))}</span></span></button>
                 ${open ? `<ul class="starmap-list is-nested">${regions.map((region) => `<li>${regionRow(region, st.sys)}</li>`).join('')}${members.map((object) => `<li>${row(object, st.sys)}</li>`).join('')}</ul>` : ''}</li>`;
         }).join('');
@@ -777,8 +777,8 @@
                         </fieldset><p class="starmap-note" id="starmap-label-hint">${esc(t('labelsHint'))}</p>
                     </div>
                 </div>
-                <button type="button" class="starmap-tool is-icon" data-act="zoom-in" aria-label="${esc(t('zoomIn'))}"><span aria-hidden="true">＋</span></button>
-                <button type="button" class="starmap-tool is-icon" data-act="zoom-out" aria-label="${esc(t('zoomOut'))}"><span aria-hidden="true">－</span></button>
+                <button type="button" class="starmap-tool is-icon" data-act="zoom-in" aria-label="${esc(t('zoomIn'))}"><span class="v-glyph" aria-hidden="true" data-glyph="＋"></span></button>
+                <button type="button" class="starmap-tool is-icon" data-act="zoom-out" aria-label="${esc(t('zoomOut'))}"><span class="v-glyph" aria-hidden="true" data-glyph="－"></span></button>
                 ${measureButton}` : measureButton);
         const message = ui.view === 'none' ? `<p class="starmap-fallback" role="status">${esc(t('view3dNone'))}</p>`
             : ui.view === 'lost' ? `<p class="starmap-fallback" role="status">${esc(t('view3dLost'))} <button type="button" class="starmap-tool" data-act="retry3d">${esc(t('view3dRetry'))}</button></p>`
@@ -886,8 +886,8 @@
             <div class="starmap-info-head">
                 <div><h3 class="starmap-info-title" tabindex="-1">${esc(nameOf(o))}</h3>${english}</div>
                 <div class="starmap-acts">
-                    <button type="button" class="starmap-tool is-icon starmap-sheet-toggle" data-act="sheet" aria-expanded="${Boolean(ui.sheetOpen)}" aria-label="${esc(t(ui.sheetOpen ? 'sheetClose' : 'sheetOpen'))}"><span aria-hidden="true">${ui.sheetOpen ? '▼' : '▲'}</span></button>
-                    <button type="button" class="starmap-tool is-icon" data-act="clear" aria-label="${esc(t('infoClose'))}"><span aria-hidden="true">×</span></button>
+                    <button type="button" class="starmap-tool is-icon starmap-sheet-toggle" data-act="sheet" aria-expanded="${Boolean(ui.sheetOpen)}" aria-label="${esc(t(ui.sheetOpen ? 'sheetClose' : 'sheetOpen'))}"><span class="v-glyph" aria-hidden="true" data-glyph="${ui.sheetOpen ? '▼' : '▲'}"></span></button>
+                    <button type="button" class="starmap-tool is-icon" data-act="clear" aria-label="${esc(t('infoClose'))}"><span class="v-glyph" aria-hidden="true" data-glyph="×"></span></button>
                 </div>
             </div>
             <p class="starmap-row-tags">${badges.join('')}</p>

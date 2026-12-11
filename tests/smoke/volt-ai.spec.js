@@ -136,8 +136,8 @@ test.describe('상태 안내', () => {
         await expect(page.locator('#ai')).toHaveAttribute('data-ai-phase', 'loggedOut');
         await expect(page.locator('.volt-ai-status-badge')).toHaveText('함대원 전용');
         await expect(page.locator('#volt-ai-badge')).toHaveText('함대원 전용');
-        // 메뉴 배지는 기능의 상태(베타)를 말한다.
-        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('베타');
+        // 손님에게는 메뉴 배지도 '함대원 전용'이다(2026-12-11).
+        await expect(page.locator('a[href="#ai"] .nav-soon-tag').first()).toHaveText('함대원 전용');
         const card = log(page).locator('.volt-ai-guest');
         await expect(card.locator('.volt-ai-guest-title')).toHaveText('VOLT AI가 하는 일');
         await expect(card.locator('.volt-ai-guest-notice')).toHaveText('함대원 전용 기능입니다. Discord로 로그인하면 바로 쓸 수 있습니다.');

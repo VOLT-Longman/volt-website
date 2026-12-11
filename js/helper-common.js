@@ -1178,7 +1178,41 @@
                 const index = overlays.indexOf(entry);
                 if (index >= 0) overlays.splice(index, 1);
             },
+            // 닫기 단추 · Esc 로 닫은 창이 제 칸의 주소에 연 항목(함선 · 공지)을 적어 둔 경우에 done() 대신 부른다:
+            // 그 칸은 그대로 두고 한 칸 물러난다. 브라우저 '앞으로'가 그 칸에 돌아오면 화면이 주소를 읽어 같은 창을 다시 연다.
+            // after: 물러난 뒤(물러날 수 없으면 바로) 한 번 불린다. 물러났으면 true 를 돌려준다.
+            back(after) {
+                const index = overlays.indexOf(entry);
+                const onOwnSlot = index >= 0 && index === overlays.length - 1 && depthNow === overlays.length;
+                this.done();
+                if (!onOwnSlot || stepBack) { after?.(); return false; }
+                // 닫는 쪽이 방금 초점을 돌려준 요소(연 단추)를 적어 둔다: 기록이 움직이는 동안 브라우저가 초점을 문서로 되돌려도 다시 준다.
+                const step = { after, timer: 0, focused: document.activeElement };
+                // 기록이 움직이지 않는 드문 경우에도 after 는 불린다.
+                step.timer = window.setTimeout(() => { if (stepBack === step) { stepBack = null; after?.(); } }, 600);
+                stepBack = step;
+                history.back();
+                return true;
+            },
         };
+    }
+    let stepBack = null;
+    // 창이 닫히며 초점을 연 단추로 돌려준다. 주소에 #화면 이 있으면 브라우저가 기록 이동을 마치며 초점을 문서로 되돌리므로,
+    // 그 뒤에 한 번 더 돌려준다.
+    // 같은 까닭으로 브라우저는 그 화면(id 가 주소의 # 과 같은 요소)의 맨 위로 부드럽게 올리기 시작한다.
+    // 창만 닫힌 것이므로 보던 자리에 그대로 둔다.
+    function keepFocusAndScroll(remembered) {
+        const isLost = () => !document.activeElement || document.activeElement === document.body;
+        const focused = isLost() && remembered ? remembered : document.activeElement;
+        const top = window.scrollY;
+        const refocus = () => { if (isLost() && focused && focused !== document.body && focused.isConnected) focused.focus({ preventScroll: true }); };
+        // 이미 문서로 빠져 있으면 바로 돌려주고(초점이 비는 시간을 줄인다), 브라우저가 이동을 마친 뒤에 한 번 더 본다.
+        refocus();
+        window.setTimeout(() => {
+            refocus();
+            window.scrollTo({ top, behavior: 'instant' });
+            window.requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }));
+        }, 0);
     }
     function closeOverlaysTo(count) {
         overlays.splice(count).reverse().forEach((entry) => {
@@ -1202,18 +1236,7 @@
         event.stopImmediatePropagation();
         if (overlays.length > landed) {
             closeOverlaysTo(landed);
-            // 창이 닫히며 초점을 연 단추로 돌려준다. 주소에 #화면 이 있으면 브라우저가 기록 이동을 마치며 초점을 문서로 되돌리므로,
-            // 그 뒤에 한 번 더 돌려준다.
-            // 같은 까닭으로 브라우저는 그 화면(id 가 주소의 # 과 같은 요소)의 맨 위로 부드럽게 올리기 시작한다.
-            // 창만 닫힌 것이므로 보던 자리에 그대로 둔다.
-            const focused = document.activeElement;
-            const top = window.scrollY;
-            window.setTimeout(() => {
-                const lost = !document.activeElement || document.activeElement === document.body;
-                if (lost && focused && focused !== document.body && focused.isConnected) focused.focus({ preventScroll: true });
-                window.scrollTo({ top, behavior: 'instant' });
-                window.requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' }));
-            }, 0);
+            keepFocusAndScroll();
             // 겹침 창이 열려 있는 동안 화면이 고쳐 쓴 주소(필터 값 · ?notice= 정리 등)를 아래 칸에도 옮겨 적는다. 화면은 그대로다.
             if (was !== window.location.href) {
                 let hashMoved = true;
@@ -1222,6 +1245,18 @@
                 hrefNow = window.location.href;
                 if (hashMoved) swallowHashUntil = Date.now() + 500;
             }
+            return;
+        }
+        // 닫기 단추 · Esc 로 닫으며 스스로 한 칸 물러난 것이다(overlay 의 back): 여기서 멈춘다. 위 칸에는 연 항목의 주소가 남는다.
+        if (stepBack) {
+            const step = stepBack;
+            stepBack = null;
+            window.clearTimeout(step.timer);
+            keepFocusAndScroll(step.focused);
+            let hashMoved = false;
+            try { hashMoved = new URL(was).hash !== window.location.hash; } catch (_error) { /* 그대로 */ }
+            if (hashMoved) swallowHashUntil = Date.now() + 500;
+            step.after?.();
             return;
         }
         // 닫을 창이 없었다: 빈 칸을 지난 것이므로 한 칸 더 뒤로 간다(화면의 첫 기록이면 이전 화면으로 떠난다).

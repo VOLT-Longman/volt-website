@@ -35,6 +35,13 @@
         return currentLang() === 'en' && en ? en : (announcement[field] || '');
     }
 
+    // 영어 화면인데 영어 제목이 없는 공지는 한국어 제목을 그대로 보여 준다. 그때는 한국어라고 표시해 화면 낭독기가 한국어로 읽게 한다.
+    function titleNode(tag, className, item) {
+        const node = el(tag, className, noticeField(item, 'title'));
+        if (currentLang() === 'en' && !item.titleEn) node.lang = 'ko';
+        return node;
+    }
+
     function formatTeaserDate(value) {
         const raw = String(value || '').trim();
         return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10).replace(/-/g, '.') : raw;
@@ -59,6 +66,8 @@
         return link;
     }
 
+    const HERO_STALE_MS = 45 * 24 * 60 * 60 * 1000;
+
     // 최신 공지 3건 티저 (고정 공지 우선, 날짜 내림차순)
     function renderNoticeTeaser() {
         const container = document.getElementById('landing-notices-list');
@@ -76,11 +85,21 @@
         if (news) news.hidden = announcements.length === 0;
         if (announcements.length === 0) return;
         if (spotlight) {
-            const latest = [...announcements].sort(newestFirst)[0];
+            // 맨 위 한 줄은 함대 공지가 먼저다. 다만 가장 새 함대 공지가 가장 새 사이트 업데이트보다 45일 넘게 오래됐으면
+            // 그 사이트 업데이트를 대신 보여 준다(무슨 글인지 '사이트 업데이트'라고 적는다). 첫 화면이 몇 달 전 날짜로 멈춰 보이지 않게 한다.
+            const newestFleet = [...announcements].sort(newestFirst)[0];
+            const newestAny = [...published].sort(newestFirst)[0];
+            const useSiteUpdate = newestAny !== newestFleet && typeof isSiteUpdate === 'function' && isSiteUpdate(newestAny)
+                && noticeSortTime(newestAny.date) - noticeSortTime(newestFleet.date) > HERO_STALE_MS;
+            const latest = useSiteUpdate ? newestAny : newestFleet;
             const link = noticeLink(latest, 'hero-notice-link');
             const meta = el('span', 'hero-notice-meta');
-            meta.append(el('span', '', noticeField(latest, 'tag')), el('span', '', formatTeaserDate(latest.date)));
-            link.append(meta, el('strong', 'hero-notice-title', noticeField(latest, 'title')));
+            // 함대 공지의 태그는 이 줄에서 숨긴다(css .hero-notice-meta). 대신 들어온 사이트 업데이트만 종류를 보여 준다.
+            const kind = useSiteUpdate
+                ? el('span', 'hero-notice-kind', window.VOLT_I18N?.t?.('notices.groupSite') || '사이트 업데이트')
+                : el('span', '', noticeField(latest, 'tag'));
+            meta.append(kind, el('span', '', formatTeaserDate(latest.date)));
+            link.append(meta, titleNode('strong', 'hero-notice-title', latest));
             spotlight.append(link);
         }
         const items = [...announcements]
@@ -92,7 +111,7 @@
             const meta = el('div', 'landing-notice-meta');
             meta.append(el('span', 'landing-notice-tag', noticeField(item, 'tag')));
             meta.append(el('span', 'landing-notice-date', formatTeaserDate(item.date)));
-            row.append(meta, el('span', 'landing-notice-title', noticeField(item, 'title')));
+            row.append(meta, titleNode('span', 'landing-notice-title', item));
             container.append(row);
         }
     }

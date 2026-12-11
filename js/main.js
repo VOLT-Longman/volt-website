@@ -132,11 +132,24 @@
         'fleet-ships': 'nav.fleetShips', // wave2b:roster
         builds: 'nav.builds', // wave2b:builds
     });
+    // 탭 제목: "화면 이름 | VOLT …". 함선 상세 · 공지 창이 열려 있으면 그 이름을 맨 앞에 붙인다
+    // ("커틀러스 블랙 | 함선DB | VOLT …") — 방문 기록 · 북마크 · 탭에서 어느 함선 · 공지인지 구분된다.
+    let titleSection = 'home';
+    let titleItem = '';
     function updateDocumentTitle(section) {
+        titleSection = section;
         const baseTitle = i18nT('meta.title', 'VOLT - Voyagers of Logistics and Trade');
         const sectionKey = SECTION_TITLE_KEYS[section];
         const sectionTitle = sectionKey ? i18nT(sectionKey, sectionKey) : '';
-        document.title = sectionTitle ? `${sectionTitle} | ${baseTitle}` : baseTitle;
+        document.title = [titleItem, sectionTitle, baseTitle].filter(Boolean).join(' | ');
+    }
+    function setTitleItem(text) {
+        const next = String(text || '').replace(/\s+/g, ' ').trim();
+        if (next === titleItem) return;
+        titleItem = next;
+        updateDocumentTitle(titleSection);
+        // 도우미 도구 화면의 제목은 js/helper-common.js 가 적는다: 창이 닫히면 그 제목으로 돌려놓는다.
+        if (!next) window.VOLT_HELPER?.updateTitle?.(titleSection);
     }
     // 공지 UI는 js/notices.js로 분리(window.VOLT_NOTICES). 호출부 무변경용 위임 shim.
     function renderNoticeFilters() { return window.VOLT_NOTICES?.renderNoticeFilters?.(); }
@@ -687,8 +700,42 @@
         const c = canonicalShip(ship);
         return [
             c?.name, ship.name, getShipKoreanName(ship), shipManufacturerLabel(ship), c?.manufacturer, ship?.manufacturer,
-            ...getShipAliases(ship), ...(cr ? [cr.en, cr.ko] : [])
+            ...getShipAliases(ship), ...(cr ? [cr.en, cr.ko] : []), ...shipSpellingVariants(ship)
         ].filter(Boolean).join(' | ').toLowerCase();
+    }
+    // 같은 영문 낱말을 한글로 다르게 적는 표기(커틀라스 · 커틀러스, 컨스텔레이션 · 컨스틸레이션)는 어느 쪽으로 쳐도 같은 함선들이 나오게 한다.
+    // 새 사전을 만들지 않는다: 함선 별칭 자료(data/volt-localization.js 의 ships)에 이미 적혀 있는 표기만 쓴다.
+    //  · 영문 이름과 낱말 수가 같은 한글 별칭을 낱말 순서대로 짝짓는다(Cutlass Black ↔ 커틀라스 블랙).
+    //  · 한 영문 낱말에 한글 표기가 둘 이상이고 글자 수와 첫소리가 같을 때만 같은 낱말의 다른 표기로 본다
+    //    (제조사가 앞에 붙어 짝이 어긋난 별칭은 여기서 걸러진다).
+    let shipSpellingTable = null;
+    function getShipSpellingTable() {
+        if (shipSpellingTable) return shipSpellingTable;
+        const seen = new Map();
+        for (const [name, aliases] of Object.entries(localization.ships || {})) {
+            const words = String(name).toLowerCase().split(/\s+/);
+            for (const alias of [].concat(aliases || [])) {
+                const parts = String(alias).toLowerCase().split(/\s+/);
+                if (parts.length !== words.length) continue;
+                parts.forEach((part, at) => {
+                    if (!/^[가-힣]{2,}$/.test(part) || !/^[a-z]{3,}$/.test(words[at])) return;
+                    if (!seen.has(words[at])) seen.set(words[at], new Set());
+                    seen.get(words[at]).add(part);
+                });
+            }
+        }
+        shipSpellingTable = new Map();
+        for (const [word, spellings] of seen) {
+            const list = [...spellings];
+            const alike = list.filter((one) => list.some((other) => other !== one && other.length === one.length && hangulInitials(other) === hangulInitials(one)));
+            if (alike.length > 1) shipSpellingTable.set(word, alike);
+        }
+        return shipSpellingTable;
+    }
+    function shipSpellingVariants(ship) {
+        const table = getShipSpellingTable();
+        if (!table.size) return [];
+        return String(ship?.name || '').toLowerCase().split(/\s+/).flatMap((word) => table.get(word) || []);
     }
     // 카드에 보이는 설명(지금 언어). 보이지 않는 다른 언어 설명은 찾지 않는다 — 이유를 알 수 없는 결과가 섞이지 않게.
     // live 설명은 지연 로드이므로 로드 전에는 legacy 설명만 색인된다(로드 완료 시 검색 캐시 무효화).
@@ -1097,8 +1144,19 @@
             return request;
         }));
     }
+    // 공지: 홈은 본문을 뺀 가벼운 목록(?fields=summary)만 받는다. 본문이 든 전체 목록은 공지 화면 · 검색 · 공지 하나를 열 때 받는다.
+    let noticeBodiesWanted = false;
+    function loadNoticeBodies() {
+        // 전체 목록을 받다 실패했으면(본문 없는 목록이 남아 있다) 다음 요청 때 다시 받는다.
+        if (noticeBodiesWanted) return loadCmsContent(cmsFailures.has('notices'), ['notices']);
+        noticeBodiesWanted = true;
+        // 가벼운 목록을 이미 받았거나 받는 중이면, 그것이 끝난 뒤 전체 목록으로 한 번 더 받는다.
+        const again = () => { cmsRequested.delete('notices'); return loadCmsContent(false, ['notices']); };
+        const pending = cmsRequests.get('notices');
+        return pending ? pending.then(again) : again();
+    }
     async function loadCmsCollection(endpoint, property, forceRefresh) {
-        const items = await fetchCmsCollection(`/api/${endpoint}`, forceRefresh);
+        const items = await fetchCmsCollection(endpoint === 'notices' && !noticeBodiesWanted ? '/api/notices?fields=summary' : `/api/${endpoint}`, forceRefresh);
         if (items !== null) {
             if (endpoint === 'notices') confirmedNotices = true;
             if (endpoint === 'events' && forceRefresh) window.VOLT_SCHEDULE?.clearRsvpCache?.();
@@ -1322,7 +1380,8 @@
         return ensureCanonicalShips().then((loaded) => { if (loaded && canUseCommunityTools()) scheduleCmsRefresh('canonical-ships'); return loaded; });
     }
     function loadSectionData(id) {
-        if (CMS_SECTIONS[id]) loadCmsContent(false, CMS_SECTIONS[id]).catch((error) => { console.warn('CMS content refresh failed', error); });
+        if (id === 'notices') loadNoticeBodies().catch((error) => { console.warn('CMS content refresh failed', error); });
+        else if (CMS_SECTIONS[id]) loadCmsContent(false, CMS_SECTIONS[id]).catch((error) => { console.warn('CMS content refresh failed', error); });
         if (id === 'home' && !memberCountRequested) { memberCountRequested = true; hydrateMemberCount(); }
         // 일정 참가 현황(/api/events/*/rsvp)은 일정 화면이 열린 뒤에 받는다(섹션 전환이 끝난 다음 프레임).
         if (id === 'schedule') window.requestAnimationFrame(() => window.VOLT_SCHEDULE?.loadScheduleRsvps?.());
@@ -1330,6 +1389,8 @@
     }
     // 전역 검색은 모든 자료를 찾는다. 처음 열 때 나머지를 받고, 도착하면 열린 결과를 다시 그린다(VOLT_SEARCH.invalidateCache).
     function loadSearchData() {
+        // 검색은 공지 본문에서도 찾는다: 본문이 든 목록을 받는다.
+        loadNoticeBodies().catch((error) => { console.warn('CMS content refresh failed', error); });
         loadCmsContent(false, Object.keys(CMS_COLLECTIONS)).catch((error) => { console.warn('CMS content refresh failed', error); });
         loadShipData();
     }
@@ -1749,7 +1810,7 @@
         modal.setAttribute('aria-hidden', 'true');
         document.body.appendChild(modal);
         modal.addEventListener('click', (event) => {
-            if (event.target === modal) closeModal();
+            if (event.target === modal) closeModal({ byUser: event.isTrusted });
         });
         return modal;
     }
@@ -1771,6 +1832,8 @@
         // 접근성: dialog에 접근 가능한 이름 부여. 제목이 있으면 aria-labelledby로 연결,
         // 없으면 일반 aria-label로 폴백(axe aria-dialog-name 위반 제거).
         labelModalDialog(activeModal);
+        // 함선 상세 · 공지 창이면 그 이름을 탭 제목에 붙인다(언어를 바꿔 다시 그릴 때도 여기서 맞춘다).
+        setTitleItem(activeModal.querySelector('.ship-reader-header, [data-notice-reader-id]') ? activeModal.querySelector('.modal-title')?.textContent : '');
         if (!refresh || restoreDialogFocus) {
             activeModal.querySelector(restoreCopyFocus ? '.notice-copy-link' : '.modal-close')?.focus({ preventScroll: refresh });
         }
@@ -1790,15 +1853,23 @@
     }
 
     let modalToken = null;
-    function closeModal() {
+    // byUser: 닫기 단추 · Esc · 바깥 누르기로 닫았다. 그때 주소(#ships?ship= · #notices?notice=)에 이 창의 항목이 적혀 있으면
+    // 그 기록 칸은 그대로 두고 한 칸 물러난다 — 브라우저 '앞으로'가 같은 창을 다시 연다(js/helper-common.js overlay 의 back).
+    function closeModal({ byUser = false } = {}) {
         if (!activeModal) return;
-        modalToken?.done();
+        const token = modalToken;
         modalToken = null;
+        const stepBack = byUser === true && typeof token?.back === 'function'
+            && Boolean(window.VOLT_SHIPS?.shipInAddress?.() || window.VOLT_NOTICES?.noticeInAddress?.());
+        if (!stepBack) token?.done();
         const modal = document.getElementById('global-modal');
         // 공지 딥링크(?notice=)는 공지 창을 닫으면 주소에서 지운다 — 남으면 새로고침 때 다시 열린다.
         if (modal?.querySelector('[data-notice-reader-id]')) dropNoticeQuery();
-        // 함선 상세 창이 닫히면 주소의 ship= 도 지운다(js/ships.js).
-        window.VOLT_SHIPS?.onShipModalClosed?.();
+        // 함선 상세 · 공지 창이 닫히면 주소의 ship= · notice= 도 지운다(js/ships.js · js/notices.js).
+        // 한 칸 물러날 때는 지금 칸의 주소를 그대로 두고, 물러난 뒤의 주소만 맞춘다.
+        window.VOLT_SHIPS?.onShipModalClosed?.(stepBack);
+        window.VOLT_NOTICES?.onNoticeModalClosed?.(stepBack);
+        setTitleItem('');
         modal?.classList.remove('active');
         modal?.setAttribute('aria-hidden', 'true');
         if (modal) modal.innerHTML = '';
@@ -1809,6 +1880,7 @@
             : noticeId ? document.querySelector(`[data-notice-id="${CSS.escape(noticeId)}"]`) : null;
         trigger?.focus();
         lastModalTrigger = null;
+        if (stepBack) token.back(() => { window.VOLT_SHIPS?.syncShipAddress?.(); window.VOLT_NOTICES?.syncNoticeAddress?.(); });
     }
 
 
@@ -1862,7 +1934,8 @@
 
     function setupModalControls() {
         document.addEventListener('click', (event) => {
-            if (event.target.closest('.modal-close')) closeModal();
+            // 스크립트가 누른 닫기(창 안의 링크가 창을 닫고 다른 주소로 갈 때)는 기록을 물러나지 않는다.
+            if (event.target.closest('.modal-close')) closeModal({ byUser: event.isTrusted });
             const noticeCopyButton = event.target.closest('[data-copy-notice-id]');
             if (noticeCopyButton) copyNoticeLink(noticeCopyButton.getAttribute('data-copy-notice-id'));
         });
@@ -2009,7 +2082,7 @@
             }
             if (event.key === 'Escape') {
                 if (searchOverlay?.classList.contains('active')) document.getElementById('search-close')?.click();
-                else if (activeModal) closeModal();
+                else if (activeModal) closeModal({ byUser: event.isTrusted });
                 else {
                     closeMoreMenu();
                     closeTradeMenu();
@@ -2078,6 +2151,27 @@
         return publicTools.community || (authStatus === 'ready' && authState.communityTools === true);
     }
 
+    // 함대원 전용 화면의 잠김 카드: 화면 이름 · 안내 문장 · 세 단계 · 다음에 일어나는 일.
+    function renderHelperGateCard(gate, section, message) {
+        const make = (tag, className, text) => {
+            const node = document.createElement(tag);
+            if (className) node.className = className;
+            node.textContent = text;
+            return node;
+        };
+        const state = authState.loggedIn ? 'missingRole' : 'signedOut';
+        message.className = 'community-gate-description';
+        const steps = make('ol', 'community-gate-steps', '');
+        for (const key of ['community.loginStep', 'community.joinStep', 'helperGate.roleStep']) steps.append(make('li', '', i18nT(key)));
+        gate.replaceChildren(
+            make('p', 'community-gate-label', i18nT('helperGate.label.' + state)),
+            make('h2', '', i18nT('nav.' + section.id, section.id)),
+            message,
+            steps,
+            make('p', 'community-gate-status', i18nT('helperGate.note.' + state)),
+        );
+    }
+
     let verifiedHelperAccount = null;
     function updateHelperAccess() {
         const allowed = publicTools.helpers || (authStatus === 'ready' && authState.helperTools === true);
@@ -2086,7 +2180,7 @@
             section.removeAttribute('data-helper-checking');
             section.toggleAttribute('data-helper-allowed', allowed);
             const gate = section.querySelector('.helper-access');
-            if (allowed) { gate.replaceChildren(); continue; }
+            if (allowed) { gate.classList.remove('helper-gate-card'); gate.replaceChildren(); continue; }
             const message = document.createElement('p');
             // 공개 정책도 로그인 확인도 답을 못 받았으면 "함대원 전용"이라고 단정하지 않는다(P1-11).
             const policyUnknown = authStatus === 'error' && toolPolicyStatus === 'error';
@@ -2094,7 +2188,12 @@
             else if (policyUnknown) message.textContent = i18nT('access.unknown', '이용 권한을 확인하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.');
             else if (authStatus === 'error') message.textContent = en ? 'Could not check access. Try again shortly.' : '권한을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';
             else message.textContent = authState.loggedIn ? (en ? 'The fleet member role is required.' : '함대원 역할이 필요합니다.') : (en ? 'Fleet members only.' : '함대원 전용 기능입니다.');
-            gate.replaceChildren(message);
+            // 확정된 잠김(로그인 안 함 · 역할 없음)은 커뮤니티 잠김 화면과 같은 카드 구성으로 보여 준다.
+            // 확인 중 · 확인 실패는 한 줄 안내 그대로 둔다(누가 볼 수 있는지는 여기서 바꾸지 않는다).
+            const denied = authStatus === 'ready';
+            gate.classList.toggle('helper-gate-card', denied);
+            if (denied) renderHelperGateCard(gate, section, message);
+            else gate.replaceChildren(message);
             if (authStatus === 'error' && toolPolicyStatus !== 'loading') {
                 const retry = document.createElement('button');
                 retry.type = 'button';
@@ -2114,7 +2213,11 @@
                 login.addEventListener('focus', updateReturn);
                 login.addEventListener('click', updateReturn);
                 login.textContent = en ? 'Log in with Discord' : '디스코드로 로그인';
-                gate.append(login);
+                login.className = 'btn btn-primary';
+                const actions = document.createElement('div');
+                actions.className = 'community-gate-actions';
+                actions.append(login);
+                gate.append(actions);
             }
         }
         // Hide protected content during an outage. Discard the previous account's
@@ -2771,6 +2874,7 @@
             escapeHtml, i18nT, currentLang, formatMultilineText,
             observeNewReveals, openModal, showToast, closeModal, showSection, dropNoticeQuery,
             isConfirmed: () => confirmedNotices,
+            loadNoticeBodies,
         });
         // 일정/RSVP UI 계층 — 데이터·인증 상태·공용 유틸 주입.
         window.VOLT_SCHEDULE?.init?.({

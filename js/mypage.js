@@ -126,9 +126,14 @@
         ['builds', 'mypage.dataKindBuilds'],
         ['loadouts', 'mypage.dataKindLoadouts'],
         ['comments', 'mypage.dataKindComments'],
+        ['votes', 'mypage.dataKindVotes'],
         ['rsvps', 'mypage.dataKindRsvps'],
+        ['preferences', 'mypage.dataKindPreferences'],
     ];
+    // 'all': 위 종류를 모두 지우고 이 계정의 로그인 기록까지 지운다(서버가 모든 기기에서 로그아웃시킨다).
+    const DATA_ALL = 'all';
     const CONFIRM_MS = 5000;
+    const CONFIRM_GUARD_MS = 700;
     let dataCache = null; // { account, summary, at }
     let dataRequest = null; // { account, promise }
     let dataStatus = null; // { account, type: 'deleted'|'failed', kind, count } — 그릴 때 그 언어로 옮긴다.
@@ -142,6 +147,7 @@
     function dataStatusText() {
         if (!dataStatus || dataStatus.account !== (lastState?.account || '')) return '';
         if (dataStatus.type === 'failed') return t('mypage.dataDeleteFailed');
+        if (dataStatus.kind === DATA_ALL) return t('mypage.dataDeletedAll');
         return t('mypage.dataDeleted').replace('{kind}', kindLabel(dataStatus.kind)).replace('{count}', String(dataStatus.count));
     }
 
@@ -186,7 +192,18 @@
         const status = el('p', 'mypage-data-status');
         status.setAttribute('role', 'status');
         status.setAttribute('aria-live', 'polite');
-        nodes.push(el('p', 'mypage-empty-note', t('mypage.dataIntro')), list, status);
+        // 한 번에 모두 지우기: 종류별 자료와 로그인 기록까지 지우므로 자료 수가 0이어도 누를 수 있다.
+        const allBox = el('div', 'mypage-data-all');
+        const allButton = el('button', 'mypage-retry mypage-data-delete', t('mypage.dataDeleteAll'));
+        allButton.type = 'button';
+        allButton.setAttribute('data-mypage-data-delete', DATA_ALL);
+        allButton.disabled = Boolean(dataPendingKind);
+        const privacy = el('p', 'mypage-data-privacy');
+        const privacyLink = el('a', '', t('privacy.linkLabel'));
+        privacyLink.href = '#privacy';
+        privacy.append(t('mypage.dataAllNote'), ' ', privacyLink);
+        allBox.append(allButton, privacy);
+        nodes.push(el('p', 'mypage-empty-note', t('mypage.dataIntro')), list, allBox, status);
         setDataBox(...nodes);
         const text = dataStatusText();
         if (text) requestAnimationFrame(() => { if (status.isConnected) status.textContent = text; });
@@ -231,18 +248,22 @@
     // 지우기는 두 번 눌러야 한다: 첫 번째는 단추 글자를 바꾸고(5초), 그 안에 다시 누르면 지운다.
     async function deleteMyData(button) {
         const kind = button.getAttribute('data-mypage-data-delete');
-        if (!DATA_KINDS.some(([name]) => name === kind)) return;
+        const everything = kind === DATA_ALL;
+        if (!everything && !DATA_KINDS.some(([name]) => name === kind)) return;
         if (button.dataset.armed !== 'true') {
             button.dataset.armed = 'true';
-            button.textContent = t('mypage.dataConfirm');
+            // 더블클릭 · 연달아 두 번 누르기는 확인으로 치지 않는다: 바뀐 글자를 읽을 틈(CONFIRM_GUARD_MS)이 지난 뒤의 누름만 받는다.
+            button.dataset.armedAt = String(Date.now());
+            button.textContent = t(everything ? 'mypage.dataConfirmAll' : 'mypage.dataConfirm');
             setTimeout(() => {
                 if (button.isConnected && button.dataset.armed === 'true') {
                     delete button.dataset.armed;
-                    button.textContent = t('mypage.dataDelete');
+                    button.textContent = t(everything ? 'mypage.dataDeleteAll' : 'mypage.dataDelete');
                 }
             }, CONFIRM_MS);
             return;
         }
+        if (Date.now() - Number(button.dataset.armedAt || 0) < CONFIRM_GUARD_MS) return;
         delete button.dataset.armed;
         if (dataPendingKind) return;
         dataPendingKind = kind;
@@ -261,6 +282,10 @@
             renderData(summary);
             if (typeof trackEvent === 'function') trackEvent('mypage_data_delete', { kind });
             if (kind === 'rsvps') { invalidateRsvps(); loadMyRsvps(); }
+            // 계정에 저장한 설정을 지웠으면 화면의 격납고·플래너도 서버 값(빈 값)으로 다시 맞춘다.
+            if (kind === 'preferences') retryPreferences?.();
+            // 모두 지우면 서버가 로그인 기록과 쿠키를 이미 지웠다. 첫 화면을 새로 열어 화면도 손님 상태로 돌린다.
+            if (everything) window.location.assign('/');
         } catch (error) {
             console.warn('My data delete failed', error);
             dataStatus = { account, type: 'failed' };
@@ -283,6 +308,7 @@
             <h3>${escapeHtml(t('mypage.loginRequiredTitle'))}</h3>
             <p>${escapeHtml(t('mypage.loginRequiredBody'))}</p>
             <a class="btn btn-primary" href="/auth/discord/login">${escapeHtml(t('mypage.loginButton'))}</a>
+            <p class="login-privacy-note">${escapeHtml(t('privacy.loginNote'))} <a href="#privacy">${escapeHtml(t('privacy.linkLabel'))}</a></p>
         </div>`;
     }
 

@@ -1075,6 +1075,13 @@ html[data-direct-entry] #home { display: none; }
    3. Layout - Sections
    ========================================================================== */
 
+/* 본문 자리는 늘 화면 높이만큼은 차지한다: 화면 주소(#ships 등)로 바로 열면 그 화면이 켜지고 내용이 채워지기 전까지
+   본문이 비어 있어서 바닥글이 첫 화면에 그려졌다가 밀려났다(CLS 0.4~1.1). 내용이 짧은 화면(갤러리 · 빌드 모음 등)에서도
+   바닥글은 첫 화면 아래에서 시작한다. 내용을 숨기지 않으므로 스크립트가 꺼진 화면도 그대로다. */
+#main-content { min-height: 100vh; }
+/* 켜진 화면도 같은 높이까지 채운다: 화면 배경(갤러리의 그러데이션 등)이 바닥글 선까지 이어져 중간에 끊긴 띠가 보이지 않는다. */
+#main-content > .section.active { min-height: 100vh; }
+
 .section {
     width: 100%;
     padding: 100px 22px;
@@ -1773,6 +1780,10 @@ html[data-direct-entry] #home { display: none; }
 /* 도구 화면 CSS 는 처음 열 때 받는다(js/helper-common.js loadTool). 그 전에도 숨김 글자가 보이지 않게 전역으로 둔다.
    도구별 같은 규칙(.helper-app .visually-hidden 등)과 값이 같다. */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 아이콘 단추의 기호(☆ · ＋ · − · × · ↑)는 글자 노드로 두지 않고 여기서 그린다: <span class="v-glyph" aria-hidden="true" data-glyph="＋">.
+   단추의 이름은 aria-label 하나뿐이라, 화면에 보이는 글자와 읽어 주는 이름이 어긋나지 않는다(WCAG 2.5.3 · axe label-content-name-mismatch). */
+.v-glyph::before { content: attr(data-glyph); }
 
 /* ==========================================================================
    SEARCH OVERLAY
@@ -2734,7 +2745,7 @@ html[data-direct-entry] #home { display: none; }
 .ship-filter-axis-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 /* 카드 태그 pill: 규모·플랫폼 / 역할 */
 .ship-tag-size, .ship-tag-role, .ship-rsi-status {
-    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 4px;
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 4px;
     font-family: var(--font-family); white-space: nowrap;
 }
 .ship-tag-size { background: rgba(130, 170, 210, 0.18); color: #9ec1e0; }
@@ -5332,7 +5343,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 .volt-auth-user-text small,
 .volt-auth-mobile-user small {
     color: var(--text-3);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -6434,9 +6445,9 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     border: 1px solid var(--line-2);
     border-radius: 5px;
     color: var(--text-2);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.02em;
     line-height: 1.2;
 }
 
@@ -8077,7 +8088,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 }
 
 .landing-notice-tag {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--volt-orange-light);
 }
@@ -8915,6 +8926,10 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .hero-notice-link { display: flex; align-items: baseline; gap: 18px; padding: 8px 0; min-height: 44px; color: #f5f5f7; text-decoration: none; }
 .hero-notice-meta { display: flex; flex-shrink: 0; gap: 10px; color: #b6b6bd; font-size: 11px; font-variant-numeric: tabular-nums; }
 .hero-notice-meta > span:first-child { display: none; }
+/* 함대 공지 대신 사이트 업데이트를 보여 줄 때는 무슨 글인지 적는다(js/landing.js). */
+.hero-notice-meta > span.hero-notice-kind { display: inline; }
+/* 영어 부제: 한글에 맞춘 좁은 자간을 풀어 준다. */
+html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 .hero-notice-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; line-height: 1.65; }
 .hero-news a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .hero-news a:focus-visible, #home .hero-action:focus-visible { outline: 2px solid #f5f5f7; outline-offset: 4px; border-radius: 6px; }
@@ -8954,7 +8969,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 #ships .ship-name { font-size: 21px; letter-spacing: -0.03em; line-height: 1.4; }
 #ships .ship-tag-size, #ships .ship-tag-role { background: #ffffff0c; color: var(--text-muted-bright); border-radius: 6px; }
 #ships .ship-card .ship-stat { background: none; padding: 8px 0; text-align: left; }
-#ships .ship-card .ship-stat-label { color: #a1a1a6; font-size: 11px; text-transform: none; letter-spacing: 0; }
+#ships .ship-card .ship-stat-label { color: #a1a1a6; font-size: 12px; text-transform: none; letter-spacing: 0; }
 #ships .ship-card .ship-stats { border-color: #ffffff14;  }
 #ships .ship-card .ship-planner-toggle { color: #f5f5f7; background: #ffffff0d; border-color: transparent; border-radius: 12px; font-weight: 500; }
 #ships .ship-card .ship-compare-toggle { border-color: transparent;  font-weight: 500; }
@@ -10107,6 +10122,19 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     width: 100%; height: 100%; min-width: 0; flex: 0 0 100%; margin: 0;
     border: 0; border-radius: inherit; object-fit: cover;
 }
+/* 사진이 없는 운영진: 큰 원에 작은 글자 하나만 있던 자리를, 굵은 머리글자와 브랜드 색 받침으로 된 모노그램으로 만든다(목록 카드 · 자세히 보기 창). */
+#leadership .community-profile .streamer-icon .leader-avatar-fallback,
+.modal-card .leader-avatar-fallback {
+    background:
+        radial-gradient(circle at 50% 120%, rgba(232, 72, 47, 0.38) 0%, rgba(232, 72, 47, 0) 60%),
+        linear-gradient(160deg, #2b2b30 0%, #151517 62%, #0d0d0e 100%);
+    color: var(--text-1);
+    font-weight: 750;
+    line-height: 1;
+    letter-spacing: -0.03em;
+}
+#leadership .community-profile .streamer-icon .leader-avatar-fallback { font-size: 44px; box-shadow: inset 0 -5px 0 -1px var(--volt-orange); }
+.modal-card .leader-avatar-fallback { border-color: var(--line-2); font-size: 32px; box-shadow: inset 0 -3px 0 0 var(--volt-orange); }
 /* 협력함대 로고는 글자가 든 네모 그림이다: 동그랗게 자르면 글자가 끊기므로 둥근 네모 틀에 전체를 담는다. */
 .community-profile.partner-fleet-card .streamer-icon { border-radius: var(--radius-md); }
 .community-profile.partner-fleet-card .streamer-icon .partner-fleet-logo { object-fit: contain; }
@@ -10347,6 +10375,20 @@ main > .section {
 }
 /* 소개·가입: 사진 옆 제목은 그 칸의 왼쪽 끝에서 시작한다(가운데로 밀리지 않게). */
 #main-content .fleet-section-lead .section-header { margin: 0; }
+/* 무역플래너: 본문 카드가 가운데 한 칸(1120px)일 때(1400px 미만)는 제목도 그 칸의 왼쪽 끝에서 시작한다.
+   (전에는 제목만 화면 왼쪽 끝에 있어 1366px 화면에서 본문보다 101px 왼쪽에 놓였다.) */
+@media (max-width: 1399px) {
+    #trade-planner { --section-measure: 1120px; }
+}
+/* 공지·운영진: 넓은 화면에서 본문이 화면 폭을 다 쓸 때, 예전 폭 제한용 안쪽 여백(24px)이 남아
+   다른 화면보다 제목과 본문이 24px 안쪽에서 시작하던 것을 없앤다. */
+@media (min-width: 1400px) {
+    #notices .section-content, #leadership .section-content { padding-inline: 0; }
+}
+/* 공지 분류 칩 줄: 1600px 이상에서 검색 줄·목록은 화면 폭을 다 쓰는데 이 줄만 가운데 920px 칸에 남아 있었다. */
+@media (min-width: 1600px) {
+    #notices .notice-filters { max-width: none; }
+}
 
 /* 하위 탭 줄: 머리 바로 아래, 왼쪽 정렬 */
 #main-content .tool-view-links { margin: 0 0 var(--space-4); }
@@ -11244,6 +11286,10 @@ main > .section {
 #ships .ships-pager { overflow-anchor: none; display: grid; grid-column: 1 / -1; justify-items: center; gap: var(--space-3); padding: var(--space-6) 0 var(--space-2); }
 #ships .ships-pager-count { margin: 0; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
 #ships .ships-pager .btn { min-width: min(320px, 100%); }
+/* 함선DB 자료 기준 줄: 목록 아래 한 번, 상세 창 구매처 아래(가격을 받아 온 날) */
+#ships .ship-data-source { margin-top: var(--space-4); color: var(--text-3); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+#ships .ship-data-source p { margin: 0; }
+.ship-market-panel .ship-market-date { margin: var(--space-3) 0 0; color: var(--text-2); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 #ships .ships-empty { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-12) var(--space-5); }
 #ships .ships-empty p { margin: 0; }
 
@@ -11819,6 +11865,24 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
 @media (hover: hover) {
     #main-content .section:not([data-helper-allowed]) > .helper-access a:hover { background: var(--accent-fill-hover); }
 }
+/* 확정된 잠김(로그인 안 함 · 역할 없음): 커뮤니티 잠김 화면(.community-gate)과 같은 카드 구성 — 이름표 · 화면 이름 · 안내 · 세 단계 · 단추 */
+#main-content .section:not([data-helper-allowed]) > .helper-access.helper-gate-card {
+    display: block;
+    justify-items: normal;
+    /* 커뮤니티 잠김 카드와 같은 폭(760px) · 가운데 — 넓은 화면에서 오른쪽 절반이 비지 않게 */
+    max-width: 760px;
+    margin-inline: auto;
+    padding: clamp(24px, 5vw, 56px);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--volt-orange);
+    background: var(--color-bg-secondary);
+    color: var(--color-text-primary);
+    font-size: inherit;
+    text-align: start;
+}
+#main-content .section:not([data-helper-allowed]) > .helper-access.helper-gate-card h2 { margin: 0 0 18px; font-size: clamp(1.75rem, 5vw, 2.5rem); }
+#main-content .section:not([data-helper-allowed]) > .helper-access.helper-gate-card .community-gate-label { margin: 0 0 12px; }
+#main-content .section:not([data-helper-allowed]) > .helper-access.helper-gate-card .community-gate-actions a { font-size: 14px; }
 
 /* ---- X5. 높이 눈금(36 / 44 / 52)에서 벗어나 있던 한 줄 컨트롤 --------------------------------- */
 #main-content :is(.volt-ai-send-button, .volt-ai-tool-button) { min-height: var(--control-h); height: auto; }
@@ -11978,3 +12042,37 @@ body.is-community-member .join-member-note {
 }
 .schedule-rsvp-role-note[hidden] { display: none; }
 .schedule-rsvp-role-note p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+
+/* 개인정보 안내(#privacy): 정책 화면 아래쪽의 읽는 글 칸. 본문은 14px 이상, 줄 길이는 72자 안쪽. */
+.privacy-notice {
+    max-width: 900px;
+    margin: var(--space-8, 48px) auto 0;
+    padding: clamp(20px, 4vw, 36px) clamp(18px, 4vw, 40px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-card);
+    scroll-margin-top: 100px;
+}
+/* 넓은 화면(1600px 이상)에서는 위의 정책 조항이 화면 왼쪽 끝에서 시작하는 여러 칸이다: 이 칸도 같은 왼쪽 끝에서 시작한다
+   (폭은 읽기 좋은 900px 그대로 — 가운데에 혼자 떠 있지 않게만 한다). */
+@media (min-width: 1600px) {
+    .privacy-notice { margin-inline: 0; }
+}
+.privacy-notice .privacy-title { margin: 0 0 var(--space-2); font-size: 1.25rem; color: var(--color-text-primary); }
+.privacy-notice .privacy-updated { margin: 0 0 var(--space-3); font-size: 13px; color: var(--color-text-secondary); }
+.privacy-notice .privacy-intro { margin: 0; max-width: 72ch; font-size: 15px; line-height: 1.7; color: var(--color-text-secondary); }
+.privacy-notice h4 { margin: var(--space-5, 24px) 0 var(--space-2); font-size: 1rem; color: var(--color-text-primary); }
+.privacy-notice ul { margin: 0; padding-left: 1.25rem; display: grid; gap: var(--space-2); list-style: disc; }
+.privacy-notice li { max-width: 72ch; font-size: 14px; line-height: 1.7; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.privacy-notice a, .login-privacy-note a, .mypage-data-privacy a { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.privacy-notice a:hover, .login-privacy-note a:hover, .mypage-data-privacy a:hover { color: var(--volt-orange); }
+
+/* Discord 로그인 단추 옆 한 줄: 로그인하면 무엇을 저장하는지. */
+.login-privacy-note { margin: var(--space-3) 0 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+
+/* 내 자료: 한 번에 모두 지우기. */
+.mypage-data-all { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.mypage-data-all .mypage-data-delete { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: transparent; color: var(--color-text-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.mypage-data-all .mypage-data-delete[data-armed='true'] { border-color: var(--volt-orange); color: var(--volt-orange); }
+.mypage-data-all .mypage-data-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+.mypage-data-privacy { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }

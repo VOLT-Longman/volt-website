@@ -148,7 +148,7 @@ test('내 자료: 손님 401, 역할 없는 계정도 자기 자료 수를 보�
 
   let result = await call(myData, env, get('https://volt.ceo/api/me/data', roleless));
   assert.equal(result.status, 200);
-  assert.deepEqual(result.data, { kinds: { ships: 1, builds: 1, loadouts: 0, comments: 1, rsvps: 1 }, hidden: true });
+  assert.deepEqual(result.data, { kinds: { ships: 1, builds: 1, loadouts: 0, comments: 1, votes: 0, rsvps: 1, preferences: 0 }, hidden: true });
 
   assert.equal((await myData({ env, request: del('https://volt.ceo/api/me/data?kind=everything', roleless) })).status, 422);
   assert.equal((await myData({ env, request: del('https://volt.ceo/api/me/data', roleless) })).status, 422);
@@ -176,6 +176,85 @@ test('내 자료: 빌드를 지우면 그 빌드에 달린 다른 사람의 댓�
   assert.equal(result.data.removed, 1);
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_comments WHERE build_id = ?').bind(seeded.aliceBuild).first()).n, 0);
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM build_votes WHERE build_id = ?').bind(seeded.aliceBuild).first()).n, 0);
+});
+
+// 앨리스가 남긴 나머지 자료: 밥의 빌드에 누른 추천, 계정에 저장한 설정, 지워진 일정의 참가 표시 보관 사본. 밥에게도 같은 것을 하나씩 둔다.
+async function seedRest(env, { alice, bob, aliceBuild, bobBuild }) {
+  for (const [cookie, id] of [[alice, bobBuild], [bob, aliceBuild]]) {
+    assert.equal((await voteRoute({ env, request: jsonRequest(`https://volt.ceo/api/builds/${id}/vote`, { cookie, body: {} }), params: { id } })).status, 200);
+  }
+  const now = new Date().toISOString();
+  for (const sub of [ALICE.sub, BOB.sub]) {
+    env.DB.sqlite.prepare("INSERT INTO user_preferences (user_sub, favorites_json, planner_json, updated_at) VALUES (?, '[\"c2-hercules\"]', '{}', ?)").run(sub, now);
+    env.DB.sqlite.prepare("INSERT INTO event_rsvps_orphan_backup (id, event_id, user_sub, display_name, status, created_at, updated_at, backed_up_at) VALUES (?, 'event-gone', ?, '이름', '참가', ?, ?, ?)").run(`old-${sub}`, sub, now, now, now);
+  }
+}
+const rowsOf = async (env, table, sub) => (await env.DB.prepare(`SELECT count(*) AS n FROM ${table} WHERE user_sub = ?`).bind(sub).first()).n;
+
+test('내 자료: 내가 누른 추천·계정에 저장한 설정·지워진 일정의 참가 표시 사본도 세고 지운다(다른 사람 것은 그대로)', async () => {
+  const env = freshEnv();
+  const seeded = await seed(env);
+  await seedRest(env, seeded);
+  let result = await call(myData, env, get('https://volt.ceo/api/me/data', seeded.alice));
+  assert.deepEqual(result.data.kinds, { ships: 1, builds: 1, loadouts: 0, comments: 1, votes: 1, rsvps: 2, preferences: 1 });
+
+  for (const [kind, removed, tables] of [['votes', 1, ['build_votes']], ['preferences', 1, ['user_preferences']], ['rsvps', 2, ['event_rsvps', 'event_rsvps_orphan_backup']]]) {
+    result = await call(myData, env, del(`https://volt.ceo/api/me/data?kind=${kind}`, seeded.alice));
+    assert.equal(result.status, 200, kind);
+    assert.equal(result.data.removed, removed, kind);
+    assert.equal(result.data.kinds[kind], 0, kind);
+    for (const table of tables) {
+      assert.equal(await rowsOf(env, table, ALICE.sub), 0, table);
+      assert.equal(await rowsOf(env, table, BOB.sub), 1, table);
+    }
+  }
+  // 한 종류를 지워도 로그인은 그대로다.
+  assert.equal(result.data.signedOut, undefined);
+  assert.equal((await myData({ env, request: get('https://volt.ceo/api/me/data', seeded.alice) })).status, 200);
+});
+
+test('내 자료: kind=all 은 내 자료와 계정 기록을 모두 지우고 모든 로그인을 끊는다(다른 사람 것은 그대로)', async () => {
+  const env = freshEnv();
+  const seeded = await seed(env);
+  await seedRest(env, seeded);
+  // 다른 기기의 로그인 하나 더, 그리고 역할 없음이 확인된 로그인(가려짐 기록이 생긴다).
+  const otherDevice = await memberCookie(ALICE, env);
+  const roleless = await memberCookie({ ...ALICE, roles: [] }, env);
+  assert.equal(await lapsed(env, ALICE.sub), true);
+  assert.equal(await rowsOf(env, 'security_sessions', ALICE.sub), 3);
+
+  assert.equal((await myData({ env, request: del('https://volt.ceo/api/me/data?kind=all') })).status, 401);
+  const response = await myData({ env, request: del('https://volt.ceo/api/me/data?kind=all', roleless) });
+  assert.equal(response.status, 200);
+  // 로그인 쿠키(새 이름과 이전 이름 모두)를 지우는 머리말이 붙는다.
+  const cleared = response.headers.getSetCookie();
+  assert.ok(cleared.length >= 1);
+  for (const cookie of cleared) assert.match(cookie, /volt_user_session=; .*Max-Age=0/);
+  const data = await response.json();
+  // 빌드 1 + 함선 1 + 댓글 1 + 추천 1 + 참가 표시 2(사본 포함) + 설정 1. 작전 배치는 함선과 함께 지워지고 따로 세지 않는다.
+  assert.deepEqual(data, { kind: 'all', removed: 7, signedOut: true, kinds: { ships: 0, builds: 0, loadouts: 0, comments: 0, votes: 0, rsvps: 0, preferences: 0 }, hidden: false });
+
+  const memberTables = ['shared_builds', 'member_ships', 'event_ship_assignments', 'member_loadouts', 'build_comments', 'build_votes', 'event_rsvps', 'event_rsvps_orphan_backup', 'user_preferences'];
+  for (const table of [...memberTables, 'member_role_lapses', 'security_sessions']) assert.equal(await rowsOf(env, table, ALICE.sub), 0, table);
+  // 쓰던 쿠키는 어느 기기에서도 더는 통하지 않는다.
+  for (const cookie of [seeded.alice, otherDevice, roleless]) assert.equal((await myData({ env, request: get('https://volt.ceo/api/me/data', cookie) })).status, 401);
+  // 밥의 자료와 로그인은 그대로다(앨리스의 빌드에 눌렀던 추천만 그 빌드와 함께 사라진다).
+  for (const table of ['shared_builds', 'member_ships', 'event_ship_assignments', 'event_rsvps', 'event_rsvps_orphan_backup', 'user_preferences', 'security_sessions']) {
+    assert.equal(await rowsOf(env, table, BOB.sub), 1, table);
+  }
+  assert.equal((await myData({ env, request: get('https://volt.ceo/api/me/data', seeded.bob) })).status, 200);
+});
+
+test('내 자료: 표가 아직 없어도(0023·0025 미적용) 수는 0으로 보고 kind=all 이 끝까지 지운다', async () => {
+  const env = freshEnv(migratedDb(['0023', '0025']));
+  const alice = await memberCookie(ALICE, env);
+  env.DB.sqlite.prepare("INSERT INTO user_preferences (user_sub, favorites_json, planner_json, updated_at) VALUES (?, '[]', '{}', 'now')").run(ALICE.sub);
+  assert.equal((await call(myData, env, get('https://volt.ceo/api/me/data', alice))).data.kinds.votes, 0);
+  assert.equal((await call(myData, env, del('https://volt.ceo/api/me/data?kind=votes', alice))).data.removed, 0);
+  const result = await call(myData, env, del('https://volt.ceo/api/me/data?kind=all', alice));
+  assert.equal(result.status, 200);
+  assert.equal(result.data.removed, 1);
+  assert.equal(await rowsOf(env, 'security_sessions', ALICE.sub), 0);
 });
 
 test('역할 잃은 회원: 본인은 로그인하면 자기 빌드 상세와 댓글을 그대로 본다(다른 사람에게만 가려진다)', async () => {

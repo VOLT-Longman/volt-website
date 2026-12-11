@@ -144,6 +144,27 @@ for (const name of readdirSync(at(STREAMER_DIR))) {
     done.push(`바꿈: ${file} (${actual}, ${bytes.length} bytes) -> ${target} (${output.length} bytes). 이 주소를 적은 곳을 고치세요.`);
 }
 
+// ── 2-1) 화면에 보이는 크기에 맞춘 사본 (저장소에 이미 있는 그림에서 만든다) ──
+//  · 로고: 원본은 1000×1000 인데 메뉴 32px · 바닥글 40px · 첫 화면 112px 로 보인다. 384px 사본이면 화면 배율 3 까지 넉넉하다.
+//  · 첫 화면 카드 사진: 휴대폰(카드 폭 약 350~400 CSS px, 화면 배율 3)은 800px 로는 모자라 1600px 를 받았다. 그 사이 1200px 사본을 둔다.
+// 사본이 이미 있고 크기가 맞으면 다시 만들지 않는다(다시 압축하면 파일만 달라진다).
+const SIZED_COPIES = [
+    { from: 'assets/images/VOLT_logo.webp', to: 'assets/images/VOLT_logo-384.webp', width: 384, webp: { quality: 90, alphaQuality: 100, effort: 6 } },
+    ...['hercules-fleet', 'hercules-cargo', 'starlancer-crew'].map((name) => (
+        { from: `assets/images/landing/${name}-1600.webp`, to: `assets/images/landing/${name}-1200.webp`, width: 1200, webp: { quality: 80, effort: 6 } })),
+];
+const sized = { made: 0, bytes: 0 };
+for (const copy of SIZED_COPIES) {
+    if (!existsSync(at(copy.from))) { problems.push(`${copy.from} 이 없습니다 (${copy.to} 의 원본)`); continue; }
+    const meta = existsSync(at(copy.to)) ? await sharp(readFileSync(at(copy.to))).metadata() : null;
+    if (meta && meta.format === 'webp' && meta.width === copy.width) { sized.bytes += statSync(at(copy.to)).size; continue; }
+    if (verify) { problems.push(`${copy.to}: ${copy.width}px WebP 사본이 없거나 크기가 다릅니다. node scripts/optimize-images.mjs 를 실행하세요.`); continue; }
+    const output = await sharp(readFileSync(at(copy.from))).resize({ width: copy.width, withoutEnlargement: true }).webp(copy.webp).toBuffer();
+    writeFileSync(at(copy.to), output);
+    sized.made += 1; sized.bytes += output.length;
+    done.push(`만듦: ${copy.to} (${output.length} bytes, 원본 ${copy.from} ${statSync(at(copy.from)).size} bytes)`);
+}
+
 // ── 3) assets/images 전체: 확장자와 실제 형식이 같은지 (검사만) ─────────────
 function walk(folder) {
     return readdirSync(at(folder), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? walk(`${folder}/${entry.name}`) : [`${folder}/${entry.name}`]));

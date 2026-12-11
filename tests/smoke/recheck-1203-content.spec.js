@@ -18,7 +18,7 @@ async function mockGallery(page) {
     await page.route('**/api/gallery', route => route.fulfill({ json: { items: GALLERY } }));
 }
 async function mockNotices(page, items = NOTICES) {
-    await page.route('**/api/notices', route => route.fulfill({ json: { items } }));
+    await page.route('**/api/notices*', route => route.fulfill({ json: { items } }));
 }
 const topOf = (page, selector) => page.locator(selector).evaluate(node => Math.round(node.getBoundingClientRect().top));
 
@@ -118,7 +118,7 @@ test('C08: 없는 공지 번호로 들어오면 알려 주고 주소에서 ?noti
 
 test('C08: 공지 목록을 받지 못했으면 없는 공지라고 단정하지 않는다', async ({ page }) => {
     await mockApi(page);
-    await page.route('**/api/notices', route => route.fulfill({ status: 503, json: { error: 'temporary' } }));
+    await page.route('**/api/notices*', route => route.fulfill({ status: 503, json: { error: 'temporary' } }));
     await page.goto('/?notice=cms-only#notices');
     await expect(page.locator('#notices')).toHaveClass(/active/);
     await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible();

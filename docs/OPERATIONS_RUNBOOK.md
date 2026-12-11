@@ -37,7 +37,20 @@ npm test                # Playwright 스모크 + a11y + CSP
 ```bash
 node scripts/check-css-duplicates.mjs   # CSS 중복 selector 진단(빌드 게이트 아님)
 node scripts/check-deploy-sync.mjs      # 라이브 캐시 버전 == 저장소 sw.js CACHE_VERSION 점검
+node scripts/check-live-smoke.mjs       # 배포 뒤 라이브 비로그인 GET 점검(읽기 전용, 요청 6번 · CI 에 묶지 않음)
 ```
+
+#### 자동 시험과 라이브가 다른 점 (알고 있는 차이)
+
+Playwright 스모크(`npm test`)는 라이브와 아래가 다르다. 시험이 녹색이어도 이 부분은 라이브에서 따로 봐야 한다.
+
+- **서비스 워커를 막고 돈다.** `playwright.config.js` 의 `serviceWorkers: 'block'` — 등록된 워커가 캐시로 답하면 `page.route` 모의 응답을 건너뛰기 때문이다.
+  실제 워커를 쓰는 시험은 `test.use({ serviceWorkers: 'allow' })` 로 따로 켠 파일뿐이다(2026-12-11 기준 1개). 캐시 버전 교체 · 오프라인 사본 · 이전 캐시 삭제는 대부분 단위 시험(`tests/functions/service-worker-cache.test.mjs`)과 배포 뒤 수동 확인(6절)에 기댄다.
+- **도구 공개 스위치가 꺼진(문이 닫힌) 상태를 기본으로 흉내 낸다.** `tests/smoke/helpers.js` 의 `mockApi` 기본값은 "로그인한 계정 + `helperTools` · `starmap` 꺼짐"이고, `/api/tool-access` 도 `{ community: false, helpers: false }` 를 돌려준다.
+  `mockApi(page, { loggedIn: false })` 로 비로그인을 흉내 내면 `communityTools` · `helperTools` · `starmap` 이 모두 `false` 다(옵션 `community: true` · `fleet: true` 로 켠 시험만 열린 상태를 본다).
+  라이브는 지금 비로그인에게 `communityTools` · `helperTools` · `starmap` 이 모두 열려 있다(2026-12-11 `scripts/check-live-smoke.mjs` 로 확인). 그래서 "비로그인 방문자가 도구를 바로 여는" 라이브의 가장 흔한 길은 그 옵션을 켠 시험에서만 지나간다.
+- **API 는 모두 모의 응답이다.** `scripts/dev-server.js` 는 정적 파일만 준다. D1 · KV · R2 · Discord 는 `tests/functions` 의 메모리 대역으로만 시험한다.
+- Chromium 하나로만 돈다(Safari/iOS · Firefox 는 자동 시험이 없다).
 
 ---
 
@@ -193,6 +206,21 @@ npx wrangler d1 execute <DB_NAME> --remote --command "SELECT id, applied_at FROM
 - 되돌리기: `migrations/0016_cms_localization_actor.sql`의 `cms_history_events_create/update/delete` 트리거 3개를 먼저 다시 만들고(트리거가 `start_time`을 참조하므로 순서 중요),
   그다음 `ALTER TABLE events DROP COLUMN start_time;` 과 `DELETE FROM schema_migrations WHERE id = '0019';` 를 실행한다. 입력해 둔 시작 시각은 함께 삭제된다.
 
+### 5-1a. 복구 수단 정리 (2026-12-11 기준 — 무엇이 있고 무엇이 없는가)
+
+데이터를 되살릴 수 있는 길을 한곳에 적는다. **아래 가운데 "확인 필요"라고 적은 것은 이 저장소에서 시험하지 않았다.**
+
+| 대상 | 복구 수단 | 상태 |
+|---|---|---|
+| D1 (공지·일정·회원 로드아웃·빌드·명단 등) | 수동 백업 SQL (5-1) | 가장 최근 수동 백업은 운영자 PC 의 `C:\VOLT\db-backups` 에 있다(마이그레이션 적용 직전에 뜬 것, 마지막 파일 `backup-20261208-before-0025.sql`). 정기 백업은 없다 — 그 뒤에 쌓인 글·회원 자료는 이 파일에 없다. |
+| D1 | Cloudflare D1 Time Travel (시점 복원) | Cloudflare 가 제공하는 플랫폼 기능이다. **이 프로젝트에서 켜져 있는지, 며칠 전까지 되돌릴 수 있는지, 실제로 복원되는지는 확인·시험하지 않았다(확인 필요).** 대시보드(Workers & Pages → D1 → 해당 DB)와 `npx wrangler d1 time-travel info <DB_NAME>` 으로 먼저 확인하고, 복원 연습은 운영 DB 가 아닌 사본에서 한다. 확인한 날짜와 결과를 이 표에 적는다. |
+| R2 갤러리 이미지 (`GALLERY_BUCKET`) | 없음 | **백업이 없다.** 버킷에서 지워지거나 덮어쓰면 되살릴 방법이 없다. D1 백업에는 이미지 주소만 있고 파일은 없다. 필요하면 운영자 PC 로 내려받아 두는 절차를 따로 정한다(미정). |
+| 코드 · 게임 자료 파일 | Git (5-3) | 저장소에 모두 있다. |
+| 환경변수 · 바인딩 | 대시보드 수동 기록 | 저장소에 없다(`docs/CLOUDFLARE_CONFIGURATION.md` 의 글 기록뿐). 비밀값은 어디에도 적지 않는다. |
+
+- 수동 백업 파일은 회원 자료가 들어 있으므로 저장소에 넣지 않는다.
+- 마이그레이션을 적용하지 않는 기간에도 백업이 낡지 않도록, 큰 운영 작업(대량 글 정리 · 권한 변경) 앞에는 5-1 의 백업을 한 번 뜬다.
+
 ### 5-3. 프런트/코드 롤백
 
 - 배포 롤백은 Git: 문제 커밋 이전으로 되돌려 push하면 Cloudflare Pages가 재배포한다.
@@ -206,6 +234,7 @@ npx wrangler d1 execute <DB_NAME> --remote --command "SELECT id, applied_at FROM
 마이그레이션·배포 후 라이브에서 확인한다(관리자 상세 사용법은 `ADMIN_CMS_RUNBOOK.md`).
 
 ```text
+□ node scripts/check-live-smoke.mjs 모두 통과 (비로그인 GET 6번: 캐시 버전 · /auth/me · AI 상태 · /data/ai 잠금 401 · 보안 헤더)
 □ /admin/ 로그인 성공 (ADMIN_PASSWORD)
 □ 탭 이동(공지/일정/갤러리/협력함대/임원진/연혁/함선DB) 정상
 □ 공지: KO 작성·저장·수정, EN 필드 입력·저장·재조회(값 유지)
@@ -345,9 +374,64 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
   (`Cross-site request rejected`). 다른 사이트 링크로 `/auth/logout` 을 열면 로그아웃하지 않고 `/` 로 보낸다. 두 헤더가 없는 서버 도구 요청은 그대로 통과한다.
 - **JSON 본문은 `Content-Type: application/json` 필수:** `readJson` 은 다른 형식(폼·`text/plain`)의 본문을 읽지 않는다(빈 본문으로 취급해 엔드포인트별 400·401·422 등으로 거절). 스크립트·curl 로 API 를 호출할 때 헤더를 붙인다.
 - **관리자 비밀번호 로그인 잠금:** IP별 잠금(15분 5회, IPv6 는 /64 단위)에 더해, 전체 실패가 **15분에 30회**를 넘으면 모든 IP 의 비밀번호 로그인을 15분간 잠근다(D1 `security_limits`, 키 `login_fail_global`).
-  분산 대입 공격 중에는 운영자도 잠길 수 있으므로, 급하면 Discord 역할 로그인(`/api/admin/discord-login`, 이 잠금과 무관)을 쓰거나 15분 뒤 다시 시도한다.
+  이 전체 한도는 **한 번도 비밀번호로 로그인한 적 없는 브라우저끼리만** 나눠 쓴다(2026-12). 비밀번호 로그인에 성공한 브라우저는 서명된 표시 쿠키(`__Host-volt_admin_device`, 180일)를 받고,
+  다음부터는 전체 한도 대신 그 쿠키만의 한도(15분 5회)로 센다 — 외부인이 전체 한도를 일부러 채워도 전에 로그인한 운영진 브라우저는 함께 잠기지 않는다. 표시 쿠키는 권한이 아니다(비밀번호와 IP별 잠금은 그대로).
+  `ADMIN_PASSWORD` 나 `ADMIN_SESSION_SECRET` 을 바꾸면 예전 표시 쿠키는 모두 무효가 된다. 새 브라우저에서 처음 로그인할 때는 분산 대입 공격 중 잠길 수 있으므로,
+  급하면 Discord 역할 로그인(`/api/admin/discord-login`, 이 잠금과 무관)을 쓰거나 15분 뒤 다시 시도한다.
+- **처리 중 예외(500) 기록:** `functions/_middleware.js` 가 예상하지 못한 예외를 잡아 Cloudflare 로그에 `{"event":"unhandled_exception", method, route, name, message, stack}` 한 줄을 남긴다(쿼리·쿠키·본문·IP 는 남기지 않는다).
+  `/api/*`·`/auth/*` 는 `{"error":"Internal server error"}` JSON 500, 그 밖의 경로는 캐시되지 않는 짧은 안내문 500 으로 답한다. 로그에서 `unhandled_exception` 으로 찾는다. D1 에는 저장하지 않는다.
+- **API 응답 기본 헤더:** `/api/*`·`/auth/*` 응답에 빠져 있을 때만 `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`(리다이렉트 제외), JSON 이면 `Cache-Control: no-store` 를 채운다. 엔드포인트가 정한 캐시 헤더는 바꾸지 않는다.
+- **로그아웃은 POST:** 화면의 로그아웃은 `POST /auth/logout` 으로 보낸다(다른 사이트에서는 보낼 수 없다). `GET /auth/logout` 은 예전에 캐시된 화면과 스크립트가 꺼진 브라우저용으로 남겨 두었다.
+- **세션 쿠키 이름:** `__Host-volt_user_session`·`__Host-volt_admin_session` 으로 발급한다. 이전 이름(`volt_user_session`·`volt_admin_session`)의 쿠키도 만료(7일·8시간)까지 인정하고, 로그아웃은 두 이름을 모두 지운다.
+- **보안 제보 안내:** `/.well-known/security.txt` (연락처는 공개 Discord 초대 주소). `Expires` 날짜(현재 2027-11-30)가 지나기 전에 갱신한다.
 - **VOLT AI 사용자별 한도:** 함대원 1명당 하루 `VOLT_AI_USER_DAILY_LIMIT`(기본 40, 예전 이름 `VOLT_AI_PER_USER_DAILY_LIMIT`도 읽음)회. 초과 시 429 — 공용 일일 한도(200)와 별개다.
 - **공지 경량 응답:** `GET /api/notices?fields=summary` 는 같은 목록에서 본문(`content`·`contentEn`)만 뺀다. 본문이 필요한 화면(공지 읽기 창·첫 화면 공지)은 쿼리 없이 전체 목록을 쓴다.
+
+---
+
+## 9. 개인정보 안내 · 멤버 자료 삭제 요청 (2026-12-11)
+
+사이트의 개인정보 안내는 정책 화면 아래 칸(`/#privacy`, `index.html` 의 `#privacy`, 글은 `js/i18n.js` 의 `privacy.*`)이다.
+**코드가 실제로 하는 일만 적는다.** 저장 항목·보관 기간·삭제 범위·외부 전송이 바뀌는 변경을 낼 때는 그 칸과 "최종 업데이트" 날짜, 아래 표를 함께 고친다.
+
+### 9-1. 계정 번호(`user_sub` = Discord ID)가 들어가는 곳
+
+| 표 | 무엇 | 자동 정리 | 본인이 지우는 길 (`/api/me/data`) |
+| --- | --- | --- | --- |
+| `security_sessions` | 로그인 기록(암호화한 Discord 토큰, 역할 번호) | 로그아웃 때 그 기록, 만료(최대 7일) 뒤 정리 | `kind=all` (이 계정의 모든 로그인) |
+| `member_role_lapses` | 역할 없음이 확인된 계정과 날짜 | 역할을 되찾으면 삭제 | `kind=all` |
+| `user_preferences` | 격납고·무역플래너 설정 | 없음 | `kind=preferences` |
+| `member_loadouts` | 계정 로드아웃 | 없음 | `kind=loadouts` |
+| `member_ships`, `event_ship_assignments` | 보유 함선, 작전 배치(표시 이름 사본) | 일정이 지워지면 그 일정의 배치 | `kind=ships` |
+| `shared_builds` | 공유 빌드(이름 표시를 고르면 이름) | 없음 | `kind=builds` (그 빌드에 달린 추천·댓글도 트리거로 삭제) |
+| `build_votes` | 내가 누른 추천 | 빌드가 지워지면 삭제 | `kind=votes` |
+| `build_comments` | 댓글(이름 표시를 고르면 이름) | 빌드가 지워지면 삭제 | `kind=comments` |
+| `event_rsvps` | 일정 참가 표시(표시 이름) | 일정이 지워지면 삭제 | `kind=rsvps` |
+| `event_rsvps_orphan_backup` | 지워진 일정의 참가 표시 보관 사본(0014) | 없음 | `kind=rsvps` |
+| `security_limits` | 요청 횟수 기록(키에 계정 번호 또는 IP) | 제한 시간(길어야 하루) 뒤 정리 | 지울 수 없음(한도를 되돌리는 길이 되므로) |
+
+- 계정 표는 따로 없다. `kind=all` 이 "내 계정 자료 전부 삭제"이며, 마이페이지 '내 자료'의 **모두 지우고 로그아웃** 단추가 이것을 부른다(두 번 눌러야 보낸다).
+- 사이트 밖에 남는 것: 무역 브리핑을 Discord 로 보낸 글(표시 이름·Discord ID 포함)은 Discord 채널에 남는다. 운영진이 그 메시지를 Discord 에서 직접 지운다.
+- 운영진 본인의 CMS 수정 기록(`cms_history.actor`)은 멤버 자료가 아니라 운영 기록이다. 요청이 오면 소유자가 판단한다.
+- D1 백업 파일(5-1)에는 지우기 전 자료가 남아 있다. 삭제 요청을 처리한 뒤에는 그 계정이 들어 있는 오래된 백업을 계속 둘지 소유자가 정한다.
+
+### 9-2. 운영진에게 삭제·사본 요청이 왔을 때 (본인이 로그인할 수 없는 경우 등)
+
+본인이 로그인할 수 있으면 마이페이지에서 직접 지우도록 안내한다. 그럴 수 없을 때만 아래 순서로 한다. **요청자가 그 Discord 계정의 주인인지 함대 Discord 에서 먼저 확인한다**(그 계정으로 직접 보낸 메시지).
+
+```bash
+# (0) 백업(5-1). <ID> 는 요청자의 Discord ID(숫자). 먼저 무엇이 있는지 센다.
+npx wrangler d1 execute <DB_NAME> --remote --command "SELECT 'shared_builds' AS t, count(*) AS n FROM shared_builds WHERE user_sub='<ID>' UNION ALL SELECT 'member_ships', count(*) FROM member_ships WHERE user_sub='<ID>' UNION ALL SELECT 'event_rsvps', count(*) FROM event_rsvps WHERE user_sub='<ID>'"
+
+# (1) 삭제 — 이 순서대로(코드 functions/_shared/member-data.js 와 같은 순서). 없는 표는 건너뛴다.
+#     event_ship_assignments → member_ships → shared_builds → member_loadouts → build_comments → build_votes
+#     → event_rsvps → event_rsvps_orphan_backup → user_preferences → member_role_lapses → security_sessions
+npx wrangler d1 execute <DB_NAME> --remote --command "DELETE FROM event_ship_assignments WHERE user_sub='<ID>'"
+# ... 위 순서의 표마다 같은 문장을 한 번씩 실행한다.
+```
+
+- 사본 요청: 자료를 내려받는 기능은 없다. 위 표마다 `SELECT * FROM <표> WHERE user_sub='<ID>'` 결과를 모아 요청자에게만 전달한다. `security_sessions.token` 열은 넘기지 않는다.
+- 끝나면 (0)의 세기 문장을 다시 돌려 0 인지 확인하고, 요청자에게 처리했다고 알린다.
 
 ---
 

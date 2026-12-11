@@ -5,6 +5,9 @@ export function json(data, init = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': init.cacheControl || 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      // An API response is data, never a page to link from; _middleware.js fills the same
+      // default for responses built without this helper.
+      'Referrer-Policy': 'no-referrer',
       ...(init.headers || {})
     }
   });

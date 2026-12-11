@@ -14,7 +14,7 @@ async function openSearch(page, phone) {
 test('재점검 A03: 검색은 제목이 맞는 것을 본문만 맞는 것보다 위에 놓고, 빈 검색칸에는 화면 바로가기만 보인다', async ({ page }) => {
     await page.setViewportSize(PC);
     await mockApi(page);
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items: [
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: [
         { id: 'body-only', title: '정기 운송 작전 안내', content: '이번 작전은 C2 편대가 금 화물을 나릅니다.', date: '2026-12-01', published: true },
     ] } }));
     await gotoSection(page, '#about');

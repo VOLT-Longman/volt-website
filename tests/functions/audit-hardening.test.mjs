@@ -205,7 +205,14 @@ test('GET /api/notices?fields=summary drops only the long body fields', async ()
   const response = await publicNotices({ request: new Request('https://volt.ceo/api/notices?fields=summary'), env });
   assert.equal(response.headers.get('Cache-Control'), 'public, max-age=60');
   const summary = await response.json();
-  assert.deepEqual(summary.items, [{ id: 'n1', title: '제목', tag: '공지', titleEn: 'Title', tagEn: 'Notice', pinned: true, published: true, date: '2026-11-29', updatedAt: 'y' }]);
+  // 본문 대신 목록 카드용 미리보기(220자 + …)만 온다.
+  assert.deepEqual(summary.items, [{ id: 'n1', title: '제목', tag: '공지', titleEn: 'Title', tagEn: 'Notice', pinned: true, published: true, date: '2026-11-29', updatedAt: 'y', excerpt: `${'긴 본문'.repeat(100).slice(0, 220).trimEnd()}…`, excerptEn: 'Long body' }]);
+  // 미리보기는 소제목 · 구분선 · 빈 줄을 건너뛴다. 영어 본문이 없으면 excerptEn 은 없다.
+  const plain = [{ id: 'n2', title: '제목', content: '■ 내용\r\n⸻\n\n  첫 문장입니다.  \n# 소제목\n둘째   문장입니다.', tag: '공지', pinned: 0, published: 1, date: '2026-11-28', updated_at: 'z' }];
+  const lean = await (await publicNotices({ request: new Request('https://volt.ceo/api/notices?fields=summary'), env: { DB: createMockDb(() => plain) } })).json();
+  assert.equal(lean.items[0].excerpt, '첫 문장입니다. 둘째 문장입니다.');
+  assert.equal('excerptEn' in lean.items[0], false);
+  assert.equal('content' in lean.items[0], false);
   assert.deepEqual((await (await publicNotices({ request: new Request('https://volt.ceo/api/notices?fields=other'), env })).json()), full);
 });
 

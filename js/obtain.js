@@ -409,7 +409,7 @@
                 el('p', { class: 'obtain-note', 'data-obtain-loot-basis': '' }, t('lootBasis')),
                 // 전리품 표는 획득 경로 표와 따로 뽑으므로 게임 빌드를 따로 적는다.
                 // wave2a:loot (integration) — 같은 빌드면 아래 획득 경로 기준 줄과 겹치므로 따로 적지 않는다.
-                (() => { if (lootIndex?.gameVersion && lootIndex.gameVersion === index?.gameVersion) return null; const stamp = H.dataStamp?.(lootIndex); return stamp instanceof Node ? stamp : null; })()));
+                (() => { if (lootIndex?.gameVersion && lootIndex.gameVersion === index?.gameVersion) return null; /* 전리품 표의 builtAt 은 게임 빌드 날짜라 '추출' 날짜로 적지 않는다 — 빌드만 적는다. */ const stamp = H.dataStamp?.({ gameVersion: lootIndex?.gameVersion }); return stamp instanceof Node ? stamp : null; })()));
         }
 
         const parts = [el('h4', { class: 'obtain-title' }, t(asBlueprint ? 'titleItem' : 'title'))];

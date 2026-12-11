@@ -20,8 +20,41 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
     window.addEventListener('pagehide', stop);
 
+    // 스크롤하지 않고 보는 화면(전체 화면 캡처 · 미리보기 도구)에서도 본문이 비어 보이지 않게 한다.
+    // 등장을 기다리는 요소(.motion-ready, 아직 화면 아래)는 잠깐 조작이 없으면 그냥 보여 준다(.motion-rest).
+    // 스크롤을 시작하면 아직 화면 아래에 있는 것만 다시 숨겨 두므로, 올라올 때의 등장 모션은 그대로 나온다.
+    // 이미 눈에 보이던 요소는 다시 숨기지 않는다(깜빡임 방지, css/motion.css .motion-rest).
+    const REST_DELAY = 1500;
+    let restTimer = 0;
+    let resting = false;
+    function rest() {
+        restTimer = 0;
+        for (const element of document.querySelectorAll('.reveal.motion-ready:not(.revealed)')) {
+            if (!element.getClientRects().length) continue; // 숨은 화면의 요소는 어차피 보이지 않는다
+            element.classList.replace('motion-ready', 'motion-rest');
+            resting = true;
+        }
+    }
+    function scheduleRest() {
+        window.clearTimeout(restTimer);
+        restTimer = window.setTimeout(rest, REST_DELAY);
+    }
+    function rearm() {
+        if (resting) {
+            resting = false;
+            for (const element of document.querySelectorAll('.reveal.motion-rest:not(.revealed)')) {
+                if (element.getBoundingClientRect().top >= window.innerHeight) element.classList.replace('motion-rest', 'motion-ready');
+            }
+        }
+        scheduleRest();
+    }
+    window.addEventListener('scroll', rearm, { passive: true });
+    // 화면을 바꾸면(메뉴 · 주소) 새로 보이게 된 요소도 같은 기준으로 다시 잰다.
+    for (const type of ['click', 'hashchange', 'popstate']) window.addEventListener(type, scheduleRest, { passive: true, capture: true });
+
     function prepare(element) {
         element.classList.add('motion-ready');
+        if (!restTimer) scheduleRest();
     }
     function reveal(element, index = 0) {
         element.style.setProperty('--motion-delay', `${Math.min(index, 4) * 90}ms`);

@@ -646,7 +646,7 @@
             const name = bpName(i);
             const mats = (X.recipeMats[bp.r] || []).map(matName).join(', ');
             const label = `<span class="fab-rowname">${e(name)}</span><span class="fab-meta">${e(bpMeta(i))}</span><span class="fab-meta">${e(mats)}</span>`;
-            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }), title: t('addAria', { name }) })}</span></li>`;
+            return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span class="v-glyph" aria-hidden="true" data-glyph="＋"></span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }), title: t('addAria', { name }) })}</span></li>`;
         }).join('');
         const count = list.length > shown.length ? t('countOf', { n: fmt(list.length, 0), shown: fmt(shown.length, 0) }) : t('count', { n: fmt(list.length, 0) });
         // 아이콘뿐인 ＋ 단추가 무엇을 하는지 목록 위에 한 줄로 알려 준다.
@@ -938,7 +938,7 @@
         const items = [...viewed()].map(([i, qty]) => {
             const bp = D.blueprints[i];
             const name = bpName(i);
-            return `<li class="fab-cartrow">${btn('bp', bp.id, e(name), { cls: 'fab-linkbtn' })}<span class="fab-qty">${btn('qty-down', bp.id, '<span aria-hidden="true">−</span>', { cls: 'fab-btn fab-btn-icon', aria: `${t('qtyAria', { name })} −1` })}<input type="number" inputmode="numeric" min="1" max="999" step="1" value="${e(qty)}" data-in="qty" data-id="${e(bp.id)}" data-fk="${e(`qty:${bp.id}`)}" aria-label="${e(t('qtyAria', { name }))}">${btn('qty-up', bp.id, '<span aria-hidden="true">＋</span>', { cls: 'fab-btn fab-btn-icon', aria: `${t('qtyAria', { name })} +1` })}${btn('remove', bp.id, e(t('remove')), { cls: 'fab-btn fab-btn-quiet', aria: t('removeAria', { name }) })}</span></li>`;
+            return `<li class="fab-cartrow">${btn('bp', bp.id, e(name), { cls: 'fab-linkbtn' })}<span class="fab-qty">${btn('qty-down', bp.id, '<span class="v-glyph" aria-hidden="true" data-glyph="−"></span>', { cls: 'fab-btn fab-btn-icon', aria: `${t('qtyAria', { name })} −1` })}<input type="number" inputmode="numeric" min="1" max="999" step="1" value="${e(qty)}" data-in="qty" data-id="${e(bp.id)}" data-fk="${e(`qty:${bp.id}`)}" aria-label="${e(t('qtyAria', { name }))}">${btn('qty-up', bp.id, '<span class="v-glyph" aria-hidden="true" data-glyph="＋"></span>', { cls: 'fab-btn fab-btn-icon', aria: `${t('qtyAria', { name })} +1` })}${btn('remove', bp.id, e(t('remove')), { cls: 'fab-btn fab-btn-quiet', aria: t('removeAria', { name }) })}</span></li>`;
         }).join('');
         const rows = totals.rows.map((row) => `<tr><th scope="row">${e(matName(row.mat))}</th><td class="is-num">${e(totalAmount(row))}</td><td>${e(H.isKnown(row.q) ? t('minQuality', { q: fmt(row.q, 0) }) : H.unknown())}</td><td>${materialSource(D.materials[row.mat])}</td></tr>`).join('');
         const choices = totals.choices.length ? `<section class="fab-block"><h4 class="fab-blocktitle">${e(t('cartChoices'))}</h4><ul class="fab-sublist">${totals.choices.map((choice) => `<li>${e(choiceText(choice))}</li>`).join('')}</ul></section>` : '';

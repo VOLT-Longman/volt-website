@@ -74,6 +74,8 @@
 .gear-item-name > div { min-width: 0; }
 .gear-rowbtn { min-height: 44px; overflow-wrap: anywhere; font-size: clamp(.875rem, .78rem + .2vw, 1.05rem); }
 .gear-english { display: block; max-width: 260px; margin: 2px 0 4px; color: #b7bcc5; line-height: 1.4; }
+/* 보조 글씨(<small>)는 부모의 5/6 크기 그대로 두되 12px 아래로는 내려가지 않게 한다. 따로 크기를 정한 규칙이 있으면 그 규칙이 이긴다. */
+:where(#gear) small { font-size: max(12px, .8333em); }
 .gear-back { justify-self: start; }
 .gear-shops summary { cursor: pointer; min-height: 36px; padding: 6px 0; }
 .gear-shops ul { margin: 8px 0 0; padding-left: 18px; min-width: 180px; }

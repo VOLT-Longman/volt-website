@@ -19,7 +19,7 @@ const manyNotices = Array.from({ length: 23 }, (_, index) => ({
 
 async function setup(page, items = [...notices, ...siteUpdates]) {
     await mockApi(page);
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items } }));
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: { items } }));
     await gotoSection(page, '#notices');
 }
 

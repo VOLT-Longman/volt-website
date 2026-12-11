@@ -625,6 +625,36 @@
     // 화면 구성: [함선 머리 영역] → [장착 자리 보드 | 통계 패널] → [구매 목록] → [출처]
     // 부품 선택은 옆에서 열리는 창(휴대폰은 아래에서 올라오는 창)에서 한다.
 
+    // 함선 고르기 목록의 사진(221장). 브라우저 기본 지연(loading="lazy")만으로는 화면 아래 1,250px 넘게 미리 받아
+    // PC 에서 처음에 90장쯤 받는다. 화면(또는 목록 스크롤 칸) 가까이 온 카드만 받는다.
+    // 자리는 CSS(aspect-ratio 16/9)가 잡아 두므로 사진이 들어와도 밀리지 않는다. 한 번 받은 사진은 다시 그릴 때 바로 넣는다.
+    const thumbsShown = new Set();
+    let thumbObserver;
+    function watchShipThumbs(container) {
+        thumbObserver?.disconnect();
+        thumbObserver = null;
+        const waiting = container.querySelectorAll('img[data-loadout-thumb]');
+        if (!waiting.length) return;
+        const show = (img) => {
+            const src = img.getAttribute('data-loadout-thumb');
+            img.removeAttribute('data-loadout-thumb');
+            if (!src) return;
+            thumbsShown.add(src);
+            img.src = src;
+        };
+        if (typeof IntersectionObserver !== 'function') { waiting.forEach(show); return; }
+        const results = container.querySelector('#loadout-ship-results');
+        const scrolls = results && results.scrollHeight > results.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(results).overflowY);
+        thumbObserver = new IntersectionObserver((entries, observer) => {
+            for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                observer.unobserve(entry.target);
+                show(entry.target);
+            }
+        }, { root: scrolls ? results : null, rootMargin: '400px 0px' });
+        for (const img of waiting) thumbObserver.observe(img);
+    }
+
     function drawShipPicker() {
         const query = state.query.trim().toLowerCase();
         const all = state.index || [];
@@ -644,7 +674,7 @@
             const image = ship.volt ? window.VOLT_SHIP_IMAGERY?.get?.(ship.volt) : null;
             const facts = [makerName(ship), ship.size ? `S${ship.size}` : '', roleName(ship)].filter(Boolean).join(' · ');
             return `<button type="button" class="loadout-shipcard" role="option" aria-selected="${ship.cls === state.shipCls}" data-loadout-ship="${esc(ship.cls)}">
-                ${image ? `<img src="${esc(image.thumbnail.path)}" width="${image.thumbnail.width}" height="${image.thumbnail.height}" alt="" loading="lazy" decoding="async">` : '<span class="loadout-shipcard-blank" aria-hidden="true"></span>'}
+                ${image ? `<img ${thumbsShown.has(image.thumbnail.path) ? 'src' : 'data-loadout-thumb'}="${esc(image.thumbnail.path)}" width="${image.thumbnail.width}" height="${image.thumbnail.height}" alt="" loading="lazy" decoding="async">` : '<span class="loadout-shipcard-blank" aria-hidden="true"></span>'}
                 <span class="loadout-shipcard-text"><strong>${esc(shipName(ship))}</strong>${originalName(ship.name, shipName(ship))}<span>${esc(facts)}</span></span>
             </button>`;
         };
@@ -1908,6 +1938,7 @@ ${section(text('cost'), `
             body += drawSources();
         }
         window.VOLT_SEARCH_RENDER(container, body);
+        watchShipThumbs(container);
         // wave1:obtain — 부품 상세의 "획득 경로 · 사용처" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 다른 화면으로 가는 연결을 누르면 상세 창을 닫는다.
         if (container.querySelector('[data-obtain-kind]')) { const leave = { onLeave: () => { closePicker(); window.setTimeout(draw, 0); } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(container, leave); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(container, leave)).catch(() => {}); }
         if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) {

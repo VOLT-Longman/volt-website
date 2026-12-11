@@ -33,7 +33,7 @@ test('A4/A6: stalled gallery does not block notices, canonical ships, or authori
     let release;
     const stalled = new Promise((resolve) => { release = resolve; });
     await page.route('**/api/gallery', async (route) => { await stalled; await route.fulfill({ json: { items: [] } }); });
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items: [{ id: 'fresh', title: 'Fresh audit notice', content: '', date: '2026-09-27' }] } }));
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: [{ id: 'fresh', title: 'Fresh audit notice', content: '', date: '2026-09-27' }] } }));
     for (const collection of ['leadership', 'timeline']) await page.route(`**/api/${collection}`, (route) => route.fulfill({ json: { items: [] } }));
     try {
         // CMS 목록은 쓰는 섹션을 처음 열 때 받는다: 갤러리를 열어 갤러리 요청을 멈춰 둔 채 다른 섹션으로 옮겨 간다.
@@ -58,7 +58,7 @@ test('A4/A6: stalled gallery does not block notices, canonical ships, or authori
 test('A5: warning payload preserves known data, shows failure, and retry accepts an empty success', async ({ page }) => {
     await mockApi(page);
     let failed = true;
-    await page.route('**/api/notices', (route) => route.fulfill({ json: failed ? { items: [], warning: 'unavailable' } : { items: [] } }));
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: failed ? { items: [], warning: 'unavailable' } : { items: [] } }));
     await gotoSection(page, '#notices');
     await expect(page.locator('#cms-load-status')).toBeVisible();
     expect(await page.evaluate(() => window.VOLT_DATA.announcements.length)).toBeGreaterThan(0);

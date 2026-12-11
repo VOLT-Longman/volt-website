@@ -17,7 +17,7 @@ const site = Array.from({ length: 14 }, (_, index) => ({
 
 async function open(page, hash = '#notices', items = [...fleet, ...site]) {
     await mockApi(page);
-    await page.route('**/api/notices', (route) => route.fulfill({ json: { items } }));
+    await page.route('**/api/notices*', (route) => route.fulfill({ json: { items } }));
     await gotoSection(page, hash);
     await expect(page.locator('#notices-list .notice-card').first()).toBeVisible();
 }
@@ -176,7 +176,7 @@ test.describe('공지 탭: 함대 공지 / 사이트 업데이트', () => {
 test.describe('첫 화면 최신 공지', () => {
     test('함대 공지만 보여 준다(사이트 업데이트가 더 새 글이어도)', async ({ page }) => {
         await mockApi(page);
-        await page.route('**/api/notices', (route) => route.fulfill({ json: { items: [...fleet, ...site] } }));
+        await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: [...fleet, ...site] } }));
         await gotoSection(page, '');
         await expect(page.locator('.hero-notice-link')).toContainText('함대 소식 11');
         await expect(page.locator('.landing-notice-row')).toHaveCount(3);
@@ -187,7 +187,7 @@ test.describe('첫 화면 최신 공지', () => {
 
     test('함대 공지가 없으면 사이트 업데이트를 대신 보여 준다', async ({ page }) => {
         await mockApi(page);
-        await page.route('**/api/notices', (route) => route.fulfill({ json: { items: site } }));
+        await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: site } }));
         await gotoSection(page, '');
         await expect(page.locator('.hero-notice-link')).toContainText('사이트 기록 13');
         await expect(page.locator('.landing-notice-row')).toHaveCount(3);

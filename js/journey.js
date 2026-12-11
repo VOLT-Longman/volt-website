@@ -92,7 +92,7 @@
         if (!button) {
             button = document.createElement('button');
             button.type = 'button'; button.className = 'v-context-btn';
-            button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false'); button.setAttribute('aria-controls', 'v-context-sheet');
+            button.setAttribute('aria-haspopup', 'dialog'); button.setAttribute('aria-expanded', 'false'); // aria-controls 는 창이 실제로 생긴 뒤(처음 열 때)에 붙인다 — 없는 id 를 가리키지 않는다 (js/journey-ui.js openContext)
             button.addEventListener('click', () => api.openContext(button));
             host.replaceChildren(button);
         }

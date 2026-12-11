@@ -5,7 +5,7 @@ for (const width of [320, 390, 1280]) {
     test(`reading workspaces remain usable at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await mockApi(page);
-        await page.route('**/api/notices', route => route.fulfill({ json: { items: [{
+        await page.route('**/api/notices*', route => route.fulfill({ json: { items: [{
             id: 'reader', title: '읽기 화면 개선', tag: '시스템', date: '2026-10-05',
             content: '■ 변경 사항\n\n<img src=x onerror=alert(1)>\n\n⸻\n\n■ 사용 방법\n\n' + '긴 공지도 편하게 읽을 수 있습니다.\n\n'.repeat(30)
         }] } }));

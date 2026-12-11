@@ -1,0 +1,106 @@
+const { test, expect } = require('@playwright/test');
+const { mockApi, gotoSection, newEnglishContext } = require('./helpers');
+
+// 개인정보 안내(#privacy): 정책 화면 아래 칸, 바닥글 링크, Discord 로그인 단추 옆 한 줄.
+test.describe('개인정보 안내', () => {
+    test('#privacy 로 바로 열면 정책 화면의 개인정보 안내가 보인다(최종 업데이트 날짜, 요청 창구)', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#privacy');
+        await expect(page.locator('#policy')).toHaveClass(/active/);
+        const notice = page.locator('#privacy');
+        await expect(notice).toBeInViewport();
+        await expect(notice.locator('h3')).toHaveText('개인정보 안내');
+        await expect(notice.locator('.privacy-updated')).toHaveText('최종 업데이트: 2026-12-11');
+        await expect(notice.locator('h4')).toHaveText(['로그인하지 않고 볼 때', 'Discord로 로그인하면', '멤버가 직접 남기는 자료', '어디에 두고, 누가 보나', '지우거나 사본을 받으려면']);
+        await expect(notice).toContainText('삭제를 요청하기 전까지 보관합니다');
+        await expect(notice).toContainText('운영진에게 요청해 주세요');
+        await expect(notice).not.toContainText('임원진');
+        // 요청 창구는 사이트가 이미 안내하는 함대 Discord 주소다.
+        await expect(notice.locator('a[href^="http"]')).toHaveAttribute('href', 'https://discord.gg/voltstarcitizen');
+        // 주소는 그대로 남고(모르는 주소 알림으로 지워지지 않는다) 운영정책 목록도 함께 있다.
+        expect(new URL(page.url()).hash).toBe('#privacy');
+        await expect(page.locator('#policy-list .policy-section').first()).toBeAttached();
+    });
+
+    test('바닥글 링크로 다른 화면에서 개인정보 안내로 간다', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#faq');
+        await page.locator('.footer a[href="#privacy"]').click();
+        await expect(page.locator('#policy')).toHaveClass(/active/);
+        await expect(page.locator('#privacy')).toBeInViewport();
+    });
+
+    test('영어 화면: 모든 글이 영어로 바뀐다', async ({ browser }) => {
+        const ctx = await newEnglishContext(browser);
+        const page = await ctx.newPage();
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#privacy');
+        const notice = page.locator('#privacy');
+        await expect(notice.locator('h3')).toHaveText('Privacy notice');
+        await expect(notice.locator('.privacy-updated')).toHaveText('Last updated: 2026-12-11');
+        await expect(notice).not.toContainText(/[가-힣]/);
+        await expect(page.locator('.footer a[href="#privacy"]')).toHaveText('Privacy notice');
+        await ctx.close();
+    });
+
+    test('마이페이지 로그인 안내: 로그인 단추 아래에 저장 항목 한 줄과 개인정보 안내 링크', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#mypage');
+        const note = page.locator('#mypage .login-privacy-note');
+        await expect(note).toContainText('로그인하면 Discord 계정 번호, 이름, 프로필 사진 주소, 함대 역할을 저장합니다.');
+        await note.locator('a').click();
+        await expect(page.locator('#policy')).toHaveClass(/active/);
+        await expect(page.locator('#privacy')).toBeInViewport();
+    });
+
+    test('커뮤니티 멤버 전용 안내: 로그인하지 않았을 때만 한 줄이 붙는다', async ({ page }) => {
+        await mockApi(page, { loggedIn: false, community: false });
+        await gotoSection(page, '#ships');
+        const gate = page.locator('#ships .community-gate');
+        await expect(gate.locator('a[href^="/auth/discord/login"]')).toBeVisible();
+        await expect(gate.locator('.login-privacy-note a')).toHaveAttribute('href', '#privacy');
+    });
+
+    test('커뮤니티 멤버 전용 안내: 로그인했지만 역할이 없으면 로그인 한 줄은 없다', async ({ page }) => {
+        await mockApi(page, { loggedIn: true, community: false, communityMember: false, roles: [] });
+        await gotoSection(page, '#ships');
+        const gate = page.locator('#ships .community-gate');
+        await expect(gate).toBeVisible();
+        await expect(gate.locator('.login-privacy-note')).toHaveCount(0);
+    });
+
+    for (const [name, size] of [['데스크톱 1366', { width: 1366, height: 768 }], ['휴대폰 390', { width: 390, height: 844 }]]) {
+        test(`${name}: 안내 글이 화면 밖으로 넘치지 않고 본문 글자가 14px 이상이다`, async ({ page }) => {
+            await page.setViewportSize(size);
+            await mockApi(page, { loggedIn: false });
+            await gotoSection(page, '#privacy');
+            const result = await page.locator('#privacy').evaluate((node) => ({
+                overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+                    || [...node.querySelectorAll('li, p, h3, h4')].some((item) => item.getBoundingClientRect().right > document.documentElement.clientWidth + 1),
+                smallest: Math.min(...[...node.querySelectorAll('li')].map((item) => Number.parseFloat(getComputedStyle(item).fontSize))),
+            }));
+            expect(result.overflow).toBe(false);
+            expect(result.smallest).toBeGreaterThanOrEqual(14);
+        });
+    }
+
+    test('넓은 화면(1920): 안내 칸이 위의 정책 조항과 같은 왼쪽 끝에서 시작하고, 글 줄은 길어지지 않는다', async ({ page }) => {
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#privacy');
+        await expect(page.locator('#policy-list .policy-section').first()).toBeVisible();
+        const edges = await page.evaluate(() => {
+            const left = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().left);
+            const right = (selector) => Math.round(document.querySelector(selector).getBoundingClientRect().right);
+            const fontSize = Number.parseFloat(getComputedStyle(document.querySelector('#privacy li')).fontSize);
+            return { list: left('#policy-list'), listRight: right('#policy-list'), notice: left('#privacy'), noticeRight: right('#privacy'),
+                widestLine: Math.max(...[...document.querySelectorAll('#privacy li')].map((item) => item.getBoundingClientRect().width)) / fontSize };
+        });
+        expect(edges.notice).toBe(edges.list);
+        // 폭은 읽는 칸(900px) 그대로다: 화면 폭만큼 늘어나 오른쪽이 비지 않는다.
+        expect(edges.noticeRight - edges.notice).toBe(900);
+        expect(edges.listRight).toBeGreaterThan(edges.noticeRight);
+        // 한글 한 글자 폭은 글자 크기와 거의 같다: 한 줄이 80자를 넘지 않는다.
+        expect(edges.widestLine).toBeLessThanOrEqual(80);
+    });
+});

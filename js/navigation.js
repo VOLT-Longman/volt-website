@@ -27,9 +27,12 @@
         work: ['missions', 'hauling', 'mining', 'fabricator']
     };
 
+    // 메뉴에 제 줄이 없는 화면은 그 화면이 속한 메뉴 줄을 현재 위치로 표시한다(다중 경유 · 혼합 적재 = 무역 경로의 탭).
+    const NAV_PARENT = { tours: 'routes' };
     function updateActiveNav(id) {
+        const shown = NAV_PARENT[id] || id;
         document.querySelectorAll('.nav-links [data-section], #mobileMenu [data-section]').forEach((link) => {
-            const active = link.dataset.section === id;
+            const active = link.dataset.section === shown;
             link.classList.toggle('nav-active', active);
             if (active) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
@@ -155,6 +158,8 @@
         }
         if (hash === 'comms-usage') return { section: 'comms', anchorId: hash };
         if (hash === 'home-highlights') return { section: 'home', anchorId: hash };
+        // 개인정보 안내는 정책 화면 아래쪽 칸이다(#privacy).
+        if (hash === 'privacy') return { section: 'policy', anchorId: hash };
         const policyMatch = hash.match(/^policy-section-(\d+)$/);
         if (policyMatch) return { section: 'policy', anchorId: hash };
         const paramCut = hash.indexOf('?');
@@ -343,6 +348,8 @@
             if (event.target === menu) close();
         });
         menu.addEventListener('click', (event) => {
+            // 언어(KO · EN)를 고르면 메뉴를 닫는다: 바뀐 화면이 바로 보인다. 언어 자체는 js/i18n.js 가 먼저 바꾼다.
+            if (event.target.closest('[data-set-lang]')) { close(); return; }
             const link = event.target.closest('a');
             if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             close();

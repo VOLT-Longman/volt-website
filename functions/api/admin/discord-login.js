@@ -1,12 +1,12 @@
-import { createSessionCookie, getAdminDiscordRoles, parseCookies } from '../../_shared/auth.js';
+import { createSessionCookie, getAdminDiscordRoles } from '../../_shared/auth.js';
 import { json, error } from '../../_shared/http.js';
-import { readUserSession } from '../../_shared/discord-auth.js';
+import { hasUserSessionCookie, readUserSession } from '../../_shared/discord-auth.js';
 
 export async function onRequestPost({ request, env }) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin) return error('Forbidden', 403);
   if (!getAdminDiscordRoles(env).length) return error('Discord 관리자 로그인이 설정되지 않았습니다.', 503);
-  if (!parseCookies(request).volt_user_session) return error('Discord 로그인이 필요합니다.', 401);
+  if (!hasUserSessionCookie(request)) return error('Discord 로그인이 필요합니다.', 401);
   try {
     const session = await readUserSession(request, env, { membershipTtlMs: 60000 });
     if (!session) return error('Discord 로그인이 필요합니다.', 401);

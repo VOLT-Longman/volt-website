@@ -50,6 +50,14 @@
             retry.addEventListener('click', () => refresh());
             actions.append(join, retry);
             gate.replaceChildren(eyebrow, title, description, steps, note, actions);
+            // 로그인 단추 옆 한 줄: 로그인하면 무엇을 저장하는지와 개인정보 안내로 가는 길.
+            if (!loggedIn && status !== 'loading') {
+                const privacy = element('p', 'login-privacy-note', t('privacy.loginNote'));
+                const link = element('a', '', t('privacy.linkLabel'));
+                link.href = '#privacy';
+                privacy.append(' ', link);
+                gate.append(privacy);
+            }
             if (hadFocus && !retry.disabled) retry.focus({ preventScroll: true });
         }
     }

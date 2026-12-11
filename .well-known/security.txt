@@ -1,0 +1,7 @@
+# VOLT (https://www.volt.ceo) 보안 문제 제보 안내 / Security contact
+# 취약점을 발견하면 공개 채널에 자세히 적지 말고, 아래 Discord 서버에서 운영진에게 개인 메시지로 알려 주세요.
+# Found a vulnerability? Please do not post details in public channels; message the staff privately on the Discord server below.
+Contact: https://discord.gg/voltstarcitizen
+Expires: 2027-11-30T15:00:00.000Z
+Preferred-Languages: ko, en
+Canonical: https://www.volt.ceo/.well-known/security.txt

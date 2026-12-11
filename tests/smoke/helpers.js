@@ -39,6 +39,8 @@ async function mockApi(page, { loggedIn = true, community = loggedIn, communityM
     await page.route('**/api/status', (route) => route.fulfill({ json: { state: 'operational', incident: null, checkedAt: '2026-12-03T12:40:00.000Z', stale: false, source: 'https://status.robertsspaceindustries.com/' } }));
     // 정상 응답과 실패/빈 목록을 구분해 회귀를 검증한다.
     await page.route(/\/api\/(notices|events|gallery|partner-fleets|ship-overrides|leadership|timeline)$/, (route) => route.fulfill({ json: { items: cmsData[cmsProperties[new URL(route.request().url()).pathname.split('/').pop()]] || [] } }));
+    // 홈은 본문을 뺀 공지 목록을 받는다(functions/api/notices.js ?fields=summary 와 같은 모양: content · contentEn 대신 excerpt · excerptEn).
+    await page.route(/\/api\/notices\?fields=summary$/, (route) => route.fulfill({ json: { items: (cmsData.announcements || []).map(noticeSummary) } }));
     await page.route('**/api/uex/**', (route) => route.fulfill({ json: { status: 'ok', data: [] } }));
     await page.route('**/api/discord-stats', (route) => route.fulfill({ json: { memberCount: 1234 } }));
     await page.route('**/api/me/**', (route) => route.fulfill({ json: { items: [], preferences: { favorites: [], planner: {} } } }));
@@ -113,4 +115,15 @@ async function closeShipFilters(page) {
     await page.locator('#ship-filter-panel[data-open]').waitFor({ state: 'detached' });
 }
 
-module.exports = { SHIPS_ALL, SHIPS_CARDS, openShipFilters, closeShipFilters, mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource, seedLanguage, newEnglishContext };
+// functions/api/notices.js 의 summary() 와 같은 결과를 낸다(본문을 빼고 목록 카드용 미리보기를 넣는다).
+function noticeSummary({ content, contentEn, ...rest }) {
+    const excerpt = (value) => {
+        const text = String(value || '').split(/\r?\n/).map((line) => line.trim())
+            .filter((line) => line && !/^[■□◆◇●○▶▷※#]/u.test(line) && !/^[\s⸻─━—–=_*·.-]+$/u.test(line))
+            .join(' ').replace(/\s+/g, ' ');
+        return text.length > 220 ? `${text.slice(0, 220).trimEnd()}…` : text;
+    };
+    return { ...rest, excerpt: excerpt(content), ...(contentEn ? { excerptEn: excerpt(contentEn) } : {}) };
+}
+
+module.exports = { SHIPS_ALL, SHIPS_CARDS, openShipFilters, closeShipFilters, mockMapTextures, mockApi, trackConsoleErrors, gotoSection, TEST_USER, mockAdminShipSource, seedLanguage, newEnglishContext, noticeSummary };

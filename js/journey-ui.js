@@ -409,6 +409,7 @@
             }
             contextOpener = opener;
             opener.after(contextPanel); // 그 화면의 단추 옆에 둔다: 넓은 화면은 단추 아래 팝오버, 휴대폰은 아래 시트
+            opener.setAttribute('aria-controls', contextPanel.id);
             contextPanel.dataset.budgetError = '';
             fillContext();
             contextSheet.open();

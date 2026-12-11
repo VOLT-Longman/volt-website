@@ -2,6 +2,8 @@
 
 2026-11-17 운영진 논의 동안 소유자 요청으로 **함선DB, 무역플래너, 함선 로드아웃을 임시 공개**한다. 로그인이나 역할 없이 도구와 UEX 조회를 이용할 수 있다. 관리자, 마이페이지·개인 설정, 일정 참가 및 VOLT AI의 기존 인증은 바꾸지 않는다.
 
+**VOLT AI는 이 문서의 공개 스위치와 상관없이 함대원 전용이다.** 커뮤니티 멤버 역할만 있는 계정과 비로그인 방문자는 쓸 수 없다(`POST /api/ai/chat`과 `/data/ai/*`는 `requireFleetMember`로 함대원 역할을 확인한다. 비로그인 401, 함대원 역할 없음 403). `COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP`·`FLEET_TOOLS_REQUIRE_MEMBERSHIP`을 공개로 두어도 바뀌지 않는다. 자세한 내용은 `docs/OPERATIONS_RUNBOOK.md` 7-2절과 `docs/volt-ai.md`.
+
 `COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP`이 없거나 `false`면 공개한다. Pages 환경 변수를 `true`로 설정하고 재배포하면 화면과 자료 API의 제한이 함께 복구된다. 그 밖의 명시적인 값(빈 값·오타 포함)은 제한을 켠다. 기본값은 `functions/_shared/community-access.js`에 있다. 프런트엔드는 `/auth/me`의 `features.communityTools`만 따르며 공개 사용자를 로그인한 사용자로 취급하지 않는다.
 
 임시 공개 중에도 도구 자료는 `private, no-store`를 유지한다. 제한을 다시 켰을 때 새로 저장된 공개 캐시가 남지 않게 하기 위함이며, 사용자가 이미 내려받은 자료를 회수하는 것은 아니다.

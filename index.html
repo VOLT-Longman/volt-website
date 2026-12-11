@@ -32,10 +32,10 @@
   <link rel="icon" type="image/webp" href="assets/images/VOLT_logo.webp">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/images/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/images/icons/icon-192.png">
-  <link rel="preload" href="assets/images/VOLT_logo.webp" as="image">
-  <script src="js/theme-init.js?v=20261209-01"></script>
-  <link rel="stylesheet" href="css/styles.css?v=20261209-01">
-  <link rel="stylesheet" href="css/motion.css?v=20261209-01">
+  <link rel="preload" href="assets/images/VOLT_logo-384.webp" as="image">
+  <script src="js/theme-init.js?v=20261211-01"></script>
+  <link rel="stylesheet" href="css/styles.css?v=20261211-01">
+  <link rel="stylesheet" href="css/motion.css?v=20261211-01">
   <title>VOLT - Voyagers of Logistics and Trade | 한국 스타시티즌 함대</title>
   <script type="application/ld+json">
   {
@@ -74,19 +74,21 @@
  <body>
 
   <noscript class="noscript-fallback">
-   <link rel="stylesheet" href="css/noscript.css?v=20261209-01">
+   <link rel="stylesheet" href="css/noscript.css?v=20261211-01">
    <section>
     <h1>VOLT - Voyagers of Logistics and Trade</h1>
     <p>VOLT는 한국 커뮤니티 Star Citizen 물류·무역 전문 함대입니다. 전체 기능을 사용하려면 JavaScript를 활성화해 주세요.</p>
     <p><a href="https://discord.gg/voltstarcitizen" data-i18n="join.discord">Discord 참여</a> · <a href="https://robertsspaceindustries.com/orgs/VOLT">RSI 공식 조직 페이지</a></p>
    </section>
   </noscript>
+  <!-- 사이트 머리(banner): 사이트 제목 · 본문 바로가기 · 주 메뉴. 안의 요소는 모두 고정 · 숨김 배치라 자리를 차지하지 않는다. -->
+  <header class="site-header">
   <h1 class="sr-only" id="site-title" tabindex="-1">VOLT — Voyagers of Logistics and Trade</h1>
   <a href="#main-content" class="skip-nav" data-i18n="nav.skipContent">콘텐츠로 바로 이동</a>
 <!-- Loading Splash -->
   <div id="loading-splash" hidden>
    <p class="startup-recovery">화면을 불러오지 못했습니다. / Could not load the page. <a href="">다시 불러오기 / Reload</a> · <a href="https://discord.gg/voltstarcitizen">Discord</a></p>
-   <img src="assets/images/VOLT_logo.webp" class="splash-logo" alt="VOLT" loading="eager" decoding="async">
+   <img src="assets/images/VOLT_logo-384.webp" class="splash-logo" alt="VOLT" loading="eager" decoding="async">
    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
   </div>
 
@@ -96,7 +98,7 @@
   <nav class="nav" id="nav" aria-label="주 메뉴" data-i18n-aria-label="nav.primaryAria">
    <div class="nav-container">
     <a href="#home" class="nav-logo" data-section="home">
-     <img src="assets/images/VOLT_logo.webp" alt="" loading="lazy" decoding="async">
+     <img src="assets/images/VOLT_logo-384.webp" alt="" loading="lazy" decoding="async">
      <span class="nav-logo-text">VOLT</span>
     </a>
     <ul class="nav-links">
@@ -159,7 +161,7 @@
       </div>
      </li>
      <li><a class="nav-link" href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-     <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">준비 중</span></a></li>
+     <li><a class="nav-link" href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">함대원 전용</span></a></li>
      <li class="nav-spacer" aria-hidden="true"></li>
      <li><button id="search-toggle" class="nav-icon-button" aria-label="&#44160;&#49353; &#50676;&#44592;" data-i18n-aria-label="nav.searchAria" aria-haspopup="dialog"><svg class="nav-svg-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg></button></li>
      <li class="nav-lang"><div class="lang-switch" role="group" aria-label="언어" data-i18n-aria-label="lang.groupAria"><button type="button" class="lang-btn" data-set-lang="ko">KO</button><button type="button" class="lang-btn" data-set-lang="en">EN</button></div></li>
@@ -176,6 +178,7 @@
     </button>
    </div>
   </nav>
+  </header>
 
   <div class="mobile-menu" id="mobileMenu" role="dialog" aria-hidden="true" inert aria-label="모바일 메뉴" data-i18n-aria-label="audit.menu">
    <div class="mobile-menu-panel">
@@ -223,7 +226,7 @@
      <h2 class="mobile-menu-group-label" id="mobile-group-map" data-i18n="nav.map">지도</h2>
      <ul class="mobile-menu-group" aria-labelledby="mobile-group-map">
       <li><a href="#starmap" data-section="starmap" data-i18n="nav.starmap">성계지도</a></li>
-      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">준비 중</span></a></li>
+      <li><a href="#ai" data-section="ai">VOLT AI <span class="nav-soon-tag" data-i18n="ai.navBadge">함대원 전용</span></a></li>
      </ul>
      <h2 class="mobile-menu-group-label" id="mobile-group-more" data-i18n="nav.fleetMore">함대 더 알아보기</h2>
      <ul class="mobile-menu-group" aria-labelledby="mobile-group-more">
@@ -258,7 +261,7 @@
     <div class="hero-content">
      <div class="hero-copy">
       <div class="hero-identity">
-       <img src="assets/images/VOLT_logo.webp" alt="VOLT 함대 로고" data-i18n-alt="hero.logoAlt" class="hero-logo" id="heroLogo" loading="eager" decoding="async">
+       <img src="assets/images/VOLT_logo-384.webp" alt="VOLT 함대 로고" data-i18n-alt="hero.logoAlt" class="hero-logo" id="heroLogo" loading="eager" decoding="async">
        <div class="hero-logo-fallback" id="heroLogoFallback" aria-hidden="true">V</div>
        <div class="hero-tagline"><span class="hero-live-dot" aria-hidden="true"></span>VOYAGERS OF LOGISTICS &amp; TRADE</div>
       </div>
@@ -307,7 +310,7 @@
        <p data-i18n="landing.ships.desc">게임 자료 기준 제원·인게임 구매처·한국어 설명까지 한곳에서 확인합니다.</p>
        <span class="landing-card-metric"><strong data-landing-count="ships" data-countup>248</strong><span data-i18n="landing.ships.metric">척 수록</span></span>
        <span class="landing-card-arrow" aria-hidden="true">↗</span>
-       <img class="landing-card-photo" src="assets/images/landing/hercules-fleet-800.webp" srcset="assets/images/landing/hercules-fleet-800.webp 800w, assets/images/landing/hercules-fleet-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 600px" width="800" height="450" alt="" loading="lazy" decoding="async">
+       <img class="landing-card-photo" src="assets/images/landing/hercules-fleet-800.webp" srcset="assets/images/landing/hercules-fleet-800.webp 800w, assets/images/landing/hercules-fleet-1200.webp 1200w, assets/images/landing/hercules-fleet-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 46vw" width="800" height="450" alt="" loading="lazy" decoding="async">
       </a>
       <a class="landing-card reveal" href="#routes">
        <span class="landing-card-index">02</span>
@@ -316,7 +319,7 @@
        <p data-i18n="landing.trade.desc">UEX 실시간 시세 기반 수익 계산과 루트 추천. 화물 적재부터 수익표까지.</p>
        <span class="landing-card-metric"><strong data-i18n="landing.trade.metricValue">실시간</strong><span data-i18n="landing.trade.metric">UEX 시세 연동</span></span>
        <span class="landing-card-arrow" aria-hidden="true">↗</span>
-       <img class="landing-card-photo" src="assets/images/landing/hercules-cargo-800.webp" srcset="assets/images/landing/hercules-cargo-800.webp 800w, assets/images/landing/hercules-cargo-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 600px" width="800" height="464" alt="" loading="lazy" decoding="async">
+       <img class="landing-card-photo" src="assets/images/landing/hercules-cargo-800.webp" srcset="assets/images/landing/hercules-cargo-800.webp 800w, assets/images/landing/hercules-cargo-1200.webp 1200w, assets/images/landing/hercules-cargo-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 46vw" width="800" height="464" alt="" loading="lazy" decoding="async">
       </a>
       <a class="landing-card reveal" href="#join">
        <span class="landing-card-index">03</span>
@@ -325,7 +328,7 @@
        <p data-i18n="landing.community.desc">체계적인 운영과 명확한 기준. 입문자부터 베테랑까지 예측 가능한 협업.</p>
        <span class="landing-card-metric"><strong data-landing-count="members" data-countup>100+</strong><span data-i18n="landing.community.metric">명의 멤버</span></span>
        <span class="landing-card-arrow" aria-hidden="true">↗</span>
-       <img class="landing-card-photo" src="assets/images/landing/starlancer-crew-800.webp" srcset="assets/images/landing/starlancer-crew-800.webp 800w, assets/images/landing/starlancer-crew-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 600px" width="800" height="343" alt="" loading="lazy" decoding="async">
+       <img class="landing-card-photo" src="assets/images/landing/starlancer-crew-800.webp" srcset="assets/images/landing/starlancer-crew-800.webp 800w, assets/images/landing/starlancer-crew-1200.webp 1200w, assets/images/landing/starlancer-crew-1600.webp 1600w" sizes="(max-width: 700px) calc(100vw - 48px), 46vw" width="800" height="343" alt="" loading="lazy" decoding="async">
       </a>
      </div>
      <div class="landing-briefing reveal">
@@ -337,7 +340,7 @@
        <div class="landing-notices-list" id="landing-notices-list"></div>
       </div>
       <div class="landing-cta">
-       <img class="landing-cta-photo" src="assets/images/landing/hercules-fleet-1600.webp" srcset="assets/images/landing/hercules-fleet-800.webp 800w, assets/images/landing/hercules-fleet-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 1200px" alt="" width="1600" height="900" loading="lazy" decoding="async">
+       <img class="landing-cta-photo" src="assets/images/landing/hercules-fleet-1600.webp" srcset="assets/images/landing/hercules-fleet-800.webp 800w, assets/images/landing/hercules-fleet-1200.webp 1200w, assets/images/landing/hercules-fleet-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 1200px" alt="" width="1600" height="900" loading="lazy" decoding="async">
        <span class="landing-kicker">OPEN RECRUITMENT</span>
        <h2 data-i18n="landing.ctaTitle">항해를 함께할 준비가 되셨나요?</h2>
        <p data-i18n="landing.ctaBody">Discord에서 함대원들과 인사하고, 첫 운송부터 함께하세요.</p>
@@ -712,6 +715,48 @@
      <p data-i18n="policy.subtitle">함대 운영정책 · 2026년 5월 15일 정식 시행</p>
     </div>
     <div id="policy-list"></div>
+    <!-- 개인정보 안내(#privacy): 사이트 코드가 실제로 하는 일만 적는다. 저장 항목이나 삭제 범위를 바꾸면 이 칸과 js/i18n.js 의 privacy.* , docs/OPERATIONS_RUNBOOK.md 9절을 함께 고친다. -->
+    <article class="privacy-notice" id="privacy" aria-labelledby="privacy-title">
+     <h3 class="privacy-title" id="privacy-title" data-i18n="privacy.title">개인정보 안내</h3>
+     <p class="privacy-updated" data-i18n="privacy.updated">최종 업데이트: 2026-12-11</p>
+     <p class="privacy-intro" data-i18n="privacy.intro">이 사이트가 방문자와 로그인한 멤버에 대해 무엇을 저장하고, 어디에 두고, 어떻게 지우는지 적었습니다. 사이트가 실제로 하는 일만 적었습니다.</p>
+     <h4 data-i18n="privacy.guestTitle">로그인하지 않고 볼 때</h4>
+     <ul>
+      <li data-i18n="privacy.guest1">서버에 계정 자료를 만들지 않습니다.</li>
+      <li data-i18n="privacy.guest2">언어, 격납고, 무역플래너, 로드아웃 같은 설정과 도구에 넣은 값은 지금 쓰는 브라우저 안에만 저장됩니다. 브라우저에서 이 사이트의 저장 자료를 지우면 함께 사라집니다.</li>
+      <li data-i18n="privacy.guest3">방문 수 같은 통계는 Cloudflare Web Analytics가 쿠키 없이 집계합니다. 이 사이트는 방문자가 누구인지 따로 기록하지 않습니다.</li>
+      <li data-i18n="privacy.guest4">요청이 한꺼번에 몰리는 것을 막으려고, 시세를 새로 받아 올 때(1분 단위)와 관리자 로그인에 실패했을 때(15분 단위) 접속 주소(IP)로 횟수를 셉니다. 이 기록은 제한 시간이 지나면 더는 쓰지 않고, 서버가 지난 기록을 정리할 때 함께 지웁니다.</li>
+     </ul>
+     <h4 data-i18n="privacy.loginTitle">Discord로 로그인하면</h4>
+     <ul>
+      <li data-i18n="privacy.login1">Discord가 보내 주는 정보 가운데 이 사이트가 쓰고 저장하는 것은 Discord 계정 번호(ID), 사용자 이름, 표시 이름, 프로필 사진 주소, VOLT Discord 서버에서 받은 역할입니다. 그 밖의 것은 저장하지 않습니다. 이메일 주소, 비밀번호, Discord 대화 내용은 받지 않습니다.</li>
+      <li data-i18n="privacy.login2">로그인 상태는 브라우저의 로그인 쿠키(최대 7일)와 서버의 로그인 기록으로 유지합니다. 서버 기록에는 계정 번호, 역할 번호, 암호화한 Discord 접속 토큰이 들어 있고, 이 토큰은 함대 역할이 그대로인지 다시 확인하는 데에만 씁니다.</li>
+      <li data-i18n="privacy.login3">로그아웃하면 그 브라우저의 로그인 기록을 바로 지웁니다. 로그아웃하지 않은 기록은 만료되면(최대 7일) 더는 쓸 수 없고, 서버가 지난 기록을 정리할 때 지웁니다.</li>
+      <li data-i18n="privacy.login4">함대 역할이 모두 없는 것으로 확인되면 계정 번호와 확인한 날짜를 적어 두고, 남긴 자료를 다른 사람에게 보이지 않게 가립니다. 역할을 다시 받은 것이 확인되면 이 기록은 지워집니다.</li>
+     </ul>
+     <h4 data-i18n="privacy.savedTitle">멤버가 직접 남기는 자료</h4>
+     <ul>
+      <li data-i18n="privacy.saved1">격납고·무역플래너 설정, 계정에 저장한 로드아웃, 함대 보유 함선과 작전 배치, 공유한 빌드, 빌드 추천과 댓글, 일정 참가 표시를 계정 번호와 함께 저장합니다.</li>
+      <li data-i18n="privacy.saved2">일정 참가 표시와 작전 배치에는 그때의 Discord 표시 이름이 함께 저장됩니다. 작전 배치의 이름은 운영진이 보고, 다른 멤버에게는 '이름 표시'를 골랐을 때만 보입니다. 보유 함선·공유 빌드·댓글에는 '이름 표시'를 골랐을 때만 이름이 저장됩니다.</li>
+      <li data-i18n="privacy.saved3">이 자료에는 자동으로 지워지는 기한이 없습니다. 직접 지우거나 삭제를 요청하기 전까지 보관합니다.</li>
+      <li data-i18n="privacy.saved4">무역 브리핑을 Discord로 보내면 글과 함께 표시 이름과 계정 번호가 함대 Discord 채널에 올라갑니다. 사이트에는 저장하지 않지만 Discord에는 남습니다.</li>
+      <li data-i18n="privacy.saved5">VOLT AI에 적은 질문은 저장하지도 기록하지도 않습니다. 답을 만들 때 질문이 Cloudflare의 AI 모델로 전달될 수 있고, 사용 한도를 지키려고 계정 번호로 사용 횟수(1분 · 하루 단위)만 셉니다.</li>
+     </ul>
+     <h4 data-i18n="privacy.whereTitle">어디에 두고, 누가 보나</h4>
+     <ul>
+      <li data-i18n="privacy.where1">사이트와 데이터베이스는 Cloudflare에서 돌아갑니다. 로그인과 역할 확인은 Discord를 거치고, 프로필 사진은 Discord 서버에서 바로 불러옵니다.</li>
+      <li data-i18n="privacy.where2">시세는 서버가 UEX에서 받아 옵니다. 이때 방문자나 계정 정보는 UEX로 보내지 않습니다.</li>
+      <li data-i18n="privacy.where3">운영진은 작전 배치를 짜거나 빌드·댓글을 관리할 때 그 자료와 표시 이름을 볼 수 있습니다.</li>
+      <li data-i18n="privacy.where5">운영진이 관리 화면에서 글을 고치면 누가 고쳤는지(Discord로 로그인했으면 계정 번호와 표시 이름)가 수정 기록에 남습니다. 관리자 비밀번호로 로그인한 브라우저에는 로그인한 적이 있다는 표시 쿠키가 180일 동안 남습니다.</li>
+      <li data-i18n="privacy.where4">광고나 다른 추적 도구는 넣지 않았습니다.</li>
+     </ul>
+     <h4 data-i18n="privacy.deleteTitle">지우거나 사본을 받으려면</h4>
+     <ul>
+      <li data-i18n="privacy.delete1">로그인한 뒤 마이페이지의 '내 자료'에서 종류별로 직접 지울 수 있습니다. '모두 지우고 로그아웃'을 누르면 위 자료와 이 계정의 로그인 기록을 한 번에 지웁니다. 지운 자료는 되돌릴 수 없습니다.</li>
+      <li data-i18n="privacy.delete2">브라우저에 저장된 설정은 브라우저에서 직접 지워야 합니다. 저장, 댓글, 추천 같은 멤버 기능에는 요청이 몰리는 것을 막는 짧은 횟수 기록이 계정 번호로 남습니다. 이 기록은 직접 지울 수 없고, 제한 시간(길어야 하루)이 지나면 더는 쓰지 않으며 서버가 지난 기록을 정리할 때 지웁니다.</li>
+      <li><span data-i18n="privacy.delete3">자료 사본을 내려받는 기능은 아직 없습니다. 사본이 필요하거나 직접 지울 수 없는 것(예: Discord 채널에 올라간 브리핑)이 있으면 함대 Discord에서 운영진에게 요청해 주세요.</span> <a href="https://discord.gg/voltstarcitizen" target="_blank" rel="noopener noreferrer" data-i18n="privacy.discordLink">VOLT Discord 열기</a></li>
+     </ul>
+    </article>
    </div>
   </section>
 
@@ -946,7 +991,7 @@
        <button class="btn btn-secondary planner-reset-btn" id="planner-reset" type="button" data-i18n="planner.reset">입력 초기화</button>
       </div>
       <div class="planner-ship-column">
-      <h4 class="planner-step-title"><span class="planner-step-num">1</span><span data-i18n="planner.step1Title">함선과 화물량</span></h4>
+      <h3 class="planner-step-title"><span class="planner-step-num">1</span><span data-i18n="planner.step1Title">함선과 화물량</span></h3>
      <div class="trade-planner-form">
       <div class="planner-picker" id="logistics-ship-picker">
         <label for="logistics-ship-search" data-i18n="planner.shipSearchLabel">내 함선 검색</label>
@@ -965,7 +1010,7 @@
       </div>
      <div class="planner-selection-card" id="logistics-ship-summary" aria-live="polite" hidden></div>
      </div>
-     <div class="uex-live-panel" aria-labelledby="uex-live-title">
+     <div class="uex-live-panel" role="group" aria-labelledby="uex-live-title">
       <div class="uex-live-header">
        <div>
          <h3 id="uex-live-title"><span class="planner-step-num">2</span><span data-i18n="planner.uexTitle">UEX 거래 후보 (이용자 보고)</span></h3>
@@ -1050,7 +1095,7 @@
         <div class="uex-recommend-results" id="uex-recommend-results"></div>
        </details>
      </div>
-     <h4 class="planner-step-title"><span class="planner-step-num">3</span><span data-i18n="ledger.title">수익표</span></h4>
+     <h3 class="planner-step-title"><span class="planner-step-num">3</span><span data-i18n="ledger.title">수익표</span></h3>
      <p class="ledger-intro" data-i18n="ledger.intro">여러 무역품의 사는 값·파는 값·이익을 한눈에 비교합니다. UEX에서 후보를 선택해 수익표에 추가하세요.</p>
      <div class="ledger" id="ledger">
       <div class="ledger-list" id="ledger-list"></div>
@@ -1084,12 +1129,12 @@
         <p class="volt-ai-chat-subtitle" id="volt-ai-mode-text" data-i18n="ai.mode.loading">상태를 확인하는 중입니다.</p>
        </div>
        <div class="volt-ai-chat-actions">
-        <span class="volt-ai-chat-badge" id="volt-ai-badge" data-i18n="ai.navBadge">준비 중</span>
+        <span class="volt-ai-chat-badge" id="volt-ai-badge" data-i18n="ai.navBadge">함대원 전용</span>
         <button class="btn btn-secondary volt-ai-new-chat" id="volt-ai-new-chat" type="button" disabled data-i18n="ai.newChat">새 대화</button>
        </div>
       </div>
 
-      <div class="volt-ai-chat-log" id="volt-ai-messages" tabindex="0" aria-label="대화 내용" data-i18n-aria-label="ai.logLabel"></div>
+      <div class="volt-ai-chat-log" id="volt-ai-messages" role="group" tabindex="0" aria-label="대화 내용" data-i18n-aria-label="ai.logLabel"></div>
       <p class="sr-only" id="volt-ai-live" role="status" aria-live="polite"></p>
 
       <form class="volt-ai-input-form" id="volt-ai-form" aria-label="VOLT AI 질문 입력" data-i18n-aria-label="ai.inputLabel">
@@ -1100,7 +1145,7 @@
        </div>
        <div class="volt-ai-input-meta">
         <span id="volt-ai-hint" data-i18n="ai.hint">Enter로 보내기 · Shift+Enter로 줄 바꿈 · 개인정보와 비밀번호는 적지 마세요.</span>
-        <span class="volt-ai-counter" id="volt-ai-counter">0 / 500</span>
+        <span class="volt-ai-counter" id="volt-ai-counter" role="note">0 / 500</span>
        </div>
       </form>
      </div>
@@ -1169,7 +1214,7 @@
     <div class="footer-grid">
      <div class="footer-section">
       <div class="footer-brand">
-       <img src="assets/images/VOLT_logo.webp" alt="" loading="lazy" decoding="async">
+       <img src="assets/images/VOLT_logo-384.webp" alt="" loading="lazy" decoding="async">
        <span class="footer-brand-text">VOLT</span>
       </div>
       <p class="footer-description" data-i18n-html="footer.tagline">Voyagers of Logistics &amp; Trade<br>한국 커뮤니티 Star Citizen 함대</p>
@@ -1184,6 +1229,7 @@
        <li><a href="#leadership" data-section="leadership" data-i18n="nav.leadership">운영진</a></li>
        <li><a href="#timeline" data-section="timeline" data-i18n="nav.history">연혁</a></li>
        <li><a href="#policy" data-section="policy" data-i18n="nav.policy">정책</a></li>
+       <li><a href="#privacy" data-i18n="privacy.linkLabel">개인정보 안내</a></li>
       </ul>
      </div>
      <div class="footer-section">
@@ -1274,32 +1320,32 @@
    </div>
   </div>
 
-<script src="js/shipdb-manufacturers.js?v=20261209-01" defer></script>
-<script src="js/shipdb-canonical.js?v=20261209-01" defer></script>
-<script src="data/volt-data.js?v=20261209-01" defer></script>
+<script src="js/shipdb-manufacturers.js?v=20261211-01" defer></script>
+<script src="js/shipdb-canonical.js?v=20261211-01" defer></script>
+<script src="data/volt-data.js?v=20261211-01" defer></script>
 <!-- ship-live-stats.js/ship-market.js는 초기 로드 최적화를 위해 함선DB 진입 시 지연 로드 (main.js ensureShipLiveData) -->
-<script src="data/volt-localization.js?v=20261209-01" defer></script>
-<script src="js/i18n.js?v=20261209-01" defer></script>
-<script src="js/helper-common.js?v=20261209-01" defer></script>
-<script src="js/table-sort.js?v=20261209-01" defer></script>
-<script src="assets/vendor/gsap/gsap.min.js?v=20261209-01" defer></script>
-<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261209-01" defer></script>
-<script src="js/cinematic-motion.js?v=20261209-01" defer></script>
-<script src="js/motion.js?v=20261209-01" defer></script>
-<script src="js/navigation.js?v=20261209-01" defer></script>
-<script src="js/notices.js?v=20261209-01" defer></script>
-<script src="js/schedule.js?v=20261209-01" defer></script>
-<script src="js/leadership.js?v=20261209-01" defer></script>
-<script src="js/landing.js?v=20261209-01" defer></script>
-<script src="js/site-content.js?v=20261209-01" defer></script>
-<script src="js/journey.js?v=20261209-01" defer></script>
-<script src="js/search-render.js?v=20261209-01" defer></script>
+<script src="data/volt-localization.js?v=20261211-01" defer></script>
+<script src="js/i18n.js?v=20261211-01" defer></script>
+<script src="js/helper-common.js?v=20261211-01" defer></script>
+<script src="js/table-sort.js?v=20261211-01" defer></script>
+<script src="assets/vendor/gsap/gsap.min.js?v=20261211-01" defer></script>
+<script src="assets/vendor/gsap/ScrollTrigger.min.js?v=20261211-01" defer></script>
+<script src="js/cinematic-motion.js?v=20261211-01" defer></script>
+<script src="js/motion.js?v=20261211-01" defer></script>
+<script src="js/navigation.js?v=20261211-01" defer></script>
+<script src="js/notices.js?v=20261211-01" defer></script>
+<script src="js/schedule.js?v=20261211-01" defer></script>
+<script src="js/leadership.js?v=20261211-01" defer></script>
+<script src="js/landing.js?v=20261211-01" defer></script>
+<script src="js/site-content.js?v=20261211-01" defer></script>
+<script src="js/journey.js?v=20261211-01" defer></script>
+<script src="js/search-render.js?v=20261211-01" defer></script>
 
-<script src="js/starmap-links.js?v=20261209-01" defer></script>
-<script src="js/search-modal.js?v=20261209-01" defer></script>
-<script src="js/community-access.js?v=20261209-01" defer></script>
- <script src="js/auth-ui.js?v=20261209-01" defer></script>
-<script src="js/mypage.js?v=20261209-01" defer></script>
-<script src="js/main.js?v=20261209-01" defer></script>
+<script src="js/starmap-links.js?v=20261211-01" defer></script>
+<script src="js/search-modal.js?v=20261211-01" defer></script>
+<script src="js/community-access.js?v=20261211-01" defer></script>
+ <script src="js/auth-ui.js?v=20261211-01" defer></script>
+<script src="js/mypage.js?v=20261211-01" defer></script>
+<script src="js/main.js?v=20261211-01" defer></script>
  </body>
 </html>

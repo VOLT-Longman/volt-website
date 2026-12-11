@@ -39,7 +39,7 @@ for (const [view, viewport] of VIEWS) {
 
         test(`첫 화면 (${id}): 함선 카드 글 · 248척 · 실제 연도 · 최신 공지는 함대 공지만`, async ({ page }) => {
             await setup(page, viewport, lang);
-            await page.route('**/api/notices', (route) => route.fulfill({ json: { items: NOTICES } }));
+            await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: NOTICES } }));
             await gotoSection(page, '');
             const canonical = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'canonical', 'ships-canonical.json'), 'utf8'));
             const official = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'canonical', 'ships-rsi-official.json'), 'utf8'));
@@ -65,7 +65,7 @@ for (const [view, viewport] of VIEWS) {
 
         test(`공지 (${id}): 탭 두 개 · 기본은 함대 공지 · 주소와 함께 바뀐다`, async ({ page }) => {
             await setup(page, viewport, lang);
-            await page.route('**/api/notices', (route) => route.fulfill({ json: { items: NOTICES } }));
+            await page.route('**/api/notices*', (route) => route.fulfill({ json: { items: NOTICES } }));
             await gotoSection(page, '#notices');
             const fleet = page.locator('#notice-tab-fleet');
             const site = page.locator('#notice-tab-site');

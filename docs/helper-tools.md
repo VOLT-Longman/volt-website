@@ -12,6 +12,8 @@ game files for facts, UEX only for prices, stock and shop availability.
 The tools and gear editor, including streamed models, open for guests by default.
 Set `FLEET_TOOLS_REQUIRE_MEMBERSHIP=true` in Pages and redeploy to restore their fleet role checks. Ship DB, loadout and trade planner use `COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP` separately. The read-only `/api/tool-access` endpoint reports these settings even when Discord is unavailable. VOLT AI chat and account-specific actions retain their own server-side authorization.
 
+VOLT AI is **fleet members only** and is not affected by either switch: `POST /api/ai/chat` and `/data/ai/*` check the fleet role (`requireFleetMember`), so guests get 401 and accounts with only the community role get 403 even while the tools above are open (see `docs/OPERATIONS_RUNBOOK.md` section 7-2).
+
 ## 1. Sections, files, owners
 
 | Section (hash) | Nav label ko / en | Desktop group | Mount element | Global the file must set | Builder's files (only these) |

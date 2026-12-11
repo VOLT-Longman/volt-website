@@ -68,13 +68,13 @@ test.describe('3단계: 초점을 잃지 않는다', () => {
         // 공지 응답을 붙잡아 둔다: 그동안 화면은 저장소의 기본 공지로 단추 줄을 그려 둔다.
         let release;
         const held = new Promise((resolve) => { release = resolve; });
-        await page.route('**/api/notices', async (route) => { await held; await route.fallback(); });
+        await page.route('**/api/notices*', async (route) => { await held; await route.fallback(); });
         await gotoSection(page, '#notices');
         const second = page.locator('#notice-filters .notice-filter-btn').nth(1);
         const tag = await second.getAttribute('data-tag');
         await second.focus();
         await second.evaluate((node) => { node.dataset.before = '1'; });
-        const arrived = page.waitForResponse('**/api/notices');
+        const arrived = page.waitForResponse('**/api/notices*');
         release();
         await arrived;
         // 줄이 새로 그려졌고(표시해 둔 예전 단추는 사라짐) 초점은 같은 태그의 새 단추에 있다.
@@ -118,11 +118,12 @@ test.describe('3단계: 초점을 잃지 않는다', () => {
         await expect(page.locator('#global-modal.active .modal-card')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(page.locator('#global-modal.active')).toHaveCount(0);
-        expect(await name.evaluate((node) => node === document.activeElement)).toBe(true);
+        // Esc 로 닫으면 기록을 한 칸 물러난다: 브라우저가 그 이동을 마치는 동안 초점이 잠깐 문서로 빠질 수 있어 기다려서 본다.
+        await expect(name).toBeFocused();
         release();
         await page.waitForTimeout(600);
         await expect(page.locator('#global-modal.active')).toHaveCount(0);
-        expect(await name.evaluate((node) => node === document.activeElement)).toBe(true);
+        await expect(name).toBeFocused();
     });
 
     test('로드아웃: 단추를 눌러도 초점이 남고, 되돌린 뒤 Ctrl+Shift+Z 로 다시 실행된다', async ({ page }) => {

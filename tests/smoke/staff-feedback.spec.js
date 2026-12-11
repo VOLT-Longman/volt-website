@@ -12,7 +12,8 @@ async function loadShip(page, cls, query) {
 async function changeLanguage(page, language, width) {
     if (width === 390) await page.locator('#hamburger').click();
     await page.locator(`${width === 390 ? '.lang-switch-mobile' : '.nav-lang'} [data-set-lang="${language}"]`).click();
-    if (width === 390) await page.locator('#mobileMenuClose').click();
+    // 휴대폰 메뉴는 언어를 고르면 스스로 닫힌다.
+    if (width === 390) await expect(page.locator('#mobileMenu')).not.toHaveClass(/active/);
 }
 
 for (const width of [1440, 390]) test(`${width}px 운영진 피드백: 영문 병기·랙 교체·전원 상태·A/B`, async ({ page }) => {

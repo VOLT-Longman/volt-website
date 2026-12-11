@@ -863,13 +863,15 @@
     // ---------- 상태 ----------
 
     // 화면 배지(제목 · 대화 머리)와 메뉴 배지가 같은 상태를 말하게 한다(2026-12-03 결정):
-    // 꺼져 있으면 모두 '준비 중', 켜져 있으면 '베타'. 손님에게는 화면 배지만 '함대원 전용'이고 메뉴 배지는 기능의 상태(베타)다.
+    // 꺼져 있으면 모두 '준비 중', 켜져 있으면 '베타'. 손님에게는 화면 배지도 메뉴 배지도 '함대원 전용'이다
+    // (2026-12-11: 이미 열린 기능인데 손님 메뉴에 '준비 중'·'베타'만 보여 덜 만든 기능처럼 읽혔다).
+    // 메뉴 배지는 이 파일을 받기 전에도 '함대원 전용'이다(index.html · ai.navBadge).
     function setBadges(phase) {
         const screen = { ready: 'beta', off: 'off', loggedOut: 'members', nonMember: 'members', offline: 'offline' }[phase];
         if (!screen) return; // 확인 중에는 그대로 둔다
         document.querySelectorAll('.volt-ai-status-badge, .volt-ai-chat-badge').forEach((badge) => { badge.textContent = t(`ai.badge.${screen}`); });
-        const nav = phase === 'off' ? 'off' : phase === 'offline' ? null : 'beta';
-        if (nav) document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = t(`ai.badge.${nav}`); });
+        const nav = phase === 'off' ? 'ai.badge.off' : phase === 'offline' ? null : phase === 'ready' ? 'ai.badge.beta' : 'ai.navBadge';
+        if (nav) document.querySelectorAll('a[href="#ai"] .nav-soon-tag').forEach((badge) => { badge.textContent = t(nav); });
     }
 
     // 화면 제목 아래 설명: 쓸 수 있을 때 · 손님 · 준비 중이 각각 다른 말을 한다. 언어를 바꿔도 같은 열쇠로 다시 그려진다.

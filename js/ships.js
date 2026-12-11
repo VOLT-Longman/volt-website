@@ -679,11 +679,47 @@
         roleTags: (ship) => shipRoleTags(ship),
         roleLabel: (key) => taxoTagLabel('role', key),
         roleKeys: () => roleAxisTagKeys(),
-        header: () => { const data = window.VOLT_SHIPDB_CANONICAL?.data?.canonical; return data ? { gameVersion: data.gameVersion, builtAt: data.checkedAt } : null; },
+        header: () => shipDataHeader(),
         failed: () => canonicalLoadFailed(),
         retry: () => (typeof ensureCanonicalShips === 'function' ? ensureCanonicalShips() : window.VOLT_SHIPDB_CANONICAL.retry()),
         open: (id) => { const ship = getShipById(id); if (ship) openShipModal(ship); },
     };
+    // ── 자료 기준 줄 (목록 아래 · 상세 창) ──
+    // 함선 자료 파일(ships-canonical.json)에는 게임 빌드만 있고 추출 날짜가 없다. 그 파일의 checkedAt 은
+    // RSI 출시 상태를 확인한 날이라 '추출 날짜'로 적지 않는다 — 빌드만 적고, 가격은 UEX 에서 받아 온 날을 따로 적는다.
+    function shipDataHeader() {
+        const data = window.VOLT_SHIPDB_CANONICAL?.data?.canonical;
+        return data?.gameVersion ? { gameVersion: data.gameVersion } : null;
+    }
+    // 가격(UEX)을 받아 온 날 — 한국 시간 날짜. 자료에 없으면 ''.
+    function shipMarketDate() {
+        const first = Object.values(window.VOLT_SHIP_MARKET || {}).find((row) => row?.syncedAt);
+        const at = Date.parse(first?.syncedAt || '');
+        if (!Number.isFinite(at)) return '';
+        const day = new Date(at + 9 * 3600000);
+        const two = (value) => String(value).padStart(2, '0');
+        const parts = [day.getUTCFullYear(), two(day.getUTCMonth() + 1), two(day.getUTCDate())];
+        return parts.join(currentLang() === 'en' ? '-' : '.');
+    }
+    function shipPriceNote() {
+        const date = shipMarketDate();
+        if (currentLang() === 'en') return date ? `Prices: UEX player reports · fetched ${date}. In-game prices may differ.` : 'Prices: UEX player reports. In-game prices may differ.';
+        return date ? `가격: UEX 이용자 보고 · ${date} 받아 옴. 게임 안 가격과 다를 수 있습니다.` : '가격: UEX 이용자 보고. 게임 안 가격과 다를 수 있습니다.';
+    }
+    // 목록 아래에 한 번만 둔다(#ships-grid 바로 뒤). 함선 자료를 못 받았거나 받는 중이면 숨긴다.
+    function renderShipDataSource(show) {
+        const grid = document.getElementById('ships-grid');
+        if (!grid) return;
+        let box = document.getElementById('ship-data-source');
+        if (!box) {
+            box = el('div', { class: 'ship-data-source', id: 'ship-data-source' });
+            grid.after(box);
+        }
+        const stamp = show ? window.VOLT_HELPER?.dataStamp?.(shipDataHeader()) : null;
+        if (!stamp) { box.hidden = true; box.replaceChildren(); return; }
+        box.hidden = false;
+        box.replaceChildren(stamp, el('p', { class: 'ship-data-price' }, shipPriceNote()));
+    }
     function loadShipRank() { return window.VOLT_HELPER?.loadTool ? window.VOLT_HELPER.loadTool('ship-rank') : Promise.reject(new Error('ship-rank')); }
     // 주소의 tab 에 맞춰 보기를 바꾼다. 하위 보기면 그 이름을, 목록이면 '' 을 돌려준다.
     function syncRankTab() {
@@ -693,7 +729,7 @@
             const tab = window.VOLT_HELPER.parseHash(link.getAttribute('href')).params.tab || '';
             if (tab === next) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
         });
-        ['ships-controls', 'ship-results-summary', 'ships-grid'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = Boolean(next); });
+        ['ships-controls', 'ship-results-summary', 'ships-grid', 'ship-data-source'].forEach((id) => { const node = document.getElementById(id); if (node) node.hidden = Boolean(next); });
         const left = rankTab && !next;
         rankTab = next;
         if (!mount) return next;
@@ -839,6 +875,7 @@
     // 목록을 그린 뒤 함께 맞추는 것: 적용한 필터 칩 · 필터 개수 · '보기' 단추 · 비교함 · 주소.
     function finishShipRender(total) {
         shipTotal = total || 0;
+        renderShipDataSource(total !== null && !canonicalLoadFailed());
         renderShipActiveFilters();
         const apply = document.getElementById('ship-filter-apply');
         if (apply) {
@@ -863,11 +900,19 @@
     }
     // 상세 창이 닫혔다(main.js closeModal 이 알려 준다): 주소에서 함선을 지운다.
     // 뒤로 가기로 닫힐 때는 겹침 창 처리가 끝난 뒤의 주소에도 한 번 더 적는다.
-    function onShipModalClosed() {
+    // keepAddress: 닫기 단추 · Esc 로 닫아 기록을 한 칸 물러나는 중이다(main.js closeModal). 지금 칸의 ship= 은 남겨 두어
+    // 브라우저 '앞으로'가 같은 함선 창을 다시 열게 하고, 물러난 뒤의 주소는 main.js 가 syncShipAddress 로 맞춘다.
+    function onShipModalClosed(keepAddress = false) {
         if (!openShipId) return;
         openShipId = '';
+        if (keepAddress) return;
         writeShipHash();
         window.setTimeout(writeShipHash, 0);
+    }
+    // 지금 주소에 열려 있는 함선이 적혀 있는가(#ships?ship=<id>).
+    function shipInAddress() {
+        const parsed = window.VOLT_HELPER?.parseHash();
+        return Boolean(openShipId) && parsed?.section === 'ships' && parsed.params.ship === openShipId;
     }
     // "248척 중 24척 표시" + 더 보기. 개수는 role=status 라서 이어 붙일 때 화면 낭독기가 읽는다.
     function shipPagerNode(shown, total) {
@@ -969,7 +1014,7 @@
             el('td', { class: 'is-num is-mid' }, crewDisplay(ship)),
             el('td', { class: 'is-num is-wide' }, price === null ? '—' : fmtInt(price)),
             el('td', { class: 'ship-list-actions' },
-                el('button', { class: `hangar-toggle-btn${owned ? ' owned' : ''}`, type: 'button', 'data-hangar-ship-id': ship.id, 'aria-label': hangarTitle, title: hangarTitle }, owned ? '★' : '☆'),
+                el('button', { class: `hangar-toggle-btn${owned ? ' owned' : ''}`, type: 'button', 'data-hangar-ship-id': ship.id, 'aria-label': hangarTitle, title: hangarTitle }, hangarGlyph(owned)),
                 el('button', { class: `ship-compare-toggle is-compact${comparing ? ' active' : ''}`, type: 'button', 'data-compare-ship-id': ship.id, 'aria-pressed': String(comparing), 'aria-label': `${en ? 'Compare' : '비교'}: ${name}` }, en ? 'Compare' : '비교')));
     }
     function showMoreShips() {
@@ -1072,10 +1117,12 @@
         if (!isPlannerEligibleShip(ship)) return '';
         return `<button class="ship-planner-toggle" type="button" data-use-planner-ship-id="${escapeHtml(ship.id)}">${escapeHtml(i18nT('ships.usePlanner', '\ubb34\uc5ed\ud50c\ub798\ub108\uc5d0\uc11c \uc0ac\uc6a9'))}</button>`;
     }
+    // 별 기호(☆ · ★)는 글자 노드로 두지 않고 CSS 가 그린다(css/styles.css .v-glyph): 별 단추의 이름은 aria-label 하나뿐이다.
+    function hangarGlyph(owned) { return el('span', { class: 'v-glyph', 'aria-hidden': 'true', 'data-glyph': owned ? '★' : '☆' }); }
     function renderHangarToggleButton(ship, label = false) {
         const owned = isInHangar(ship.id);
         const title = owned ? i18nT('ships.hangarRemove', '\uaca9\ub0a9\uace0\uc5d0\uc11c \uc81c\uac70') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00');
-        const text = label ? (owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00')) : (owned ? '\u2605' : '\u2606');
+        const text = label ? (owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00')) : hangarGlyph(owned).outerHTML;
         return `<button class="hangar-toggle-btn${owned ? ' owned' : ''}${label ? ' modal-hangar-btn' : ''}" type="button" data-hangar-ship-id="${escapeHtml(ship.id)}" aria-label="${label && owned ? `${text} · ${title}` : title}" title="${title}">${text}</button>`;
     }
     function setupShipControls() {
@@ -1269,7 +1316,8 @@
         document.querySelectorAll(`[data-hangar-ship-id="${CSS.escape(shipId)}"]`).forEach((item) => {
             item.classList.toggle('owned', owned);
             const label = item.classList.contains('modal-hangar-btn');
-            item.textContent = label ? (owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00')) : (owned ? '\u2605' : '\u2606');
+            if (label) item.textContent = owned ? i18nT('ships.hangarOwned', '\uaca9\ub0a9\uace0\uc5d0 \uc788\uc74c') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00');
+            else item.replaceChildren(hangarGlyph(owned));
             const title = owned ? i18nT('ships.hangarRemove', '\uaca9\ub0a9\uace0\uc5d0\uc11c \uc81c\uac70') : i18nT('ships.hangarAdd', '\uaca9\ub0a9\uace0\uc5d0 \ucd94\uac00');
             // 모달 버튼은 글자(격납고에 있음)가 보이므로 읽어 주는 이름도 그 글자로 시작한다 (WCAG 2.5.3).
             item.setAttribute('aria-label', label && owned ? `${item.textContent} · ${title}` : title);
@@ -1671,7 +1719,8 @@
         const items = [
             liveStatItem(i18nT('ships.live.size', '크기'), shipSizeDisplay(ship)),
             liveStatItem(i18nT('ships.live.crew', '승무원'), live.crewSize),
-            liveStatItem(i18nT('ships.live.cargo', '화물'), fmtScu(live.cargoScu)),
+            // 화물을 모르는 함선(자료에 null)은 칸을 빼지 않고 카드와 같은 말로 적는다.
+            liveStatItem(i18nT('ships.live.cargo', '화물'), fmtScu(live.cargoScu) ?? (currentLang() === 'en' ? 'Not in game data' : '게임 자료에 없음')),
             liveStatItem(i18nT('ships.live.hp', 'HP'), fmtInt(live.hp)),
             liveStatItem(i18nT('ships.live.scm', 'SCM 속도'), fmtSpeed(live.speeds?.scm)),
             liveStatItem(i18nT('ships.live.nav', 'NAV 최고 속도'), fmtSpeed(live.speeds?.navMax)),
@@ -1730,7 +1779,8 @@
         if (!purchase.length && !rentals.length) {
             body = `<p class="ship-market-empty">${escapeHtml(i18nT('ships.live.noMarket', '확인된 인게임 구매처 없음'))}</p>`;
         } else {
-            body = renderMarketBlock(i18nT('ships.live.purchase', '구매'), purchase, false) + renderMarketBlock(i18nT('ships.live.rental', '대여'), rentals, true);
+            body = renderMarketBlock(i18nT('ships.live.purchase', '구매'), purchase, false) + renderMarketBlock(i18nT('ships.live.rental', '대여'), rentals, true)
+                + `<p class="ship-market-date">${escapeHtml(shipPriceNote())}</p>`;
         }
         return `<section class="ship-market-panel">
                 <h3>${escapeHtml(i18nT('ships.live.marketTitle', '인게임 구매처'))}</h3>
@@ -1857,6 +1907,7 @@
                     <button class="btn btn-secondary ship-modal-link" type="button" data-volt-open="fleet-ships" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Fleet owners' : '함대 보유 현황'}</button>
                     <a class="ship-modal-link ship-reader-official" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(officialLabel)} ↗</a>
                 </div>
+                ${liveStats?.source === 'game-files' ? (window.VOLT_HELPER?.dataStampHtml?.({ gameVersion: liveStats.gameVersion }) || '') : ''}
             </div>
                 <div class="ship-modal-actions ship-reader-actions">
                     ${canPlan ? `<button class="btn btn-primary ship-modal-link" type="button" data-volt-open="routes" data-volt-ship-id="${escapeHtml(ship.id)}">${en ? 'Find trade routes with this ship' : '이 함선으로 무역 경로 찾기'}</button>` : ''}
@@ -1885,6 +1936,8 @@
         syncShipControls,
         openShipModal,
         onShipModalClosed,
+        shipInAddress,
+        syncShipAddress: () => { if (!openShipId) writeShipHash(); },
         openShipFromEvent,
         openComparisonIds,
         renderShipPurposeSummary,

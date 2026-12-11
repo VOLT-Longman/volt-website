@@ -25,9 +25,29 @@
         for (const slot of slots()) {
             slot?.addEventListener('click', event => {
                 if (event.target.closest('[data-auth-retry]')) deps.retry?.();
+                // 새 탭으로 열기 같은 보조 클릭은 링크 기본 동작에 맡긴다.
+                if (event.target.closest('.volt-auth-logout') && event.button === 0
+                    && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+                    event.preventDefault();
+                    signOut();
+                }
             });
         }
         escapeHtml = deps.escapeHtml || ((value) => String(value == null ? '' : value));
+    }
+
+    // 로그아웃은 POST 로 보낸다(다른 사이트의 링크나 이미지로는 보낼 수 없다). 링크의 href(GET)는
+    // 스크립트가 없을 때와, POST 를 아직 받지 못하는 서버·실패한 요청을 위한 예비 경로로 남긴다.
+    let signingOut = false;
+    function signOut() {
+        if (signingOut) return;
+        signingOut = true;
+        fetch(LOGOUT_URL, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then((response) => {
+                if (!response.ok) throw new Error('Sign-out failed: ' + response.status);
+                window.location.assign('/');
+            })
+            .catch(() => { window.location.assign(LOGOUT_URL); });
     }
 
     // 간단한 {name} 치환 지원 번역 헬퍼.
@@ -101,7 +121,7 @@
 
     function loggedInDesktopHtml(state) {
         const account = tr('auth.loggedInAs', '{name}님으로 로그인됨', { name: state.displayName || '' });
-        return `<div class="volt-auth-user" aria-label="${escapeHtml(account)}">
+        return `<div class="volt-auth-user" role="group" aria-label="${escapeHtml(account)}">
             ${avatarHtml(state)}
             <a class="volt-auth-user-text" href="#mypage">
                 <strong>${escapeHtml(state.displayName || '')}</strong>

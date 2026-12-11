@@ -14,6 +14,9 @@
 @media (prefers-reduced-motion: no-preference) {
     /* Hide only elements that have a live observer; a missing script stays usable. */
     .reveal.motion-ready:not(.revealed) { opacity: 0; transform: translateY(56px); }
+    /* 스크롤 없이 한동안 기다린 요소는 js/motion.js 가 그냥 보여 준다(.motion-rest: 전체 화면 캡처에서도 본문이 보인다).
+       이미 눈에 보인 요소는 나중에 화면에 들어와도 사라졌다 다시 나타나지 않는다. */
+    .reveal.motion-rest, .reveal.motion-rest::before, .reveal.motion-rest .landing-notice-row { animation: none !important; }
     /* Opacity only: tool pages contain fixed dialogs, so never move their parent. */
     /* 화면 전환은 짧게: 내용이 바뀌었다는 것만 알린다 (design system v2 — 장식용 제목 밑줄은 없앴다). */
     .section.active > .section-content { animation: volt-page-in 240ms ease-out; }
