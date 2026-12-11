@@ -295,6 +295,10 @@ test('J18 · N55 · N54: 검색 칸 · 메뉴 단추 · 보기 줄에 이름이 
     const bar = page.locator('#journey-mining .journey-links');
     await expect(bar).toBeVisible({ timeout: 20000 });
     expect(await bar.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    const firstMineral = page.locator('.mining-list tbody tr').first();
+    await expect(firstMineral.locator('[data-mining-mineral]')).toBeInViewport();
+    await expect(firstMineral.locator('.mining-mobile-price').first()).toBeInViewport();
+    await bar.scrollIntoViewIfNeeded();
     await expect(bar.locator('[data-journey-ai]')).toBeInViewport();
 });
 

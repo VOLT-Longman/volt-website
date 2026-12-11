@@ -6458,7 +6458,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 @media (max-width: 640px) {
     /* 휴대폰에서 대화를 쓸 수 있을 때는 대화 상자가 화면 첫 줄부터 보이게, 큰 화면 제목은 화면 낭독기용으로만 남기고
        같은 내용(VOLT AI · 배지 · 상태 글)과 '새 대화'를 대화 상자 머리에 둔다. 준비 중 · 손님 화면은 화면 제목을 그대로 쓴다. */
-    .volt-ai:not(.is-guest, [data-ai-phase="off"]) .section-header { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .volt-ai:not(.is-guest, [data-ai-phase="off"], [data-ai-phase="loading"]) .section-header { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     .volt-ai-chat-title { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
     .volt-ai-chat-badge { display: inline-block; }
     .volt-ai-chat-panel {
@@ -10184,10 +10184,8 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
         align-items: start;
     }
     #trade-planner .trade-planner > * { grid-column: 1 / -1; min-width: 0; }
-    #trade-planner .trade-planner > .planner-ship-column { grid-column: 1; }
-    #trade-planner .trade-planner > .uex-live-panel {
-        grid-column: 2; margin-top: 0; padding-top: 0; border-top: 0;
-    }
+    #trade-planner .trade-planner > .planner-input-column { grid-column: 1; }
+    #trade-planner .trade-planner > .planner-results-column { grid-column: 2; }
 }
 
 @media (min-width: 1600px) {
@@ -10201,6 +10199,18 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 34rem), 1fr));
         align-items: start;
         gap: clamp(16px, 1vw, 32px);
+    }
+}
+
+.planner-results-column { display: grid; gap: 18px; min-width: 0; }
+.planner-results-column > .uex-live-results:empty { display: none; }
+
+@media (max-width: 720px) {
+    #mining[data-helper-allowed] > .section-content:has(#mining-app) { display: flex; flex-direction: column; }
+    #mining-app { min-height: 72svh; }
+    #mining #journey-mining { order: 1; margin-top: 16px; }
+    #main-content #mining .mining-tabs {
+        flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0;
     }
 }
 
@@ -12076,3 +12086,23 @@ body.is-community-member .join-member-note {
 .mypage-data-all .mypage-data-delete[data-armed='true'] { border-color: var(--volt-orange); color: var(--volt-orange); }
 .mypage-data-all .mypage-data-delete:disabled { opacity: 0.45; cursor: not-allowed; }
 .mypage-data-privacy { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+
+/* Keep the loading status at the final panel origin while access is checked. */
+@media (max-width: 640px) {
+    #ai[data-ai-phase="loading"] .volt-ai-chat-header,
+    #ai[data-ai-phase="loading"] .volt-ai-input-form { display: none; }
+    #ai[data-ai-phase="loading"] .volt-ai-chat-panel { height: auto; min-height: 50vh; }
+    #ai[data-ai-phase="loading"] .volt-ai-gate { margin: 0; }
+}
+#starmap .starmap-app { min-height: 65vh; }
+
+@media (min-width: 1600px) and (min-aspect-ratio: 2/1) {
+    #trade-planner .trade-planner { grid-template-columns: minmax(360px, 1fr) minmax(0, 2.4fr); }
+    .planner-results-column:has(#uex-results:not(:empty)) {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        align-items: start;
+    }
+    .planner-plan-column { display: grid; gap: 18px; }
+    .planner-plan-column .journey-trade-plan { order: 1; }
+    .planner-results-column .uex-recommend-panel { grid-column: 1 / -1; }
+}
