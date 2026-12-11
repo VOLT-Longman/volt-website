@@ -1876,8 +1876,13 @@
         activeModal = null;
         document.body.style.overflow = '';
         const noticeId = lastModalTrigger?.dataset.noticeId;
+        // 홈의 공지 줄은 전체 목록이 도착하면 새로 그려지므로, 눌렀던 줄이 사라졌으면 같은 공지의 새 줄을 찾는다.
+        const landingNoticeId = lastModalTrigger?.dataset.landingNoticeId;
+        const landingSelector = lastModalTrigger?.classList.contains('hero-notice-link') ? '.hero-notice-link' : '.landing-notice-row';
         const trigger = lastModalTrigger?.isConnected ? lastModalTrigger
-            : noticeId ? document.querySelector(`[data-notice-id="${CSS.escape(noticeId)}"]`) : null;
+            : noticeId ? document.querySelector(`[data-notice-id="${CSS.escape(noticeId)}"]`)
+            : landingNoticeId ? (document.querySelector(`${landingSelector}[data-landing-notice-id="${CSS.escape(landingNoticeId)}"]`)
+                || document.querySelector(`[data-landing-notice-id="${CSS.escape(landingNoticeId)}"]`)) : null;
         trigger?.focus();
         lastModalTrigger = null;
         if (stepBack) token.back(() => { window.VOLT_SHIPS?.syncShipAddress?.(); window.VOLT_NOTICES?.syncNoticeAddress?.(); });

@@ -78,6 +78,10 @@
         const fleet = typeof isSiteUpdate === 'function' ? published.filter(item => !isSiteUpdate(item)) : published;
         const announcements = fleet.length ? fleet : published;
         if (!container) return;
+        // 다시 그리는 동안 초점이 공지 줄에 있었으면, 그린 뒤 같은 공지의 새 줄로 돌려준다.
+        const focusedLink = document.activeElement?.dataset?.landingNoticeId ? document.activeElement : null;
+        const focusedId = focusedLink?.dataset.landingNoticeId;
+        const focusedClass = focusedLink?.classList.contains('hero-notice-link') ? '.hero-notice-link' : '.landing-notice-row';
         container.replaceChildren();
         const spotlight = document.getElementById('hero-notice');
         const news = document.getElementById('hero-news');
@@ -113,6 +117,10 @@
             meta.append(el('span', 'landing-notice-date', formatTeaserDate(item.date)));
             row.append(meta, titleNode('span', 'landing-notice-title', item));
             container.append(row);
+        }
+        if (focusedId && !focusedLink.isConnected) {
+            const again = [...document.querySelectorAll(focusedClass)].find((node) => node.dataset.landingNoticeId === focusedId);
+            again?.focus({ preventScroll: true });
         }
     }
 
