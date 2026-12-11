@@ -12096,11 +12096,13 @@ body.is-community-member .join-member-note {
 }
 #starmap .starmap-app { min-height: 65vh; }
 
-@media (min-width: 2000px) and (min-aspect-ratio: 2/1) {
+@media (min-width: 1600px) and (min-aspect-ratio: 2/1) {
     #trade-planner .trade-planner { grid-template-columns: minmax(360px, 1fr) minmax(0, 2.4fr); }
     .planner-results-column:has(#uex-results:not(:empty)) {
         grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
         align-items: start;
     }
+    .planner-plan-column { display: grid; gap: 18px; }
+    .planner-plan-column .journey-trade-plan { order: 1; }
     .planner-results-column .uex-recommend-panel { grid-column: 1 / -1; }
 }
