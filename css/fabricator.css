@@ -184,9 +184,9 @@
     #fabricator-app .fab-rowside { display: contents; }
     #fabricator-app .fab-rowside .fab-tag { grid-column: 1; grid-row: 2; justify-self: start; }
     #fabricator-app .fab-rowside .fab-btn-icon { grid-column: 2; grid-row: 1 / span 2; }
-    #fabricator-app .fab-rowbtn .fab-rowname { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #fabricator-app .fab-rowbtn .fab-rowname { display: block; white-space: normal; overflow-wrap: anywhere; }
     #fabricator-app .fab-rowbtn .fab-meta { display: inline; font-size: 12px; }
-    #fabricator-app .fab-rowbtn .fab-meta + .fab-meta::before { content: " · "; }
+
 }
 /* 휴대폰: 표 칸의 옆 여백을 줄여 '얻는 곳' 연결 글자가 덜 꺾이게 한다. */
 @media (max-width: 700px) {
@@ -195,3 +195,6 @@
     #fabricator-app .fab-table { font-size: 13px; }
     #fabricator-app .fab-table .fab-linkbtn { white-space: nowrap; }
 }
+
+#fabricator-app .fab-rowbtn .fab-ingredients { display: block; font-size: 13px; margin-top: 3px; }
+.fab-ingredients b { color: var(--text-1); margin-inline-end: 4px; }

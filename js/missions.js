@@ -732,9 +732,14 @@
         return tags.join('');
     }
     const rankCell = (c) => (c.scope ? rankRange(c.scope, c.min, c.max) : t('rankNone'));
+    function missionSubtitle(c, includeOrg = false) {
+        const names = [contractorOf(c), typeName(c), includeOrg && c.by && orgName(c.by)];
+        return names.filter((name, i) => name && !names.slice(0, i).some((prev) => prev === name || prev?.endsWith(' ' + name))).join(' · ');
+    }
     function repCell(e) {
         if (!e.main) return t('repNone');
-        return e.main.n ? `${signed(e.main.n)} · ${scopeName(e.main.s)}` : `${scopeName(e.main.s)}: ${t('repCalc')}`;
+        const scope = scopeName(e.main.s).split(' · ').filter((part) => part !== t('colRep')).join(' · ');
+        return e.main.n ? [signed(e.main.n), scope].filter(Boolean).join(' · ') : [scope, t('repCalc')].filter(Boolean).join(': ');
     }
     function cargoCell(e) {
         if (!e.c.haul) return '';
@@ -747,10 +752,10 @@
         const cargo = cargoCell(e);
         const goods = e.goods.length > 3 ? `${e.goods.slice(0, 3).join(', ')} ${t('pathMore', { n: H.num(e.goods.length - 3) })}` : e.goods.join(', ');
         return `<li class="missions-tile"><h4><button type="button" class="missions-open" data-ms-open="${esc(c.id)}" data-focus="open:${esc(c.id)}">${titleHtml(c)}</button></h4>
-            <p class="missions-sub">${esc([contractorOf(c), typeName(c)].filter(Boolean).join(' · '))}</p>
+            <p class="missions-sub">${esc(missionSubtitle(c))}</p>
             <ul class="missions-tags">${tagList(e)}</ul>
             <dl class="missions-facts"><div><dt>${esc(t('colRank'))}</dt><dd>${esc(rankCell(c))}</dd></div><div><dt>${esc(t('colRep'))}</dt><dd>${esc(repCell(e))}</dd></div>
-                <div><dt>${esc(t('colPay'))}</dt><dd${c.pay === 'calc' ? ' class="is-unknown"' : ''}>${esc(c.pay === 'calc' ? H.unknown('game') : payText(c.pay))}</dd></div>
+                <div><dt>${esc(t('colPay'))}</dt><dd${c.pay === 'calc' ? ' class="is-unknown"' : ' class="missions-payout"'}>${esc(c.pay === 'calc' ? H.unknown('game') : payText(c.pay))}</dd></div>
                 ${cargo ? `<div><dt>${esc(t('colCargo'))}</dt><dd>${esc([goods, cargo, e.box ? t('maxBox', { n: e.box }) : t('boxNoData')].filter(Boolean).join(' · '))}</dd></div>` : ''}
                 ${e.route ? `<div><dt>${esc(t('colPlace'))}</dt><dd>${esc(e.route)}</dd></div>` : ''}
                 </dl></li>`;
@@ -761,7 +766,7 @@
         const apart = tellApart(e);
         const tag = (flag, kind) => (e.flags.has(flag) ? ` <span class="missions-tag is-${kind}">${esc(t(`flag_${flag}`))}</span>` : '');
         // 휴대폰 표는 의뢰처 · 종류 칸을 숨기고 그 값을 임무 이름 아래에 적는다 (css/missions.css).
-        const sub = [contractorOf(c), typeName(c)].filter(Boolean).join(' · ');
+        const sub = missionSubtitle(c);
         return `<tr><th scope="row"><button type="button" class="missions-open" data-ms-open="${esc(c.id)}" data-focus="open:${esc(c.id)}">${titleHtml(c)}</button>${tag('illegal', 'illegal')}${tag('bp', 'bp')}${tag('event', 'event')}${sub ? `<small class="missions-rowsub">${esc(sub)}</small>` : ''}${apart ? `<small class="missions-apart">${esc(apart)}</small>` : ''}</th>
             <td>${esc(contractorOf(c))}</td><td>${esc(typeName(c))}</td><td>${esc((c.sys || []).map(sysName).join(', '))}</td><td>${esc(rankCell(c))}</td>
             <td class="is-num">${esc(repCell(e))}</td><td class="is-num${c.pay === 'calc' ? ' is-unknown' : ''}">${esc(c.pay === 'calc' ? H.unknown('game') : payText(c.pay))}</td><td class="is-num">${esc(cargoCell(e) || '—')}</td>
@@ -1135,7 +1140,7 @@
         return `<article class="missions-detail" data-ms-detail="${esc(c.id)}">
             <button type="button" class="btn btn-secondary missions-back" data-ms-back data-focus="back">← ${esc(t('back'))}</button>
             <header class="missions-detail-head"><h3 tabindex="-1" data-focus="detail-title">${titleHtml(c)}</h3>
-                <p class="missions-sub">${esc([contractorOf(c), typeName(c), c.by ? orgName(c.by) : ''].filter((value, index, list) => value && list.indexOf(value) === index).join(' · '))}</p>
+                <p class="missions-sub">${esc(missionSubtitle(c, true))}</p>
                 <ul class="missions-tags">${tagList(e)}</ul>
                 ${alt.length ? `<p class="missions-note">${esc(t('alsoShown'))}: ${alt.map(rich).join(' / ')} <small>${esc(t('variantNote'))}</small></p>` : ''}</header>
             <p class="missions-summary-line">${esc(t('colRank'))} · ${esc(rankCell(c))} <span>${esc(t('colPay'))} · ${esc(payText(c.pay))}</span></p>
@@ -1286,7 +1291,7 @@
         // 탭: 고른 탭만 Tab 키로 닿고, 나머지는 좌우 화살표 · Home · End 로 옮긴다 (onKeydown).
         const tab = (id, label) => `<button type="button" role="tab" id="missions-tab-${id}" class="missions-tab${view.tab === id ? ' is-on' : ''}" data-ms-tab="${id}" data-focus="tab:${id}" aria-selected="${view.tab === id}" aria-controls="missions-panel" tabindex="${view.tab === id ? 0 : -1}">${esc(label)}</button>`;
         return `<div class="missions-tabs" role="tablist" aria-label="${esc(t('tabs'))}">${tab('list', t('tabList'))}<a class="missions-tab" role="tab" aria-selected="false" href="#missions?tab=hauling">${H.lang() === 'ko' ? '운송 계약' : 'Hauling contracts'}</a>${tab('rank', t('tabRank'))}${tab('path', t('tabPath'))}</div>
-            <div class="missions-share"><button type="button" class="btn btn-secondary" data-ms-share data-focus="share">${esc(t('share'))}</button><span class="missions-status" role="status" data-ms-status>${esc(statusText)}</span></div>`;
+            <div class="missions-share"><button type="button" class="btn btn-secondary" data-ms-share data-focus="share" aria-label="${esc(t('share'))}" title="${esc(t('share'))}">${esc(t('share'))}</button><span class="missions-status" role="status" data-ms-status>${esc(statusText)}</span></div>`;
     }
 
     function bodyHtml() {

@@ -421,11 +421,14 @@
         const tab = (view, key) => `<button type="button" id="mining-view-${view}" role="tab" aria-controls="mining-list-panel" class="mining-tab${state.view === view ? ' is-active' : ''}" aria-selected="${state.view === view}" tabindex="${state.view === view ? '0' : '-1'}" data-mining-view="${view}">${esc(text(key))}</button>`;
         const chip = (mode, key) => `<button type="button" id="mining-mode-${mode || 'all'}" class="mining-chip${state.mode === mode ? ' is-active' : ''}" aria-pressed="${state.mode === mode}" data-mining-mode="${mode}">${mode ? icon(mode) : ''}${esc(text(key))}</button>`;
         const listView = state.view === 'mineral' || state.view === 'location';
+        const mineral = state.view === 'mineral';
+        const filterLabel = [lang() === 'ko' ? '필터' : 'Filter', state.mode && text(state.mode), maxAgeDays() + (lang() === 'ko' ? '일' : 'd')].filter(Boolean).join(' · ');
         const modes = state.view === 'location' ? ACTS : MODES;
         return `<div class="mining-toolbar">
             <div class="mining-tabs" role="tablist" aria-label="${esc(text('views'))}">${tab('mineral', 'byMineral')}${tab('location', 'byLocation')}${tab('sig', 'bySig')}${tab('ref', 'byRef')}${tab('split', 'bySplit')}</div>
             ${listView ? `<label class="mining-search"><span class="visually-hidden">${esc(text('searchLabel'))}</span><input type="search" id="mining-search" value="${esc(state.query)}" placeholder="${esc(text('search'))}" autocomplete="off"></label>
-            <div class="mining-chips" role="group" aria-label="${esc(text('modes'))}">${chip('', 'modeAll')}${modes.map((mode) => chip(mode, mode)).join('')}</div>` : ''}
+            ${mineral ? `<div id="mining-sort-slot"></div><button type="button" class="mining-chip" id="mining-filter-toggle" aria-expanded="${Boolean(state.filtersOpen)}" aria-controls="mining-options">${esc(filterLabel)}</button>` : ''}
+            <div id="mining-options"><div class="mining-chips" role="group" aria-label="${esc(text('modes'))}">${chip('', 'modeAll')}${modes.map((mode) => chip(mode, mode)).join('')}</div>${mineral ? priceTools() : ''}</div>` : ''}
         </div>${state.view === 'location' ? locationFilters() : ''}`;
     }
     function triChip(kind, chips, id, name) {
@@ -474,7 +477,7 @@
         // 고른 광물은 접힌 줄에 들어가지 않게 한다('목록으로' 단추가 그 줄로 돌아간다).
         const shownCount = Math.max(state.limit, sorted.findIndex((mineral) => mineral.id === state.mineral) + 1);
         const hidden = sorted.length - shownCount;
-        return `${priceTools()}<details class="mining-price-help"${root?.querySelector('.mining-price-help')?.open ? ' open' : ''}><summary>${lang() === 'ko' ? '시세 읽는 법 · 공유 및 내보내기' : 'Reading prices, sharing and export'}</summary><p class="mining-note">${esc(text('priceUnitNote'))} ${esc(text('avgNote'))}</p>${actionBar()}</details><div class="mining-tablewrap"><table class="mining-table" data-mining-csv="minerals" data-sort-source="mining-minerals">
+        return `<details class="mining-price-help"${root?.querySelector('.mining-price-help')?.open ? ' open' : ''}><summary>${lang() === 'ko' ? '시세 읽는 법 · 공유 및 내보내기' : 'Reading prices, sharing and export'}</summary><p class="mining-note">${esc(text('priceUnitNote'))} ${esc(text('avgNote'))}</p>${actionBar()}</details><div class="mining-tablewrap"><table class="mining-table" data-mining-csv="minerals" data-sort-source="mining-minerals">
             <thead><tr><th scope="col">${esc(text('mineral'))}</th><th scope="col">${esc(text('method'))}</th><th scope="col">${esc(text('refined'))}</th><th scope="col" class="is-num mining-price-column" data-csv="${esc(text('priceAvg'))}">${esc(text('priceAvg'))}<small class="mining-recent">${esc(text('marketBest', { days }))}</small></th><th scope="col" class="mining-csv-only">${esc(text('marketBest', { days }))}</th><th scope="col" class="is-num">${esc(text('instability'))}</th><th scope="col" class="is-num">${esc(text('resistance'))}</th></tr></thead>
             <tbody>${sorted.map((mineral, row) => `<tr class="${[state.mineral === mineral.id ? 'is-selected' : '', row >= shownCount ? 'mining-more-row' : ''].filter(Boolean).join(' ')}">
                 <th scope="row" data-csv="${esc(label(mineral.name))}"><button type="button" class="mining-rowbtn" data-mining-mineral="${esc(mineral.id)}" aria-pressed="${state.mineral === mineral.id}">${esc(label(mineral.name))}</button><span class="mining-mobile-price"><span>${esc(text('priceAvg'))}</span>${priceCell(mineral)}</span><span class="mining-mobile-price"><span>${esc(text('marketBest', { days }))}</span>${recentCell(mineral)}</span></th>
@@ -1358,7 +1361,7 @@
             document.getElementById('mining-detail-title')?.focus({ preventScroll: true });
             const side = root.querySelector('.mining-side');
             // 쌓인 화면에서는 상세 머리를 화면 맨 위로 올린다. 나란히 놓인 화면에서는 상세 머리가 이미 보이면 그대로 둔다(누른 줄이 달아나지 않게).
-            showTop(side, side?.nextElementSibling?.matches('.mining-list') ? 0.4 : 0.75);
+            showTop(side, side?.nextElementSibling?.matches('.mining-list') ? 0.2 : 0.75);
         }
     }
     // wave1:payout — 수익 분배 탭. 채광 자료가 없어도(받는 중 · 실패) 열린다: 입력한 숫자만 쓰는 계산기다.
@@ -1421,7 +1424,7 @@
         window.VOLT_JOURNEY?.miningSelection?.(state.mineral, state.location);
         if (!side.nextElementSibling?.matches('.mining-list')) return;
         document.getElementById('mining-detail-title')?.focus({ preventScroll: true });
-        showTop(side);
+        showTop(side, 0.2);
     }
 
     function setView(view) {
@@ -1435,6 +1438,11 @@
         const target = event.target.closest('button'); if (!target || !root.contains(target)) return;
         state.notice = '';
         state.gone = '';
+        if (target.id === 'mining-filter-toggle') {
+            state.filtersOpen = !state.filtersOpen;
+            target.setAttribute('aria-expanded', String(state.filtersOpen));
+            return;
+        }
         if (target.hasAttribute('data-mining-retry')) { state.error = false; load(); return; }
         if (target.hasAttribute('data-mining-split-retry')) { mountSplit(); return; } // wave1:payout
         if (state.view === 'split' && !target.dataset.miningView) return; // wave1:payout — 계산기 안의 단추는 js/payout.js 가 받는다

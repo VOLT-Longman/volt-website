@@ -332,6 +332,8 @@ test.describe('무역플래너', () => {
         await expect(page.locator('#profit-selection-status')).toHaveText('추가 가능');
         await page.locator('#ledger-qty').fill('100');
         await expect(page.locator('#profit-selected-profit')).toContainText('8,000');
+        await expect(page.locator('#planner-quick-profit')).toContainText('8,000');
+        await expect(page.locator('#planner-quick-profit button')).toHaveAttribute('data-action', 'add');
         await page.locator('#ledger-add').click();
 
         // 매수 10,000 / 매도 18,000 / 이윤 8,000

@@ -229,3 +229,6 @@
 .starmap-app .starmap-root:is([data-view="idle"], [data-view="loading"]) .starmap-fallback.is-wait {
     position: absolute; top: 12px; left: 12px; right: 12px;
 }
+
+.starmap-app .starmap-root[data-phase="loading"] > .v-data-stamp,
+.starmap-app .starmap-root:is([data-view="idle"], [data-view="loading"]) .starmap-tools { display: none; }

@@ -645,7 +645,7 @@
             const bp = D.blueprints[i];
             const name = bpName(i);
             const mats = (X.recipeMats[bp.r] || []).map(matName).join(', ');
-            const label = `<span class="fab-rowname">${e(name)}</span><span class="fab-meta">${e(bpMeta(i))}</span><span class="fab-meta">${e(mats)}</span>`;
+            const label = `<span class="fab-rowname">${e(name)}</span><span class="fab-meta">${e(bpMeta(i))}</span>${mats ? `<span class="fab-meta fab-ingredients"><b>${e(t('tabMats'))}</b> ${e(mats)}</span>` : ''}`;
             return `<li class="fab-row${S.bp === i ? ' is-selected' : ''}">${btn('bp', bp.id, label, { cls: 'fab-rowbtn', pressed: S.bp === i })}<span class="fab-rowside">${tagsHtml(i)}${sourceOf(i) === 'none' ? '' : btn('add', bp.id, '<span class="v-glyph" aria-hidden="true" data-glyph="＋"></span>', { cls: 'fab-btn fab-btn-icon', aria: t('addAria', { name }), title: t('addAria', { name }) })}</span></li>`;
         }).join('');
         const count = list.length > shown.length ? t('countOf', { n: fmt(list.length, 0), shown: fmt(shown.length, 0) }) : t('count', { n: fmt(list.length, 0) });
