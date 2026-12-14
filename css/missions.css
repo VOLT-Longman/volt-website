@@ -245,5 +245,22 @@
     #missions-app .missions-tile .missions-facts { display: flex; flex-wrap: wrap; gap: 2px var(--space-3); margin: 0; font-size: 13px; }
     #missions-app .missions-tile .missions-facts > div { display: flex; gap: 6px; min-width: 0; padding: 0; border: 0; }
     #missions-app .missions-tile .missions-facts dt { flex: none; color: var(--text-3); font-size: 12px; }
-    #missions-app .missions-tile .missions-facts dd { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #missions-app .missions-tile .missions-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+}
+
+#missions-app .missions-facts .missions-payout { font-size: 1rem; font-weight: 700; color: #86dfb1; }
+#missions-app .missions-facts .is-unknown { font-size: 13px; color: var(--text-3); }
+#missions-app .missions-share .btn { width: auto; min-height: 44px; padding-inline: 14px; font-size: 14px; }
+
+@media (max-width: 640px) {
+    #missions-app .missions-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px; }
+    #missions-app .missions-share { display: contents; }
+    #missions-app .missions-share .btn { width: 44px; padding: 0; font-size: 0; position: relative; }
+    #missions-app .missions-share .btn::before, #missions-app .missions-share .btn::after {
+        content: ""; position: absolute; width: 13px; height: 15px; border: 1.5px solid currentColor; border-radius: 3px;
+    }
+    #missions-app .missions-share .btn::before { transform: translate(-3px, -3px); }
+    #missions-app .missions-share .btn::after { transform: translate(2px, 2px); background: var(--surface-2); }
+    #missions-app .missions-status { grid-column: 1 / -1; }
+    #missions-app .missions-status:empty { display: none; }
 }

@@ -114,7 +114,7 @@
 
     function getQuantityValue() {
         const qtyInput = document.getElementById('ledger-qty');
-        return Math.floor(Number(qtyInput?.value) || 0);
+        return Math.max(0, Math.floor(Number(qtyInput?.value) || 0));
     }
 
     function getCargoCapacity() {
@@ -232,6 +232,30 @@
         if (profitEl) {
             profitEl.textContent = ready ? formatCredits(qty > 0 ? total : perScu) : '-';
             profitEl.className = profitClass(total || perScu).trim();
+        }
+        const quick = document.getElementById('planner-quick-profit');
+        if (quick) {
+            quick.hidden = !ready || !hasValidPrices(model);
+            if (!quick.hidden) {
+                const ko = uiLocale() === 'ko-KR';
+                const panel = document.getElementById('profit-selection-panel');
+                const blocked = panel.classList.contains('is-capacity-blocked');
+                const over = panel.classList.contains('is-over-capacity');
+                const limited = Number.isFinite(model.tradeLimitScu) && qty > model.tradeLimitScu;
+                const note = limited ? (ko ? '재고·수요 초과 · 이론 이익' : 'Above supply/demand · theoretical')
+                    : (ko ? '예상 이익' : 'Est. profit');
+                quick.querySelector('small').textContent = [
+                    blocked || over ? document.getElementById('profit-selection-status').textContent : '',
+                    note, formatCount(qty || 1) + ' SCU'
+                ].filter(Boolean).join(' · ');
+                const value = quick.querySelector('strong');
+                value.textContent = profitEl.textContent;
+                value.className = profitEl.className;
+                const action = quick.querySelector('button');
+                action.dataset.action = blocked ? 'logistics-cargo' : over || !qty ? 'ledger-qty' : 'add';
+                action.textContent = blocked ? (ko ? '화물칸 입력' : 'Set capacity')
+                    : over || !qty ? (ko ? '수량 설정' : 'Set quantity') : (ko ? '표에 추가' : 'Add to ledger');
+            }
         }
         if (detailEl) {
             detailEl.textContent = ready && qty > 0
@@ -494,6 +518,13 @@
 
     function setup() {
         document.getElementById('ledger-add')?.addEventListener('click', addFromUex);
+        document.querySelector('#planner-quick-profit button')?.addEventListener('click', (event) => {
+            const action = event.currentTarget.dataset.action;
+            if (action === 'add') return addFromUex();
+            const field = document.getElementById(action);
+            field?.scrollIntoView({ block: 'center' });
+            field?.focus({ preventScroll: true });
+        });
         document.getElementById('ledger-clear')?.addEventListener('click', clearAll);
         document.getElementById('ledger-qty')?.addEventListener('input', renderSelectionSummary);
         document.getElementById('ledger-list')?.addEventListener('click', (event) => {

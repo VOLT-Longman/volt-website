@@ -239,3 +239,26 @@
     .mining-app .mining-side:has(> .mining-pick) { display: none; }
 }
 
+
+#mining-filter-toggle, #mining-sort-slot { display: none; }
+#mining-options { display: contents; }
+@media (max-width: 640px) {
+    #main-content #mining:has(#mining-filter-toggle) .v-context-part { padding-inline: 9px; }
+    #main-content #mining:has(#mining-filter-toggle) .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    #main-content #mining:has(#mining-filter-toggle) .v-context { min-width: 0; max-width: 68%; margin: 0; }
+    #mining-app:has(#mining-filter-toggle[aria-expanded="false"]) .mining-price-help { display: none; }
+    #mining:has(#mining-filter-toggle) .section-header > p { display: none; }
+    #mining-app .mining-toolbar:has(#mining-filter-toggle) { display: grid; grid-template-columns: minmax(0, 1fr) 29% auto; gap: 6px; }
+    #mining-app .mining-tabs { grid-column: 1 / -1; }
+    #mining-sort-slot, #mining-filter-toggle { display: block; min-width: 0; }
+    #mining-filter-toggle { min-height: 44px; padding-inline: 8px; max-width: 30vw; font-size: 13px; white-space: normal; }
+    #mining-filter-toggle[aria-expanded="true"] { border-color: var(--volt-orange); }
+    #mining-sort-slot .volt-sort-mobile { margin: 0; padding: 0; font-size: 0; gap: 0; }
+    #mining-sort-slot select { font-size: 14px; width: 100%; padding-inline: 5px; }
+    #mining-app .mining-search input { padding-inline: 8px; }
+    #mining-filter-toggle + #mining-options { grid-column: 1 / -1; display: grid; gap: 8px; }
+    #mining-filter-toggle[aria-expanded="false"] + #mining-options :is(.mining-chips, .mining-age),
+    #mining-filter-toggle[aria-expanded="false"] + #mining-options:not(:has(.mining-ref-error)) { display: none; }
+    #mining-app .mining-mobile-price strong { font-size: 15px; font-variant-numeric: tabular-nums; }
+}
+@media (min-width: 641px) and (max-width: 720px) { #mining-sort-slot { display: block; } }

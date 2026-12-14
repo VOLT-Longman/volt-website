@@ -9,6 +9,20 @@ async function openMining(page, prices = [{ name: 'Gold', price_sell: 28870 }, {
     await expect(page.locator('#mining-app .mining-table').first()).toBeVisible();
 }
 
+test('작은 화면에서 첫 두 광물과 시세가 바로 보이고 필터와 정렬을 조작할 수 있다', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await openMining(page);
+    await expect(page.locator('.mining-mobile-price').nth(1)).toBeInViewport({ ratio: 1 });
+    await page.locator('#mining-sort-slot select').selectOption({ index: 1 });
+    await page.locator('#mining-filter-toggle').click();
+    await page.locator('#mining-mode-ship').click();
+    await expect(page.locator('#mining-mode-ship')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('#mining-age').selectOption('7');
+    await page.locator('#mining-filter-toggle').click();
+    await expect(page.locator('#mining-filter-toggle')).toContainText('7일');
+    await expect(page.locator('#mining-age')).toBeHidden();
+});
+
 test('채광 안내: 375px에서 가로 스크롤 없이 광물 아래 시세와 단위를 읽는다', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openMining(page);

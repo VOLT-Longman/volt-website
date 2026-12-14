@@ -88,14 +88,17 @@
         placeholder.disabled = true;
         selectBox.add(placeholder);
         for (const button of table.tHead.querySelectorAll('.volt-sort-head')) {
-            const name = button.closest('th').dataset.csv || button.textContent.replace(/[↑↓↕]/g, '').trim();
+            const name = button.closest('th').matches('.mining-price-column') ? (lang() === 'ko' ? '시세' : 'Price')
+                : button.closest('th').dataset.csv || button.textContent.replace(/[↑↓↕]/g, '').trim();
             for (const desc of [false, true]) selectBox.add(new Option(name + (desc ? ' ↓' : ' ↑'), button.dataset.column + '/' + Number(desc)));
         }
         if (selectBox.options.length === 1) return;
         const oldLabel = mobilePickers.get(table)?.parentElement;
         oldLabel?.remove();
         label.append(selectBox);
-        target.before(label);
+        const slot = table.matches('[data-mining-csv="minerals"]') && table.closest('.mining-app')?.querySelector('#mining-sort-slot');
+        if (slot) slot.replaceChildren(label);
+        else target.before(label);
         mobilePickers.set(table, selectBox);
         selectBox.addEventListener('change', () => {
             const [column, direction] = selectBox.value.split('/');

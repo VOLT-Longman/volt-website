@@ -12106,3 +12106,35 @@ body.is-community-member .join-member-note {
     .planner-plan-column .journey-trade-plan { order: 1; }
     .planner-results-column .uex-recommend-panel { grid-column: 1 / -1; }
 }
+
+/* Keep the selected trade visible until the full plan comes into view. */
+#planner-quick-profit:not([hidden]) {
+    position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-width: 0; padding: 10px 14px; border-radius: 16px; background: #202126;
+    border: 1px solid #505058; box-shadow: 0 6px 22px #0006;
+}
+#planner-quick-profit > div { min-width: 0; overflow-wrap: anywhere; }
+#planner-quick-profit small { display: block; color: var(--text-2); font-size: 13px; }
+#planner-quick-profit strong { font-size: clamp(16px, 2vw, 21px); font-variant-numeric: tabular-nums; }
+#trade-planner #planner-quick-profit .btn { width: auto; min-height: 44px; padding-inline: 12px; flex: none; }
+#trade-planner .uex-candidate-select { scroll-margin-bottom: 100px; }
+@media (max-width: 720px) {
+    #planner-quick-profit:not([hidden]) { padding: 8px 40px 8px 10px; }
+    #planner-quick-profit small { font-size: 12px; }
+    #trade-planner .uex-candidate-card .uex-candidate-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+    #trade-planner .uex-candidate-card .uex-candidate-select { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-height: 44px; }
+    #trade-planner .uex-candidate-price { font-size: 16px; }
+    #trade-planner .uex-candidate-card { gap: 8px; }
+    #trade-planner #planner-quick-profit .btn { font-size: 14px; padding-inline: 9px; }
+}
+#trade-planner:has(#journey-trade-mode option[value="sell"]:checked) #planner-quick-profit { display: none; }
+@media (min-width: 1600px) and (min-aspect-ratio: 2/1) {
+    #trade-planner #planner-quick-profit { display: none; }
+}
+.tool-workspace :is(input[type="search"], select):not([multiple]) {
+    min-height: 44px; border-radius: 10px; font-variant-numeric: tabular-nums;
+}
+.tool-workspace :is(input[type="search"], select, summary):focus-visible {
+    outline: 2px solid var(--volt-orange); outline-offset: 2px;
+}
