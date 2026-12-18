@@ -563,3 +563,11 @@ test('갤럭시 카고 모듈을 경로와 플래너에서 장착하고 해제�
     await expect(module).toHaveValue('');
     await expect(page.locator('.routes-hold')).toContainText('64 SCU');
 });
+
+test('빠른 선택과 상세 조건이 같은 값을 사용한다', async ({ page }) => {
+    await prepare(page);
+    await gotoSection(page, '#routes');
+    await page.locator('[data-scu="64"]').click();
+    await expect(page.locator('#routes-quick-scu')).toHaveValue('64');
+    await expect(page.locator('#routes-quick-line')).toContainText('64');
+});

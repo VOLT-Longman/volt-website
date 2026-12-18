@@ -59,6 +59,7 @@ test('재점검 N07·F04 (휴대폰): 탭 줄이 한 줄에 들어오고, 담으
     await bar.getByRole('button', { name: '장바구니 보기' }).click();
     await expect(page.locator('[data-gear-view="cart"]')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-gear-view="cart"]')).toBeInViewport();
+    await expect(page.locator('.gear-cart-shop').first()).toContainText('Cubby Blast');
     const wrap = await edges(page.locator('.gear-special .gear-tablewrap'));
     expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth + 1);
     for (const selector of ['[data-gear-remove]', '.gear-cart-shop', '.gear-cart-sum']) {
@@ -66,7 +67,6 @@ test('재점검 N07·F04 (휴대폰): 탭 줄이 한 줄에 들어오고, 담으
         expect(box.right, selector).toBeLessThanOrEqual(wrap.right);
         await expect(page.locator(selector).first()).toBeVisible();
     }
-    await expect(page.locator('.gear-cart-shop').first()).toContainText('Cubby Blast');
     for (const button of await page.locator('.gear-qty button, [data-gear-remove], [data-gear-clear-cart]').all()) expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
     // 비우기 → 되돌리기
     await page.locator('[data-gear-clear-cart]').click();
@@ -422,4 +422,14 @@ test('3차: 목록의 "≤" 표시는 풍선말로 뜻을 알려 주고, 표 아
     // ≤ 표시가 없는 목록(방어구)에는 설명도 없다.
     await page.locator('[data-gear-view="armor"]').click();
     await expect(page.locator('.gear-list .gear-upper-note')).toHaveCount(0);
+});
+
+test('빠른 선택과 상세 조건이 같은 값을 사용한다', async ({ page }) => {
+    await openGear(page, { viewport: PHONE });
+    const quick = page.locator('#gear-quick-type');
+    await quick.selectOption('rifle');
+    await expect(page.locator('#gear-kind')).toHaveValue('rifle');
+    await page.locator('[data-gear-view="armor"]').click();
+    await quick.selectOption('helmet');
+    await expect(page.locator('#gear-slot')).toHaveValue('helmet');
 });

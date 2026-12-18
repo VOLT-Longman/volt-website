@@ -397,3 +397,15 @@ test('375px: 등급 계산기 표가 옆으로 잘리지 않는다', async ({ pa
     const right = await page.locator('.missions-ranktable tbody td:nth-child(2)').evaluateAll((cells) => Math.max(...cells.map((cell) => cell.getBoundingClientRect().right)));
     expect(right).toBeLessThanOrEqual(375);
 });
+
+test('빠른 선택과 상세 조건이 같은 값을 사용한다', async ({ page }) => {
+    await open(page);
+    const quick = page.locator('[data-ms-quick="bp"]');
+    await quick.click();
+    const detail = page.locator('[data-ms-chip="flag"][data-id="bp"]');
+    await expect(detail).toHaveAttribute('data-state', 'include');
+    await expect(page.locator('[data-ms-filters]')).not.toHaveAttribute('open', '');
+    await expect(page.locator('.missions-count')).not.toHaveText(countText(total));
+    await quick.click();
+    await expect(page.locator('.missions-count')).toHaveText(countText(total));
+});
