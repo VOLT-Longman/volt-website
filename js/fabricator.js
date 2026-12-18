@@ -1004,6 +1004,15 @@
         }
         // 넓은 화면: 상세는 페이지와 함께 스크롤된다. 상세의 위나 아래가 화면 밖이면 머리줄 바로 아래에서 시작하게 맞춘다
         // (목록 칸도 같은 자리에 붙으므로 둘이 나란히 보인다).
+        // 상세를 열면 목록 폭과 줄 수가 달라지므로 선택한 항목을 기준으로 다시 맞춘다.
+        const list = root.querySelector('.fab-listpane');
+        const selected = list?.querySelector('.fab-row.is-selected');
+        if (selected) {
+            const offset = selected.getBoundingClientRect().top - list.getBoundingClientRect().top;
+            if (offset < 0 || offset + selected.offsetHeight > list.clientHeight) {
+                list.scrollTop += offset - (list.clientHeight - selected.offsetHeight) / 2;
+            }
+        }
         const pane = root.querySelector('.fab-detailpane');
         if (!pane) return;
         const box = pane.getBoundingClientRect();

@@ -76,8 +76,8 @@
         if (browsing && !previous?.browsing) {
             // Only the first visible cards enter; a search/filter redraw is immediate.
             [...scope.querySelectorAll('.loadout-shipcard')].slice(0, 8).forEach((card, index) => {
-                animate(card, [{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }],
-                    { duration: 500, delay: index * 35, fill: 'backwards' });
+                animate(card, [{ translate: '0 8px' }, { translate: '0 0' }],
+                    { duration: 260, delay: index * 16, fill: 'backwards' });
             });
         }
         if (dialog && previous?.dialog !== dialog) {

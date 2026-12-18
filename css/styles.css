@@ -12138,3 +12138,177 @@ body.is-community-member .join-member-note {
 .tool-workspace :is(input[type="search"], select, summary):focus-visible {
     outline: 2px solid var(--volt-orange); outline-offset: 2px;
 }
+/* VOLT • shared display and workspace hierarchy */
+#main-content .section-header h2[tabindex="-1"]:focus-visible {
+    outline: none;
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: .13em;
+}
+#main-content .section-header h2 { letter-spacing: -.045em; text-wrap: balance; }
+#main-content .section-header p { word-break: keep-all; overflow-wrap: anywhere; color: #b4b4bb; }
+#main-content .section-header :is(h2,p):lang(en) { word-break: normal; }
+#nav .nav-link, #nav .nav-group-toggle { font-weight: 500; color: #e5e5e9; }
+#nav :is(.nav-group-toggle, .nav-link):is(:hover, :focus-visible, [aria-expanded="true"], .nav-active, .active) { color: white; background: #ffffff15; }
+@media (min-width: 1440px) {
+    #nav .nav-links { margin-inline-start: clamp(28px, 6vw, 240px); gap: clamp(3px, .65vw, 26px); }
+    #nav :is(.nav-link, .nav-group-toggle) { font-size: clamp(14px, .64vw, 18px); }
+}
+@media (min-width: 1800px) {
+    #nav .nav-links { margin-inline-start: 0; }
+    #nav .nav-links::before { content: ""; flex: 1; }
+    #main-content .section-header p { max-width: 76ch; font-size: clamp(17px, .64vw, 21px); }
+}
+
+/* Home — a single photo, with the primary action and quick links in one group. */
+#home .hero-live-dot { background: #ff694c; }
+#home .subtitle:lang(en) { letter-spacing: -.01em; }
+#home .hero-tagline { letter-spacing: .16em; font-weight: 600; }
+#home .hero-copy .hero-action { border-radius: 999px; font-size: 15px; letter-spacing: -.02em; }
+#home .hero-copy .hero-action strong { font-weight: 600; }
+#home .hero-copy .hero-action.btn-secondary { background: #111114c9; border: 1px solid #ffffff54; color: #fafafa; }
+#home .hero-copy .hero-action.btn-secondary:hover { background: #303035; }
+#home .hero-copy .hero-news { padding: 16px 0 0; border-top: 1px solid #ffffff36; }
+#home .hero-copy .hero-proof { gap: 24px; }
+#home .landing-card, #home .landing-card:first-child { background: #18181b; border: 1px solid var(--line-1); border-radius: 26px; }
+#home .landing-card h3, #home .landing-header h2 { letter-spacing: -.045em; text-wrap: balance; }
+#home .landing-card p { color: #bdbdc5; word-break: keep-all; overflow-wrap: anywhere; }
+#home .landing-card-arrow { background: #36363b; color: white; border-radius: 50%; }
+@media (min-width: 641px) {
+    #home .hero-cine::after { background: linear-gradient(270deg,#070707e8 0%,#070707ac 31%,transparent 70%), linear-gradient(0deg,#070707,transparent 24%); }
+    #home .hero-identity { margin-bottom: 20px; }
+    #home h1 { margin-bottom: 20px; line-height: 1.01; letter-spacing: -.055em; }
+    #home .subtitle { margin-bottom: 12px; font-weight: 600; letter-spacing: -.035em; }
+    #home .description { max-width: 48ch; color: #d0d0d6; word-break: keep-all; line-height: 1.6; margin-bottom: 24px; }
+    #home .hero-copy .hero-news { max-width: 520px; margin-top: 32px; }
+}
+@media (min-width: 2000px) {
+    #home .hero-layout { padding-inline: clamp(100px, 7vw, 360px); }
+    #home .hero-tagline { font-size: 14px; }
+    #home .subtitle { max-width: none; font-size: clamp(32px, 1.25vw, 48px); }
+    #home .description { font-size: clamp(18px, .7vw, 24px); }
+    #home .hero-copy .hero-action { padding: 16px 30px; font-size: 18px; }
+    #home .hero-copy .hero-news { max-width: 680px; }
+}
+@media (max-width: 640px) {
+    #home { --hero-top-padding: 88px; --hero-inline-padding: 18px; }
+    #home .hero-content, #home .hero-copy { align-items: center; text-align: center; }
+    #home .hero-identity { margin-bottom: 14px; justify-content: center; }
+    #home .hero-tagline { font-size: 9px; letter-spacing: .1em; }
+    #home h1 { font-size: clamp(46px, 14vw, 76px); letter-spacing: -.055em; line-height: 1; margin-bottom: 14px; }
+    #home .subtitle { font-size: clamp(16px, 4.5vw, 21px); margin-bottom: 18px; text-wrap: balance; word-break: keep-all; }
+    #home .hero-copy .hero-buttons { display: flex; flex-flow: row wrap; gap: 8px; justify-content: center; margin-bottom: 0; }
+    #home .hero-copy .hero-action { width: auto; min-width: 0; flex: 0 1 auto; padding: 0 12px; min-height: 44px; font-size: 14px; }
+    #home .hero-copy .hero-news { width: 100%; margin: 22px 0 8px; }
+    #home .hero-cine { border-radius: 0; width: 100vw; align-self: center; aspect-ratio: 16 / 10; }
+    #home .hero-cine::after { background: linear-gradient(180deg, #070707, transparent 29%, transparent 72%, #070707); }
+}
+
+/* Consistent segmented controls, table scanning and action hierarchy. */
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) {
+    background: #1c1c20; border-color: #ffffff12; border-radius: 16px;
+}
+#main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button,a):is(.is-active,.is-on,[aria-selected="true"],[aria-current="page"],[aria-pressed="true"]),
+#main-content #routes .tool-view-links a[href="#routes"],
+#main-content #hauling .tool-view-links a[href="#missions?tab=hauling"] {
+    background: #f5f5f7; color: #17171a; box-shadow: 0 1px 4px #0003; border-radius: 12px;
+}
+#main-content :is(.market-table, .routes-table, .gear-table, .mining-table, .missions-table, .ledger-table, .fab-table, .hauling-table) tbody {
+    font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+    #main-content :is(.market-table, .routes-table, .gear-table, .mining-table, .missions-table, .ledger-table, .fab-table, .hauling-table) tbody tr:not(.is-selected):hover { background-color: #2b2b30; }
+}
+#main-content :is(.missions-tile, .ship-card, .notice-card, .fab-row, .mining-place, .uex-candidate-card):not(.is-selected) { border-color: var(--line-1); }
+#main-content :is(.missions-tile, .ship-card, .notice-card) { border-radius: 20px; }
+#main-content :is(.missions-tile, .fab-row, .ship-card, .mining-place) :is(h3,h4,.fab-rowname,.ship-name-btn) { letter-spacing: -.025em; }
+#ships .ship-list .ship-name-btn { white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
+#main-content :is(.mining-pick, .fab-empty, .routes-empty, .market-empty, .missions-empty) { border-radius: 18px; color: var(--text-2); text-wrap: balance; }
+@media (min-width: 1024px) {
+    #ai:is(.is-guest, [data-ai-phase="loading"], [data-ai-phase="off"]) :is(.volt-ai-shell, .section-header) { max-width: 1060px; margin-inline: auto; }
+}
+@media (min-width: 2100px) {
+    #main-content :is(#partner-fleets,#leadership,#streamers) .section-content { max-width: 2096px; margin-inline: auto; }
+}
+#main-content :is(.partner-fleets-grid, .leadership-grid, .streamers-grid) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 302px), 1fr));
+    gap: clamp(16px, 1.5vw, 32px);
+}
+#main-content #leadership .leader-card.community-profile,
+#main-content :is(.community-profile, .streamer-card) {
+    border-radius: 24px; background: linear-gradient(165deg,#1d1d21,#131315);
+    border: 1px solid var(--line-1); padding: clamp(26px, 3vw, 58px) clamp(18px, 2vw, 34px);
+}
+#main-content :is(.community-profile, .streamer-card) .streamer-icon {
+    width: clamp(86px, 7vw, 136px); height: clamp(86px, 7vw, 136px);
+}
+#main-content :is(.community-profile, .streamer-card) h3 { font-size: clamp(21px, 1.55vw, 32px); letter-spacing: -.035em; }
+#main-content :is(.community-profile, .streamer-card) p { max-width: 42ch; line-height: 1.65; text-wrap: pretty; overflow-wrap: anywhere; }
+
+#main-content #streamers .section-content:has(.streamer-card:only-child) { max-width: 760px; }
+#main-content #schedule .section-content { max-width: 920px; margin-inline: auto; }
+#main-content #gallery .section-header { text-align: center; }
+#main-content #gallery .section-header p { margin-inline: auto; }
+#main-content #gallery .gallery-grid { margin-top: 28px; }
+
+/* Use the available space for results until a detail pane is needed. */
+@media (min-width: 1001px) {
+    #fabricator-app .fab-browse:not(.has-detail) { grid-template-columns: minmax(0, 1fr); }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-detailpane { display: none; }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-listpane:has(.fab-filters:first-child) {
+        grid-template-columns: minmax(320px, 32%) minmax(0, 1fr);
+        align-items: start; gap: clamp(18px, 2vw, 48px);
+    }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-filters:first-child { position: sticky; top: 0; max-height: calc(100vh - 115px); overflow: auto; }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-results { grid-column: -2; }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-list { gap: 12px; }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-row { padding: 12px; border-radius: 18px; }
+    #fabricator-app .fab-browse:not(.has-detail) .fab-rowname { font-size: 17px; }
+}
+@media (min-width: 1201px) {
+    #mining-app .mining-columns:has(.mining-pick) { grid-template-columns: minmax(0, 1fr); }
+    #mining-app .mining-side:has(.mining-pick) { grid-row: 1; }
+    /* The hint occupies the free end of the sharing row. Selecting a mineral keeps the list in place. */
+    #mining-app .mining-columns:has(.mining-pick) .mining-list:has(.mining-price-help) { grid-area: 1 / 1; }
+    #mining-app .mining-columns:has(.mining-price-help) .mining-side:has(.mining-pick) {
+        grid-column: 1; z-index: 1; justify-self: end; align-self: start; padding-block: 10px; max-width: 46%;
+    }
+    #mining-app .mining-columns:has(.mining-pick) .mining-price-help > summary { width: 52%; }
+    #mining-app .mining-side .mining-pick { margin: 0; padding: 0; border: none; background: transparent; text-align: start; font-size: 14px; }
+    #mining-app .mining-columns:has(.mining-pick) .mining-table :is(td,th) { padding-inline: clamp(12px, 1.2vw, 32px); }
+}
+@media (min-width: 1800px) {
+    #mining-app .mining-columns:has(.mining-pick) [data-mining-csv="minerals"] { font-size: clamp(15px, .62vw, 20px); }
+    #main-content .tool-workspace :is(.missions-tile,.fab-row,.mining-place) { padding: clamp(16px, .9vw, 28px); }
+}
+
+/* Frequent choices stay within reach alongside the full filter sheets. */
+.volt-shortcuts { display: flex; gap: 6px; flex-wrap: wrap; margin-block: 8px; }
+.volt-shortcuts button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 6px 14px; border: 1px solid #ffffff29;
+    border-radius: 24px; background: #1c1c20; color: #e7e7ec;
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.volt-shortcuts button:hover { background: #343439; }
+.volt-shortcuts button[aria-pressed="true"] { background: #f5f5f7; color: #17171a; }
+.volt-shortcuts button[aria-pressed="mixed"] { border-color: #ff927d; color: #ffad99; }
+#routes .volt-shortcuts { margin-block: 4px 0; }
+#routes .volt-shortcuts button { flex: 1; padding-inline: 6px; }
+@media (max-width: 600px) {
+    .volt-shortcuts button { flex: 1 1 auto; font-size: 13px; padding-inline: 8px; }
+    #gear-app .gear-toolbar .gear-search { flex: 1 1 100%; }
+    #gear-app .gear-toolbar > .gear-select { flex: 1 1 40%; min-width: 0; }
+    #gear-app .gear-toolbar .gear-shop-filter { padding: 0 4px; }
+    #gear-app .gear-toolbar .gear-shop-filter small { font-size: 12px; }
+}
+
+@media (min-width: 861px) {
+    #routes-app .routes-quick .routes-field:first-child { grid-row: 1 / 3; }
+    #routes-app .routes-quick .routes-quick-go { grid-column: 2; align-self: start; }
+    #routes-app .routes-quick-go #routes-go { width: 100%; }
+    #routes-app .volt-shortcuts button { flex: 0 1 116px; }
+}
+
+@media (max-width: 860px) { #routes-app #routes-law { min-height: 46px; } }

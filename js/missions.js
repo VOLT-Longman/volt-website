@@ -677,6 +677,17 @@
     const doneLabel = () => (lastRows.length ? t('sheetShow', { n: H.num(lastRows.length) }) : t('sheetNone'));
     const countLabel = () => t('count', { n: H.num(lastRows.length), total: H.num(ix.entries.length) });
 
+    function quickFilters() {
+        const flags = view.chips.flag;
+        const buttons = ['bp', 'share', 'cargo'].map(id => {
+            const state = flags.get(id);
+            const mark = state === 'include' ? '✓ ' : state === 'exclude' ? '− ' : '';
+            const label = t('flag_' + id);
+            return `<button type="button" data-ms-quick="${id}" data-focus="quick:${id}" aria-label="${esc(label + ': ' + flags.label(state))}" aria-pressed="${state === 'exclude' ? 'mixed' : state === 'include'}">${mark}${esc(label)}</button>`;
+        });
+        return '<div class="volt-shortcuts" role="group" aria-label="' + esc(t('fFlag')) + '">' + buttons.join('') + '</div>';
+    }
+
     function filterPanel() {
         const { data } = load;
         const sortByName = (list) => list.sort((a, b) => a[1].localeCompare(b[1], H.lang()));
@@ -829,7 +840,7 @@
 
     function listHtml() {
         const results = resultsHtml();   // 걸러 보기가 결과 개수를 쓰므로 먼저 만든다
-        return `${toolbar()}${filterPanel()}<div class="missions-results" data-ms-out>${results}</div>`;
+        return `${toolbar()}${quickFilters()}${filterPanel()}<div class="missions-results" data-ms-out>${results}</div>`;
     }
 
     // ── 임무 상세 ───────────────────────────────────────────────────────────
@@ -1427,7 +1438,7 @@
     }
 
     function onClick(event) {
-        const target = event.target.closest('[data-ms-open],[data-ms-back],[data-ms-chip],[data-ms-clear],[data-ms-placeclear],[data-ms-view],[data-ms-sort],[data-ms-dir],[data-ms-more],[data-ms-share],[data-ms-calc],[data-ms-pick],[data-ms-pickmore],[data-ms-tab],[data-ms-retry]');
+        const target = event.target.closest('[data-ms-open],[data-ms-back],[data-ms-quick],[data-ms-chip],[data-ms-clear],[data-ms-placeclear],[data-ms-view],[data-ms-sort],[data-ms-dir],[data-ms-more],[data-ms-share],[data-ms-calc],[data-ms-pick],[data-ms-pickmore],[data-ms-tab],[data-ms-retry]');
         if (!target || !root.contains(target)) return;
         const data = target.dataset;
         if (data.msRetry !== undefined) { fetchData(); return; }
@@ -1450,6 +1461,12 @@
             view.m = '';
             syncHash(false);
             draw(`open:${id}`);
+        } else if (data.msQuick) {
+            const flags = view.chips.flag;
+            flags.set(data.msQuick, flags.get(data.msQuick) === 'any' ? 'include' : 'any');
+            view.limit = PAGE;
+            syncHash();
+            draw('quick:' + data.msQuick);
         } else if (data.msChip) {
             view.chips[data.msChip].cycle(data.id);
             if (data.msChip === 'scope' && !rankScope()) view.rank = '';

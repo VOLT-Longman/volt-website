@@ -414,6 +414,8 @@
             ${tabs}
             <label class="gear-search"><span>${esc(text('searchLabel'))}</span><input type="search" id="gear-search" value="${esc(state.query)}" placeholder="${esc(text('search'))}" autocomplete="off"></label>
             <label class="gear-select"><span>${esc(text('sort'))}</span><select id="gear-sort">${option('', text('sortDefault'), current)}${sorts.join('')}</select></label>
+            <label class="gear-select gear-quick-type"><span>${esc(text(state.view === 'weapon' ? 'kinds' : 'slot'))}</span>
+                <select id="gear-quick-type">${option('', text('all'), state.view === 'weapon' ? state.kind : state.slot)}${(state.view === 'weapon' ? KINDS : SLOTS).map(id => option(id, text(id), state.view === 'weapon' ? state.kind : state.slot)).join('')}</select></label>
             <label class="gear-shop-filter"><input id="gear-shop-only" type="checkbox"${state.shopOnly ? ' checked' : ''}><span>${esc(text('shopOnly'))}<small>${esc(text('shopOnlyNote'))}</small></span></label>
             ${status === 'loading' ? `<p class="gear-note" role="status">${esc(text('priceLoading'))}</p>` : status === 'failed' || status === 'partial' ? `<p class="gear-note" role="status">${esc(text(status === 'failed' ? 'priceFailed' : 'pricePartial'))} <button class="gear-add" type="button" data-gear-price-retry>${esc(text('priceRetry'))}</button></p>` : ''}
         </div>`;
@@ -1080,7 +1082,7 @@
                 window.VOLT_TABLE_SORT.select(sortId(), column < 0 ? null : column, defaultDown(key) !== Boolean(reverse));
                 state.limit = PAGE; draw('#gear-sort'); return;
             }
-            const key = { 'gear-kind': 'kind', 'gear-slot': 'slot', 'gear-class': 'cls', 'gear-maker': 'maker', 'gear-damage-type': 'damageType', 'gear-fire-mode': 'fireMode', 'gear-shop-only': 'shopOnly' }[event.target.id]; if (!key) return;
+            const key = { 'gear-quick-type': state.view === 'weapon' ? 'kind' : 'slot', 'gear-kind': 'kind', 'gear-slot': 'slot', 'gear-class': 'cls', 'gear-maker': 'maker', 'gear-damage-type': 'damageType', 'gear-fire-mode': 'fireMode', 'gear-shop-only': 'shopOnly' }[event.target.id]; if (!key) return;
             leaveDetail();
             state[key] = key === 'shopOnly' ? event.target.checked : event.target.value; state.limit = PAGE; draw(`#${event.target.id}`);
         });

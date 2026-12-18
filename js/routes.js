@@ -1563,6 +1563,9 @@
                     ${ui.quickNeed ? `<p class="routes-hint is-error" id="routes-quick-need" role="alert">${esc(t('quickNeed'))}</p>` : ''}
                     ${!state.ship && !linkSetup ? `<label for="routes-quick-scu">${esc(t('quickScu'))}</label>
                     <input type="text" id="routes-quick-scu" data-act="quick-scu" inputmode="numeric" autocomplete="off" value="${esc(prefs.quickScu === null ? '' : prefs.quickScu)}"${ui.quickError ? ' aria-invalid="true" aria-describedby="routes-quick-scu-hint"' : ''}>
+                    <div class="volt-shortcuts" role="group" aria-label="${H.lang() === 'ko' ? '화물칸 용량 빠른 선택' : 'Cargo capacity presets'}">
+                        ${[32, 64, 128].map(n => `<button type="button" data-act="preset-scu" data-scu="${n}">${n} SCU</button>`).join('')}
+                    </div>
                     ${ui.quickError ? `<p class="routes-hint is-error" id="routes-quick-scu-hint" role="alert">${esc(t('quickScuBad'))}</p>` : ''}` : ''}
                     ${modules.length ? `<label for="routes-module">${H.lang() === 'ko' ? '카고 모듈' : 'Cargo module'}</label><select id="routes-module" data-act="module"${lock}>${modules.map(c => option(c.key, c.label, c.key === (state.cargoConfig || ''))).join('')}</select>` : ''}
                     ${holdLine(state)}
@@ -2557,6 +2560,13 @@
         const target = event.target.closest('[data-act]');
         if (!target || !root.contains(target) || target.matches('input, select')) return;
         const act = target.dataset.act;
+        if (act === 'preset-scu') {
+            const input = root.querySelector('#routes-quick-scu');
+            if (!input || linkSetup) return;
+            input.value = target.dataset.scu;
+            onChange({ target: input });
+            return;
+        }
         if (act === 'planner') {
             const state = shared();
             window.VOLT_JOURNEY.openRoute({ shipId: state.ship, budget: state.budget, quantity: Number(target.dataset.quantity),
