@@ -12268,7 +12268,8 @@ body.is-community-member .join-member-note {
 }
 @media (min-width: 1201px) {
     #mining-app .mining-columns:has(.mining-pick) { grid-template-columns: minmax(0, 1fr); }
-    #mining-app .mining-side:has(.mining-pick) { display: none; }
+    #mining-app .mining-side:has(.mining-pick) { grid-row: 1; }
+    #mining-app .mining-side .mining-pick { margin: 0; padding: 0; border: none; background: transparent; text-align: start; font-size: 14px; }
     #mining-app .mining-columns:has(.mining-pick) .mining-table :is(td,th) { padding-inline: clamp(12px, 1.2vw, 32px); }
 }
 @media (min-width: 1800px) {
