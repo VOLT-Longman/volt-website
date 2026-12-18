@@ -1563,7 +1563,7 @@
                     ${ui.quickNeed ? `<p class="routes-hint is-error" id="routes-quick-need" role="alert">${esc(t('quickNeed'))}</p>` : ''}
                     ${!state.ship && !linkSetup ? `<label for="routes-quick-scu">${esc(t('quickScu'))}</label>
                     <input type="text" id="routes-quick-scu" data-act="quick-scu" inputmode="numeric" autocomplete="off" value="${esc(prefs.quickScu === null ? '' : prefs.quickScu)}"${ui.quickError ? ' aria-invalid="true" aria-describedby="routes-quick-scu-hint"' : ''}>
-                    <div class="volt-shortcuts" role="group" aria-label="${esc(t('quickScu'))}">
+                    <div class="volt-shortcuts" role="group" aria-label="${H.lang() === 'ko' ? '화물칸 용량 빠른 선택' : 'Cargo capacity presets'}">
                         ${[32, 64, 128].map(n => `<button type="button" data-act="preset-scu" data-scu="${n}">${n} SCU</button>`).join('')}
                     </div>
                     ${ui.quickError ? `<p class="routes-hint is-error" id="routes-quick-scu-hint" role="alert">${esc(t('quickScuBad'))}</p>` : ''}` : ''}

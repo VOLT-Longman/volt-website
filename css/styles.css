@@ -12269,6 +12269,12 @@ body.is-community-member .join-member-note {
 @media (min-width: 1201px) {
     #mining-app .mining-columns:has(.mining-pick) { grid-template-columns: minmax(0, 1fr); }
     #mining-app .mining-side:has(.mining-pick) { grid-row: 1; }
+    /* The hint occupies the free end of the sharing row. Selecting a mineral keeps the list in place. */
+    #mining-app .mining-columns:has(.mining-pick) .mining-list:has(.mining-price-help) { grid-area: 1 / 1; }
+    #mining-app .mining-columns:has(.mining-price-help) .mining-side:has(.mining-pick) {
+        grid-column: 1; z-index: 1; justify-self: end; align-self: start; padding-block: 10px; max-width: 46%;
+    }
+    #mining-app .mining-columns:has(.mining-pick) .mining-price-help > summary { width: 52%; }
     #mining-app .mining-side .mining-pick { margin: 0; padding: 0; border: none; background: transparent; text-align: start; font-size: 14px; }
     #mining-app .mining-columns:has(.mining-pick) .mining-table :is(td,th) { padding-inline: clamp(12px, 1.2vw, 32px); }
 }
@@ -12304,3 +12310,5 @@ body.is-community-member .join-member-note {
     #routes-app .routes-quick-go #routes-go { width: 100%; }
     #routes-app .volt-shortcuts button { flex: 0 1 116px; }
 }
+
+@media (max-width: 860px) { #routes-app #routes-law { min-height: 46px; } }
