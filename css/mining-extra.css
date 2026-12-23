@@ -243,11 +243,9 @@
 #mining-filter-toggle, #mining-sort-slot { display: none; }
 #mining-options { display: contents; }
 @media (max-width: 640px) {
-    #main-content #mining:has(#mining-filter-toggle) .v-context-part { padding-inline: 9px; }
-    #main-content #mining:has(#mining-filter-toggle) .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-    #main-content #mining:has(#mining-filter-toggle) .v-context { min-width: 0; max-width: 68%; margin: 0; }
+    /* 화면 머리(제목 · '내 함선' 단추 한 줄, 설명 접기)는 css/styles.css 의 '채광(휴대폰)' 규칙에 있다.
+       여기(늦게 받는 파일)나 그려진 뒤에 생기는 요소에 걸면 목록이 뜰 때 화면이 밀린다. */
     #mining-app:has(#mining-filter-toggle[aria-expanded="false"]) .mining-price-help { display: none; }
-    #mining:has(#mining-filter-toggle) .section-header > p { display: none; }
     #mining-app .mining-toolbar:has(#mining-filter-toggle) { display: grid; grid-template-columns: minmax(0, 1fr) 29% auto; gap: 6px; }
     #mining-app .mining-tabs { grid-column: 1 / -1; }
     #mining-sort-slot, #mining-filter-toggle { display: block; min-width: 0; }

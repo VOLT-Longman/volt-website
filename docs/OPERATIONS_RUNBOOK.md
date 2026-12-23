@@ -394,6 +394,8 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
 사이트의 개인정보 안내는 정책 화면 아래 칸(`/#privacy`, `index.html` 의 `#privacy`, 글은 `js/i18n.js` 의 `privacy.*`)이다.
 **코드가 실제로 하는 일만 적는다.** 저장 항목·보관 기간·삭제 범위·외부 전송이 바뀌는 변경을 낼 때는 그 칸과 "최종 업데이트" 날짜, 아래 표를 함께 고친다.
 
+**Cloudflare 가 넣는 것(2026-12-23 라이브 확인).** 저장소 코드에는 없지만 Cloudflare 대시보드 설정 때문에 라이브 페이지에 붙는 것이 있다: 방문 통계 태그 2개(`static.cloudflareinsights.com/beacon.min.js`, 토큰이 서로 다름), 봇 확인(JS Detections) 스크립트(`/cdn-cgi/challenge-platform/scripts/jsd/main.js` 를 부르는 인라인 스크립트 — 사이트 CSP 가 인라인을 막아 콘솔 오류가 난다), 미리 받기 설정(`Speculation-Rules: "/cdn-cgi/speculation"` 응답 헤더). 그날 로그인하지 않고 연 브라우저에는 쿠키가 하나도 없었다. 안내문의 `privacy.guest3` · `privacy.where4` 는 이 관찰을 그대로 적은 것이므로, 대시보드에서 Web Analytics · Bot 설정 · Speed Brain 을 바꾸면 라이브를 다시 열어 보고 안내문과 날짜를 함께 고친다.
+
 ### 9-1. 계정 번호(`user_sub` = Discord ID)가 들어가는 곳
 
 | 표 | 무엇 | 자동 정리 | 본인이 지우는 길 (`/api/me/data`) |

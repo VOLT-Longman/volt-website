@@ -114,6 +114,36 @@ test.describe('접근성(axe) 래칫', () => {
         await assertNoNewViolations(page, []);
     });
 
+    // 무역플래너는 후보를 조회한 뒤의 화면도 본다(빈 화면만 보면 후보 카드의 수량 알약 · 장소 종류 표시가 빠진다).
+    // 장소 종류 네 가지(정거장 · 도시 · 지상 · 미분류)와 고른 카드 · 고르지 않은 카드가 모두 나오게 한다.
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+        test(`trade-planner 후보 조회 뒤(${viewport.width}px): 후보 카드의 글자 대비와 접근성`, async ({ page }) => {
+            await page.setViewportSize(viewport);
+            await mockApi(page);
+            const now = Math.floor(Date.now() / 1000);
+            // 휴대폰 폭은 후보를 세 곳까지만 먼저 보여 준다: 대비가 가장 낮았던 미분류를 앞쪽에 둔다.
+            const places = [{ space_station_name: 'ARC-L1' }, {}, { city_name: 'Area 18' }, { outpost_name: 'Shubin SMCa-8' }];
+            await page.route(/\/api\/uex\/commodities$/, (route) => route.fulfill({ json: { status: 'ok', data: [{ id: 1, name: 'Gold', code: 'GOLD', category_name: 'Metal', is_visible: 1, is_available_live: 1 }] } }));
+            await page.route(/\/api\/uex\/commodities\/\d+\/prices/, (route) => route.fulfill({ json: { status: 'ok', data: [
+                ...places.map((place, index) => ({ id_terminal: 20 + index, terminal_name: `Buy ${index}`, star_system_name: 'Stanton', price_buy: 100 + index, scu_buy: 300, date_modified: now - (index + 1) * 3600, ...place })),
+                ...places.map((place, index) => ({ id_terminal: 40 + index, terminal_name: `Sell ${index}`, star_system_name: 'Stanton', price_sell: 180 - index, scu_sell: 400, date_modified: now - (index + 1) * 3600, ...place })),
+            ] } }));
+            await gotoSection(page, '#trade-planner');
+            await page.locator('#logistics-cargo').fill('64');
+            await page.locator('#uex-commodity-search').fill('Gold');
+            await page.locator('[data-commodity-id="1"]').click();
+            await page.locator('#uex-refresh').click();
+            const cards = page.locator('#uex-results .uex-candidate-card');
+            await expect(cards.first()).toBeVisible();
+            await expect(page.locator('#uex-results .uex-candidate-card.is-selected').first()).toBeVisible();
+            for (const type of ['station', 'unclassified', 'city']) await expect(page.locator(`#uex-results .uex-loc-badge-${type}`).first()).toBeVisible();
+            if (viewport.width > 700) await expect(page.locator('#uex-results .uex-loc-badge-ground').first()).toBeVisible();
+            await expect(page.locator('#uex-results .uex-candidate-quantity').first()).toBeVisible();
+            await page.addStyleTag({ content: '* { animation: none !important; transition: none !important; } .reveal { opacity: 1 !important; transform: none !important; }' });
+            await assertNoNewViolations(page, []);
+        });
+    }
+
     test('정적 무역 가이드: 새 critical/serious 위반 없음', async ({ page }) => {
         await page.goto('/guide/');
         await assertNoNewViolations(page, []);

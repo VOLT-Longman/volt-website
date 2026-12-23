@@ -1081,6 +1081,35 @@ html[data-direct-entry] #home { display: none; }
 #main-content { min-height: 100vh; }
 /* 켜진 화면도 같은 높이까지 채운다: 화면 배경(갤러리의 그러데이션 등)이 바닥글 선까지 이어져 중간에 끊긴 띠가 보이지 않는다. */
 #main-content > .section.active { min-height: 100vh; }
+/* 내용이 짧은 화면(갤러리 · 일정 · 운영진 · 협력함대 · 빌드 모음 · 함대 보유 함선 · VOLT AI)의 맺음 띠.
+   위에서 잡아 둔 화면 높이 안에서 맨 아래에 붙는다: 내용 아래가 빈 검은 면으로 끝나지 않고, 첫 화면이 '제목 · 내용 · 이어서 볼 곳'으로 닫힌다.
+   내용이 화면보다 길어지면 내용 바로 뒤를 따른다. 화면이 켜질 때 함께 그려지고 자리는 이미 잡혀 있어서 바닥글은 움직이지 않는다. */
+#main-content > .section.active:has(> .section-content > .section-end):not(#ai:not(.is-guest, [data-ai-phase="off"])) { display: flex; flex-direction: column; padding-bottom: 28px; }
+#main-content > .section.active:has(> .section-content > .section-end):not(#ai:not(.is-guest, [data-ai-phase="off"])) > .section-content { flex: 1 0 auto; width: 100%; position: relative; padding-bottom: var(--section-end-reserve, 116px); }
+/* VOLT AI 는 손님 화면 · 준비 중 화면에서만 짧다. 대화 화면(함대원)은 화면 높이를 다 쓰는 앱 배치라 띠를 두지 않는다. */
+#ai:not(.is-guest, [data-ai-phase="off"]) .section-end { display: none; }
+/* 띠는 내용 칸의 흐름 밖(맨 아래)에 놓는다: 내용 칸의 배치(여백 겹침 · 격자 높이)를 건드리지 않는다. 좌우 여백은 내용 칸과 같게 물려받는다. */
+.section-end { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding-inline: inherit; }
+.section-end-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+/* 제목과 내용이 가운데 좁은 칸에 놓이는 화면(빌드 모음 · 함대 보유 함선 1080px, VOLT AI 손님 화면 1060px)은 띠도 그 칸의 좌우 선을 따른다. */
+:is(#builds, #fleet-ships) .section-end-row { max-width: 1080px; margin-inline: auto; }
+@media (min-width: 1024px) {
+    #ai .section-end-row { max-width: 1060px; margin-inline: auto; }
+}
+.section-end-label { margin-right: 4px; color: var(--text-3); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+.section-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-2); font-size: 15px; font-weight: 600; text-decoration: none; }
+.section-end a::after { content: "\2192"; color: var(--text-3); transition: transform 0.2s ease, color 0.2s ease; }
+.section-end a:hover, .section-end a:focus-visible { color: var(--text-1); }
+.section-end a:hover::after, .section-end a:focus-visible::after { color: var(--accent-text); transform: translateX(3px); }
+@media (max-width: 600px) {
+    /* 좁은 화면: 이름표 한 줄 + 링크 줄. 영어처럼 긴 이름은 두 줄로 넘어갈 수 있어 그만큼 자리를 잡아 둔다. */
+    #main-content > .section.active:has(> .section-content > .section-end) > .section-content { --section-end-reserve: 160px; }
+    .section-end-row { gap: 0 20px; }
+    .section-end-label { flex: 0 0 100%; margin-right: 0; padding-top: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .section-end a::after { transition: none; }
+}
 
 .section {
     width: 100%;
@@ -7079,7 +7108,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 }
 
 .uex-loc-badge.uex-loc-badge-unclassified {
-    color: var(--color-text-tertiary);
+    color: var(--text-3); /* 12px 보통 굵기: 카드 면 위에서 4.5:1 이상(전에는 4.2:1) */
     background: rgba(255, 255, 255, 0.05);
     border-color: var(--color-border);
 }
@@ -8920,7 +8949,12 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 #home .hero-action strong { font-size: 14px; font-weight: 500; line-height: 1.5; }
 #home .hero-copy .hero-action:hover { background: #ffffff15; border-color: #ffffff60; }
 .hero-news { width: 100%; max-width: 580px; padding: 18px 0 0; margin-bottom: 28px; border-top: 1px solid #ffffff26; text-align: left; }
-.hero-news[hidden] { display: none; }
+/* 공지는 늦게 온다(/api/notices). 오기 전에도 자리를 잡아 두어, 공지 줄이 나타날 때 사진과 아래 내용이 밀리지 않게 한다.
+   숨긴 동안에는 보이지 않고 눌리지도 읽히지도 않는다(visibility). 스크립트가 꺼져 있으면 채워질 일이 없으니 자리도 비운다. */
+#main-content .hero-news[hidden] { display: block !important; visibility: hidden; }
+@media (scripting: none) { #main-content .hero-news[hidden] { display: none !important; } }
+/* 공지 한 줄 높이(.hero-notice-link 의 최소 높이)만큼 미리 잡는다. 휴대폰 값은 아래 640px 규칙에 있다. */
+#hero-notice { min-height: 44px; }
 .hero-news-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 500; color: var(--text-muted-bright); }
 .hero-news-heading > a { color: var(--text-muted-bright); padding: 6px 0 6px 12px; min-height: 32px; text-decoration: none; }
 .hero-notice-link { display: flex; align-items: baseline; gap: 18px; padding: 8px 0; min-height: 44px; color: #f5f5f7; text-decoration: none; }
@@ -8982,6 +9016,8 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     #home .hero-action strong { font-size: 12px; }
     .hero-news { padding-top: 14px; margin-bottom: 24px; }
     .hero-notice-link { flex-direction: column; gap: 4px; }
+    /* 날짜 줄 + 제목 한 줄을 세로로 쌓은 높이. */
+    #hero-notice { min-height: 61px; }
     #ships .ship-filter-axis { grid-template-columns: 1fr; gap: 8px; }
 }
 
@@ -9802,6 +9838,9 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 .community-gate .btn-primary:hover { background: var(--action-primary-hover); }
 @media (max-width: 600px) { .community-gate-actions { flex-direction: column; } .community-gate-actions .btn { width: 100%; } }
 #ships .community-gate, #trade-planner .community-gate, #loadout .community-gate { max-width: 760px; margin-inline: auto; }
+/* 넓은 화면(1400px 이상)의 '본문 칸은 화면 폭 전체' 규칙과 로드아웃의 본문 칸 규칙이 잠김 카드까지 넓혔다(1440px 에서 1354px).
+   잠김 카드는 어느 폭에서도 함대원 전용 화면의 잠김 카드(.helper-gate-card)와 같은 760px 다. */
+#main-content > .section[id] > .section-content.community-gate { max-width: 760px; margin-inline: auto; }
 
 /* Calculator composition observed on the live reference; independently styled with VOLT tokens. */
 html:has(#loadout.active) { overflow-x: clip; }
@@ -10207,7 +10246,9 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
 
 @media (max-width: 720px) {
     #mining[data-helper-allowed] > .section-content:has(#mining-app) { display: flex; flex-direction: column; }
-    #mining-app { min-height: 72svh; }
+    /* 목록이 뜨기 전에도 아래 '이어서 보기' 띠(#journey-mining)가 첫 화면 밖에서 시작하게 자리를 잡는다.
+       화면 머리(메뉴 + 제목 줄 ≈ 128px)와 띠 위 여백(16px)을 뺀 높이다. 모자라면 띠가 첫 화면에 보였다가 목록에 밀려 나간다. */
+    #mining-app { min-height: calc(100svh - 140px); align-content: start; }
     #mining #journey-mining { order: 1; margin-top: 16px; }
     #main-content #mining .mining-tabs {
         flex-wrap: nowrap; overflow-x: auto; max-width: 100%; min-width: 0;
@@ -11637,6 +11678,16 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
     #main-content .v-context-value { max-width: none; }
     #main-content .section-header:has(> .v-context:not([hidden])) > .section-action { margin-top: var(--space-3); }
 }
+/* 채광(휴대폰): 제목과 '내 함선 · 예산' 단추를 한 줄에 두고 설명 글은 접는다.
+   이 규칙은 도구가 그려진 뒤에만 생기는 요소(#mining-filter-toggle)나 늦게 받는 css/mining-extra.css 에 기대면 안 된다:
+   그러면 처음에는 키 큰 머리로 그렸다가 목록이 뜰 때 화면이 94px 위로 당겨진다(느린 휴대폰에서 CLS 0.20).
+   그래서 화면 자체(#mining)에 걸어 처음 그릴 때부터 같은 높이로 둔다. 다섯 탭 모두 같은 머리를 쓴다. */
+@media (max-width: 640px) {
+    #main-content #mining .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; margin-bottom: 8px; }
+    #main-content #mining .section-header > p { display: none; }
+    #main-content #mining .v-context { min-width: 0; max-width: 68%; margin: 0; }
+    #main-content #mining .v-context-part { padding-inline: 9px; }
+}
 /* 로드아웃은 함선을 고른 뒤 큰 머리를 접는다(.has-ship). 그때는 편집기 위 줄이 함선을 보여 주므로 단추도 함께 접힌다. */
 
 /* ---- U. 무역허브: 허브 안내가 먼저, 도구 바로가기(상단 메뉴와 같은 묶음)는 그 아래 ---------- */
@@ -11915,6 +11966,8 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
 .modal-card .leader-contact { color: var(--text-2); }
 .modal-card .leader-details-item strong { color: var(--accent-text); }
 #main-content .uex-candidate-card.is-selected :is(.uex-loc-badge, .uex-candidate-updated) { color: var(--text-2); }
+/* 수량 알약(재고 · 수요): '.uex-live-results span' 의 흐린 글자색을 물려받아 3.4~3.9:1 이었다. 고른 카드 · 고르지 않은 카드 모두 4.5:1 이상으로. */
+#main-content .uex-candidate-card .uex-candidate-quantity { color: var(--text-2); }
 /* 표 머리의 이름 없는 칸(막대 열)은 th 가 아니라 td 다: 머리 줄과 같은 면을 쓴다 */
 #main-content .gear-table thead td { border-top: 0; background: var(--surface-1); }
 
@@ -12248,9 +12301,9 @@ body.is-community-member .join-member-note {
 
 #main-content #streamers .section-content:has(.streamer-card:only-child) { max-width: 760px; }
 #main-content #schedule .section-content { max-width: 920px; margin-inline: auto; }
-#main-content #gallery .section-header { text-align: center; }
-#main-content #gallery .section-header p { margin-inline: auto; }
-#main-content #gallery .gallery-grid { margin-top: 28px; }
+/* 갤러리 제목은 다른 화면처럼 왼쪽에 둔다. 사진 칸도 같은 왼쪽 선에서 시작한다(가운데로 모으면 왼쪽 제목과 어긋난다). */
+#main-content #gallery .gallery-grid { margin-top: 28px; justify-content: start; }
+#main-content #gallery .gallery-grid:has(> .gallery-empty) { grid-template-columns: minmax(0, 1fr); }
 
 /* Use the available space for results until a detail pane is needed. */
 @media (min-width: 1001px) {

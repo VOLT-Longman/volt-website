@@ -896,7 +896,10 @@
         if (!linkedShipId || canonicalLoading() || canonicalLoadFailed()) return;
         const ship = getShipById(linkedShipId);
         linkedShipId = '';
-        if (ship && ship.id !== openShipId && window.VOLT_HELPER?.parseHash().section === 'ships') openShipModal(ship);
+        if (window.VOLT_HELPER?.parseHash().section !== 'ships') return;
+        if (ship && ship.id !== openShipId) openShipModal(ship);
+        // 함선 자료에 없는 번호다(잘못된 링크 · 목록에서 내린 함선). 주소는 이미 #ships 로 정리됐다: 없는 공지 링크처럼 알린다.
+        else if (!ship) showToast(i18nT('ships.missing', '함선DB에 없는 함선입니다.'));
     }
     // 상세 창이 닫혔다(main.js closeModal 이 알려 준다): 주소에서 함선을 지운다.
     // 뒤로 가기로 닫힐 때는 겹침 창 처리가 끝난 뒤의 주소에도 한 번 더 적는다.

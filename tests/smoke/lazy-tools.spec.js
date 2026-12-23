@@ -57,18 +57,81 @@ test('홈은 공지만 받고, 다른 자료는 쓰는 섹션·검색을 처음 
     expect(errors).toEqual([]);
 });
 
-test('홈 공개 모드: 함선 수 카드가 화면에 다가오면 함선 자료를 받아 수를 맞춘다', async ({ page }) => {
+// 운영진이 CMS 에서 숨긴 함선(hidden)은 수록 수에서 빠진다. 실제 사이트의 248(게임 자료) → 244(공개 목록)와 같은 상황을 만든다.
+const HIDDEN_SHIPS = ['anvil-ballista-dunestalker', 'anvil-ballista-snowblind', 'dragonfly-yellowjacket', 'nox-kue'];
+async function mockOpenGuestWithHiddenShips(page) {
     await mockApi(page, { loggedIn: false });
     await page.route('**/api/tool-access', (route) => route.fulfill({ json: { community: true, helpers: true } }));
-    let canonical = 0;
-    page.on('request', (request) => { if (new URL(request.url()).pathname === '/data/canonical/ships-canonical.json') canonical += 1; });
+    await page.route('**/api/ship-overrides', (route) => route.fulfill({ json: { items: HIDDEN_SHIPS.map((id) => ({ id, shipId: id, hidden: true })) } }));
+}
+const CANONICAL_PATH = '/data/canonical/ships-canonical.json';
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 1080 }]) {
+    test(`홈 공개 모드(${viewport.width}×${viewport.height}): 내려 보기 시작하면 함선 자료를 받아, 카드가 보이기 전에 수(숨긴 함선 제외)가 맞춰진다`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await mockOpenGuestWithHiddenShips(page);
+        let canonical = 0;
+        page.on('request', (request) => { if (new URL(request.url()).pathname === CANONICAL_PATH) canonical += 1; });
+        await gotoSection(page, '');
+        // 홈만 보는 동안에는 받지 않는다(첫 화면 경량화).
+        await page.waitForTimeout(1000);
+        expect(canonical).toBe(0);
+        const count = page.locator('[data-landing-count="ships"]');
+        const top = () => count.evaluate((node) => node.getBoundingClientRect().top);
+        // 조금만 내린다: 카드는 아직 화면 아래 300px 보다 멀다(예전에는 여기서 받지 않아, 다가간 뒤에 고정 숫자 248 이 244 로 바뀌었다).
+        await page.mouse.wheel(0, 120);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+        expect(await top()).toBeGreaterThan(viewport.height + 300);
+        await expect.poll(() => canonical).toBe(1);
+        await expect(count).toHaveText('244');
+        await expect(count).not.toBeInViewport();
+        // 카드까지 내려가도 다시 받지 않고, 수는 그대로다.
+        await count.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        expect(canonical).toBe(1);
+        await expect(count).toHaveText('244');
+        await expect.poll(() => page.evaluate(() => window.VOLT_TOOLS.shipName('avenger-titan'))).not.toBe('');
+    });
+}
+
+test('홈 공개 모드: 카드가 보이는 동안 수가 바뀌어도 카드와 옆 글자가 밀리지 않는다', async ({ page }) => {
+    // 카드로 바로 내려간 방문 + 늦게 오는 자료: 고정 숫자가 보이는 채로 수가 바뀐다.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockOpenGuestWithHiddenShips(page);
+    await page.route(`**${CANONICAL_PATH}`, async (route) => { await new Promise((resolve) => setTimeout(resolve, 900)); await route.fallback(); });
+    await page.addInitScript(() => {
+        window.__metricShift = 0;
+        new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+                if (entry.hadRecentInput) continue;
+                if ((entry.sources || []).some((source) => source.node?.nodeType === 1 && source.node.closest('.landing-card'))) window.__metricShift += entry.value;
+            }
+        }).observe({ type: 'layout-shift', buffered: true });
+    });
     await gotoSection(page, '');
+    const count = page.locator('[data-landing-count="ships"]');
+    await count.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(count).toBeInViewport();
+    await expect(count).toHaveText('248');
+    const box = (selector) => page.locator(selector).evaluate((node) => { const rect = node.getBoundingClientRect(); return [rect.x, rect.y + window.scrollY, rect.height].map(Math.round); });
+    const cardBefore = await box('.landing-card[href="#ships"]');
+    const labelBefore = await box('[data-i18n="landing.ships.metric"]');
+    await expect(count).toHaveText('244');
+    expect(await box('.landing-card[href="#ships"]')).toEqual(cardBefore);
+    expect(await box('[data-i18n="landing.ships.metric"]')).toEqual(labelBefore);
+    expect(await page.evaluate(() => window.__metricShift)).toBe(0);
+});
+
+test('다른 화면(FAQ)에서 내려 봐도 홈 카드 때문에 함선 자료를 받지 않는다', async ({ page }) => {
+    await mockOpenGuestWithHiddenShips(page);
+    let canonical = 0;
+    page.on('request', (request) => { if (new URL(request.url()).pathname === CANONICAL_PATH) canonical += 1; });
+    await gotoSection(page, '#faq');
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     await page.waitForTimeout(1000);
     expect(canonical).toBe(0);
-    await page.locator('[data-landing-count="ships"]').scrollIntoViewIfNeeded();
-    await expect.poll(() => canonical).toBe(1);
-    await expect.poll(() => page.locator('[data-landing-count="ships"]').textContent()).toBe('248');
-    await expect.poll(() => page.evaluate(() => window.VOLT_TOOLS.shipName('avenger-titan'))).not.toBe('');
 });
 
 test('도구 CSS 는 홈에서 받지 않고, 화면을 처음 그리기 전에 원래 순서 자리에 실린다', async ({ page }) => {

@@ -39,6 +39,27 @@ for (const section of ['ships', 'trade-planner', 'loadout']) {
     });
 }
 
+// 잠김 카드의 폭: 넓은 화면(1400px 이상)의 '본문 칸은 화면 폭 전체' 규칙이 커뮤니티 잠김 카드까지 넓혀서
+// 1440px 에서 1354px 가 됐었다(함대원 전용 화면의 잠김 카드는 760px). 어느 폭에서도 두 카드는 같은 자리 · 같은 폭이다.
+for (const viewport of [{ width: 390, height: 844 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+    test(`Guest: the community gate card is as wide as the fleet gate card at ${viewport.width}px`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        await mockApi(page, { loggedIn: false });
+        const box = async (section, selector) => {
+            await gotoSection(page, `#${section}`);
+            const gate = page.locator(`#${section} ${selector}`);
+            await expect(gate).toBeVisible();
+            const rect = await gate.boundingBox();
+            return { x: Math.round(rect.x), width: Math.round(rect.width) };
+        };
+        const fleet = await box('mining', '.helper-access.helper-gate-card');
+        expect(fleet.width).toBeLessThanOrEqual(760);
+        for (const section of ['ships', 'trade-planner', 'loadout']) {
+            expect(await box(section, '.community-gate'), `#${section}`).toEqual(fleet);
+        }
+    });
+}
+
 test('An unrelated role does not unlock the tools; role assignment opens the current tool without reloading', async ({ page }) => {
     await mockApi(page, { loggedIn: true, community: false, roles: ['대표이사'] });
     await gotoSection(page, '#loadout');

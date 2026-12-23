@@ -104,6 +104,30 @@ test.describe('공지: 열어 둔 공지가 주소에 남는다', () => {
     });
 });
 
+test.describe('함선 상세: 없는 함선 번호', () => {
+    for (const [lang, message] of [['ko', '함선DB에 없는 함선입니다.'], ['en', 'That ship is not in the ship database.']]) {
+        test(`없는 함선 번호(ship=)는 없는 공지처럼 알리고 주소에서 지운다 (${lang})`, async ({ page }) => {
+            const errors = trackConsoleErrors(page);
+            await page.addInitScript((value) => { try { if (!window.localStorage.getItem('volt-lang')) window.localStorage.setItem('volt-lang', value); } catch (_e) { /* 저장소가 막힌 쪽 */ } }, lang);
+            await mockApi(page);
+            await gotoSection(page, '#ships?ship=__no-such-ship__');
+            await expect(page.locator('.toast.visible')).toHaveText(message);
+            await expect.poll(() => hashNow(page)).toBe('#ships');
+            await expect(shipDialog(page)).toHaveCount(0);
+            await expect(page.locator('#ships-grid .ship-name-btn').first()).toBeVisible();
+            expect(errors).toEqual([]);
+        });
+    }
+
+    test('있는 함선 번호는 알림 없이 상세 창을 연다', async ({ page }) => {
+        await mockApi(page);
+        await gotoSection(page, '#ships?ship=avenger-titan');
+        await expect(shipDialog(page)).toBeVisible();
+        await expect.poll(() => hashNow(page)).toContain('ship=avenger-titan');
+        await expect(page.locator('.toast.visible')).toHaveCount(0);
+    });
+});
+
 test.describe('함선 상세: 닫은 뒤에도 앞으로 가기로 다시 열린다', () => {
     test('Esc 로 닫고 앞으로 → 같은 함선 상세, 제목에 함선 이름', async ({ page }) => {
         const errors = trackConsoleErrors(page);

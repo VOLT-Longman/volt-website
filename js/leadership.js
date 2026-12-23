@@ -53,7 +53,7 @@
     function renderLeaderAvatar(leader, decorative = false) {
         const avatarUrl = getLeaderAvatarUrl(leader);
         if (avatarUrl) {
-            return `<img class="leader-avatar leader-avatar-image" src="${escapeHtml(avatarUrl)}" alt="${decorative ? '' : `${escapeHtml(tx(leader, 'name') || 'Leader')} profile photo`}" loading="lazy" decoding="async">`;
+            return `<img class="leader-avatar leader-avatar-image" src="${escapeHtml(avatarUrl)}" alt="${decorative ? '' : `${escapeHtml(tx(leader, 'name') || 'Leader')} profile photo`}" width="128" height="128" loading="lazy" decoding="async">`;
         }
         // 아바타 배경은 CSS(charcoal + accent)로 통일한다. (브랜드 톤 정리)
         return `<div class="leader-avatar leader-avatar-fallback" aria-hidden="true">${escapeHtml(getLeaderInitial(leader))}</div>`;

@@ -10,7 +10,7 @@ test.describe('개인정보 안내', () => {
         const notice = page.locator('#privacy');
         await expect(notice).toBeInViewport();
         await expect(notice.locator('h3')).toHaveText('개인정보 안내');
-        await expect(notice.locator('.privacy-updated')).toHaveText('최종 업데이트: 2026-12-11');
+        await expect(notice.locator('.privacy-updated')).toHaveText('최종 업데이트: 2026-12-23');
         await expect(notice.locator('h4')).toHaveText(['로그인하지 않고 볼 때', 'Discord로 로그인하면', '멤버가 직접 남기는 자료', '어디에 두고, 누가 보나', '지우거나 사본을 받으려면']);
         await expect(notice).toContainText('삭제를 요청하기 전까지 보관합니다');
         await expect(notice).toContainText('운영진에게 요청해 주세요');
@@ -20,6 +20,25 @@ test.describe('개인정보 안내', () => {
         // 주소는 그대로 남고(모르는 주소 알림으로 지워지지 않는다) 운영정책 목록도 함께 있다.
         expect(new URL(page.url()).hash).toBe('#privacy');
         await expect(page.locator('#policy-list .policy-section').first()).toBeAttached();
+    });
+
+    // 2026-12-23 라이브 확인: 방문 통계 · 봇 확인 스크립트는 사이트 코드가 아니라 Cloudflare 가 넣는다. 안내문은 본 대로만 적는다.
+    test('Cloudflare 가 넣는 스크립트와 쿠키를 본 대로 적는다(쿠키 없이 집계한다는 단정은 없다)', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '#privacy');
+        const notice = page.locator('#privacy');
+        await expect(notice).toContainText('Cloudflare가 방문 수를 세는 스크립트와 자동 접속(봇)인지 확인하는 스크립트를 페이지에 직접 넣습니다.');
+        await expect(notice).toContainText('2026-12-23에 로그인하지 않고 열어 봤을 때 쿠키는 하나도 생기지 않았습니다.');
+        await expect(notice).toContainText('광고는 넣지 않았습니다. 이 사이트가 직접 남기는 쿠키는 로그인에 쓰는 쿠키뿐입니다.');
+        await expect(notice).toContainText('위에 적은 Cloudflare 스크립트 말고 다른 추적 도구는 넣지 않았습니다.');
+        await expect(notice).not.toContainText('쿠키 없이 집계');
+        await expect(notice).not.toContainText('광고나 다른 추적 도구는 넣지 않았습니다');
+        // 어색하던 두 문장도 쉬운 말로 바꿨다.
+        await expect(notice).toContainText('함대 역할이 하나도 없으면');
+        await expect(notice).not.toContainText('모두 없는 것으로 확인되면');
+        await expect(notice).not.toContainText('로그인한 적이 있다는 표시 쿠키');
+        // 저장소의 페이지에는 방문 통계 태그가 없다(라이브에서 Cloudflare 가 붙인다).
+        expect(await page.locator('script[src*="cloudflareinsights"], script[data-cf-beacon]').count()).toBe(0);
     });
 
     test('바닥글 링크로 다른 화면에서 개인정보 안내로 간다', async ({ page }) => {
@@ -37,8 +56,11 @@ test.describe('개인정보 안내', () => {
         await gotoSection(page, '#privacy');
         const notice = page.locator('#privacy');
         await expect(notice.locator('h3')).toHaveText('Privacy notice');
-        await expect(notice.locator('.privacy-updated')).toHaveText('Last updated: 2026-12-11');
+        await expect(notice.locator('.privacy-updated')).toHaveText('Last updated: 2026-12-23');
         await expect(notice).not.toContainText(/[가-힣]/);
+        await expect(notice).toContainText('Cloudflare, which serves this site, adds its own scripts to each page');
+        await expect(notice).toContainText('The only cookies this site sets itself are the ones used for signing in.');
+        await expect(notice).not.toContainText('without cookies');
         await expect(page.locator('.footer a[href="#privacy"]')).toHaveText('Privacy notice');
         await ctx.close();
     });

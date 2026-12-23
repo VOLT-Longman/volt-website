@@ -1304,7 +1304,7 @@ function renderGalleryUpload(item) {
   const fileNames = state.galleryFiles.length
     ? state.galleryFiles.map((file) => escapeHtml(file.name)).join(', ')
     : '선택한 파일 없음';
-  return `<section class="gallery-upload-panel"><h3>이미지 업로드 <span class="req" aria-hidden="true">필수</span></h3><p>JPG, PNG, WEBP · 권장 비율 16:9 · 권장 해상도 1920×1080 이상 · 파일당 10MB 이하</p><p class="upload-multi-hint" hidden>여러 파일을 선택하면 제목에 번호가 자동으로 붙습니다. (예: 제목 1, 제목 2)</p><div class="gallery-preview" id="gallery-preview">${previews}</div><label>이미지 선택<input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="field-error-imageUrl"></label><span class="field-error" id="field-error-imageUrl"></span><div class="upload-actions"><span id="upload-file-name">${fileNames}</span></div><div class="upload-progress" id="upload-progress" aria-live="polite"></div></section>`;
+  return `<section class="gallery-upload-panel"><h3>이미지 업로드 <span class="req" aria-hidden="true">필수</span></h3><p>JPG, PNG, WEBP · 권장 비율 16:9 · 권장 해상도 1920×1080 이상 · 파일당 10MB 이하 · 올릴 때 긴 쪽 2000px 이하 WebP로 줄여 저장합니다</p><p class="upload-multi-hint" hidden>여러 파일을 선택하면 제목에 번호가 자동으로 붙습니다. (예: 제목 1, 제목 2)</p><div class="gallery-preview" id="gallery-preview">${previews}</div><label>이미지 선택<input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="field-error-imageUrl"></label><span class="field-error" id="field-error-imageUrl"></span><div class="upload-actions"><span id="upload-file-name">${fileNames}</span></div><div class="upload-progress" id="upload-progress" aria-live="polite"></div></section>`;
 }
 
 function renderShipForm(item) {
@@ -1669,12 +1669,17 @@ async function saveGalleryWithUploads() {
   if (editing && files.length > 1) throw new Error('기존 갤러리 항목을 수정할 때는 이미지 한 장만 선택해 주세요.');
   const progress = $('#upload-progress');
   const results = [];
+  // 올리기 전에 줄인 용량(원본 합계 → 올린 합계). 저장 결과 글에 함께 보여 준다.
+  let sizeBefore = 0;
+  let sizeAfter = 0;
   for (let index = 0; index < files.length; index += 1) {
     const file = files[index];
     const uploaded = [];
     try {
       progress.textContent = `${index + 1}/${files.length} 업로드 중: ${file.name}`;
-      const original = await uploadAsset(file);
+      validateImageFile(file);
+      const prepared = await prepareImageForUpload(file, 'photo');
+      const original = await uploadAsset(prepared.file);
       uploaded.push(original);
       let thumbnail = original;
       const thumbnailFile = await makeGalleryThumbnail(file);
@@ -1686,6 +1691,8 @@ async function saveGalleryWithUploads() {
       if (editing) payload.expectedUpdatedAt = editing.updatedAt ?? '';
       const saved = await savePayload(payload, 'gallery', editing);
       results.push({ file, ok: true, item: saved.item });
+      sizeBefore += prepared.originalSize;
+      sizeAfter += prepared.size;
     } catch (error) {
       const cleanupErrors = await cleanupUploadedAssets(uploaded);
       results.push({ file, ok: false, error: error.message, cleanupErrors });
@@ -1706,7 +1713,8 @@ async function saveGalleryWithUploads() {
   state.dirty = failures.length > 0;
   const failureDetails = failures.map((item) => `${item.file.name}: ${item.error}`).join(' / ');
   const cleanupFailed = failures.some((item) => item.cleanupErrors.length);
-  setFormMessage(`업로드 결과: 성공 ${success}건, 실패 ${failures.length}건.${failures.length ? ` 실패한 파일은 선택 상태로 남아 있습니다. ${failureDetails}` : ''}${cleanupFailed ? ' 실패한 항목의 이미지 정리에도 실패했습니다. 관리자에게 문의해 주세요.' : ''}`, failures.length ? 'error' : 'success');
+  const sizeNote = sizeAfter < sizeBefore ? ` 사진 용량: ${window.VOLT_IMAGE_RESIZE.formatBytes(sizeBefore)} → ${window.VOLT_IMAGE_RESIZE.formatBytes(sizeAfter)}(올리기 전에 줄였습니다).` : '';
+  setFormMessage(`업로드 결과: 성공 ${success}건, 실패 ${failures.length}건.${sizeNote}${failures.length ? ` 실패한 파일은 선택 상태로 남아 있습니다. ${failureDetails}` : ''}${cleanupFailed ? ' 실패한 항목의 이미지 정리에도 실패했습니다. 관리자에게 문의해 주세요.' : ''}`, failures.length ? 'error' : 'success');
   if (success && !failures.length) showToast(`사진 ${success}장을 저장했습니다.`);
   if (progress) progress.textContent = '';
 }
@@ -1744,6 +1752,84 @@ async function cleanupAbandonedUploads() {
     } catch {
       // 연결 오류가 나면 키를 보존해 다음 이동·로그아웃 시 다시 정리한다.
     }
+  }
+}
+
+// 올리기 전에 브라우저에서 사진을 줄이고 WebP 로 다시 만든다(서버는 받은 파일을 그대로 저장한다).
+// use: 'avatar'(운영진 사진 · 협력함대 로고, 긴 쪽 512px) | 'photo'(갤러리, 긴 쪽 2000px). 작은 사진은 키우지 않는다.
+// 브라우저가 WebP 를 못 만들거나, 다시 만든 파일이 더 크거나, 움직이는 WebP · PNG 이거나,
+// 줄일 필요가 없는 작은 파일이거나, canvas 가 그림을 제대로 돌려주지 않는 브라우저면 원본을 그대로 돌려준다.
+let canvasProbe = null;
+
+// canvas 읽기를 막는 브라우저(지문 방지 설정 · 확장 프로그램)는 오류 없이 빈 그림을 돌려준다.
+// 시험 색을 칠해 WebP 로 만들고 다시 읽어, 칠한 색이 돌아오는지 한 번만 확인한다.
+function canvasReadsBackFaithfully() {
+  if (canvasProbe) return canvasProbe;
+  canvasProbe = (async () => {
+    let decoded;
+    try {
+      const resize = window.VOLT_IMAGE_RESIZE;
+      const [red, green, blue] = resize.PROBE_COLOR;
+      const source = document.createElement('canvas');
+      source.width = 16;
+      source.height = 16;
+      const sourceContext = source.getContext('2d');
+      sourceContext.fillStyle = `rgb(${red}, ${green}, ${blue})`;
+      sourceContext.fillRect(0, 0, 16, 16);
+      const blob = await new Promise((resolve) => source.toBlob(resolve, 'image/webp', resize.WEBP_QUALITY));
+      if (!blob || blob.type !== 'image/webp') return false;
+      decoded = await createImageBitmap(blob);
+      if (decoded.width !== 16 || decoded.height !== 16) return false;
+      const check = document.createElement('canvas');
+      check.width = 16;
+      check.height = 16;
+      const checkContext = check.getContext('2d');
+      checkContext.drawImage(decoded, 0, 0);
+      return resize.probeMatches(checkContext.getImageData(0, 0, 16, 16).data);
+    } catch {
+      return false;
+    } finally {
+      decoded?.close();
+    }
+  })();
+  return canvasProbe;
+}
+
+async function prepareImageForUpload(file, use) {
+  const resize = window.VOLT_IMAGE_RESIZE;
+  const original = { file, changed: false, originalSize: file.size, size: file.size };
+  if (!resize || typeof createImageBitmap !== 'function') return original;
+  let image;
+  try {
+    if (file.type === 'image/webp' && resize.isAnimatedWebp(new Uint8Array(await file.slice(0, 32).arrayBuffer()))) return original;
+    if (file.type === 'image/png' && resize.isAnimatedPng(new Uint8Array(await file.slice(0, 262144).arrayBuffer()))) return original;
+    // Decode the file directly: blob: image URLs are blocked by our CSP.
+    image = await createImageBitmap(file);
+    const target = resize.fitWithin(image.width, image.height, resize.maxEdgeFor(use));
+    if (!target || resize.isAlreadySmall(target, file.size)) return original;
+    if (!(await canvasReadsBackFaithfully())) return original;
+    const canvas = document.createElement('canvas');
+    canvas.width = target.width;
+    canvas.height = target.height;
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(image, 0, 0, target.width, target.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', resize.WEBP_QUALITY));
+    if (resize.shouldKeepOriginal(file.size, blob)) return original;
+    return {
+      file: new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.webp`, { type: 'image/webp' }),
+      changed: true,
+      originalSize: file.size,
+      size: blob.size,
+      originalWidth: image.width,
+      originalHeight: image.height,
+      width: target.width,
+      height: target.height
+    };
+  } catch {
+    return original;
+  } finally {
+    image?.close();
   }
 }
 
@@ -2095,7 +2181,11 @@ async function handleImageFieldUpload(input) {
   state.formRevision += 1;
   try {
     if (status) status.textContent = '업로드 중…';
-    const asset = await uploadAsset(file);
+    validateImageFile(file);
+    // 이 칸들(운영진 사진 · 협력함대 사진/로고)은 화면에서 작은 칸에만 쓰인다.
+    const prepared = await prepareImageForUpload(file, 'avatar');
+    const sizeChange = window.VOLT_IMAGE_RESIZE?.describeChange(prepared);
+    const asset = await uploadAsset(prepared.file);
     const imageUrl = asset.imageUrl;
     if (urlInput?.isConnected && input.isConnected) {
       state.unsavedUploads.set(asset.key, imageUrl);
@@ -2105,7 +2195,7 @@ async function handleImageFieldUpload(input) {
     } else {
       await cleanupUploadedAssets([asset]);
     }
-    if (status) status.textContent = '업로드 완료';
+    if (status) status.textContent = sizeChange ? `업로드 완료 · 올리기 전에 줄였습니다: ${sizeChange}` : `업로드 완료 · 원본 그대로 올렸습니다(${window.VOLT_IMAGE_RESIZE?.formatBytes(file.size) || ''})`;
   } catch (error) {
     if (status) status.textContent = error.message || '업로드에 실패했습니다.';
   } finally {

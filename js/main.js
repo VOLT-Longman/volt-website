@@ -495,7 +495,7 @@
         }
         container.innerHTML = data.gallery.map((item) => `
             <button class="gallery-item reveal" type="button" data-gallery-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(tx(item, 'title'))} ${escapeHtml(item.date)} ${escapeHtml(i18nT('gallery.viewLarger', '크게 보기'))}">
-                <img src="${escapeHtml(item.thumb || item.src)}" alt="${escapeHtml(tx(item, 'title'))}" loading="lazy" decoding="async">
+                <img src="${escapeHtml(item.thumb || item.src)}" alt="${escapeHtml(tx(item, 'title'))}" width="640" height="360" loading="lazy" decoding="async">
                 <span class="gallery-item-overlay">
                     <span class="gallery-item-title">${escapeHtml(tx(item, 'title'))}</span>
                     <span class="gallery-item-meta">${escapeHtml(item.date)}</span>
@@ -1314,7 +1314,7 @@
     function renderPartnerFleetImage(fleet, name) {
         const imageUrl = fleet.photoUrl || fleet.imageUrl || fleet.logoUrl || '';
         if (imageUrl) {
-            return `<img class="partner-fleet-logo partner-fleet-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" loading="lazy" decoding="async">`;
+            return `<img class="partner-fleet-logo partner-fleet-image" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(name)}" width="128" height="128" loading="lazy" decoding="async">`;
         }
         return `<span class="partner-fleet-logo-fallback" aria-hidden="true">${escapeHtml(getPartnerFleetInitials(name))}</span>`;
     }
@@ -1394,18 +1394,29 @@
         loadCmsContent(false, Object.keys(CMS_COLLECTIONS)).catch((error) => { console.warn('CMS content refresh failed', error); });
         loadShipData();
     }
-    // 홈의 "함선 N척 수록" 카드: 화면에 다가올 때 함선 자료를 받는다(첫 그리기 뒤로 미룬다).
+    // 홈의 "함선 N척 수록" 카드: 함선 자료를 받아 수를 맞춘다(첫 그리기 뒤로 미룬다. 홈만 보고 떠나는 방문은 받지 않는다).
+    // 카드가 화면에 다가올 때뿐 아니라 홈에서 처음 내려 보기 시작할 때 받는다: 넓은 화면에서는 카드가 첫 화면에서 600px 넘게 아래라
+    // 다가온 뒤에 받으면 index.html 의 고정 숫자(248)가 먼저 보였다가 공개 목록 수(운영진이 숨긴 함선 제외)로 바뀌었다.
     function watchLandingShipCount() {
         const card = document.querySelector('[data-landing-count="ships"]');
         if (!card) return;
         if (typeof IntersectionObserver !== 'function') { loadShipData(); return; }
-        const observer = new IntersectionObserver((entries) => {
-            if (!entries.some((entry) => entry.isIntersecting)) return;
+        let requested = false;
+        const request = () => {
+            if (requested) return;
+            requested = true;
             observer.disconnect();
+            window.removeEventListener('scroll', onScroll);
             // 공개 정책·로그인 확인 전이면 ensureCanonicalShips 가 받지 않는다. 그때는 applyCommunityGates 가 다시 부른다.
             loadShipData();
+        };
+        // 홈이 켜져 있을 때의 스크롤만 센다(다른 화면에서는 카드가 숨어 있다).
+        const onScroll = () => { if (card.offsetParent !== null && window.scrollY > 0) request(); };
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) request();
         }, { rootMargin: '300px 0px' });
         observer.observe(card);
+        window.addEventListener('scroll', onScroll, { passive: true });
     }
 
     // 본문이 index.html 에 있는 탭(함선DB·무역플래너): 화면 파일을 받는 동안 본문을 가리고(css/styles.css [data-tool-loading])
