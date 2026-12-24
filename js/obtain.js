@@ -66,6 +66,7 @@
             lootBasis: '게임 파일 기준 · 확률은 게임 자료에 없음 · 위치는 일부만 확인',
             lootNpcNote: 'NPC 소지품은 쓰러진 NPC나 시신을 뒤질 때 나오는 물건입니다. NPC가 입고 든 장비는 여기에 넣지 않았습니다.',
             lootMissing: '게임 파일의 전리품 표에서 이 물건을 찾지 못했습니다.', lootFailed: '전리품 자료를 불러오지 못했습니다.',
+            lootMissingBuild: '게임 빌드 {build}의 전리품 표에서 이 물건을 찾지 못했습니다. 지금 게임과 다를 수 있습니다.',
         },
         en: {
             title: 'How to obtain', titleItem: 'How to obtain the crafted item', usedTitle: 'Used by',
@@ -94,6 +95,7 @@
             lootBasis: 'From the game files · drop chances are not in the game data · locations are only partly known',
             lootNpcNote: 'NPC loot is what you find when you search a downed NPC or a body. Equipment the NPC wears or carries is not included.',
             lootMissing: 'This item was not found in the loot tables of the game files.', lootFailed: 'Could not load the loot data.',
+            lootMissingBuild: 'This item was not found in the loot tables of game build {build}. The current game may differ.',
         },
     };
     const t = H.translator(TEXT);
@@ -380,8 +382,11 @@
         if (ids.length && lootState === 'loading') {
             chips.push(el('span', { class: 'v-chip obtain-chip is-static is-waiting', 'data-obtain-way': 'loot', role: 'status' }, chipBody(t('loot'), t('lootWaiting'))));
         } else if (ids.length && lootState === 'error') lootLine = t('lootFailed');
-        else if (drop && !drop.families.length) lootLine = t('lootMissing');
-        else if (drop) {
+        else if (drop && !drop.families.length) {
+            // 전리품 표만 다른 빌드로 남아 있으면 "없다"로 읽히지 않게 그 빌드를 적는다.
+            const build = lootIndex.gameVersion !== index.gameVersion && lootIndex.gameVersion;
+            lootLine = build ? t('lootMissingBuild', { build }) : t('lootMissing');
+        } else if (drop) {
             const foldKey = `${key}:loot`;
             const chip = el('button', { type: 'button', class: 'v-chip obtain-chip', 'data-obtain-way': 'loot', 'aria-expanded': String(folds.has(foldKey)), title: t('lootToggle') }, chipBody(t('loot'), t('lootFact', { n: H.num(drop.families.length) })));
             chip.addEventListener('click', () => {

@@ -120,6 +120,25 @@ test('전리품 표에 없는 부품은 "찾지 못했습니다"라고만 적고
     await expect(block.locator('[data-obtain-way="loot"]')).toHaveCount(0);
 });
 
+test('전리품 표의 게임 빌드가 다른 자료와 다르면 "찾지 못했습니다"에 그 빌드를 적는다', async ({ page }) => {
+    await setup(page);
+    const { gameVersion } = require('../../data/obtain/index.json');
+    const saved = require('../../data/loot/index.json');
+    expect(saved.gameVersion).toBe(gameVersion);
+    let build = '4.10.201.48085';
+    await page.route('**/data/loot/index.json*', (route) => route.fulfill({ json: { ...saved, gameVersion: build, items: {} } }));
+    const line = page.locator('.gear-detail .obtain .obtain-note', { hasText: /찾지 못했습니다|not found/ });
+    await gotoSection(page, '#gear?item=behr_rifle_ballistic_03');
+    await expect(line).toHaveText(/게임 빌드 4\.10\.201\.48085의 전리품 표에서 이 물건을 찾지 못했습니다\. 지금 게임과 다를 수 있습니다\.$/);
+    await page.evaluate(() => localStorage.setItem('volt-lang', 'en'));
+    await page.reload();
+    await expect(line).toHaveText(/This item was not found in the loot tables of game build 4\.10\.201\.48085\. The current game may differ\.$/);
+    // 같은 빌드면 예전 문장 그대로다
+    build = gameVersion;
+    await page.reload();
+    await expect(line).toHaveText(/This item was not found in the loot tables of the game files\.$/);
+});
+
 test('휴대폰 · 영어 (Karna): 칩과 목록이 화면 안에 들어오고 영어 기준 안내가 나온다', async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await setup(page, { viewport: PHONE, lang: 'en' });
