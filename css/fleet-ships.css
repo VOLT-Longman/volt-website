@@ -1,12 +1,9 @@
 /* 함대 보유 함선 (#fleet-ships)과 일정의 작전 배치 — js/fleet-ships.js · js/event-deploy.js 가 그린다 (wave2b:roster).
    버튼 · 입력 · 빈 상태의 모양은 공용 층(.v-btn · .v-field · .v-empty)이 정한다. 여기에는 배치와 이 화면만의 표시만 둔다. 색 · 크기는 토큰만 쓴다. */
 
-#fleet-ships { --section-measure: 1080px; }
 .fleet-ships-app {
     display: grid;
     gap: var(--space-5);
-    max-width: 1080px;
-    margin-inline: auto;
     min-width: 0;
 }
 .fleet-ships-app p { margin: 0; }

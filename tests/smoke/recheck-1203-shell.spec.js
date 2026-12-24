@@ -274,7 +274,8 @@ test('재점검 2차 N22: 읽는 화면의 제목은 본문과 같은 자리에�
     // 소개 · 가입: 사진 옆 제목도 아래 본문 칸의 왼쪽 끝에서 시작한다.
     await page.setViewportSize(PC);
     await gotoSection(page, '#about');
-    expect(Math.abs(await left(page, '#about .section-header h2') - await left(page, '#about .about-intro'))).toBeLessThanOrEqual(1);
+    // 1024~1599px 에서는 소개 글이 머리 오른쪽 칸에 놓이므로, 아래 본문 줄(역할 카드)과 사진의 왼쪽 끝으로 잰다.
+    for (const body of ['#about-grid', '#about .fleet-section-photo']) expect(Math.abs(await left(page, '#about .section-header h2') - await left(page, body)), body).toBeLessThanOrEqual(1);
     await gotoSection(page, '#join');
     expect(Math.abs(await left(page, '#join .section-header h2') - await left(page, '#join-steps'))).toBeLessThanOrEqual(1);
 });

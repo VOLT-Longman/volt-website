@@ -119,8 +119,8 @@ test.describe('개인정보 안내', () => {
                 widestLine: Math.max(...[...document.querySelectorAll('#privacy li')].map((item) => item.getBoundingClientRect().width)) / fontSize };
         });
         expect(edges.notice).toBe(edges.list);
-        // 폭은 읽는 칸(900px) 그대로다: 화면 폭만큼 늘어나 오른쪽이 비지 않는다.
-        expect(edges.noticeRight - edges.notice).toBe(900);
+        // 폭은 읽는 칸(--page-read: 920px) 그대로다: 화면 폭만큼 늘어나 글 줄이 길어지지 않는다.
+        expect(edges.noticeRight - edges.notice).toBe(920);
         expect(edges.listRight).toBeGreaterThan(edges.noticeRight);
         // 한글 한 글자 폭은 글자 크기와 거의 같다: 한 줄이 80자를 넘지 않는다.
         expect(edges.widestLine).toBeLessThanOrEqual(80);

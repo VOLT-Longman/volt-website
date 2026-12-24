@@ -1,12 +1,10 @@
 /* 공식·외부 도구 (#links) — js/links.js 가 그리는 읽는 화면. 배치와 이 화면만의 카드 모양만 둔다. 색·크기는 토큰만 쓴다. */
 
-/* 읽는 화면: 머리(제목)와 본문을 같은 폭(920px)에 맞춘다. 머리는 공용 층이 --section-measure 로 맞춘다. */
-#links { --section-measure: 920px; }
+/* 읽는 화면: 제목과 본문이 같은 왼쪽 끝에서 시작하고, 본문은 읽는 폭(--page-read)까지만 넓어진다. */
 .links-app {
     display: grid;
     gap: var(--space-8);
-    max-width: 920px;
-    margin-inline: auto;
+    max-width: var(--page-read);
 }
 
 .links-app .links-notice {
@@ -78,9 +76,15 @@
     padding: 0;
     list-style: none;
 }
+/* 넓은 화면(1600px 이상)은 정책 · 연혁처럼 카드를 여러 칸으로 펼친다. 글로 된 안내만 읽는 폭에 남는다. */
+@media (min-width: 1600px) {
+    .links-app { max-width: none; }
+    .links-app .links-list { grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr)); align-items: start; }
+    .links-app :is(.links-notice, .links-guide) { max-width: var(--page-read); }
+}
 .links-app .links-card,
 .links-app .links-guide {
-    border: 1px solid var(--line-1);
+    border: 1px solid transparent;
     border-radius: var(--radius-card);
     background: var(--surface-2);
 }
@@ -98,8 +102,8 @@
 .links-app .links-card-title {
     min-width: 0;
     margin: 0;
-    font-size: 17px;
-    font-weight: 600;
+    font-size: var(--text-panel-title);
+    font-weight: var(--weight-bold);
     line-height: 1.3;
 }
 /* 이름 링크: 누르는 자리는 44px, 글자는 밑줄로 링크임을 알린다(색만 쓰지 않는다). */

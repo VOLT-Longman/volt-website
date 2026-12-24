@@ -177,7 +177,7 @@ test('C10: 고정 공지가 있으면 "고정 공지만" 단추가 보인다', a
     await expect(page.locator('#notices-list .notice-card')).toHaveCount(1);
 });
 
-test('B03·B06·B07: 협력함대 로고는 잘리지 않고, 정책은 가운데 한 칸이며 링크 복사 단추는 누르기 쉽다', async ({ page }) => {
+test('B03·B06·B07: 협력함대 로고는 잘리지 않고, 정책은 읽는 폭 한 칸이며 링크 복사 단추는 누르기 쉽다', async ({ page }) => {
     await mockApi(page);
     await page.route('**/api/partner-fleets', route => route.fulfill({ json: { items: [{ id: 'p1', name: 'Partner', description: '설명', logoUrl: '/assets/images/VOLT_logo.webp' }] } }));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -188,7 +188,7 @@ test('B03·B06·B07: 협력함대 로고는 잘리지 않고, 정책은 가운�
     await gotoSection(page, '#policy');
     const section = page.locator('#policy-list .policy-section').first();
     await expect(section).toBeVisible();
-    expect((await section.boundingBox()).width).toBeLessThanOrEqual(900);
+    expect((await section.boundingBox()).width).toBeLessThanOrEqual(920);
     const copy = page.locator('.policy-anchor-copy').first();
     await expect(copy).toHaveAttribute('title', '링크 복사');
     const box = await copy.boundingBox();
