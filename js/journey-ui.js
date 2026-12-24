@@ -233,11 +233,11 @@
         }
         function renderTradeControls() {
             const root = document.querySelector('.journey-trade-controls'); if (!root) return;
-            root.replaceChildren();
+            root.replaceChildren(); shownBudget = state.budget;
             const modeLabel = el('label', tr('거래 방식', 'Trade mode'), 'journey-mode');
             const mode = el('select'); mode.id = 'journey-trade-mode';
             for (const [value, ko, en] of [['buy', '사서 운송', 'Buy and haul'], ['sell', '이미 가진 상품 판매', 'Sell cargo already held']]) { const option = el('option', tr(ko, en)); option.value = value; mode.append(option); }
-            mode.value = state.mode; mode.addEventListener('change', () => { update({ mode: mode.value }); renderTrade(); }); modeLabel.append(mode); root.append(modeLabel);
+            mode.value = state.mode; mode.addEventListener('change', () => { update({ mode: mode.value }); recalculate(); }); modeLabel.append(mode); root.append(modeLabel);
             // 가격 기준은 한 번 왕복 · 여러 곳 돌기 · 시세와 같은 목록에서 고른다. 바꾸면 후보 순서와 '오래됨' 표시도 다시 그린다.
             const ageLabel = el('label', tr('가격 기준', 'Price age'));
             const ageInput = el('select'); ageInput.id = 'journey-price-age';
@@ -290,16 +290,27 @@
                     root.append(cell);
                     continue;
                 } else {
-                    input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('직접 입력', 'Enter amount');
-                    input.addEventListener('input', () => { const value = calc.amount(input.value); update({ [key]: input.validity.valid ? value : null }); renderTrade(); });
+                    input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('비우면 최대', 'Empty = maximum');
+                    // 빈칸은 '실을 수 있는 만큼'이다. 읽을 수 없는 값은 빈칸으로 보지 않는다: 예산 칸처럼 알려 주고 앞의 값을 그대로 쓴다.
+                    const error = el('small', undefined, 'journey-budget-error'); error.id = 'journey-quantity-error'; error.setAttribute('role', 'alert'); error.hidden = true;
+                    input.setAttribute('aria-describedby', error.id);
+                    input.addEventListener('input', () => {
+                        const bad = !input.validity.valid;
+                        if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+                        error.hidden = !bad; error.textContent = bad ? tr('0~100,000 사이의 숫자로 적어 주세요. 계산은 바꾸지 않았습니다.', 'Enter a number from 0 to 100,000. The plan was not changed.') : '';
+                        if (!bad) { update({ [key]: calc.amount(input.value) }); recalculate(); }
+                    });
+                    label.append(input, error);
                 }
-                label.append(input); root.append(label);
+                root.append(label);
             }
             root.append(button(tr('가능한 양 채우기', 'Fill available capacity'), () => {
-                const capacity = calc.amount(document.getElementById('logistics-cargo')?.value);
-                update({ quantity: capacity }); document.getElementById('journey-quantity').value = capacity ?? ''; renderTrade();
+                const capacity = calc.amount(document.getElementById('logistics-cargo')?.value) || null, field = document.getElementById('journey-quantity');
+                field.value = capacity ?? ''; field.dispatchEvent(new Event('input'));
             }));
         }
+        // 계획의 선택이 바뀌면 후보(js/uex-panel.js)를 같은 값으로 다시 계산한다. 그 끝에서 이 계획도 다시 그려진다(tradeSelection). 후보가 없으면 계획만 그린다.
+        function recalculate() { if (core.tradeModel) window.VOLT_UEX_PANEL?.refreshForPlannerInputs?.(); else renderTrade(); }
         // 예산 글자 → 수. 빈칸은 null(제한 없음), 읽을 수 없거나 너무 크면 undefined.
         function readBudget(text) {
             const parse = window.VOLT_HELPER?.parseMoney;
@@ -308,9 +319,13 @@
         }
         function budgetText(value) { return value === null || value === undefined ? '' : Number(value).toLocaleString('en-US'); }
         // 다른 화면에서 예산을 바꾸면 이 화면의 입력 칸과 계산도 따라온다(입력 중인 칸은 건드리지 않는다).
+        // 읽을 수 없는 글과 그 안내는 예산이 실제로 바뀔 때까지 남긴다: 함선이나 가격 기준만 바뀌었는데 칸을 비우면 '제한 없음'을 고른 것처럼 보인다.
+        let shownBudget = null;
         function syncBudget() {
             const input = document.getElementById('journey-budget');
-            if (input && document.activeElement !== input) { input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); const error = document.getElementById('journey-budget-error'); if (error) error.hidden = true; }
+            const keep = input?.hasAttribute('aria-invalid') && state.budget === shownBudget;
+            shownBudget = state.budget;
+            if (input && !keep && document.activeElement !== input) { input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); const error = document.getElementById('journey-budget-error'); if (error) error.hidden = true; }
             if (input) renderTrade();
             if (contextPanel?.hasAttribute('data-open')) fillContext();
         }
@@ -435,7 +450,8 @@
                 [tr('판매', 'Sell'), formatLocation(model.bestSell)],
             ]) { const li = el('li'); li.append(el('span', title), el('strong', detail)); steps.append(li); }
             root.append(steps);
-            const statuses = { unavailable: ['사는 값 또는 파는 값 자료가 없습니다.', 'Buy or sell prices are unavailable.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], quantity: ['함선 화물량과 실제 운송할 양을 입력하세요.', 'Enter cargo capacity and the quantity to transport.'], budget: ['사서 운송할 때는 예산을 입력하세요.', 'Enter a budget before buying cargo.'] };
+            const statuses = { unavailable: ['사는 값 또는 파는 값 자료가 없습니다.', 'Buy or sell prices are unavailable.'], unreadable: ['운송할 양이나 예산을 읽지 못해 계산을 보류합니다.', 'Calculation paused: the quantity or budget could not be read.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], hold: ['운송 함선을 고르거나 화물량(SCU)을 입력하세요.', 'Choose a transport ship or enter a cargo amount (SCU).'] };
+            const notes = calc.tradeNotes(result, number);
             if (result.status !== 'ok') root.append(note(...statuses[result.status]));
             else {
                 const stats = el('dl', undefined, 'journey-totals');
@@ -443,10 +459,12 @@
                     if (state.mode === 'sell' && value === null) continue;
                     const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)}${NBSP}${unit}`)); stats.append(entry);
                 } root.append(stats);
-                if (result.limited) root.append(note('예산·화물량·보고된 재고와 수요에 맞춰 수량을 줄였습니다.', 'Quantity was reduced to fit budget, capacity and reported stock/demand.'));
+                if (notes.why) root.append(note(...notes.why));
+                if (!result.selling && result.budget === null) root.append(note('예산을 정하지 않아 돈으로 수량을 줄이지 않았습니다.', 'No budget set, so quantities are not limited by money.'));
                 if (state.mode === 'sell') root.append(note('구매 원가를 모르므로 이익이 아닌 판매 금액만 표시합니다.', 'Only sale value is shown; profit requires a known acquisition cost.'));
             }
-            root.append(note(`UEX 시세·재고 제보 · 재고 ${number(result.stock)} / 수요 ${number(result.demand)}${NBSP}SCU. —는 자료 없음입니다. 실제 거래 가능량을 보장하지 않습니다.`, `UEX price/stock reports · stock ${number(result.stock)} / demand ${number(result.demand)}${NBSP}SCU. — means unknown. Availability is not guaranteed.`));
+            if (notes.full) root.append(note(...notes.full));
+            root.append(note(...notes.source));
             root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 예산을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
             const actions = el('div', undefined, 'journey-links');
             if (model.bestSell?.id_terminal) actions.append(button(tr('판매한 곳에서 다음 운송 찾기', 'Find next cargo at destination'), () => nextCargo(model.bestSell)));
@@ -481,7 +499,7 @@
         async function openRoute({ shipId, budget, quantity, commodityId, buyTerminal, sellTerminal }) {
             if (shipId && window.VOLT_TOOLS?.canPlan?.(shipId)) window.VOLT_TOOLS.open('planner', shipId);
             else window.VOLT_APP?.showSection?.('trade-planner');
-            update({ budget, quantity, commodityId, buyTerminal, sellTerminal, mode: 'buy' });
+            update({ budget, quantity, commodityId, buyTerminal, sellTerminal, buyPicked: true, sellPicked: true, mode: 'buy' });
             renderTradeControls();
             const found = await (await uexPanel())?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });
             if (!found) core.deps.toast?.(tr('이 상품의 시세를 불러오지 못했습니다.', 'Prices for this commodity could not be loaded.'));

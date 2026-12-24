@@ -239,6 +239,8 @@
     .journey-steps { grid-template-columns: minmax(0, 1fr); }
     .journey-steps li { grid-template-columns: 54px minmax(0, 1fr); }
     .journey-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* 20px 이면 "4,993,872 aUEC" 같은 금액이 좁은 휴대폰(375px 이하)에서 단위 한가운데서 끊긴다. */
+    .journey-totals dd { font-size: var(--text-body); }
     .journey-materials { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -7225,7 +7227,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .ledger-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 720px; }
 .ledger-table th, .ledger-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; background: var(--color-bg-card); }
 .ledger-table thead th { color: var(--color-text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-.ledger-table td small { display: block; color: var(--color-text-tertiary); font-size: 11px; margin-top: 2px; }
+.ledger-table td small, .ledger-mobile-card dd small { display: block; color: var(--color-text-tertiary); font-size: 11px; margin-top: 2px; }
 .ledger-commodity { font-weight: 700; color: var(--color-text-primary); }
 .ledger-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ledger-qty-edit {

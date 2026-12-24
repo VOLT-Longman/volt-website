@@ -112,21 +112,25 @@ export async function toolReviewJourney(env, request, context, lang = 'ko') {
   if (context.origin === 'trade') {
     const transport = game?.index.ships.find(row => row.volt === context.transportShipId);
     if (transport && context.transportShipId !== context.shipId) check(tr('운송 함선은 별도 선택', 'Separate transport ship'), tr(`운송에는 ${transport.name || context.transportShipId}을 선택했습니다. 채광선의 원광 공간과 일반 화물 공간을 합치지 않습니다.`, `${transport.name || context.transportShipId} is selected for transport. Ore storage and general cargo space are not combined.`));
-    check(tr('사용자가 입력한 조건', 'Your inputs'), tr(`플래너에 입력한 화물은 ${fmt(context.cargoScu)} SCU입니다. 운송할 양 ${fmt(context.quantity)} SCU · 자금 ${fmt(context.budget)} aUEC. 실제 보유량과 지갑 잔액을 확인한 값은 아닙니다.`, `Planner input is ${fmt(context.cargoScu)} SCU. Requested ${fmt(context.quantity)} SCU · budget ${fmt(context.budget)} aUEC. These are user inputs, not verified inventory or wallet balances.`));
+    // 빈칸도 뜻이 있다: 양을 비우면 실을 수 있는 만큼, 예산을 비우면 제한 없음이다. 이미 가진 상품을 팔 때는 예산이 상관없다.
+    const wanted = context.quantity === null ? tr('운송할 양은 정하지 않음(실을 수 있는 만큼)', 'Quantity not set (as much as you can load)') : tr(`운송할 양 ${fmt(context.quantity)} SCU`, `Requested ${fmt(context.quantity)} SCU`);
+    const funds = context.mode === 'sell' ? '' : context.budget === null ? tr(' · 자금 제한 없음', ' · no budget limit') : tr(` · 자금 ${fmt(context.budget)} aUEC`, ` · budget ${fmt(context.budget)} aUEC`);
+    check(tr('사용자가 입력한 조건', 'Your inputs'), tr(`플래너에 입력한 화물은 ${fmt(context.cargoScu)} SCU입니다. ${wanted}${funds}. 실제 보유량과 지갑 잔액을 확인한 값은 아닙니다.`, `Planner input is ${fmt(context.cargoScu)} SCU. ${wanted}${funds}. These are user inputs, not verified inventory or wallet balances.`));
     let payload = null;
     if (context.commodityId) { try { payload = await prices(request, context.commodityId); } catch (_error) { /* Report a missing source, never reuse client prices. */ } }
     const rows = (payload?.data || []).filter(row => Number(row.id_commodity) === context.commodityId);
     const buy = selectedPrice(rows, context.buyTerminal, 'buy'), sell = selectedPrice(rows, context.sellTerminal, 'sell');
-    const result = calc.trade(buy, sell, { ...context, capacity: context.cargoScu }); data.trade = result;
+    const result = calc.trade(buy, sell, { ...context, capacity: context.cargoScu }), notes = calc.tradeNotes(result, fmt); data.trade = result;
     if (result.status === 'ok') {
       metric('quantity', tr('계산 수량', 'Planned quantity'), result.quantity, 'SCU');
       if (result.cost !== null) metric('cost', tr('구매 금액', 'Purchase cost'), result.cost, 'aUEC');
       metric('revenue', tr('판매 금액', 'Sale value'), result.revenue, 'aUEC');
       if (result.profit !== null) metric('profit', tr('매매 차익', 'Trade margin'), result.profit, 'aUEC');
       check(tr('구매 → 적재 → 판매', 'Buy → load → sell'), `${sell.commodity_name || buy?.commodity_name || tr('선택 상품', 'Selected commodity')} · ${context.mode === 'sell' ? tr('보유 상품', 'Cargo held') : buy.terminal_name || tr('선택한 구매처', 'Selected seller')} → ${sell.terminal_name || tr('선택한 판매처', 'Selected buyer')}`);
-      if (result.limited) check(tr('수량을 줄인 이유', 'Why quantity was reduced'), tr('입력한 자금·화물량과 UEX에 보고된 재고·수요 중 가장 작은 한도를 적용했습니다.', 'The smallest limit among budget, capacity and reported stock/demand was applied.'));
-    } else check(tr('금액 계산 보류', 'Price calculation withheld'), result.status === 'stale' ? tr('선택한 장소에 선택한 기간 이내 갱신된 시세가 없습니다. 무역 화면에서 다시 조회하세요.', 'Selected locations have no price report within the selected period. Refresh in Trade.') : tr('상품·구매처·판매처·운송량·자금 입력 또는 시세 자료가 부족합니다. 무역 화면에서 확인하세요.', 'A commodity, location, quantity, budget or price source is missing. Check the Trade screen.'), 'warning');
-    check(tr('UEX 제보와 계산 한계', 'Reported data and limits'), tr(`재고 ${fmt(result.stock)} / 수요 ${fmt(result.demand)} SCU. —는 자료 없음이며 실제 거래 가능량을 보장하지 않습니다. 연료비·적재 시간·시간당 수익은 계산하지 않습니다.`, `Stock ${fmt(result.stock)} / demand ${fmt(result.demand)} SCU. — means unknown; availability is not guaranteed. Fuel, loading time and hourly profit are not calculated.`));
+      if (notes.why) check(tr('수량을 이렇게 잡은 이유', 'Why this quantity'), tr(...notes.why));
+    } else check(tr('금액 계산 보류', 'Price calculation withheld'), result.status === 'stale' ? tr('선택한 장소에 선택한 기간 이내 갱신된 시세가 없습니다. 무역 화면에서 다시 조회하세요.', 'Selected locations have no price report within the selected period. Refresh in Trade.') : tr('상품·구매처·판매처·화물량 입력 또는 시세 자료가 부족합니다. 무역 화면에서 확인하세요.', 'A commodity, location, cargo amount or price source is missing. Check the Trade screen.'), 'warning');
+    if (notes.full) check(tr('판매처 상태', 'Sell place'), tr(...notes.full), 'warning');
+    check(tr('UEX 제보와 계산 한계', 'Reported data and limits'), `${tr(...notes.source)} ${tr('연료비·적재 시간·시간당 수익은 계산하지 않습니다.', 'Fuel, loading time and hourly profit are not calculated.')}`);
     if (context.mode === 'sell') check(tr('판매액과 이익 구분', 'Sale value versus profit'), tr('보유 상품의 구매 원가가 없으므로 판매 금액만 계산합니다.', 'Only sale value is calculated because acquisition cost is unknown.'));
     check(tr('다음 운송', 'Next trip'), tr('무역 화면에서 ‘판매한 곳에서 다음 운송 찾기’를 누르면 같은 판매처를 다음 출발지로 이어갑니다. 자동으로 거래하거나 자금을 차감하지 않습니다.', 'Use “Find next cargo at destination” in Trade to keep the destination as your next departure. No transaction is performed or budget deducted.'));
     sources.push({ label: tr('UEX · 가격·재고 제보', 'UEX · price and stock reports'), detail: tr('선택한 장소의 선택한 기간 이내 보고만 계산', 'Only reports within the selected period at selected locations are calculated'), url: '#trade-planner' });

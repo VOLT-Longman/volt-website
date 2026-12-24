@@ -183,9 +183,11 @@ async function planner(page, { viewport = PC, failFirst = false } = {}) {
             // 가장 싼 곳은 4일 전 보고(가격 기준 3일보다 오래됨), 나머지는 방금 보고
             { id_terminal: 10, terminal_name: 'Old Cheap', space_station_name: 'CRU-L1', star_system_name: 'Stanton', price_buy: 90, scu_buy: 500, date_modified: now - 4 * DAY },
             ...[0, 1, 2, 3, 4].map((index) => ({ id_terminal: 20 + index, terminal_name: `Buy ${index}`, space_station_name: `ST${index}`, star_system_name: 'Stanton', price_buy: 100 + index, scu_buy: 300, date_modified: now - (index + 1) * HOUR })),
-            // 베릴(2번)은 수요가 0으로 보고됨
-            ...[0, 1, 2, 3, 4].map((index) => ({ id_terminal: 40 + index, terminal_name: `Sell ${index}`, outpost_name: `OP${index}`, star_system_name: 'Stanton', price_sell: 180 - index, scu_sell: id === 2 ? 0 : 400, date_modified: now - (index + 1) * HOUR })),
+            // 실제 자료처럼 파는 곳의 수량(scu_sell)은 모두 0, 곧 '보고 없음'이다. 이것 때문에 의심스러운 상품이 되면 안 된다.
+            ...[0, 1, 2, 3, 4].map((index) => ({ id_terminal: 40 + index, terminal_name: `Sell ${index}`, outpost_name: `OP${index}`, star_system_name: 'Stanton', price_sell: 180 - index, scu_sell: 0, status_sell: 1, date_modified: now - (index + 1) * HOUR })),
         ];
+        // 베릴(2번)은 차익이 100배 크지만 사는 곳마다 재고가 0으로 보고됨
+        if (id === 2) for (const row of rows) { if (row.price_buy) { row.price_buy *= 100; row.scu_buy = 0; } else row.price_sell *= 100; }
         return route.fulfill({ json: { status: 'ok', data: rows } });
     });
     await gotoSection(page, '#trade-planner');
@@ -227,7 +229,7 @@ test('무역플래너: 처음 골라 주는 후보는 가격 기준 안의 보�
     await expect(page.locator('#uex-results .uex-candidate-old')).toHaveCount(0);
 });
 
-test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 수요가 0으로 보고된 상품을 추천이라고 하지 않는다', async ({ page }) => {
+test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 재고가 없다고 보고된 상품은 차익이 아무리 커도 맨 뒤에 둔다', async ({ page }) => {
     await planner(page);
     await expect(page.locator('#uex-status')).toHaveText(/상품 3종/);
     await page.locator('.uex-recommend-panel').evaluate((panel) => { panel.open = true; });
@@ -237,7 +239,8 @@ test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 수요
     const beryl = cards.filter({ hasText: '베릴' });
     await expect(beryl.locator('.uex-recommend-grade')).toHaveText('주의');
     await expect(beryl).toContainText('80.0%');
-    await expect(beryl).toContainText('수요 0');
+    await expect(beryl).toContainText('재고 0');
+    await expect(cards.filter({ hasText: '수요' })).toHaveCount(0);
     // 실을 수 없는 상품은 맨 뒤로 간다.
     await expect(cards.last()).toContainText('베릴');
     await expect(cards.filter({ hasText: '티타늄' }).locator('.uex-recommend-grade')).toHaveText('추천');

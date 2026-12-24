@@ -5,8 +5,10 @@ import vm from 'node:vm';
 import { proxyUexJson } from '../../functions/_shared/uex-proxy.js';
 
 function client(fetchImpl = async () => ({ ok: true, json: async () => ({ data: [] }) })) {
-  const context = { window: {}, Date, AbortController, setTimeout, clearTimeout, fetch: fetchImpl };
-  vm.runInNewContext(readFileSync(new URL('../../js/uex.js', import.meta.url), 'utf8'), context);
+  const context = { Date, AbortController, setTimeout, clearTimeout, fetch: fetchImpl };
+  context.window = context;
+  // The page loads the trip calculator first (js/helper-common.js, needs: ['journey']); uex.js uses its quantity rule.
+  for (const file of ['journey-calc', 'uex']) vm.runInNewContext(readFileSync(new URL(`../../js/${file}.js`, import.meta.url), 'utf8'), context);
   context.window.VOLT_UEX.init({ getCargoTarget: () => 696 });
   return context.window.VOLT_UEX;
 }
@@ -27,17 +29,17 @@ test('selected stale route cannot inherit a fresh unrelated report; a report wit
   assert.equal(uex.buildUexCandidateModel(rows, null, { buyKey: '1|10', sellKey: '' }).lastUpdated, 0);
 });
 
-test('reported stock and demand limit estimated profit; zero differs from unknown', () => {
+test('reported stock limits estimated profit, nothing from the selling side does; zero differs from unknown', () => {
   const uex = client();
   const rows = [{ price_buy: 24360, scu_buy: 21 }, { price_sell: 31000, scu_sell: 840 }];
   assert.equal(uex.buildUexCandidateModel(rows).estimatedProfit, 139440);
   rows[0].scu_buy = 0;
   assert.equal(uex.buildUexCandidateModel(rows).usableScu, 0);
   rows[0].scu_buy = null;
-  rows[1].scu_sell = 10;
-  assert.equal(uex.buildUexCandidateModel(rows).usableScu, 10);
-  delete rows[1].scu_sell;
-  assert.equal(uex.buildUexCandidateModel(rows).usableScu, 696);
+  for (const scu_sell of [0, 10, undefined]) {
+    rows[1].scu_sell = scu_sell;
+    assert.equal(uex.buildUexCandidateModel(rows).usableScu, 696);
+  }
 });
 
 test('explicit refresh bypasses client cache and requests canonical refresh path', async () => {

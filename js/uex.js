@@ -7,11 +7,13 @@
  *
  * 로드: index.html 에 없다. 무역플래너를 처음 열 때 VOLT_HELPER.loadTool('trade-planner') 이
  * uex.js → uex-panel.js → trade-planner.js 순서로 받아 실행하고, main.js 가 그 직후 init(deps) 를 부른다.
+ * 양을 정하는 식은 이번 운송 계획과 같은 js/journey-calc.js 의 tradeQuantity 다(needs: ['journey'] 로 먼저 받는다).
  */
 (function () {
     'use strict';
 
     let deps = {};
+    const calc = window.VOLT_JOURNEY_CALC;
 
     const UEX_API_BASE_URL = '/api/uex';
     // UEX API 요청이 무한 대기하지 않도록 하는 기본 타임아웃(ms). AbortController로 강제 취소한다.
@@ -134,25 +136,32 @@
         return name ? systems.includes(name) : false;
     }
 
-    // selectionState는 호출자(main.js)가 소유한다. 여기서는 인자로만 받아 갱신한다.
+    // selectionState: 이용자가 누르거나 다른 화면에서 넘겨받은 곳의 열쇠('' = 자동). 읽기만 한다 — 자동으로 고른 곳을 적어 두면
+    //   화물칸 · 예산 · 필터가 바뀌어도 그곳에 굳어 버린다.
     // locationFilter: 'all' | 'auto'(스테이션·도시) | 'ground'(지상기지) — best 선정 입력까지 좁힌다.
     // systemFilter: 행성계 이름 배열(빈 배열=전체) — 위치 필터와 AND로 적용한다.
-    function buildUexCandidateModel(prices, commodity = null, selectionState = { buyKey: '', sellKey: '' }, locationFilter = 'all', systemFilter = []) {
-        const noLoc = !locationFilter || locationFilter === 'all';
-        const noSys = !Array.isArray(systemFilter) || systemFilter.length === 0;
-        const scoped = (noLoc && noSys)
-            ? prices
-            : prices.filter((row) => locationMatchesFilter(row, locationFilter) && systemMatchesFilter(row, systemFilter));
-        const buyOptions = prepareUexRows(scoped, 'price_buy', 'asc');
-        const sellOptions = prepareUexRows(scoped, 'price_sell', 'desc');
-        const bestBuy = pickSelectedUexRow(buyOptions, 'buy', selectionState);
-        const bestSell = pickSelectedUexRow(sellOptions, 'sell', selectionState);
+    // trade: 이번 운송 계획의 선택 { budget, quantity, mode }. 빈 예산은 제한 없음, 빈 양은 실을 수 있는 만큼이다.
+    function buildUexCandidateModel(prices, commodity = null, selectionState = { buyKey: '', sellKey: '' }, locationFilter = 'all', systemFilter = [], trade = {}) {
         const cargoTarget = Math.max(0, Number(getCargoTarget()) || 0);
-        const quantityLimit = (value) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
-        const stockScu = quantityLimit(bestBuy?.scu_buy);
-        const demandScu = quantityLimit(bestSell?.scu_sell);
-        const tradeLimitScu = Math.min(stockScu ?? Infinity, demandScu ?? Infinity);
-        const usableScu = Math.min(cargoTarget, tradeLimitScu);
+        const budget = calc.amount(trade.budget), selling = trade.mode === 'sell';
+        // 고른 곳은 필터에 걸려도 목록에 남는다. 나머지는 줄 세운 순서의 1번을 고른다.
+        const candidates = (field, order, key) => {
+            const rows = prepareUexRows(prices, field, order), picked = findPickedRow(rows, key);
+            return { picked, rows: rows.filter((row) => row === picked || (locationMatchesFilter(row, locationFilter) && systemMatchesFilter(row, systemFilter))) };
+        };
+        const { rows: sellOptions, picked: pickedSell } = candidates('price_sell', 'desc', selectionState.sellKey);
+        const { rows: buyOptions, picked: pickedBuy } = candidates('price_buy', 'asc', selectionState.buyKey);
+        const bestSell = pickedSell || sellOptions[0] || null;
+        // 사는 곳은 '그 가게에서 이번에 버는 돈'이 큰 순서다: 실을 수 있는 양(화물칸 · 재고 · 예산) × 고른 판매처와의 값 차이. 같으면(화물칸을 모를 때도) 싼 순서다.
+        const earns = (row) => Math.max(0, (Number(bestSell?.price_sell) || 0) - row.price_buy)
+            * calc.tradeQuantity({ capacity: cargoTarget, stock: calc.amount(row.scu_buy), budget, price: row.price_buy }).quantity;
+        buyOptions.sort((left, right) => compareUsable(left, right) || earns(right) - earns(left));
+        const bestBuy = pickedBuy || buyOptions[0] || null;
+        const stockScu = calc.amount(bestBuy?.scu_buy);
+        const { quantity: usableScu, limitedBy } = calc.tradeQuantity({
+            capacity: cargoTarget, quantity: calc.amount(trade.quantity),
+            stock: selling ? null : stockScu, budget: selling || !bestBuy ? null : budget, price: bestBuy?.price_buy
+        });
         const profitPerScu = bestBuy && bestSell ? bestSell.price_sell - bestBuy.price_buy : 0;
         const purchaseCost = bestBuy ? bestBuy.price_buy * usableScu : 0;
         const grossRevenue = bestSell ? bestSell.price_sell * usableScu : 0;
@@ -173,11 +182,13 @@
             sellOptions,
             bestBuy,
             bestSell,
+            buyPicked: Boolean(pickedBuy),
+            sellPicked: Boolean(pickedSell),
+            selling,
             usableScu,
+            limitedBy,
             cargoTarget,
             stockScu,
-            demandScu,
-            tradeLimitScu,
             profitPerScu,
             purchaseCost,
             grossRevenue,
@@ -199,12 +210,17 @@
         return !(at > 0 && at <= Date.now() && Date.now() - at <= days * 86400000);
     }
 
-    // 기준 안의 보고를 먼저, 그 안에서 값 순서로 세운다. 그래서 처음 골라 주는 후보는 계산할 수 있는 후보다.
+    // 기준 안의 보고를 먼저, 그 안에서 재고가 0 인 구매처와 가득 찼다고 보고된 판매처(status_sell 7)를 뒤로 보내고, 나머지는 값 순서로 세운다.
+    // 그래서 처음 골라 주는 후보는 실제로 쓸 수 있는 곳이다.
     function prepareUexRows(prices, field, order) {
+        const blocked = (row) => (field === 'price_buy' ? calc.amount(row.scu_buy) === 0 : Number(row.status_sell) === 7);
         return prices
             .filter((row) => Number(row[field]) > 0)
-            .map((row) => ({ ...row, uexKey: getUexRowKey(row, field), uexOld: isOldReport(row) }))
-            .sort((left, right) => (left.uexOld - right.uexOld) || (order === 'asc' ? left[field] - right[field] : right[field] - left[field]));
+            .map((row) => ({ ...row, uexKey: getUexRowKey(row, field), uexOld: isOldReport(row), uexBlocked: blocked(row) }))
+            .sort((left, right) => compareUsable(left, right) || (order === 'asc' ? left[field] - right[field] : right[field] - left[field]));
+    }
+    function compareUsable(left, right) {
+        return (left.uexOld - right.uexOld) || (left.uexBlocked - right.uexBlocked);
     }
 
     function getUexRowKey(row, field) {
@@ -220,13 +236,11 @@
         ].filter((value) => value !== undefined && value !== null && value !== '').join('|');
     }
 
-    function pickSelectedUexRow(rows, side, selectionState) {
-        if (!rows.length) return null;
-        const key = side === 'buy' ? selectionState.buyKey : selectionState.sellKey;
-        const selected = rows.find((row) => row.uexKey === key) || rows[0];
-        if (side === 'buy') selectionState.buyKey = selected.uexKey;
-        if (side === 'sell') selectionState.sellKey = selected.uexKey;
-        return selected;
+    // 고른 곳을 찾는다. 열쇠의 마지막 칸은 값이라, 다시 조회해 값만 바뀌었으면 같은 곳으로 본다. 다른 화면은 터미널 번호만 넘긴다('101|').
+    function findPickedRow(rows, key) {
+        if (!key) return null;
+        const place = key.slice(0, key.lastIndexOf('|') + 1);
+        return rows.find((row) => row.uexKey === key) || (place && rows.find((row) => row.uexKey.startsWith(place))) || null;
     }
 
     function scoreRecommendedCommodity(model) {
@@ -240,13 +254,14 @@
         if (isSupply) score += 5000;
         if (isHighValue) score -= 3000;
         if (!model.bestBuy || !model.bestSell) score -= 30000;
-        // 화물칸은 있는데 보고된 재고·수요가 0이라 실을 수 없거나, 고른 보고가 기준보다 오래됐으면 권하지 않는다.
-        const doubtful = (model.cargoTarget > 0 && model.usableScu <= 0) || Boolean(model.bestBuy?.uexOld || model.bestSell?.uexOld);
-        if (doubtful) score -= 30000;
+        // 재고가 있는 곳이 없거나, 화물칸은 있는데 (예산이 모자라) 실을 수 없거나, 고른 보고가 기준보다 오래됐으면 권하지 않는다.
+        // 점수를 깎는 것만으로는 차익이 큰 상품이 앞에 남으므로, 목록(js/uex-panel.js)이 doubtful 을 늘 뒤로 보낸다.
+        const doubtful = model.stockScu === 0 || (model.cargoTarget > 0 && model.usableScu <= 0) || Boolean(model.bestBuy?.uexOld || model.bestSell?.uexOld);
 
         return {
             ...model,
             score,
+            doubtful,
             grade: getCommodityRecommendationGrade({ isHighValue, isSupply, profitPerScu: model.profitPerScu, doubtful })
         };
     }
