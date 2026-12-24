@@ -36,7 +36,7 @@
     /* Text levels (모두 --surface-3 위에서 AA 이상) */
     --text-1: #f5f5f7;
     --text-2: #c3c3c8;
-    --text-3: #9a9aa1;
+    --text-3: #a1a1a6;
     --text-on-accent: #ffffff;
     --text-on-light: #111113;
 
@@ -89,6 +89,9 @@
     /* Page shell */
     --nav-h: 56px;
     --page-max: 1400px;
+    --page-wide: var(--page-max);   /* 도구·카드 화면의 본문 폭 */
+    --page-read: 920px;             /* 글 화면의 본문 폭(왼쪽 끝은 도구 화면과 같다) */
+    --measure: 42em;                /* 한 줄 길이 상한 */
     --page-top: calc(var(--nav-h) + 40px);
     --section-gap: clamp(20px, 2.4vw, 32px);
 
@@ -101,7 +104,10 @@
     --text-eyebrow: 0.8125rem;
     --text-body: 1.0625rem;     /* 17: 읽는 글 */
     --text-lead: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);
-    --text-h3: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);
+    --text-h3: clamp(1.25rem, 1.1rem + 0.8vw, 1.5rem);   /* 화면 안의 구역 제목 */
+    --text-card-title: 1.25rem;     /* 20: 카드 제목 */
+    --text-panel-title: 1.0625rem;  /* 17: 패널 · 줄 제목 */
+    --text-group: 0.8125rem;        /* 13: 묶음 이름 */
     --text-h2: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
     --text-title: clamp(1.875rem, 1.45rem + 1.7vw, 2.75rem);   /* 화면 제목 */
     --text-display: clamp(2.5rem, 1.6rem + 4.5vw, 5rem);
@@ -109,6 +115,10 @@
     --tracking-snug: -0.014em;
     --tracking-normal: -0.006em;
     --tracking-label: 0.06em;
+    /* 굵기는 세 단계만: 웹폰트가 없어 500~900 이 방문자 글꼴에서 거의 같은 굵기로 보인다. 라벨은 medium + 색, 제목 · 수치 · 주 버튼만 bold. */
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-bold: 700;
 
     /* Elevation */
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -141,12 +151,12 @@
     --action-primary-hover: var(--accent-fill-hover);
     --color-bg-primary: var(--surface-0);
     --color-bg-secondary: #0a0a0a;
-    --color-bg-card: rgba(255, 255, 255, 0.03);
-    --color-bg-card-hover: rgba(255, 255, 255, 0.05);
+    --color-bg-card: var(--surface-2);
+    --color-bg-card-hover: var(--surface-3);
     --color-bg-elevated: rgba(255, 255, 255, 0.06);
     --color-text-primary: var(--text-1);
-    --color-text-secondary: #a1a1a6;
-    --color-text-tertiary: #86868b;
+    --color-text-secondary: var(--text-3);
+    --color-text-tertiary: var(--text-3);
     --color-border: var(--line-1);
     --color-border-accent: rgba(232, 72, 47, 0.3);
     --color-border-hover: rgba(255, 255, 255, 0.15);
@@ -367,7 +377,7 @@ body {
     height: 36px;
     padding: 0 12px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-2);
     font: inherit;
@@ -460,7 +470,7 @@ body {
     gap: 2px;
     min-height: 44px;
     padding: 9px 12px 9px 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     transition: background-color var(--dur-1) ease;
 }
 .nav-panel-list a {
@@ -598,7 +608,7 @@ body.nav-menu-open::before {
     height: 36px;
     margin-left: var(--space-2);
     padding: 0 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-sm);
     background: var(--accent-fill);
     color: var(--text-on-accent);
     font-size: 14px;
@@ -784,7 +794,7 @@ body.nav-menu-open::before {
     margin: var(--space-6) var(--space-4) var(--space-2);
     color: var(--text-3);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
     line-height: 1.3;
 }
@@ -1102,13 +1112,12 @@ html[data-direct-entry] #home { display: none; }
 /* 띠는 내용 칸의 흐름 밖(맨 아래)에 놓는다: 내용 칸의 배치(여백 겹침 · 격자 높이)를 건드리지 않는다. 좌우 여백은 내용 칸과 같게 물려받는다. */
 .section-end { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding-inline: inherit; }
 .section-end-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding-top: 14px; border-top: 1px solid var(--line-2); }
-/* 제목과 내용이 가운데 좁은 칸에 놓이는 화면(빌드 모음 · 함대 보유 함선 1080px, VOLT AI 손님 화면 1060px)은 띠도 그 칸의 좌우 선을 따른다. */
-:is(#builds, #fleet-ships) .section-end-row { max-width: 1080px; margin-inline: auto; }
+/* 띠는 제목 칸과 같은 좌우 선을 쓴다. VOLT AI 손님 화면(1060px 칸)만 그 칸의 오른쪽 선에서 끝난다. */
 @media (min-width: 1024px) {
-    #ai .section-end-row { max-width: 1060px; margin-inline: auto; }
+    #ai .section-end-row { max-width: 1060px; margin-inline: 0; }
 }
-.section-end-label { margin-right: 4px; color: var(--text-3); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
-.section-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-2); font-size: 15px; font-weight: 600; text-decoration: none; }
+.section-end-label { margin-right: 4px; color: var(--text-3); font-size: 13px; font-weight: var(--weight-medium); letter-spacing: 0.04em; }
+.section-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-2); font-size: 15px; font-weight: var(--weight-medium); text-decoration: none; }
 .section-end a::after { content: "\2192"; color: var(--text-3); transition: transform 0.2s ease, color 0.2s ease; }
 .section-end a:hover, .section-end a:focus-visible { color: var(--text-1); }
 .section-end a:hover::after, .section-end a:focus-visible::after { color: var(--accent-text); transform: translateX(3px); }
@@ -1159,7 +1168,7 @@ html[data-direct-entry] #home { display: none; }
 
 .section-header p {
     margin: 8px auto 0;
-    max-width: 65ch;
+    max-width: var(--measure);
     color: var(--color-text-secondary);
     font-size: var(--text-lead);
     font-weight: 400;
@@ -1180,33 +1189,28 @@ html[data-direct-entry] #home { display: none; }
 .about-info,
 .join-cta,
 .hub-content {
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--surface-2);
     border-radius: var(--radius-md);
     padding: 56px 48px;
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
 }
 
 .about-intro {
-    max-width: 920px;
-    margin-inline: auto;
+    max-width: var(--page-read);
+    margin-inline: 0;
     margin-bottom: 56px;
     position: relative;
     overflow: hidden;
 }
 
-.about-intro::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 100%;
-    background: linear-gradient(180deg, var(--volt-orange) 0%, transparent 100%);
-}
-
+/* 묶음(핵심 가치 · 함대 정보)은 상자 없이 제목 + 카드 줄로 둔다: 상자 속 상자를 만들지 않는다. */
 .culture-section,
 .about-info {
     margin-top: 56px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
 }
 
 .about-intro h3,
@@ -1214,7 +1218,7 @@ html[data-direct-entry] #home { display: none; }
 .about-info h3,
 .join-cta h3,
 .hub-content h3 {
-    font-size: 28px;
+    font-size: var(--text-h3);
     font-weight: 700;
     margin-bottom: 20px;
     letter-spacing: var(--tracking-snug);
@@ -1222,7 +1226,7 @@ html[data-direct-entry] #home { display: none; }
 
 .culture-section h3 {
     margin-bottom: 32px;
-    text-align: center;
+    text-align: start;
 }
 
 .about-intro p {
@@ -1234,7 +1238,8 @@ html[data-direct-entry] #home { display: none; }
 
 .about-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    /* 카드 넷은 4 → 2 → 1 줄로만 접힌다(아래 .culture-grid 와 같은 식, 280px × 4 + 사이 72px). */
+    grid-template-columns: repeat(auto-fit, minmax(max(280px, min(50% - 12px, max(25% - 18px, (1192px - 100%) * 999))), 1fr));
     gap: 24px;
     margin-top: 56px;
 }
@@ -1248,7 +1253,7 @@ html[data-direct-entry] #home { display: none; }
     border-radius: var(--radius-md);
     padding: 40px 32px;
     transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     position: relative;
     overflow: hidden;
 }
@@ -1288,7 +1293,8 @@ html[data-direct-entry] #home { display: none; }
 
 .culture-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    /* 카드 넷은 4 → 2 → 1 줄로만 접힌다(3 + 1 로 한 장만 남지 않게). 칸이 넷(260px × 4 + 사이 72px)에 모자라면 절반 폭을 최소로 잡는다. */
+    grid-template-columns: repeat(auto-fit, minmax(max(260px, min(50% - 12px, max(25% - 18px, (1112px - 100%) * 999))), 1fr));
     gap: 24px;
 }
 
@@ -1296,12 +1302,11 @@ html[data-direct-entry] #home { display: none; }
     background: var(--color-bg-card);
     border-radius: var(--radius-sm);
     padding: 28px 24px;
-    border: 1px solid var(--color-border);
-    border-left: 3px solid var(--volt-orange);
+    border: 1px solid transparent;
 }
 
 .culture-item h4 {
-    font-size: 18px;
+    font-size: var(--text-panel-title);
     font-weight: 700;
     margin-bottom: 12px;
     color: var(--color-text-primary);
@@ -1315,7 +1320,8 @@ html[data-direct-entry] #home { display: none; }
 
 .about-info-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    /* 위 .culture-grid 와 같은 4 → 2 → 1 접힘(220px × 4 + 사이 96px). */
+    grid-template-columns: repeat(auto-fit, minmax(max(220px, min(50% - 16px, max(25% - 24px, (976px - 100%) * 999))), 1fr));
     gap: 32px;
     margin-top: 32px;
 }
@@ -1325,9 +1331,9 @@ html[data-direct-entry] #home { display: none; }
     flex-direction: column;
     gap: 8px;
     padding: 20px;
-    background: rgba(0, 0, 0, 0.3);
+    background: var(--surface-2);
     border-radius: var(--radius-sm);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
 }
 
 .info-label {
@@ -1341,7 +1347,7 @@ html[data-direct-entry] #home { display: none; }
 
 .info-value {
     font-size: 18px;
-    font-weight: 600;
+    font-weight: var(--weight-bold);
     color: var(--color-text-primary);
 }
 
@@ -1355,8 +1361,8 @@ html[data-direct-entry] #home { display: none; }
 
 .timeline {
     position: relative;
-    max-width: 900px;
-    margin: 60px auto 0;
+    max-width: var(--page-read);
+    margin: 60px 0 0;
     padding-left: 40px;
 }
 
@@ -1392,13 +1398,13 @@ html[data-direct-entry] #home { display: none; }
     font-family: var(--font-family);
     font-size: 13px;
     color: var(--volt-orange);
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: 0.05em;
     margin-bottom: 8px;
 }
 
 .timeline-title {
-    font-size: 18px;
+    font-size: var(--text-panel-title);
     font-weight: 700;
     color: var(--color-text-primary);
     margin-bottom: 6px;
@@ -1586,7 +1592,7 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .hub-feature h4 {
-    font-size: 16px;
+    font-size: var(--text-panel-title);
     font-weight: 700;
     margin-bottom: 12px;
     color: var(--color-text-primary);
@@ -1716,8 +1722,8 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .streamer-sub-section h4 {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--text-group);
+    font-weight: var(--weight-medium);
     color: var(--volt-orange);
     margin-bottom: 10px;
     display: flex;
@@ -1942,9 +1948,7 @@ html[data-direct-entry] #home { display: none; }
     flex-wrap: wrap;
     gap: 10px;
     margin-bottom: 24px;
-    max-width: 920px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: var(--page-read);
 }
 
 .notice-filter-btn {
@@ -2138,9 +2142,9 @@ html[data-direct-entry] #home { display: none; }
     font-size: 16px;
 }
 
-/* 넓은 화면(1600px 이상)은 조항을 여러 칸으로 나눠 보여 준다. 그보다 좁으면 FAQ처럼 가운데 한 칸으로 모은다. */
+/* 넓은 화면(1600px 이상)은 조항을 여러 칸으로 나눠 보여 준다. 그보다 좁으면 FAQ처럼 읽는 폭 한 칸에 둔다(왼쪽 끝에서 시작). */
 @media (max-width: 1599px) {
-    #policy-list { max-width: 900px; margin-inline: auto; }
+    #policy-list { max-width: var(--page-read); }
 }
 
 .policy-anchor-copy:hover {
@@ -2156,9 +2160,9 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .join-content {
-    max-width: 900px;
-    margin: 0 auto;
-    text-align: center;
+    max-width: var(--page-read);
+    margin: 0;
+    text-align: start;
 }
 
 .join-steps {
@@ -2169,10 +2173,10 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .join-step {
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--surface-2);
     border-radius: var(--radius-md);
     padding: 36px 28px;
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
     position: relative;
 }
@@ -2188,7 +2192,7 @@ html[data-direct-entry] #home { display: none; }
     height: 56px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--volt-orange) 0%, var(--volt-orange-dark) 100%);
-    margin: 0 auto 20px;
+    margin: 0 0 20px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2199,7 +2203,7 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .join-step h3 {
-    font-size: 18px;
+    font-size: var(--text-panel-title);
     font-weight: 700;
     margin-bottom: 10px;
 }
@@ -2215,12 +2219,12 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .join-checklist-heading {
-    text-align: center;
+    text-align: start;
     margin-bottom: 20px;
 }
 
 .join-checklist-heading h3 {
-    font-size: 22px;
+    font-size: var(--text-h3);
     margin-bottom: 8px;
 }
 
@@ -2230,20 +2234,21 @@ html[data-direct-entry] #home { display: none; }
 
 .join-checklist-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    /* 카드 여섯은 3 → 2 → 1 줄로 접힌다(4 + 2 로 남지 않게). */
+    grid-template-columns: repeat(auto-fit, minmax(max(240px, 33.333% - 11px), 1fr));
     gap: 16px;
 }
 
 .join-checklist-card {
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     padding: 20px;
 }
 
 .join-checklist-card h4 {
     color: var(--volt-orange);
-    font-size: 15px;
+    font-size: var(--text-panel-title);
     margin-bottom: 8px;
 }
 
@@ -2255,7 +2260,7 @@ html[data-direct-entry] #home { display: none; }
 
 .join-cta {
     margin-top: 40px;
-    text-align: center;
+    text-align: start;
 }
 
 .join-cta p {
@@ -2268,7 +2273,7 @@ html[data-direct-entry] #home { display: none; }
 .join-buttons {
     display: flex;
     gap: 16px;
-    justify-content: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
 }
 
@@ -2279,13 +2284,14 @@ html[data-direct-entry] #home { display: none; }
 .footer {
     width: 100%;
     background: var(--color-bg-primary);
-    padding: 80px 22px 40px;
+    padding: 80px 0 40px;
     border-top: 1px solid var(--color-border);
 }
 
 .footer-content {
-    max-width: 1400px;
+    max-width: calc(var(--page-max) + 2 * var(--page-gutter));
     margin: 0 auto;
+    padding-inline: var(--page-gutter);
 }
 
 .footer-grid {
@@ -2363,7 +2369,7 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .footer-bottom {
-    text-align: center;
+    text-align: start;
     padding-top: 32px;
     border-top: 1px solid var(--color-border);
 }
@@ -2417,8 +2423,6 @@ html[data-direct-entry] #home { display: none; }
     }
 
     .about-intro,
-    .about-info,
-    .culture-section,
     .join-cta,
     .hub-content {
         padding: 36px 24px;
@@ -2644,8 +2648,8 @@ html[data-direct-entry] #home { display: none; }
    FAQ SECTION
    ========================================================================== */
 #faq-list {
-    max-width: 800px;
-    margin: 0 auto;
+    max-width: var(--page-read);
+    margin: 0;
 }
 
 /* ==========================================================================
@@ -2785,11 +2789,11 @@ html[data-direct-entry] #home { display: none; }
 /* 2축 태그 필터(규모·플랫폼 / 역할) + 세부 역할 검색 — 커밋 C */
 .ship-filter-axes { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .ship-filter-axis { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 10px; }
-.ship-filter-axis-label { padding-top: 7px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
+.ship-filter-axis-label { padding-top: 7px; font-size: 12px; font-weight: var(--weight-medium); color: var(--color-text-secondary); }
 .ship-filter-axis-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 /* 카드 태그 pill: 규모·플랫폼 / 역할 */
 .ship-tag-size, .ship-tag-role, .ship-rsi-status {
-    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 4px;
+    font-size: 12px; font-weight: var(--weight-medium); padding: 3px 10px; border-radius: 4px;
     font-family: var(--font-family); white-space: nowrap;
 }
 .ship-tag-size { background: rgba(130, 170, 210, 0.18); color: #9ec1e0; }
@@ -3058,7 +3062,7 @@ html[data-direct-entry] #home { display: none; }
     min-width: 90px;
     color: var(--color-text-secondary);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
 }
 .ship-filter-reset {
     margin-left: auto;
@@ -3103,7 +3107,7 @@ html[data-direct-entry] #home { display: none; }
     margin: 0 0 10px;
     color: var(--color-text-tertiary);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     line-height: 1.4;
 }
 .ship-mfr { font-size: 12px; color: var(--color-text-tertiary); font-family: var(--font-family); margin-top: 2px; }
@@ -3161,8 +3165,8 @@ html[data-direct-entry] #home { display: none; }
 
 /* ?? ?묒쟾 ?쇱젙 ?? */
 .schedule-list {
-    max-width: 860px;
-    margin: 0 auto;
+    max-width: var(--page-read);
+    margin: 0;
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -3204,7 +3208,7 @@ html[data-direct-entry] #home { display: none; }
 }
 .policy-section {
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     padding: 36px 40px;
     margin-bottom: 20px;
@@ -3222,14 +3226,14 @@ html[data-direct-entry] #home { display: none; }
 .policy-text { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; }
 
 /* ?? FAQ ?꾩퐫?붿뼵 ?? */
-.faq-accordion { display: flex; flex-direction: column; gap: 12px; margin-top: 56px; max-width: 900px; margin-left: auto; margin-right: auto; }
-.faq-item { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; transition: border-color 0.2s; }
+.faq-accordion { display: flex; flex-direction: column; gap: 12px; margin-top: 56px; max-width: var(--page-read); }
+.faq-item { background: var(--color-bg-card); border: 1px solid transparent; border-radius: var(--radius-sm); overflow: hidden; transition: border-color 0.2s; }
 /* 열린 질문은 테두리만 한 단계 밝게 하고(빨강은 쓰지 않는다) + 기호를 돌려 × 로 보여 준다. */
 .faq-item:has(.faq-question[aria-expanded="true"]) { border-color: var(--line-3); }
 .faq-question {
     width: 100%; display: flex; justify-content: space-between; align-items: center;
     gap: 16px; padding: 20px 24px; background: none; border: none;
-    color: var(--color-text-primary); font-size: 16px; font-weight: 600;
+    color: var(--color-text-primary); font-size: 16px; font-weight: var(--weight-bold);
     text-align: left; cursor: pointer; font-family: inherit; transition: color 0.2s;
 }
 .faq-question:hover { color: var(--volt-orange); }
@@ -3429,7 +3433,7 @@ html[data-direct-entry] #home { display: none; }
 .planner-picker label {
     color: var(--color-text-secondary);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
 }
 .trade-planner-form span {
     color: var(--color-text-secondary);
@@ -3907,7 +3911,7 @@ html[data-direct-entry] #home { display: none; }
     padding: 18px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg-card-hover);
+    background: var(--color-bg-card);
 }
 
 .uex-recommend-header {
@@ -4196,7 +4200,7 @@ html[data-direct-entry] #home { display: none; }
 
 .gallery-empty-title {
     color: var(--color-text-primary);
-    font-size: 18px;
+    font-size: var(--text-panel-title);
     font-weight: 700;
 }
 
@@ -4306,7 +4310,7 @@ html[data-direct-entry] #home { display: none; }
 .reader-eyebrow, .ship-reader-header .ship-mfr {
     color: var(--text-2);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: .06em;
     margin-bottom: 10px;
 }
@@ -4633,8 +4637,11 @@ html[data-direct-entry] #home { display: none; }
         line-height: 1.7;
     }
 }
+/* 소개 화면의 강조 띠는 이 인용 한 곳에만 둔다. */
 .about-intro-secondary {
-    margin-top: 16px;
+    margin-top: 20px;
+    padding-left: 16px;
+    border-left: 3px solid var(--accent);
 }
 
 /* .gallery-empty — 3곳(구 1571/4314/4587)에 흩어져 last-wins로 덮이던 정의를
@@ -4695,7 +4702,7 @@ html[data-direct-entry] #home { display: none; }
 .schedule-item-toggle::after { content: ''; width: 8px; height: 8px; margin: 0 6px; flex-shrink: 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
 .schedule-item-toggle[aria-expanded="true"]::after { transform: rotate(225deg); }
 #schedule .section-header { margin-bottom: 32px; }
-#schedule .schedule-list { max-width: 920px; margin-top: 0; }
+#schedule .schedule-list { max-width: var(--page-read); margin-top: 0; }
 .content-empty { padding: 40px 24px; text-align: center; border: 1px dashed var(--color-border-hover); border-radius: var(--radius-md); background: var(--color-bg-card); }
 .content-empty-mark { display: block; color: var(--volt-orange); font-size: 32px; margin-bottom: 12px; }
 .content-empty h3 { font-size: var(--text-h3); margin-bottom: 10px; }
@@ -4996,6 +5003,7 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .hub-description {
+    max-width: var(--measure);
     font-size: 16px;
     color: var(--color-text-secondary);
     line-height: 1.8;
@@ -5039,8 +5047,8 @@ html[data-direct-entry] #home { display: none; }
 .policy-section-title,
 .streamer-card h3,
 .leader-info h3 {
-    font-size: var(--text-h3);
-    font-weight: 600;
+    font-size: var(--text-card-title);
+    font-weight: var(--weight-bold);
     line-height: 1.22;
     letter-spacing: var(--tracking-snug);
 }
@@ -5060,7 +5068,7 @@ html[data-direct-entry] #home { display: none; }
 .policy-num {
     font-family: var(--font-family);
     font-size: var(--text-eyebrow);
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
 }
@@ -5519,8 +5527,7 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 }
 
 .mypage-panel {
-    max-width: 1100px;
-    margin: 0 auto;
+    margin: 0;
 }
 
 .mypage-grid {
@@ -5531,15 +5538,15 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .mypage-card {
     padding: 22px;
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: var(--color-bg-card);
 }
 
 .mypage-card h3 {
     margin: 0 0 12px;
-    font-size: 18px;
-    font-weight: 600;
+    font-size: var(--text-panel-title);
+    font-weight: var(--weight-bold);
     letter-spacing: var(--tracking-snug);
 }
 
@@ -6492,7 +6499,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     border-radius: 5px;
     color: var(--text-2);
     font-size: 12px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: 0.02em;
     line-height: 1.2;
 }
@@ -6578,7 +6585,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 
 .comms-card {
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     padding: var(--spacing-lg);
     transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast);
@@ -6625,7 +6632,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     align-items: flex-start;
     gap: var(--spacing-md);
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
     padding: var(--spacing-md) var(--spacing-lg);
 }
@@ -6709,7 +6716,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .comms-final-cta {
     text-align: center;
     background: var(--color-bg-card);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     padding: var(--spacing-xl) var(--spacing-lg);
     margin-top: var(--spacing-2xl);
@@ -6792,11 +6799,12 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-width: 920px;
-    margin: 8px auto 0;
+    max-width: var(--page-read);
+    margin: 8px 0 0;
 }
 
 .notice-excerpt {
+    max-width: var(--measure);
     display: -webkit-box;
     -webkit-line-clamp: 3;
     line-clamp: 3;
@@ -6808,7 +6816,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     display: inline-block;
     margin-top: 12px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     color: var(--volt-orange);
 }
 
@@ -6818,7 +6826,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     display: inline-block;
     margin-top: 14px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     color: var(--volt-orange);
 }
 
@@ -6852,13 +6860,6 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
    공지/운영진 2차 고도화 (정보 밀도·위계·조직 보드형)
    ========================================================================== */
 
-/* 상단 여백 축소 + 컨테이너 폭 확장(좌우 검은 여백 감소) — 두 섹션에 한정 */
-
-#notices .section-content,
-#leadership .section-content {
-    max-width: 1180px;
-    padding-inline: 24px;
-}
 
 /* --- 공지: 게시판/피드형. 고정만 강조, 일반은 낮고 조밀하게 --- */
 .notice-card:not(.notice-card-pinned) {
@@ -6868,7 +6869,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 }
 
 .notice-card:not(.notice-card-pinned) .notice-title {
-    font-size: 15px;
+    font-size: var(--text-panel-title);
     margin-bottom: 4px;
 }
 
@@ -6952,7 +6953,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 }
 
 .notice-card:not(.is-featured) .notice-title {
-    font-size: 15px;
+    font-size: var(--text-panel-title);
     margin-bottom: 4px;
 }
 
@@ -6973,7 +6974,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     padding: 24px 28px;
 }
 
-.notice-card.is-featured .notice-title { font-size: 18px; }
+.notice-card.is-featured .notice-title { font-size: var(--text-card-title); }
 
 .notice-card.is-featured .notice-excerpt {
     -webkit-line-clamp: 3;
@@ -6998,7 +6999,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     max-width: 1180px;
     gap: 18px;
     margin-top: 0;
- max-width: 1080px; }
+ max-width: var(--page-wide); margin-inline: 0; }
 
 .leader-card.is-primary {
     grid-column: 1 / -1;
@@ -7257,18 +7258,14 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
    Final UI polish: leadership board + trade profit table
    ========================================================================== */
 
-#leadership .section-content {
-    max-width: 1160px;
-}
-
 #leadership .section-header {
     margin-bottom: 36px;
 }
 
 #leadership .leadership-grid {
     grid-auto-rows: minmax(178px, auto);
-    max-width: 1120px;
-    margin: 0 auto;
+    max-width: var(--page-wide);
+    margin: 0;
 }
 
 #leadership .leader-card {
@@ -9015,7 +9012,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #ships .ship-filter-btn.active:hover { color: #1d1d1f; }
 #ships .ship-card {     box-shadow: none; }
 #ships .ship-card:hover { background: var(--surface-hover); border-color: #ffffff24; transform: none; }
-#ships .ship-name { font-size: 21px; letter-spacing: -0.03em; line-height: 1.4; }
+#ships .ship-name { font-size: var(--text-card-title); letter-spacing: -0.03em; line-height: 1.4; }
 #ships .ship-tag-size, #ships .ship-tag-role { background: #ffffff0c; color: var(--text-muted-bright); border-radius: 6px; }
 #ships .ship-card .ship-stat { background: none; padding: 8px 0; text-align: left; }
 #ships .ship-card .ship-stat-label { color: #a1a1a6; font-size: 12px; text-transform: none; letter-spacing: 0; }
@@ -9314,9 +9311,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 
 /* Notice discovery: search, categories and clear result feedback. */
 #notices .notice-tools {
-    max-width: 920px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: var(--page-read);
     display: flex;
     gap: 12px;
     margin-bottom: 20px;
@@ -9372,8 +9367,8 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     box-sizing: border-box;
     display: flex;
     gap: 2px;
-    max-width: 920px;
-    margin: 0 auto 16px;
+    max-width: var(--page-read);
+    margin: 0 0 16px;
     padding: 3px;
     border: 1px solid var(--line-1);
     border-radius: 14px;
@@ -9394,7 +9389,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     color: var(--text-2);
     font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     line-height: 1.25;
     white-space: nowrap;
     cursor: pointer;
@@ -9412,9 +9407,9 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 .notice-group-count { font-size: 12px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .notice-group-count:empty { display: none; }
 @media (min-width: 1600px) {
-    #notices .notice-groups { max-width: 560px; margin-left: 0; }
+    #notices .notice-groups { max-width: 560px; }
 }
-.notice-results-bar { max-width: 920px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
+.notice-results-bar { max-width: var(--page-read); margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; }
 #notice-results { margin: 0; font-size: 12px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .notice-reset { padding: 10px 0 10px 14px; min-height: 44px; border: 0; background: none; color: var(--volt-orange); font: inherit; font-size: 12px; cursor: pointer; }
 .notice-reset:hover { text-decoration: underline; }
@@ -9441,9 +9436,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 
 /* Extend the restrained home/catalog treatment to planning and notice discovery. */
 #trade-planner .trade-planner {
-    max-width: 1120px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: var(--page-wide);
     background: var(--surface-canvas);
     border-color: var(--border-subtle);
     border-radius: 24px;
@@ -9503,7 +9496,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #trade-planner .btn { box-shadow: none; transform: none; }
 #trade-planner .btn-primary { background: var(--action-primary); }
 #trade-planner .btn-primary:hover { background: var(--action-primary-hover); }
-#trade-planner .trade-secondary-block { width: 100%; max-width: 1120px; margin-left: auto; margin-right: auto; }
+#trade-planner .trade-secondary-block { width: 100%; max-width: var(--page-wide); }
 #notices .notice-tools {
     padding: 0;
     background: transparent;
@@ -9522,12 +9515,12 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #notices .notice-card:not(.is-featured),
 #notices .notice-card.is-featured {
     background: var(--surface-card);
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: 18px;
 }
 #notices .notice-card:hover { background: var(--surface-hover); transform: none; }
 #notices .notice-card::before { display: none; }
-#notices .notice-card .notice-title { font-weight: 600; }
+#notices .notice-card .notice-title { font-weight: var(--weight-bold); }
 #notices .notice-card .notice-tag { color: var(--text-muted-bright); background: var(--border-subtle); }
 #notices .notice-more { color: var(--text-muted-bright); }
 @media (max-width: 600px) {
@@ -9548,7 +9541,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #guide .guide-tools,
 #guide .guide-tool-card {
     background: var(--surface-card);
-    border-color: var(--border-subtle);
+    border-color: transparent;
     box-shadow: none;
 }
 #schedule .schedule-item:hover,
@@ -9561,6 +9554,11 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     border-color: var(--color-border-hover);
     transform: none;
 }
+/* 상자 안에 든 카드는 부모(surface-2)보다 한 단계 밝게 둔다: 같은 색이면 카드가 상자 속으로 사라진다. */
+#guide .guide-tools .guide-tool-card { background: var(--surface-3); }
+#guide .guide-tools .guide-tool-card:hover { background: var(--surface-4); }
+/* 가입 단계 카드: 쉬는 면이 surface-2 이므로 hover 도 다른 카드처럼 한 단계 밝아진다(옛 반투명 값은 검은 바탕에서 더 어두워졌다). */
+#join .join-step:hover { background: var(--surface-hover); }
 #gallery .gallery-item { will-change: auto; }
 #schedule .schedule-date,
 #schedule .schedule-type-badge,
@@ -9730,8 +9728,8 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #home .landing-card:last-child .landing-card-metric { position: static; margin: 0; }
 #home .landing-card:last-child .landing-card-photo { position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 46%; height: auto; margin: 0; }
 #home .landing-card:last-child .landing-card-arrow { z-index: 1; }
-.footer-access-note { max-width: 760px; margin: 0 auto 14px; font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
-.footer-fan-disclaimer, .footer-image-credit { max-width: 760px; margin: 12px auto 0; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
+.footer-access-note { max-width: 760px; margin: 0 0 14px; font-size: 13px; line-height: 1.7; color: var(--color-text-secondary); }
+.footer-fan-disclaimer, .footer-image-credit { max-width: 760px; margin: 12px 0 0; font-size: 12px; line-height: 1.7; color: var(--color-text-secondary); }
 .footer-image-credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 700px) {
     #home .landing-card-photo { width: calc(100% + 48px); margin: 8px -24px -28px; }
@@ -9743,18 +9741,18 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 }
 
 /* Shared section photography follows the landing's quiet, rounded surfaces. */
-.fleet-section-lead { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: clamp(28px, 4vw, 64px); max-width: 1120px; margin: 0 auto 48px; }
+.fleet-section-lead { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: start; gap: clamp(28px, 4vw, 64px); max-width: var(--page-read); margin: 0 0 48px; }
 .fleet-section-lead .section-header { margin: 0; text-align: left; }
 .fleet-section-lead .section-header h2 { font-size: clamp(36px, 4vw, 56px); line-height: 1.2; }
 .fleet-section-lead .section-header p { font-size: 17px; line-height: 1.6; margin-top: 16px; }
-.fleet-section-photo { min-width: 0; margin: 0; overflow: hidden; border-radius: 24px; background: var(--surface-canvas); border: 1px solid var(--color-border); }
+.fleet-section-photo { min-width: 0; margin: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--surface-canvas); border: 1px solid var(--color-border); }
 .fleet-section-photo img { display: block; width: 100%; height: auto; }
 /* 이 홍보 사진은 파일 양옆 모서리에 흰 장식과 로고 딱지가 들어 있다. 16:9로 가운데만 보여 장식을 잘라 낸다(첫 화면 카드와 같은 비율). */
 #join .fleet-section-photo img { aspect-ratio: 16 / 9; object-fit: cover; }
 @media (max-width: 700px) {
     .fleet-section-lead { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 32px; }
     .fleet-section-lead .section-header h2 { font-size: 36px; }
-    .fleet-section-photo { border-radius: 20px; }
+    .fleet-section-photo { border-radius: var(--radius-card); }
 }
 
 .join-cta .btn-primary, .join-buttons-top .btn-primary { background: #f5f5f7; border-color: #f5f5f7; color: #1d1d1f; }
@@ -9896,7 +9894,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .mining-tablewrap { overflow-x: auto; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); }
 .mining-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .mining-table th, .mining-table td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--mi-line); vertical-align: middle; font-weight: 400; }
-.mining-table thead th { border-top: 0; background: var(--mi-card-2);  font-weight: 600;  white-space: nowrap; }
+.mining-table thead th { border-top: 0; background: var(--mi-card-2);  font-weight: var(--weight-medium);  white-space: nowrap; }
 .mining-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mining-table tbody tr.is-selected { background: rgba(232, 72, 47, 0.1); box-shadow: inset 3px 0 0 var(--volt-orange); }
 .mining-table small { color: var(--color-text-secondary); }
@@ -9961,7 +9959,7 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .hauling-tablewrap { overflow-x: auto; border: 1px solid var(--ha-line); border-radius: 12px; background: var(--ha-card); }
 .hauling-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .hauling-table th, .hauling-table td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--ha-line); vertical-align: top; font-weight: 400; }
-.hauling-table thead th { border-top: 0; background: var(--ha-card-2);  font-weight: 600;  white-space: nowrap; }
+.hauling-table thead th { border-top: 0; background: var(--ha-card-2);  font-weight: var(--weight-medium);  white-space: nowrap; }
 .hauling-table tbody th { font-weight: 600; }
 .hauling-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hauling-cargo { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -10285,6 +10283,25 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     }
 }
 
+/* 소개·가입(1600px 미만): 머리와 본문 카드가 같은 오른쪽 선까지 간다. 글 줄 길이는 카드 안에서 --measure 로 잡는다.
+   1024px 부터 소개는 머리(제목 + 사진)와 소개 글을 두 칸으로 나란히 두어 제목 아래가 비지 않게 한다. */
+@media (max-width: 1599px) {
+    #about .fleet-section-lead, #about .about-intro, #join .join-content, #join .fleet-section-lead { max-width: var(--page-wide); }
+    #about .about-intro p { max-width: var(--measure); }
+}
+@media (min-width: 1024px) and (max-width: 1599px) {
+    #about .section-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 48px clamp(24px, 2vw, 64px);
+        align-items: start;
+    }
+    #about .section-content > * { min-width: 0; margin: 0; }
+    #about .fleet-section-lead { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    #about .about-intro { align-self: stretch; }
+    #about :is(.about-grid, .culture-section, .about-info) { grid-column: 1 / -1; }
+    #join .fleet-section-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 /* Wide screens can show related groups together, while each text column stays readable. */
 @media (min-width: 1600px) {
     #about .section-content, #join .join-content {
@@ -10297,7 +10314,7 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     #about .section-content > *, #join .join-content > * { min-width: 0; margin: 0; }
     #about .fleet-section-lead, #about .about-intro, #join .fleet-section-lead { max-width: none; }
     #about .about-intro { align-self: center; }
-    #about .about-intro p { max-width: 70ch; margin-inline: auto; }
+    #about .about-intro p { max-width: 70ch; }
     #about .about-grid, #join .fleet-section-lead, #join .join-cta { grid-column: 1 / -1; }
     #join .fleet-section-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     #timeline .timeline, #policy-list, .comms-step-list {
@@ -10339,7 +10356,7 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
 .volt-map-link:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 2px; }
 .volt-map-link-icon { width: 16px; height: 16px; flex: none; fill: var(--volt-orange-light); }
 .volt-map-link small { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
-.volt-map-link .volt-map-link-guess { padding: 1px 6px; border: 1px solid var(--color-warning); border-radius: 999px; color: var(--color-warning); }
+.volt-map-link .volt-map-link-guess { padding: 1px 6px; border: 1px solid var(--color-warning); border-radius: var(--radius-full); color: var(--color-warning); }
 .mission-preview { width: min(34rem, calc(100% - 2rem)); max-height: 80dvh; overflow: auto; box-sizing: border-box; margin: auto; border: 1px solid var(--color-border); border-radius: 16px; padding: clamp(16px, 3vw, 24px); background: var(--color-surface, #202127); color: var(--color-text-primary); }
 .mission-preview::backdrop { background: rgb(0 0 0 / 65%); }
 .mission-preview header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -10425,7 +10442,7 @@ main > .section {
 /* 화면 머리: 제목 → 한 줄 설명 → (있으면) 주요 실행. 모든 화면이 같은 자리·같은 크기를 쓴다. */
 #main-content .section-header {
     max-width: var(--section-measure, none);
-    margin: 0 auto var(--section-gap);
+    margin: 0 0 var(--section-gap);
     padding: 0;
     text-align: start;
 }
@@ -10439,7 +10456,7 @@ main > .section {
 }
 #main-content .section-header h2 .accent { color: inherit; }
 #main-content .section-header p {
-    max-width: 62ch;
+    max-width: var(--measure);
     margin: var(--space-2) 0 0;
     color: var(--text-2);
     font-size: clamp(15px, 0.6rem + 0.55vw, 17px);
@@ -10448,23 +10465,11 @@ main > .section {
     letter-spacing: var(--tracking-normal);
     text-wrap: pretty;
 }
-/* 읽는 화면(공지·일정·연혁·정책·FAQ·마이페이지): 본문이 가운데 한 칸일 때(1600px 미만)는 제목도 그 칸에서 시작한다.
-   더 넓은 화면에서는 본문이 여러 칸으로 펼쳐지므로 제목도 본문처럼 왼쪽 끝에서 시작한다. */
-@media (max-width: 1599px) {
-    #notices, #schedule { --section-measure: 920px; }
-    #timeline, #policy { --section-measure: 900px; }
-    #faq { --section-measure: 800px; }
-    #mypage { --section-measure: 1100px; }
-    /* 소개의 머리(제목 + 사진)는 아래 본문 칸(920px)과 폭을 맞춘다. 더 넓은 화면에서는 머리와 본문이 두 칸으로 나란히 놓인다. */
-    #about .fleet-section-lead { max-width: 920px; }
-}
-/* 소개·가입: 사진 옆 제목은 그 칸의 왼쪽 끝에서 시작한다(가운데로 밀리지 않게). */
+/* 왼쪽 선은 사이트 전체에 하나다: 글 화면(소개·공지·일정·연혁·정책·FAQ·가입·외부 도구)의 제목과 본문도 도구 화면과 같은 왼쪽 끝에서 시작한다.
+   글 화면의 본문은 읽기 좋은 폭(--page-read)까지만 넓어지고, 카드 화면(운영진·무역플래너)은 --page-wide 까지, 표 · 카드 목록 화면(패치·빌드 모음·함대 보유 함선·마이페이지)은 도구 화면처럼 오른쪽 끝까지 쓴다.
+   1600px 이상에서는 글 화면의 본문이 여러 칸으로 펼쳐진다(아래 화면별 규칙). */
+/* 소개·가입: 사진 옆 제목은 그 칸의 왼쪽 끝 · 위쪽 끝에서 시작한다. */
 #main-content .fleet-section-lead .section-header { margin: 0; }
-/* 무역플래너: 본문 카드가 가운데 한 칸(1120px)일 때(1400px 미만)는 제목도 그 칸의 왼쪽 끝에서 시작한다.
-   (전에는 제목만 화면 왼쪽 끝에 있어 1366px 화면에서 본문보다 101px 왼쪽에 놓였다.) */
-@media (max-width: 1399px) {
-    #trade-planner { --section-measure: 1120px; }
-}
 /* 공지·운영진: 넓은 화면에서 본문이 화면 폭을 다 쓸 때, 예전 폭 제한용 안쪽 여백(24px)이 남아
    다른 화면보다 제목과 본문이 24px 안쪽에서 시작하던 것을 없앤다. */
 @media (min-width: 1400px) {
@@ -10492,7 +10497,7 @@ main > .section {
     color: var(--text-1);
     font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: -0.005em;
     line-height: 1.25;
     text-align: center;
@@ -10517,6 +10522,7 @@ main > .section {
     background: var(--accent-fill);
     box-shadow: none;
     color: var(--text-on-accent);
+    font-weight: var(--weight-bold);
 }
 @media (hover: hover) {
     .v-btn.is-primary:hover:not(:disabled, [aria-disabled="true"]),
@@ -10642,7 +10648,7 @@ main > .section {
     border-color: var(--line-3);
     background: var(--surface-4);
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: var(--weight-medium);
 }
 #main-content #notices .notice-filter-btn:is(.active, .is-active, [aria-pressed="true"]) {
     border-color: var(--text-1);
@@ -10655,7 +10661,7 @@ main > .section {
     border-color: var(--accent);
     background: var(--accent-soft);
     color: var(--text-1);
-    font-weight: 600;
+    font-weight: var(--weight-medium);
 }
 #main-content :is(.market-chip, .missions-chip, .fab-chip, .mining-chip).is-exclude {
     border-style: dashed;
@@ -10698,7 +10704,7 @@ main > .section {
     color: var(--text-2);
     font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     line-height: 1.25;
     text-align: center;
     text-decoration: none;
@@ -10770,7 +10776,7 @@ main > .section {
     background: var(--surface-1);
     color: var(--text-2);
     font-size: 12.5px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     letter-spacing: 0;
 }
 #main-content :is(.routes-table, .market-table, .missions-table, .missions-ranktable, .fab-table, .mining-table, .hauling-table, .gear-table, .ledger-table) :is(th, td) { border-color: var(--line-1); }
@@ -11045,7 +11051,7 @@ main > .section {
     color: var(--text-2);
     font: inherit;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     white-space: nowrap;
     cursor: pointer;
     transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
@@ -11068,7 +11074,7 @@ main > .section {
     background: var(--surface-3);
     color: var(--text-1);
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
 }
 #main-content .v-chip.is-removable .v-chip-x { color: var(--text-3); font-size: 16px; line-height: 1; }
 #main-content .v-chip.is-removable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -11226,7 +11232,7 @@ main > .section {
     color: var(--text-2);
     font: inherit;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: var(--weight-medium);
     cursor: pointer;
 }
 #ships .ship-chip-clear { text-decoration: underline; text-underline-offset: 3px; }
@@ -11245,7 +11251,7 @@ main > .section {
     padding: 0;
 }
 #ships :is(.ship-filter-axis, .ship-advanced-row)[hidden] { display: none; }
-#ships :is(.ship-filter-axis-label, .ship-advanced-label) { padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
+#ships :is(.ship-filter-axis-label, .ship-advanced-label) { padding: 0; color: var(--text-2); font-size: 13px; font-weight: var(--weight-medium); }
 #ships .ship-filter-axis-options, #ships .ships-cargo-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow: visible; }
 #ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn) {  padding: 0 14px; border-color: var(--line-2); color: var(--text-2); }
 #ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn):is(.active, [aria-pressed="true"]) { border-color: var(--line-3); background: var(--surface-4); color: var(--text-1); }
@@ -11350,7 +11356,7 @@ main > .section {
 #ships .ship-list :is(th, td) { padding: 6px var(--space-3); border-bottom: 1px solid var(--line-1); color: var(--text-2); font-weight: 400; text-align: start; vertical-align: middle; }
 #ships .ship-list :is(th, td):first-child { padding-inline-start: var(--space-4); }
 #ships .ship-list :is(th, td):last-child { padding-inline-end: var(--space-4); }
-#ships .ship-list thead th { height: var(--control-h); padding-block: 0; background: var(--surface-1); color: var(--text-3); font-size: 12px; font-weight: 600; white-space: nowrap; }
+#ships .ship-list thead th { height: var(--control-h); padding-block: 0; background: var(--surface-1); color: var(--text-3); font-size: 12px; font-weight: var(--weight-medium); white-space: nowrap; }
 #ships .ship-list tbody tr { height: 56px; cursor: pointer; }
 #ships .ship-list tbody tr:last-child :is(th, td) { border-bottom: 0; }
 #ships .ship-list .is-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -11749,7 +11755,7 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
 #main-content .v-context-note { margin: 0; color: var(--text-2); font-size: var(--text-sm); line-height: 1.55; }
 #main-content .v-context-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); align-items: center; }
 #main-content .v-context-field > :is(label, select, .v-context-hint) { grid-column: 1 / -1; }
-#main-content .v-context-field > label { color: var(--text-2); font-size: var(--text-xs); font-weight: 600; }
+#main-content .v-context-field > label { color: var(--text-2); font-size: var(--text-xs); font-weight: var(--weight-medium); }
 #main-content .v-context-field > :is(select, input) { width: 100%; min-width: 0; }
 #main-content .v-context-field > input[aria-invalid] { border-color: var(--danger); }
 #main-content .v-context-hint { margin: 0; color: var(--text-3); font-size: var(--text-xs); line-height: 1.5; }
@@ -11793,7 +11799,7 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
 }
 #hub .hub-launch-title { grid-column: 1 / -1; margin: 0; color: var(--text-1); font-size: var(--text-h3); font-weight: 700; letter-spacing: -0.01em; }
 #hub .hub-group { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
-#hub .hub-group h4 { margin: 0; padding-inline: var(--space-1); color: var(--text-3); font-size: var(--text-sm); font-weight: 600; }
+#hub .hub-group h4 { margin: 0; padding-inline: var(--space-1); color: var(--text-2); font-size: var(--text-group); font-weight: var(--weight-medium); }
 #hub .hub-tools { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 #hub .hub-tool {
     display: grid;
@@ -12060,8 +12066,8 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
         linear-gradient(var(--surface-3), var(--surface-3)) var(--space-5) 132px / calc(50% - 36px) var(--control-h) no-repeat,
         var(--surface-2);
 }
-/* 무역플래너는 본문 카드와 같은 가운데 칸(제목과 같은 왼쪽 끝)에 놓인다. */
-#main-content #trade-planner .tool-load-notice:has(> p[data-wait]:only-child) { width: 100%; max-width: var(--section-measure, none); margin-inline: auto; }
+/* 무역플래너는 본문 카드와 같은 폭(제목과 같은 왼쪽 끝)에 놓인다. */
+#main-content #trade-planner .tool-load-notice:has(> p[data-wait]:only-child) { width: 100%; max-width: var(--page-wide); }
 /* map(성계지도): 줄 대신 지도 자리 한 장 */
 #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="map"]:only-child)::after { height: min(56vh, 520px); background: var(--surface-2); }
 #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait][data-slow]:only-child)::before,
@@ -12269,10 +12275,10 @@ body.is-community-member .join-member-note {
 
 /* 개인정보 안내(#privacy): 정책 화면 아래쪽의 읽는 글 칸. 본문은 14px 이상, 줄 길이는 72자 안쪽. */
 .privacy-notice {
-    max-width: 900px;
-    margin: var(--space-8, 48px) auto 0;
+    max-width: var(--page-read);
+    margin: var(--space-8, 48px) 0 0;
     padding: clamp(20px, 4vw, 36px) clamp(18px, 4vw, 40px);
-    border: 1px solid var(--color-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: var(--color-bg-card);
     scroll-margin-top: 100px;
@@ -12360,7 +12366,6 @@ body.is-community-member .join-member-note {
     text-decoration-thickness: 2px;
     text-underline-offset: .13em;
 }
-#main-content .section-header h2 { letter-spacing: -.045em; text-wrap: balance; }
 #main-content .section-header p { word-break: keep-all; overflow-wrap: anywhere; color: #b4b4bb; }
 #main-content .section-header :is(h2,p):lang(en) { word-break: normal; }
 #nav .nav-link, #nav .nav-group-toggle { font-weight: 500; color: #e5e5e9; }
@@ -12434,16 +12439,16 @@ body.is-community-member .join-member-note {
 @media (hover: hover) {
     #main-content :is(.market-table, .routes-table, .gear-table, .mining-table, .missions-table, .ledger-table, .fab-table, .hauling-table) tbody tr:not(.is-selected):hover { background-color: #2b2b30; }
 }
-#main-content :is(.missions-tile, .ship-card, .notice-card, .fab-row, .mining-place, .uex-candidate-card):not(.is-selected) { border-color: var(--line-1); }
-#main-content :is(.missions-tile, .ship-card, .notice-card) { border-radius: 20px; }
+#main-content :is(.missions-tile, .ship-card, .fab-row, .mining-place, .uex-candidate-card):not(.is-selected) { border-color: var(--line-1); }
+#main-content :is(.missions-tile, .ship-card, .notice-card) { border-radius: var(--radius-card); }
 #main-content :is(.missions-tile, .fab-row, .ship-card, .mining-place) :is(h3,h4,.fab-rowname,.ship-name-btn) { letter-spacing: -.025em; }
 #ships .ship-list .ship-name-btn { white-space: normal; overflow-wrap: anywhere; word-break: keep-all; }
 #main-content :is(.mining-pick, .fab-empty, .routes-empty, .market-empty, .missions-empty) { border-radius: 18px; color: var(--text-2); text-wrap: balance; }
 @media (min-width: 1024px) {
-    #ai:is(.is-guest, [data-ai-phase="loading"], [data-ai-phase="off"]) :is(.volt-ai-shell, .section-header) { max-width: 1060px; margin-inline: auto; }
+    #ai:is(.is-guest, [data-ai-phase="loading"], [data-ai-phase="off"]) :is(.volt-ai-shell, .section-header) { max-width: 1060px; margin-inline: 0; }
 }
 @media (min-width: 2100px) {
-    #main-content :is(#partner-fleets,#leadership,#streamers) .section-content { max-width: 2096px; margin-inline: auto; }
+    #main-content :is(#partner-fleets,#leadership,#streamers) .section-content { max-width: 2096px; margin-inline: 0; }
 }
 #main-content :is(.partner-fleets-grid, .leadership-grid, .streamers-grid) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 302px), 1fr));
@@ -12451,17 +12456,16 @@ body.is-community-member .join-member-note {
 }
 #main-content #leadership .leader-card.community-profile,
 #main-content :is(.community-profile, .streamer-card) {
-    border-radius: 24px; background: linear-gradient(165deg,#1d1d21,#131315);
-    border: 1px solid var(--line-1); padding: clamp(26px, 3vw, 58px) clamp(18px, 2vw, 34px);
+    border-radius: var(--radius-card); background: var(--surface-2);
+    border: 1px solid transparent; padding: clamp(26px, 3vw, 58px) clamp(18px, 2vw, 34px);
 }
 #main-content :is(.community-profile, .streamer-card) .streamer-icon {
     width: clamp(86px, 7vw, 136px); height: clamp(86px, 7vw, 136px);
 }
-#main-content :is(.community-profile, .streamer-card) h3 { font-size: clamp(21px, 1.55vw, 32px); letter-spacing: -.035em; }
+#main-content :is(.community-profile, .streamer-card) h3 { font-size: var(--text-card-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-snug); }
 #main-content :is(.community-profile, .streamer-card) p { max-width: 42ch; line-height: 1.65; text-wrap: pretty; overflow-wrap: anywhere; }
 
-#main-content #streamers .section-content:has(.streamer-card:only-child) { max-width: 760px; }
-#main-content #schedule .section-content { max-width: 920px; margin-inline: auto; }
+#main-content #streamers .section-content:has(.streamer-card:only-child) .streamers-grid { max-width: 760px; }
 /* 갤러리 제목은 다른 화면처럼 왼쪽에 둔다. 사진 칸도 같은 왼쪽 선에서 시작한다(가운데로 모으면 왼쪽 제목과 어긋난다). */
 #main-content #gallery .gallery-grid { margin-top: 28px; justify-content: start; }
 #main-content #gallery .gallery-grid:has(> .gallery-empty) { grid-template-columns: minmax(0, 1fr); }

@@ -340,7 +340,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 .loadout-kpi > span:first-child small { font-weight: 400; letter-spacing: 0; }
 .loadout-builds { display: grid; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--lo-line); }
 .loadout-buildlist { max-height: 220px; overflow-y: auto; }
-.loadout-actions .loadout-badge { margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--lo-card-2); color: var(--color-text-primary); font-size: 11px; }
+.loadout-actions .loadout-badge { margin-left: 4px; padding: 0 6px; border-radius: var(--radius-full); background: var(--lo-card-2); color: var(--color-text-primary); font-size: 11px; }
 .loadout-comparelist { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .loadout-picker { display: flex; flex-direction: column; }
 .loadout-picker > * { flex: none; }

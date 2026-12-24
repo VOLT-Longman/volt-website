@@ -110,7 +110,7 @@ test.describe('주소로 바로 열 때 화면 밀림(CLS)', () => {
                     const row = node.querySelector('.section-end-row').getBoundingClientRect();
                     const before = node.previousElementSibling.getBoundingClientRect();
                     const section = node.closest('.section').getBoundingClientRect();
-                    // 방문자가 보는 좌우 선은 제목 칸이다(빌드 모음 · 함대 보유 함선 · VOLT AI 는 가운데 좁은 칸).
+                    // 방문자가 보는 좌우 선은 제목 칸이다(VOLT AI 손님 화면만 1060px 칸, 나머지는 화면 폭).
                     const header = node.closest('.section').querySelector('.section-header').getBoundingClientRect();
                     return {
                         rowTop: row.top + window.scrollY, rowBottom: row.bottom + window.scrollY, contentBottom: before.bottom + window.scrollY,
