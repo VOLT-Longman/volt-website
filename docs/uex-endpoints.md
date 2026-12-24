@@ -170,13 +170,18 @@ Snapshot 2026-11-18 17:23 UTC, 2,599 rows. Median age 27 hours, 90 % within 87 h
 Other tables: ship purchase prices 5–6 days old (all 311), rentals median 13 days (max 57), refinery yields median 25 days (max 33).
 With the current 60-minute rule a whole-market route search has almost nothing to work with; 3 to 7 days keeps most of the market.
 
-## Current code that reads these fields the wrong way (reported only, not changed)
+## Code that read these fields the wrong way (repaired 2026-12-25)
 
-1. `js/journey-calc.js:18` and `js/uex.js:162` use `scu_sell` as demand. It is a figure computed from the shop's own inventory (point 3), so it is not a sellable quantity; at "no demand" (status 7) it still allows the full figure (840 SCU for Gold at TDD Area 18).
-2. The same two lines treat `scu_sell = 0` as zero demand. That is the case for 84 % of sell rows, so the sellable quantity is capped to 0 for most destinations although the quantity is simply unknown.
-3. `js/uex-panel.js:708-717` labels `scu_sell` as "demand" (수요) on the sell card; same misreading as 1.
-4. `js/journey-calc.js:10-13` and `js/uex.js:40-41` (plus `functions/_shared/ai-tools.js:205-209`) require reports under 60 minutes; only 2.6 % of rows qualify.
-5. `scu_buy` as stock (`js/journey-calc.js:18`, `js/uex.js:161`) is read correctly.
+Until 2026-12-25 the trade planner (무역플래너) and the VOLT AI trip review used `scu_sell` as demand. Points 3 and 4 above were known, but the code still capped every trade with that figure,
+so 187 of the 220 best routes of the route screen (11 ships, 20 routes each, with a budget) arrived in the planner as "0 SCU, 0 aUEC".
+
+1. `scu_sell` is no longer read by `js/` or by the AI review. A trade is limited by four things only: the quantity asked for, the hold, the stock reported at the buying shop (`scu_buy`; 0 is a real sell-out,
+   a missing value is no limit) and the budget (empty = no limit). `tradeQuantity` in `js/journey-calc.js` is the one place that says so; the trip plan, the planner's candidates (`js/uex.js`) and the AI review use it.
+2. The sell card says "받아 주는 양: 자료에 없음" (amount taken: not in the data) instead of a demand figure.
+3. `status_sell` 7 is read as "reported full": in the planner such a shop stands behind the others, carries a tag, and the trip plan warns that it may not take everything. It limits nothing.
+   The commodity price endpoint passes `status_sell` through unchanged; `/api/uex/market` sends it as `ss`.
+4. The 60-minute rule is gone since the price-age choice (default 3 days, `docs/connected-tools.md`).
+5. `scu_buy` as stock was and is read correctly.
 
 ## Not settled
 
