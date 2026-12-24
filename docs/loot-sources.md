@@ -75,6 +75,11 @@ Not read:
 - The seasonal lists (`specialEventArchetypes`: Luminalia, Day of the Vara, Darkwater), which put an extra item into any container while an
   event runs. The Vara list names three helmets of the site (필즈버리 다크 베어, 더 힐 호러, 으르렁 반둘). They are kept out of all other loot, so
   the page says "not found" for them all year. The Luminalia list names one skin of the C54, which is found anyway. Same in 4.10.
+- `LootSubThemeModifier_Ignore` (new in 5.0): 14 faction themes name themes that their choice should not apply. `choicesOf()` reads only name, weight
+  and tags, so nine weapon versions at the Nyx I sites miss 닉스 성계 지역. Eight of them ("Tripwire") show it through another version of the
+  same weapon; the P8-SC "Epoque" counts as not in the table (the page says 9 of 13 versions, the files give 10). An independent count of all
+  55,041 item and place pairs found no other difference (review, 2026-12-25).
+- 헬리온 VII 미사일 has its only place from a loose-item record (`V3SubHarvestableConfig_S7_ShipMissiles`) that no crate set, entity or level file uses.
 
 If CIG documents these behaviours differently, change the rule in the script header and here together.
 
