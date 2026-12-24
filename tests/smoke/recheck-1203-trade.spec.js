@@ -239,7 +239,7 @@ test('무역플래너: 추천 카드는 이율을 단가로 계산하고, 재고
     const beryl = cards.filter({ hasText: '베릴' });
     await expect(beryl.locator('.uex-recommend-grade')).toHaveText('주의');
     await expect(beryl).toContainText('80.0%');
-    await expect(beryl).toContainText('재고 0');
+    await expect(beryl).toContainText('보고된 재고0\u00a0SCU');
     await expect(cards.filter({ hasText: '수요' })).toHaveCount(0);
     // 실을 수 없는 상품은 맨 뒤로 간다.
     await expect(cards.last()).toContainText('베릴');

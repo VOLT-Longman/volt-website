@@ -365,11 +365,11 @@
     const buildKey = (build) => JSON.stringify([calc.encodeOverrides(build.overrides), Object.keys(build.off).sort(), copyOperation(build)]);
     const isStock = (build) => !build || buildKey(build) === buildKey(cleanBuild());
     const flipSlot = (slot) => (slot === 'A' ? 'B' : 'A');
-    // 이 함선에 저장해 둔 내 구성 A/B. slot: 지금 쓰는 쪽, free: 비어 있는 쪽들(기본 장착 그대로면 잃을 것이 없어 빈 것으로 친다. 지금 쓰는 쪽이 먼저).
+    // 이 함선에 저장해 둔 내 구성 A/B. slot: 지금 쓰는 쪽, free: 비어 있는 쪽들(기본 장착 그대로면 잃을 것이 없어 빈 것으로 친다. 지금 쓰는 쪽이 먼저), known: 이 함선을 전에 연 적이 있는지(writeStored 가 operation 을 늘 적는다).
     function savedBuilds() {
         const stored = readStored(), cls = state.shipCls, alt = stored.alt?.[cls], slot = alt?.slot === 'B' ? 'B' : 'A';
         const own = { slot, [slot]: cleanBuild({ overrides: stored.sets?.[cls], off: stored.off?.[cls], operation: stored.operation?.[cls] }), [flipSlot(slot)]: alt ? cleanBuild(alt) : null };
-        return { ...own, free: [slot, flipSlot(slot)].filter((side) => isStock(own[side])) };
+        return { ...own, free: [slot, flipSlot(slot)].filter((side) => isStock(own[side])), known: Boolean(stored.operation?.[cls] || stored.sets?.[cls] || alt) };
     }
 
     let shipRequest = 0;
@@ -1962,8 +1962,8 @@ ${section(text('cost'), `
             return `<div class="loadout-shared-notice" role="group" aria-labelledby="loadout-shared-ask"><p class="loadout-note" id="loadout-shared-ask">${esc(text('sharedAsk', { a, b }))}</p>${['A', 'B'].map((slot) => button('replace', text('sharedReplace', { slot }), undefined, slot)).join('')}${button('cancel', text('sharedCancel'), 'loadout-link')}</div>`;
         }
         const note = mine ? text('sharedMine', { slot: state.slot, other: state.visiting }) : `${text(isStock(state) ? 'sharedStock' : 'sharedNotice')} ${text('sharedKeep')}`;
-        // 저장해 둔 구성도 내 함선도 없는 방문자에게는 열 '내 것'이 없다: 단추를 두면 기본 장착이 열리고 그 함선이 내 함선이 된다.
-        const discard = own.free.length === 2 && !contextShipCls() ? '' : button('discard', text(mine ? 'sharedClose' : sharedHome(own) === state.shipCls ? 'sharedDiscard' : 'sharedOpenShip'));
+        // 이 함선을 연 적도 내 함선도 없는 방문자에게는 열 '내 것'이 없다: 단추를 두면 기본 장착이 열리고 그 함선이 내 함선이 된다.
+        const discard = !own.known && !contextShipCls() ? '' : button('discard', text(mine ? 'sharedClose' : sharedHome(own) === state.shipCls ? 'sharedDiscard' : 'sharedOpenShip'));
         return `<div class="loadout-shared-notice"><p class="loadout-note">${esc(note)}</p>${mine ? '' : button('save', text('sharedSave'), 'btn btn-primary')}${discard}</div>`;
     }
     // 끝난 뒤의 알림. 그 일로 내 함선이 바뀌었으면 함께 적는다.
