@@ -1,9 +1,25 @@
 // Keep the browser's native editing session (IME, caret, half-typed number) alive when results change.
 (() => {
     'use strict';
-    // Callers supply escaped markup. Keep the native input attached across updates.
+    // 상세 패널(장비 · 채광 · 제작 · 임무)의 등장 모션(css/motion.css volt-detail-in)은 그 항목을 처음 열 때만 재생한다.
+    // 같은 항목을 다시 그릴 때(가격 도착 · 필터 · 언어)는 표시를 달지 않으므로 깜빡이지 않는다.
+    const DETAIL = '.gear-detail, .mining-detail, .fab-detail, .missions-detail';
+    const shownDetail = new WeakMap(); // 화면(.section) → 지금 열려 있는 상세의 이름
+    function markDetail(root) {
+        const host = root.closest?.('.section');
+        if (!host) return;
+        const detail = host.querySelector(DETAIL);
+        const key = detail ? `${detail.classList[0]}|${detail.getAttribute('data-ms-detail') || detail.querySelector('h3')?.textContent || ''}` : '';
+        if (detail && shownDetail.get(host) !== key) detail.classList.add('is-entering');
+        shownDetail.set(host, key);
+    }
     window.VOLT_SEARCH_RENDER = (root, html) => {
         if (!root) return;
+        render(root, html);
+        markDetail(root);
+    };
+    // Callers supply escaped markup. Keep the native input attached across updates.
+    function render(root, html) {
         const field = document.activeElement;
         const editing = root.contains(field) && field?.matches('input[type="search"][id], input[type="number"][id]');
         const output = editing ? document.createElement('template') : root;
@@ -41,5 +57,5 @@
                 if (attr.name !== 'value' && live.getAttribute(attr.name) !== attr.value) live.setAttribute(attr.name, attr.value);
             }
         }
-    };
+    }
 })();

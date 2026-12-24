@@ -269,6 +269,8 @@
     function setNavGroupState(group, isOpen) {
         group.toggle.setAttribute('aria-expanded', String(isOpen));
         group.panel.classList.toggle('active', isOpen);
+        // 닫히는 모습이 남아 있는 동안(css/motion.css 120ms)에도 패널 안의 링크는 초점을 받지 않는다.
+        group.panel.inert = !isOpen;
         document.body.classList.toggle('nav-menu-open', navGroups().some(isNavGroupOpen));
     }
 
@@ -384,7 +386,20 @@
             menu.scrollTop = 0;
             menu.querySelector('.mobile-menu-scroll')?.scrollTo({ top: 0 });
             // 처음 초점은 닫기 단추(머리줄에서 언어 전환 다음에 놓인다).
-            (menu.querySelector('#mobileMenuClose') || deps.getFocusableElements?.(menu)[0])?.focus();
+            const first = menu.querySelector('#mobileMenuClose') || deps.getFocusableElements?.(menu)[0];
+            first?.focus();
+            // 닫힌 메뉴는 visibility: hidden 이다(css/styles.css .mobile-menu). 안쪽 단추가 그 값을 자기 transition 으로
+            // 한 박자 늦게 따라오면(움직임 줄이기의 0.01ms 전환 포함) 첫 focus 가 버려지므로, 이어지는 프레임에 다시 옮긴다(최대 4번).
+            if (first && document.activeElement !== first) {
+                let tries = 4;
+                const retry = () => {
+                    if (!menu.classList.contains('active') || menu.contains(document.activeElement)) return;
+                    first.focus();
+                    tries -= 1;
+                    if (document.activeElement !== first && tries > 0) window.requestAnimationFrame(retry);
+                };
+                window.requestAnimationFrame(retry);
+            }
         } else {
             const returnTarget = menu.dataset.returnFocusId ? document.getElementById(menu.dataset.returnFocusId) : button;
             returnTarget?.focus();

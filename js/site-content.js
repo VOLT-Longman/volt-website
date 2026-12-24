@@ -92,11 +92,13 @@
             <div class="faq-item reveal" id="faq-item-${index}">
                 <button class="faq-question" id="faq-q-${index}" aria-expanded="false" aria-controls="faq-ans-${index}">
                     <span>${escapeHtml(tx(item, 'q'))}</span>
-                    <span class="faq-icon">+</span>
+                    <span class="faq-icon" aria-hidden="true">+</span>
                 </button>
                 <div class="faq-answer" id="faq-ans-${index}" role="region" aria-labelledby="faq-q-${index}" hidden>
-                    <p>${escapeHtml(tx(item, 'a'))}</p>
-                    ${FAQ_ROUTES.includes(item.route) ? `<a class="faq-launch" href="#${escapeHtml(item.route)}">${escapeHtml(tx(item, 'action'))} →</a>` : ''}
+                    <div class="faq-answer-inner">
+                        <p>${escapeHtml(tx(item, 'a'))}</p>
+                        ${FAQ_ROUTES.includes(item.route) ? `<a class="faq-launch" href="#${escapeHtml(item.route)}">${escapeHtml(tx(item, 'action'))} →</a>` : ''}
+                    </div>
                 </div>
             </div>`).join('')}</div>`;
     }

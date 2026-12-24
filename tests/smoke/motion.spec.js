@@ -19,9 +19,12 @@ test('카드와 메뉴가 등장해도 섹션은 고정 모달 좌표를 바꾸�
     await expect(cards.first()).toHaveClass(/revealed/);
     await expect(cards.first()).toHaveCSS('animation-name', 'volt-card-in');
     await page.locator('#nav-ships-toggle').click();
-    await expect(page.locator('#nav-ships-menu')).toHaveCSS('animation-name', 'volt-menu-in');
+    // 메뉴 · 검색 창은 열림과 닫힘을 transition 으로 낸다(닫히는 모습을 위해 display 를 늦춘다, css/motion.css).
+    await expect(page.locator('#nav-ships-menu')).toHaveCSS('transition-property', 'opacity, translate, scale, display');
+    await expect(page.locator('#nav-ships-menu')).toHaveCSS('opacity', '1');
     await page.locator('#search-toggle').click();
-    await expect(page.locator('.search-panel')).toHaveCSS('animation-name', 'volt-dialog-in');
+    await expect(page.locator('.search-panel')).toHaveCSS('transition-property', 'translate, scale');
+    await expect(page.locator('#search-overlay')).toHaveCSS('opacity', '1');
     await page.locator('#global-search-input').fill('Asgard');
     await expect(page.locator('.search-result').first()).toBeVisible();
     await page.keyboard.press('Escape');
