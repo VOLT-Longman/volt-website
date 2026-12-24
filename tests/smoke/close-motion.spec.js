@@ -262,6 +262,8 @@ test.describe('불러오는 중 자리표시', () => {
         const status = page.locator('#routes-app > p[role="status"]');
         await expect(status).toHaveText('불러오는 중…');
         await expect(status).toHaveAttribute('data-slow', '');
+        // 자리표시는 투명도 0 에서 밝아진다: 보이기 시작한 뒤에 잰다.
+        await expect.poll(() => page.locator('#routes-app').evaluate((mount) => Number(getComputedStyle(mount, '::after').opacity))).toBeGreaterThan(0);
         const shape = await page.locator('#routes-app').evaluate((mount) => {
             const bar = getComputedStyle(mount, '::before');
             const rows = getComputedStyle(mount, '::after');

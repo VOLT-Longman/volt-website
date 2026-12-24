@@ -104,6 +104,7 @@ test.describe('무너지던 줄', () => {
         await page.setViewportSize({ width: 390, height: 844 });
         await mockApi(page);
         await gotoSection(page, '#ai');
+        await expect(page.locator('#volt-ai-input')).toBeVisible(); // 화면을 그린 뒤에 잰다
         const input = await page.locator('#volt-ai-input').boundingBox();
         const send = await page.locator('.volt-ai-send-button').boundingBox();
         expect(input.width).toBeGreaterThan(180);
