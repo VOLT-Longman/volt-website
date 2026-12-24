@@ -407,7 +407,7 @@
             // 히어로
             'hero.logoAlt': 'VOLT 함대 로고',
             'hero.subtitle': '물류와 무역을 위해 여행하는 항해자',
-            'hero.description': '한국 기반 Star Citizen 물류·무역 전문 함대.<br>안전한 운송, 체계적인 무역, 전문적인 정보 전달을 핵심 가치로 운영됩니다.',
+            'hero.description': '한국 기반 Star Citizen 물류·무역 전문 함대.<span class="hero-rest"><br>안전한 운송, 체계적인 무역, 전문적인 정보 전달을 핵심 가치로 운영됩니다.</span>',
             'hero.btnDiscord': 'Discord 참여',
             'hero.btnAbout': '함대 알아보기',
             // Mission Control 히어로 (F)
@@ -1402,7 +1402,7 @@
             // hero
             'hero.logoAlt': 'VOLT fleet logo',
             'hero.subtitle': 'Voyagers charting the routes of logistics and trade',
-            'hero.description': 'A Korea-based Star Citizen fleet specializing in logistics and trade.<br>We operate on the core values of secure transport, systematic trading, and reliable intel sharing.',
+            'hero.description': 'A Korea-based Star Citizen fleet specializing in logistics and trade.<span class="hero-rest"><br>We operate on the core values of secure transport, systematic trading, and reliable intel sharing.</span>',
             'hero.btnDiscord': 'Join our Discord',
             'hero.btnAbout': 'About the fleet',
             // Mission Control hero (F)
