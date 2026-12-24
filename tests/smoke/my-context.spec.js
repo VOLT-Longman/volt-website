@@ -118,6 +118,41 @@ test('다른 도구에서 바꾼 함선 · 예산도 모든 곳이 따라온다 
     await expect(page.locator('#routes-budget')).toHaveValue('');
 });
 
+test('화물칸이 없는 함선(전투기)을 내 함선으로 골라 두면, 새로 열어도 플래너가 기억하는 운송 함선으로 바뀌지 않는다', async ({ page }) => {
+    await mockApi(page, { loggedIn: false, community: true });
+    await gotoSection(page, '#trade-planner');
+    await page.evaluate(() => window.VOLT_JOURNEY.context.set({ ship: 'c2-hercules' }));
+    await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules');
+    await go(page, '#ships');
+    await bar(page).click();
+    await sheet(page).locator('#v-context-ship').selectOption('gladius');
+    await sheet(page).getByRole('button', { name: '완료' }).click();
+    await expect(bar(page)).toContainText('글라디우스');
+    await page.reload();
+    await page.waitForFunction(() => Boolean(window.VOLT_APP));
+    // 운송 함선은 플래너에 따로 남아 있고 내 함선은 그대로다.
+    await go(page, '#trade-planner');
+    await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules');
+    expect((await stored(page)).ship).toBe('gladius');
+    await go(page, '#ships');
+    await expect(bar(page)).toContainText('글라디우스');
+});
+
+test('함선 상세에서 함대 보유 현황을 보는 것만으로는 내 함선이 바뀌지 않는다', async ({ page }) => {
+    await mockApi(page, { loggedIn: false, community: true });
+    await page.route('**/api/fleet/roster**', (route) => route.fulfill({ json: { available: false, code: 'fleet_roster_unavailable', viewer: 'guest', items: [] } }));
+    await gotoSection(page, '#ships');
+    await page.evaluate(() => window.VOLT_JOURNEY.context.set({ ship: 'c2-hercules' }));
+    for (const ship of ['freelancer', 'gladius']) {
+        await page.evaluate((id) => window.VOLT_TOOLS.open('ship', id), ship);
+        await page.locator('#global-modal.active [data-volt-open="fleet-ships"]').click();
+        await expect(page).toHaveURL(new RegExp(`#fleet-ships\\?ship=${ship}$`));
+        await go(page, '#ships');
+        await expect(bar(page)).toContainText('C2 허큘리스');
+        expect((await stored(page)).ship).toBe('c2-hercules');
+    }
+});
+
 test('읽을 수 없는 예산은 저장하지 않고 이유를 알린다', async ({ page }) => {
     await mockTools(page);
     await page.addInitScript(() => { if (!localStorage.getItem('volt-helper-state-v1')) localStorage.setItem('volt-helper-state-v1', JSON.stringify({ v: 1, ship: null, budget: 500000 })); });

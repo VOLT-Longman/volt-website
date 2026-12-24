@@ -513,7 +513,7 @@
         }
         return {
             start, renderBars, renderTrade, syncBudget,
-            api: { openContext, ask, onAuthChange, open, addCraft, showCrafts, drawMiningActions, openRoute, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
+            api: { renderBars, openContext, ask, onAuthChange, open, addCraft, showCrafts, drawMiningActions, openRoute, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
         };
     });
 })();
