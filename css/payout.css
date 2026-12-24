@@ -16,9 +16,8 @@
 /* 칸: 이름표 위, 입력 아래, 그 아래 안내 한 줄 */
 .payout-app .payout-field, .payout-app .payout-cell { display: grid; gap: var(--space-1); min-width: 0; align-content: start; }
 .payout-app .payout-cap { color: var(--text-2); font-size: var(--text-sm); font-weight: 600; }
-.payout-app .v-field { width: 100%; min-width: 0; padding-inline: var(--space-3); }
+.payout-app .v-field { width: 100%; min-width: 0; }
 .payout-app :is(input, select).v-field { height: var(--control-h); }
-.payout-app select.v-field { padding-inline: var(--space-3) var(--space-2); }
 .payout-app input[type="number"].v-field { font-variant-numeric: tabular-nums; }
 .payout-app .payout-note { margin: 0; min-height: 0; color: var(--text-3); font-size: var(--text-sm); line-height: 1.5; }
 .payout-app .payout-note:empty { display: none; }
