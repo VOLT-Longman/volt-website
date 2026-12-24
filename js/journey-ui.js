@@ -290,7 +290,7 @@
                     root.append(cell);
                     continue;
                 } else {
-                    input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('비우면 최대', 'Empty = maximum');
+                    input.type = 'number'; input.min = '0'; input.max = '100000'; input.step = '.001'; input.placeholder = tr('비우면 최대', 'Empty = max');
                     // 빈칸은 '실을 수 있는 만큼'이다. 읽을 수 없는 값은 빈칸으로 보지 않는다: 예산 칸처럼 알려 주고 앞의 값을 그대로 쓴다.
                     const error = el('small', undefined, 'journey-budget-error'); error.id = 'journey-quantity-error'; error.setAttribute('role', 'alert'); error.hidden = true;
                     input.setAttribute('aria-describedby', error.id);
