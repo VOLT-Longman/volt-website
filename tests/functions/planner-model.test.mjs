@@ -26,6 +26,8 @@ test('buying places stand in the order of what each would earn; old reports and 
   assert.deepEqual(ids(build(shops, { budget: 1000 }).buyOptions), [3, 4, 5, 2, 1]);  // 80 x 10 > 76 x 9
   assert.deepEqual(ids(build(shops, { hold: 10 }).buyOptions), [3, 4, 5, 2, 1]);      // a small hold does not feel the small stock
   assert.deepEqual(ids(build(shops, { hold: 0 }).buyOptions), [3, 4, 5, 2, 1]);       // no hold: cheapest first
+  assert.deepEqual(ids(build(shops, { quantity: 10 }).buyOptions), [3, 4, 5, 2, 1]);  // 80 x 10 > 76 x 10: a small typed amount does not feel the small stock either
+  assert.deepEqual(ids(build(shops, { quantity: 13 }).buyOptions), [4, 3, 5, 2, 1]);  // 76 x 13 > 80 x 12
   assert.equal(build(shops).bestBuy.id_terminal, 4);
   assert.deepEqual([...build(shops).buyOptions].map((row) => [row.uexBlocked, row.uexOld]), [[false, false], [false, false], [false, false], [true, false], [false, true]]);
   // The chosen selling price counts: at 101 only shop 3 still earns anything.

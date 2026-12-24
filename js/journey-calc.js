@@ -42,6 +42,7 @@
     }
     // 이번 운송 계획(js/journey-ui.js)과 VOLT AI 검토(functions/_shared/ai-journey.js)가 같은 말을 하도록 함께 쓰는 문장 [한국어, 영어].
     // 무역 경로(js/routes.js)의 whyStock · whyBudget · destFull · destUnknown 과 같은 말이다. format 은 숫자를 그 화면의 꼴로 적는 함수다.
+    // 여기서는 상자 크기를 맞춰 보지 않으므로 무역 경로의 '화물칸이 꽉 찰 만큼 실었습니다'(whyHold)는 쓰지 않는다: 큰 상자만 파는 곳에서는 덜 실리거나 못 싣는다.
     function tradeNotes(result, format) {
         const scu = value => `${format(value)}\u00a0SCU`, n = scu(result.quantity), none = result.quantity === 0;
         const why = {
@@ -49,8 +50,9 @@
                 : [`보고된 재고가 ${n}뿐이라 그만큼만 삽니다.`, `Reported stock is only ${n}, so that is all you buy.`],
             budget: none ? ['예산이 1\u00a0SCU 값보다 적어 살 수 없습니다.', 'Your budget does not cover 1\u00a0SCU.']
                 : [`예산으로 ${n}까지 매입할 수 있습니다.`, `Your budget covers up to ${n}.`],
-            hold: ['화물칸이 꽉 찰 만큼 실었습니다.', 'Loaded until the hold is full.'],
-            quantity: result.selling ? null : [`'운송할 양' 칸의 ${n}로 계산했습니다. 칸을 비우면 실을 수 있는 만큼 계산합니다.`, `Planned for the ${n} in the quantity field. Clear it to plan as much as you can load.`],
+            hold: result.selling ? ['화물칸 크기만큼 잡은 양입니다.', 'Planned for the full hold.']
+                : ['화물칸 크기만큼 잡은 양입니다. 이 구매처의 상자 크기에 따라 덜 실리거나 못 실을 수 있습니다.', 'Planned for the full hold. The box sizes sold here may let you load less, or nothing.'],
+            quantity: result.selling ? null : [`'운송할 양' 칸의 ${n}로 계산했습니다. 칸을 비우면 화물칸 크기·재고·예산에 맞춰 계산합니다.`, `Planned for the ${n} in the quantity field. Clear it to plan by hold size, stock and budget.`],
         }[result.limitedBy] || null;
         const reports = result.selling ? ['UEX 시세 제보', 'UEX price reports']
             : result.stock === null ? ['UEX 시세·재고 제보 · 재고 보고 없음', 'UEX price/stock reports · stock not reported']

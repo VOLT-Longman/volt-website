@@ -63,7 +63,10 @@ test('the trip sentences name the real limit, warn about a full shop and say wha
     assert.match(say(buy, sell, open).why[0], /^보고된 재고가 7\u00a0SCU뿐이라/); assert.match(say(buy, sell, open).why[1], /^Reported stock is only 7\u00a0SCU/);
     assert.match(say({ ...buy, scu_buy: 0 }, sell, open).why[0], /재고가 없다고 보고되었습니다/);
     assert.match(say(buy, sell, { ...open, budget: 500 }).why[0], /^예산으로 5\u00a0SCU까지/); assert.match(say(buy, sell, { ...open, budget: 50 }).why[0], /^예산이 1\u00a0SCU 값보다 적어/);
-    assert.match(say(buy, sell, { ...open, quantity: 3 }).why[0], /^'운송할 양' 칸의 3\u00a0SCU로 계산했습니다/); assert.match(say({ ...buy, scu_buy: null }, sell, open).why[0], /화물칸이 꽉/);
+    assert.match(say(buy, sell, { ...open, quantity: 3 }).why[0], /^'운송할 양' 칸의 3\u00a0SCU로 계산했습니다/);
+    // The boxes sold there are not compared, so "the hold is full" is never said: only that the hold size was used.
+    const full = say({ ...buy, scu_buy: null }, sell, open).why; assert.match(full[0], /^화물칸 크기만큼 잡은 양입니다\. 이 구매처의 상자 크기에 따라/); assert.match(full[1], /^Planned for the full hold\. The box sizes/);
+    assert.equal(say(null, sell, { ...open, mode: 'sell' }).why[0], '화물칸 크기만큼 잡은 양입니다.');
     assert.equal(say(null, sell, { ...open, mode: 'sell', quantity: 3 }).why, null);
     assert.equal(say(buy, sell, open).full, null); assert.match(say(buy, { ...sell, status_sell: 7 }, open).full[0], /가득 찼다고 보고되었습니다/);
     assert.match(say(buy, sell, open).source[0], /보고된 재고 7\u00a0SCU\. 판매처가 몇 SCU까지 받아 주는지는 자료에 없습니다/);

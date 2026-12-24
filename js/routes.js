@@ -2568,8 +2568,8 @@
             return;
         }
         if (act === 'planner') {
-            const state = shared();
-            window.VOLT_JOURNEY.openRoute({ shipId: state.ship, budget: state.budget, quantity: Number(target.dataset.quantity),
+            const state = shared(), used = settings();
+            window.VOLT_JOURNEY.openRoute({ shipId: state.ship, hold: used.capacityScu || E.shipProfile(model, used).scu, budget: state.budget, quantity: Number(target.dataset.quantity),
                 commodityId: toId(target.dataset.c), buyTerminal: toId(target.dataset.from), sellTerminal: toId(target.dataset.to) });
         } else if (act === 'go') { // wave1:routes — 빠른 시작: 함선(또는 화물칸 크기)이 있으면 결과로, 없으면 함선 칸으로
             if (!shared().ship && !quickScu()) {

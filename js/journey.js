@@ -15,7 +15,8 @@
     const KEY = 'volt-journey-v1';
     const CONTEXT_KEY = 'volt-helper-state-v1';
     // buyPicked · sellPicked: 그 장소를 이용자가 직접 눌렀거나 다른 화면에서 넘겨받았는가. 자동으로 고른 곳은 새로고침 뒤에도 다시 고른다.
-    const initial = { shipId: '', shipLabel: '', loadout: null, budget: null, quantity: null, mode: 'buy', commodityId: null, buyTerminal: null, sellTerminal: null, buyPicked: true, sellPicked: true, mineralId: '', locationId: '', crafts: [] };
+    // quantityFor: 운송할 양을 무역 경로가 보냈으면 그 상품 번호. 이용자가 직접 적은 양이면 null.
+    const initial = { shipId: '', shipLabel: '', loadout: null, budget: null, quantity: null, quantityFor: null, mode: 'buy', commodityId: null, buyTerminal: null, sellTerminal: null, buyPicked: true, sellPicked: true, mineralId: '', locationId: '', crafts: [] };
     // 상태 객체는 하나를 제자리에서 고친다: js/journey-ui.js 가 같은 객체를 읽는다.
     const state = { ...initial };
     let ui = null, initialized = false;

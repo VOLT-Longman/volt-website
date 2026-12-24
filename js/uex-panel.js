@@ -107,6 +107,7 @@
                 const option = event.target.closest('[data-recommended-commodity-id]');
                 if (!option) return;
                 const commodityId = option.getAttribute('data-recommended-commodity-id');
+                window.VOLT_JOURNEY?.startTrip?.(); // 카드에 적힌 양과 수익이 그대로 이번 운송 계획이 된다
                 selectCommodity(commodityId);
                 renderUexCommodityCandidates(commodityId);
             });
@@ -283,6 +284,9 @@
         if (systemFilterWrap) { systemFilterWrap.hidden = true; }
         const uexResults = document.getElementById('uex-results');
         if (uexResults) uexResults.innerHTML = `<div class="uex-empty">${escapeHtml(t('planner.uex.selectFirst', '상품 선택 후 거래 후보를 조회할 수 있습니다.'))}</div>`;
+        // 앞 상품에 적은 수량이나 무역 경로가 보낸 양이 새 상품의 계산에 남지 않게 한다.
+        window.VOLT_TRADE_PLANNER?.forgetTyped?.();
+        window.VOLT_JOURNEY?.goodChosen?.(Number(item.id));
         refreshProfitSelection();
         announcePickerSelection(t('planner.uex.selectedAnnouncement', '{commodity} 상품을 선택했습니다.', { commodity: formatCommodityLabel(item.name) }));
         closePicker(search, document.getElementById('uex-commodity-results'));
@@ -665,6 +669,8 @@
         if (restoreFocus && locationModalTrigger) locationModalTrigger.focus();
     }
 
+    let recommended = []; // 화면에 있는 추천 카드의 상품과 시세
+
     async function renderRecommendedCommodities() {
         const status = document.getElementById('uex-recommend-status');
         const results = document.getElementById('uex-recommend-results');
@@ -677,28 +683,10 @@
         button.disabled = true;
         status.textContent = t('planner.rec.loading', '추천 무역품 후보를 조회하는 중입니다.');
         results.innerHTML = '';
+        recommended = [];
         try {
-            const models = await Promise.all(RECOMMENDED_COMMODITY_CANDIDATES.map(fetchRecommendedCommodityModel));
-            const failedCount = models.filter((model) => model?.failed).length;
-            const ranked = models.filter((model) => model && !model.failed)
-                .map((model) => uex.scoreRecommendedCommodity(model))
-                .sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score))
-                .slice(0, 5);
-            if (ranked.length) {
-                results.innerHTML = ranked.map(renderRecommendedCommodityCard).join('');
-            } else if (failedCount) {
-                // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
-                const note = document.createElement('div');
-                note.className = 'uex-empty';
-                note.textContent = uexErrorMessage('unavailable');
-                results.replaceChildren(note);
-            } else {
-                const emptyMsg = currentUexLocationFilter !== 'all'
-                    ? t('planner.rec.emptyFiltered', '현재 선택한 위치 조건에서 추천 가능한 무역품이 없습니다. 전체 필터로 변경하거나 다른 상품을 선택해 주세요.')
-                    : t('planner.rec.emptyAll', '추천 가능한 거래 후보가 없습니다. UEX Corp에서 직접 확인해 주세요.');
-                results.innerHTML = `<div class="uex-empty">${escapeHtml(emptyMsg)}</div>`;
-            }
-            status.textContent = recommendBasisText();
+            recommended = (await Promise.all(RECOMMENDED_COMMODITY_CANDIDATES.map(fetchRecommendedCommodity))).filter(Boolean);
+            drawRecommendedCommodities(status, results);
         } catch (_error) {
             results.innerHTML = `<div class="uex-empty">${escapeHtml(t('planner.uex.apiUnstable', 'UEX API 연결이 불안정합니다. UEX Corp에서 직접 확인해 주세요.'))}</div>`;
             status.textContent = t('planner.rec.failed', '추천 무역품 조회에 실패했습니다.');
@@ -707,19 +695,45 @@
         }
     }
 
-    async function fetchRecommendedCommodityModel(name) {
+    // 받아 둔 시세로 카드를 그린다. 함선 · 화물칸 · 예산 · 가격 기준이 바뀌면 다시 받지 않고 이것만 다시 부른다: 카드의 금액이 누른 뒤의 계획과 같아야 한다.
+    function drawRecommendedCommodities(status, results) {
+        const ranked = recommended.filter((item) => !item.failed).map(recommendedCommodityModel).filter(Boolean)
+            .map((model) => uex.scoreRecommendedCommodity(model))
+            .sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score))
+            .slice(0, 5);
+        if (ranked.length) {
+            results.innerHTML = ranked.map(renderRecommendedCommodityCard).join('');
+        } else if (recommended.some((item) => item.failed)) {
+            // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
+            const note = document.createElement('div');
+            note.className = 'uex-empty';
+            note.textContent = uexErrorMessage('unavailable');
+            results.replaceChildren(note);
+        } else {
+            const emptyMsg = currentUexLocationFilter !== 'all'
+                ? t('planner.rec.emptyFiltered', '현재 선택한 위치 조건에서 추천 가능한 무역품이 없습니다. 전체 필터로 변경하거나 다른 상품을 선택해 주세요.')
+                : t('planner.rec.emptyAll', '추천 가능한 거래 후보가 없습니다. UEX Corp에서 직접 확인해 주세요.');
+            results.innerHTML = `<div class="uex-empty">${escapeHtml(emptyMsg)}</div>`;
+        }
+        const basis = recommendBasisText();
+        if (status.textContent !== basis) status.textContent = basis; // 소리 내어 읽는 줄이라 다시 그릴 때마다 같은 말을 되풀이하지 않는다
+    }
+
+    async function fetchRecommendedCommodity(name) {
         const commodity = findCommodityByName(name);
         if (!commodity) return null;
         try {
-            const prices = await uex.fetchUexData(`commodities/${encodeURIComponent(commodity.id)}/prices`, UEX_CACHE_TTL_MS.prices);
-            // 예산은 함께 쓰지만, 이번 운송 계획에 적은 양과 거래 방식은 그 상품의 것이라 넘기지 않는다.
-            const model = uex.buildUexCandidateModel(prices, commodity, { buyKey: '', sellKey: '' }, currentUexLocationFilter, currentUexSystemFilter, { budget: window.VOLT_JOURNEY?.getSelection?.().budget });
-            if (!model.bestBuy || !model.bestSell || model.profitPerScu <= 0) return null;
-            return model;
+            return { commodity, prices: await uex.fetchUexData(`commodities/${encodeURIComponent(commodity.id)}/prices`, UEX_CACHE_TTL_MS.prices) };
         } catch (error) {
             console.warn('UEX recommendation candidate failed', name, error);
             return { failed: true };
         }
+    }
+
+    function recommendedCommodityModel({ commodity, prices }) {
+        // 예산은 함께 쓰지만, 이번 운송 계획에 적은 양과 거래 방식은 그 상품의 것이라 넘기지 않는다.
+        const model = uex.buildUexCandidateModel(prices, commodity, { buyKey: '', sellKey: '' }, currentUexLocationFilter, currentUexSystemFilter, { budget: window.VOLT_JOURNEY?.getSelection?.().budget });
+        return model.bestBuy && model.bestSell && model.profitPerScu > 0 ? model : null;
     }
 
     function findCommodityByName(name) {
@@ -792,6 +806,7 @@
     }
 
     function refreshUexModelForPlannerInputs() {
+        if (recommended.length) drawRecommendedCommodities(document.getElementById('uex-recommend-status'), document.getElementById('uex-recommend-results'));
         if (!currentUexModel?.rawPrices) return;
         currentUexModel = buildCurrentModel(currentUexModel.rawPrices, currentUexModel.commodity);
         const results = document.getElementById('uex-results');

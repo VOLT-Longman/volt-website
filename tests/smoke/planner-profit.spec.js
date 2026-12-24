@@ -7,6 +7,7 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 const HOUR = 3600;
 const ALL = [1, 2, 4, 8, 16, 24, 32];
 const LARANITE = 47;
+const GOLD = 35;
 const PLACES = [
     { id: 1, name: 'Admin - ARC-L1', nick: 'ARC-L1', code: 'ARCL1', system: 'Stanton', planet: 'ArcCorp', stationId: 1, station: 'ARC-L1 Wide Forest Station', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
     { id: 2, name: 'Admin - ARC-L2', nick: 'ARC-L2', code: 'ARCL2', system: 'Stanton', planet: 'ArcCorp', stationId: 2, station: 'ARC-L2 Lively Pathway Station', flags: ['autoLoad', 'freightElevator'], maxBox: 32 },
@@ -27,6 +28,9 @@ const table = (now) => [
     { t: 49, sell: 8800, inv: 100, ss: 7, at: now - 5 * HOUR },     // 더 비싸지만 가득 찼다고 보고됨
 ].map((row) => ({ c: LARANITE, box: ALL, ...row }));
 
+// 두 번째 상품 금: 100 에 사서 180 에 판다. 사는 곳의 재고 보고가 없다.
+const gold = (now) => [{ t: 1, buy: 100, at: now - 2 * HOUR }, { t: 12, sell: 180, at: now - 2 * HOUR }].map((row) => ({ c: GOLD, box: ALL, ...row }));
+
 async function open(page, { ship = 'c2-hercules', budget = null, hash = '#trade-planner', change = (rows) => rows, ledger = null } = {}) {
     const rows = change(table(Math.floor(Date.now() / 1000)));
     const meta = { source: 'uex', cached: true, ttlSeconds: 1800, fetchedAt: new Date().toISOString() };
@@ -34,11 +38,11 @@ async function open(page, { ship = 'c2-hercules', budget = null, hash = '#trade-
     await mockApi(page, { fleet: true });
     await answer('**/api/uex/market**', rows);
     await answer('**/api/uex/terminals**', PLACES);
-    await answer('**/api/uex/commodities', [{ id: LARANITE, name: 'Laranite', code: 'LARA', kind: 'Metal', is_visible: 1, is_available_live: 1, is_illegal: 0 }]);
-    await answer(`**/api/uex/commodities/${LARANITE}/prices*`, rows.map((row) => {
+    await answer('**/api/uex/commodities', [['Laranite', LARANITE, 'LARA'], ['Gold', GOLD, 'GOLD']].map(([name, id, code]) => ({ id, name, code, kind: 'Metal', is_visible: 1, is_available_live: 1, is_illegal: 0 })));
+    for (const [id, name, list] of [[LARANITE, 'Laranite', rows], [GOLD, 'Gold', gold(Math.floor(Date.now() / 1000))]]) await answer(`**/api/uex/commodities/${id}/prices*`, list.map((row) => {
         const place = PLACES.find((item) => item.id === row.t);
-        return { id_commodity: row.c, commodity_name: 'Laranite', id_terminal: row.t, terminal_name: place.name, star_system_name: place.system, planet_name: place.planet, moon_name: place.moon, city_name: place.city, space_station_name: place.station, outpost_name: place.outpost,
-            price_buy: row.buy || 0, scu_buy: row.stock || 0, price_sell: row.sell || 0, scu_sell_stock: row.inv || 0, scu_sell: row.inv ? Math.round(row.inv * 7 / row.ss) : 0, status_sell: row.sell ? row.ss || 1 : 0, date_modified: row.at };
+        return { id_commodity: row.c, commodity_name: name, id_terminal: row.t, terminal_name: place.name, star_system_name: place.system, planet_name: place.planet, moon_name: place.moon, city_name: place.city, space_station_name: place.station, outpost_name: place.outpost,
+            price_buy: row.buy || 0, scu_buy: row.stock ?? (row.buy ? null : 0), price_sell: row.sell || 0, scu_sell_stock: row.inv || 0, scu_sell: row.inv ? Math.round(row.inv * 7 / row.ss) : 0, status_sell: row.sell ? row.ss || 1 : 0, date_modified: row.at };
     }));
     await page.addInitScript(([state, saved]) => {
         localStorage.setItem('volt-lang', localStorage.getItem('volt-lang') || 'ko');
@@ -47,9 +51,9 @@ async function open(page, { ship = 'c2-hercules', budget = null, hash = '#trade-
     }, [{ v: 1, ship, budget, system: null, maxAgeDays: 3, time: {}, boxes: null }, ledger]);
     await gotoSection(page, hash);
 }
-async function pick(page) {
-    await page.locator('#uex-commodity-search').fill('Laranite');
-    await page.locator(`[data-commodity-id="${LARANITE}"]`).click();
+async function pick(page, name = 'Laranite') {
+    await page.locator('#uex-commodity-search').fill(name);
+    await page.locator(`[data-commodity-id="${name === 'Gold' ? GOLD : LARANITE}"]`).click();
     await page.locator('#uex-refresh').click();
     await expect(cards(page, 'buy').first()).toBeVisible();
 }
@@ -243,13 +247,121 @@ test('휴대폰: 넘겨받은 곳이 뒤 순위여도 목록을 다 펼치지 �
     await page.setViewportSize({ width: 390, height: 844 });
     const at = Math.floor(Date.now() / 1000) - 2 * HOUR;
     const more = [{ t: 2, buy: 7100, stock: 400 }, { t: 3, buy: 7200, stock: 300 }].map((row) => ({ c: LARANITE, box: ALL, sb: 5, at, ...row }));
-    await open(page, { hash: '#routes?from=4&to=12', change: (rows) => [...rows, ...more] });
+    const dear = (row) => (row.t === 4 ? { ...row, buy: 7300, stock: 300 } : row); // 넘겨받을 곳: 300 SCU 를 사는 네 곳 가운데 가장 비싸다
+    await open(page, { hash: '#routes?from=4&to=12', change: (rows) => [...rows.map(dear), ...more] });
     await page.locator('#routes-detail [data-act="planner"]').first().click();
-    await same(page, 12, 19200);
+    await same(page, 300, 360000);
     const ranks = () => cards(page, 'buy').evaluateAll((list) => list.map((card) => [/^\s*(\d+)\./.exec(card.innerText)?.[1], card.classList.contains('is-selected')]));
     expect(await ranks()).toEqual([['1', false], ['2', false], ['3', false], ['4', true]]);
     await expect(cards(page, 'buy').nth(3)).toContainText('ARC-L4');
     await page.locator('#uex-results [data-uex-more="buy"]').click();
     expect(await ranks()).toEqual([['1', false], ['2', false], ['3', false], ['4', true], ['5', false], ['6', false]]);
     await expect(page.locator('#uex-results [data-uex-more="buy"]')).toHaveCount(0);
+});
+
+// ── 검토에서 나온 것(2026-12-25): 앞 거래에서 남은 양이 다음 거래의 조용한 한도가 되던 문제 ──────────────
+const recommend = async (page) => {
+    await page.locator('.uex-recommend-panel').evaluate((panel) => { panel.open = true; });
+    await page.locator('#uex-recommend-refresh').click();
+    await expect(page.locator('.uex-recommend-card')).toHaveCount(2);
+};
+const card = (page, name) => page.locator('.uex-recommend-card', { hasText: name });
+
+test('무역 경로가 보낸 양은 그 상품에만 쓰고, 직접 적은 양은 다른 상품을 골라도 남는다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await open(page, { hash: '#routes?from=1&to=12' });
+    await page.locator('#routes-detail [data-act="planner"]').first().click();
+    await same(page, 500, 750000);
+    await expect(page.locator('#journey-quantity')).toHaveValue('500');
+    await page.reload(); // 새로고침 뒤에도 보낸 양은 그 상품의 것이다
+    await same(page, 500, 750000);
+    await pick(page, 'Gold');
+    await expect(page.locator('#journey-quantity')).toHaveValue('');
+    await same(page, 696, 55680);
+    await expect(trip(page)).toContainText('화물칸 크기만큼 잡은 양입니다. 이 구매처의 상자 크기에 따라');
+    await page.locator('#journey-quantity').fill('20');
+    await same(page, 20, 1600);
+    await pick(page);
+    await expect(page.locator('#journey-quantity')).toHaveValue('20');
+    await same(page, 20, 30000);
+    await expect(trip(page)).toContainText("'운송할 양' 칸의 20 SCU로 계산했습니다");
+    expect(errors).toEqual([]);
+});
+
+test('추천 카드는 누른 뒤의 계획과 같은 양 · 같은 이익이고, 함선이나 예산을 바꾸면 카드도 바뀐다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    await page.locator('#journey-quantity').fill('20');
+    await page.locator('#journey-trade-mode').selectOption('sell');
+    await recommend(page);
+    await expect(card(page, '금')).toContainText('696 SCU 기준 예상 수익55,680 aUEC');
+    await card(page, '금').getByRole('button').click(); // 앞 거래의 20 SCU 와 '이미 가진 상품 판매'를 물려받지 않는다
+    await expect(page.locator('#journey-trade-mode')).toHaveValue('buy');
+    await same(page, 696, 55680);
+    await expect(card(page, '라라나이트')).toContainText('500 SCU 기준 예상 수익750,000 aUEC');
+    await page.locator('#journey-budget').fill('200만');
+    await expect(card(page, '라라나이트')).toContainText('285 SCU 기준 예상 수익427,500 aUEC');
+    await changeShip(page, 'titan', 'avenger-titan');
+    await expect(card(page, '금')).toContainText('8 SCU 기준 예상 수익640 aUEC');
+    await expect(card(page, '라라나이트')).toContainText('8 SCU 기준 예상 수익12,800 aUEC');
+    await card(page, '라라나이트').getByRole('button').click();
+    await same(page, 8, 12800);
+});
+
+test('적은 양을 적으면 그 양을 가장 싸게 살 수 있는 곳을 고른다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    await expect(cards(page, 'buy').first()).toContainText('ARC-L1');
+    await page.locator('#journey-quantity').fill('10'); // ARC-L4 는 재고가 12 뿐이지만 10 은 살 수 있고 더 싸다
+    await expect(cards(page, 'buy').first()).toContainText('ARC-L4');
+    await same(page, 10, 16000);
+    await page.locator('#journey-quantity').fill('');
+    await expect(cards(page, 'buy').first()).toContainText('ARC-L1');
+    await same(page, 500, 750000);
+});
+
+test('표의 수량 칸에 적은 수는 다른 상품 · 보낸 거래 · 입력 초기화 뒤에 남지 않는다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    await page.locator('#ledger-qty').fill('5');
+    await expect(page.locator('#profit-selected-profit')).toHaveText('7,500 aUEC');
+    await pick(page, 'Gold');
+    await same(page, 696, 55680);
+    await page.locator('#ledger-qty').fill('5');
+    await page.evaluate(() => { location.hash = '#routes?from=1&to=12'; });
+    await page.locator('#routes-detail [data-act="planner"]').first().click();
+    await same(page, 500, 750000);
+    await page.locator('#ledger-qty').fill('5');
+    await page.locator('#planner-reset').click();
+    await expect(page.locator('#journey-quantity')).toHaveValue('');
+    await changeShip(page, 'titan', 'avenger-titan');
+    await expect(page.locator('#ledger-qty')).toHaveValue('8');
+    await expect(page.locator('.journey-totals dd').first()).toHaveText('8 SCU');
+});
+
+test('함선 없이 화물칸 크기만 적은 경로를 보내도 같은 양 · 같은 이익이 나온다', async ({ page }) => {
+    await open(page, { ship: null, hash: '#routes' });
+    await page.locator('#routes-quick-scu').fill('100');
+    await page.locator('#routes-quick-scu').press('Enter');
+    await page.evaluate(() => { location.hash = '#routes?from=1&to=12'; });
+    const send = page.locator('#routes-detail [data-act="planner"]').first();
+    await expect(send).toHaveAttribute('data-quantity', '100');
+    await send.click();
+    await expect(page.locator('#logistics-cargo')).toHaveValue('100');
+    await same(page, 100, 150000);
+});
+
+test('다른 무역 화면에서 바꾼 가격 기준이 플래너의 칸에도 보이고, 미뤄 둔 수량은 칸을 떠날 때 들어간다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: 7 }));
+    await expect(page.locator('#journey-price-age')).toHaveValue('7');
+    // 5일 전 보고(6,000 · 재고 900)도 이제 기준 안이다: 696 × 2,500
+    await same(page, 696, 1740000);
+    await page.locator('#ledger-qty').focus();
+    await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: 3 }));
+    await expect(page.locator('.journey-totals dd').first()).toHaveText('500 SCU');
+    await expect(page.locator('#ledger-qty')).toHaveValue('696'); // 커서가 있는 칸은 건드리지 않는다
+    await page.locator('#ledger-qty').blur();
+    await same(page, 500, 750000);
 });

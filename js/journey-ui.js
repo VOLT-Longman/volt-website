@@ -298,7 +298,7 @@
                         const bad = !input.validity.valid;
                         if (bad) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
                         error.hidden = !bad; error.textContent = bad ? tr('0~100,000 사이의 숫자로 적어 주세요. 계산은 바꾸지 않았습니다.', 'Enter a number from 0 to 100,000. The plan was not changed.') : '';
-                        if (!bad) { update({ [key]: calc.amount(input.value) }); recalculate(); }
+                        if (!bad) { update({ quantity: calc.amount(input.value), quantityFor: null }); recalculate(); }
                     });
                     label.append(input, error);
                 }
@@ -309,6 +309,10 @@
                 field.value = capacity ?? ''; field.dispatchEvent(new Event('input'));
             }));
         }
+        // 새 거래로 넘어갈 때(추천 카드 · 다음 운송 · 입력 초기화): 앞 거래의 양과 '이미 가진 상품 판매'를 물려받지 않는다.
+        function startTrip() { update({ mode: 'buy', quantity: null, quantityFor: null }); renderTradeControls(); }
+        // 상품을 고를 때마다 부른다. 무역 경로가 보낸 양은 그 상품의 것이라 다른 상품에는 남기지 않는다. 직접 적은 양은 남고, 계획이 그 양으로 계산했다고 적는다.
+        function goodChosen(id) { if (state.quantityFor && state.quantityFor !== id) { update({ quantity: null, quantityFor: null }); renderTradeControls(); } }
         // 계획의 선택이 바뀌면 후보(js/uex-panel.js)를 같은 값으로 다시 계산한다. 그 끝에서 이 계획도 다시 그려진다(tradeSelection). 후보가 없으면 계획만 그린다.
         function recalculate() { if (core.tradeModel) window.VOLT_UEX_PANEL?.refreshForPlannerInputs?.(); else renderTrade(); }
         // 예산 글자 → 수. 빈칸은 null(제한 없음), 읽을 수 없거나 너무 크면 undefined.
@@ -318,11 +322,12 @@
             return value !== null && value !== undefined && value > 1e10 ? undefined : value;
         }
         function budgetText(value) { return value === null || value === undefined ? '' : Number(value).toLocaleString('en-US'); }
-        // 다른 화면에서 예산을 바꾸면 이 화면의 입력 칸과 계산도 따라온다(입력 중인 칸은 건드리지 않는다).
+        // 다른 화면에서 예산이나 가격 기준을 바꾸면 이 화면의 칸과 계산도 따라온다(입력 중인 칸은 건드리지 않는다).
         // 읽을 수 없는 글과 그 안내는 예산이 실제로 바뀔 때까지 남긴다: 함선이나 가격 기준만 바뀌었는데 칸을 비우면 '제한 없음'을 고른 것처럼 보인다.
         let shownBudget = null;
         function syncBudget() {
-            const input = document.getElementById('journey-budget');
+            const input = document.getElementById('journey-budget'), age = document.getElementById('journey-price-age');
+            if (age) age.value = String(priceDays());
             const keep = input?.hasAttribute('aria-invalid') && state.budget === shownBudget;
             shownBudget = state.budget;
             if (input && !keep && document.activeElement !== input) { input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); const error = document.getElementById('journey-budget-error'); if (error) error.hidden = true; }
@@ -490,16 +495,21 @@
                 const fresh = rows.filter(row => Number(row.id_commodity) > 0 && Number(row.price_buy) > 0 && calc.fresh(row, Date.now(), priceDays()));
                 if (!fresh.length) panel.append(note('선택한 기간 안에 보고된 구매 가능 상품이 없습니다.', 'No buyable commodities reported within the selected period.'));
                 for (const row of fresh.slice(0, 20)) panel.append(button(`${row.commodity_name} · ${number(Number(row.price_buy))}${NBSP}aUEC/SCU`, async () => {
-                    update({ mode: 'buy', quantity: null }); renderTradeControls();
+                    startTrip();
                     await window.VOLT_UEX_PANEL.openCommodity({ id: row.id_commodity, buyTerminal: place.id_terminal });
                 }));
                 panel.append(note('수익 순위가 아닙니다. 상품을 선택하면 이 출발지의 가격으로 다시 확인합니다.', 'This is not a profit ranking. Select a commodity to check a new trip from this location.'));
             } catch (_error) { if (panel.isConnected) panel.replaceChildren(note('다음 운송 상품을 불러오지 못했습니다.', 'Could not load commodities for the next trip.'), button(tr('다시 시도', 'Retry'), () => nextCargo(place))); }
         }
-        async function openRoute({ shipId, budget, quantity, commodityId, buyTerminal, sellTerminal }) {
+        async function openRoute({ shipId, hold, budget, quantity, commodityId, buyTerminal, sellTerminal }) {
             if (shipId && window.VOLT_TOOLS?.canPlan?.(shipId)) window.VOLT_TOOLS.open('planner', shipId);
-            else window.VOLT_APP?.showSection?.('trade-planner');
-            update({ budget, quantity, commodityId, buyTerminal, sellTerminal, buyPicked: true, sellPicked: true, mode: 'buy' });
+            else {
+                window.VOLT_APP?.showSection?.('trade-planner');
+                // 함선 없이 화물칸 크기만 적었거나 플래너에 없는 함선으로 만든 경로다. 화물량 칸이 비어 있으면 경로가 쓴 크기를 적는다: 비워 두면 보낸 거래가 계산되지 않는다.
+                const cargo = document.getElementById('logistics-cargo');
+                if (cargo && hold > 0 && !(Number(cargo.value) > 0)) { cargo.value = String(hold); cargo.dispatchEvent(new Event('input', { bubbles: true })); }
+            }
+            update({ budget, quantity, quantityFor: commodityId, commodityId, buyTerminal, sellTerminal, buyPicked: true, sellPicked: true, mode: 'buy' });
             renderTradeControls();
             const found = await (await uexPanel())?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });
             if (!found) core.deps.toast?.(tr('이 상품의 시세를 불러오지 못했습니다.', 'Prices for this commodity could not be loaded.'));
@@ -513,7 +523,7 @@
         }
         return {
             start, renderBars, renderTrade, syncBudget,
-            api: { renderBars, openContext, ask, onAuthChange, open, addCraft, showCrafts, drawMiningActions, openRoute, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
+            api: { renderBars, openContext, ask, onAuthChange, open, addCraft, showCrafts, drawMiningActions, openRoute, startTrip, goodChosen, renderTrade, refreshTrade: () => { renderTradeControls(); renderTrade(); }, marketResource },
         };
     });
 })();

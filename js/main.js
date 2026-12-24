@@ -1705,6 +1705,8 @@
         }
         appStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
         markPreferenceEdited('planner');
+        window.VOLT_TRADE_PLANNER?.forgetTyped?.();
+        window.VOLT_JOURNEY?.startTrip?.();
         refreshPlannerInputs();
         schedulePreferenceSave();
         renderMyPage();

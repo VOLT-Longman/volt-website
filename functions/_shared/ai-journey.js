@@ -130,7 +130,7 @@ export async function toolReviewJourney(env, request, context, lang = 'ko') {
       if (notes.why) check(tr('수량을 이렇게 잡은 이유', 'Why this quantity'), tr(...notes.why));
     } else check(tr('금액 계산 보류', 'Price calculation withheld'), result.status === 'stale' ? tr('선택한 장소에 선택한 기간 이내 갱신된 시세가 없습니다. 무역 화면에서 다시 조회하세요.', 'Selected locations have no price report within the selected period. Refresh in Trade.') : tr('상품·구매처·판매처·화물량 입력 또는 시세 자료가 부족합니다. 무역 화면에서 확인하세요.', 'A commodity, location, cargo amount or price source is missing. Check the Trade screen.'), 'warning');
     if (notes.full) check(tr('판매처 상태', 'Sell place'), tr(...notes.full), 'warning');
-    check(tr('UEX 제보와 계산 한계', 'Reported data and limits'), `${tr(...notes.source)} ${tr('연료비·적재 시간·시간당 수익은 계산하지 않습니다.', 'Fuel, loading time and hourly profit are not calculated.')}`);
+    check(tr('UEX 제보와 계산 한계', 'Reported data and limits'), `${tr(...notes.source)} ${tr('연료비·적재 시간·상자 배치·시간당 수익은 계산하지 않습니다.', 'Fuel, loading time, box placement and hourly profit are not calculated.')}`);
     if (context.mode === 'sell') check(tr('판매액과 이익 구분', 'Sale value versus profit'), tr('보유 상품의 구매 원가가 없으므로 판매 금액만 계산합니다.', 'Only sale value is calculated because acquisition cost is unknown.'));
     check(tr('다음 운송', 'Next trip'), tr('무역 화면에서 ‘판매한 곳에서 다음 운송 찾기’를 누르면 같은 판매처를 다음 출발지로 이어갑니다. 자동으로 거래하거나 자금을 차감하지 않습니다.', 'Use “Find next cargo at destination” in Trade to keep the destination as your next departure. No transaction is performed or budget deducted.'));
     sources.push({ label: tr('UEX · 가격·재고 제보', 'UEX · price and stock reports'), detail: tr('선택한 장소의 선택한 기간 이내 보고만 계산', 'Only reports within the selected period at selected locations are calculated'), url: '#trade-planner' });

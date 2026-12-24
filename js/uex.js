@@ -152,9 +152,9 @@
         const { rows: sellOptions, picked: pickedSell } = candidates('price_sell', 'desc', selectionState.sellKey);
         const { rows: buyOptions, picked: pickedBuy } = candidates('price_buy', 'asc', selectionState.buyKey);
         const bestSell = pickedSell || sellOptions[0] || null;
-        // 사는 곳은 '그 가게에서 이번에 버는 돈'이 큰 순서다: 실을 수 있는 양(화물칸 · 재고 · 예산) × 고른 판매처와의 값 차이. 같으면(화물칸을 모를 때도) 싼 순서다.
+        // 사는 곳은 '그 가게에서 이번에 버는 돈'이 큰 순서다: 이번에 사는 양(화물칸 · 적은 양 · 재고 · 예산) × 고른 판매처와의 값 차이. 같으면(화물칸을 모를 때도) 싼 순서다.
         const earns = (row) => Math.max(0, (Number(bestSell?.price_sell) || 0) - row.price_buy)
-            * calc.tradeQuantity({ capacity: cargoTarget, stock: calc.amount(row.scu_buy), budget, price: row.price_buy }).quantity;
+            * calc.tradeQuantity({ capacity: cargoTarget, quantity: calc.amount(trade.quantity), stock: calc.amount(row.scu_buy), budget, price: row.price_buy }).quantity;
         buyOptions.sort((left, right) => compareUsable(left, right) || earns(right) - earns(left));
         const bestBuy = pickedBuy || buyOptions[0] || null;
         const stockScu = calc.amount(bestBuy?.scu_buy);

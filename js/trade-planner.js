@@ -569,6 +569,8 @@
         });
         document.getElementById('ledger-clear')?.addEventListener('click', clearAll);
         document.getElementById('ledger-qty')?.addEventListener('input', (event) => { qtyTyped = event.target.value !== ''; renderSelectionSummary(); });
+        // 커서가 있는 동안 미뤄 둔 자동 값은 칸을 떠날 때 넣는다.
+        document.getElementById('ledger-qty')?.addEventListener('blur', renderSelectionSummary);
         document.getElementById('ledger-list')?.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ledger-remove]');
             if (btn) removeItem(btn.getAttribute('data-ledger-remove'));
@@ -598,5 +600,7 @@
         onLanguageChange,
         onCargoChange,
         refreshSelectionSummary: renderSelectionSummary,
+        // 다른 상품 · 넘겨받은 거래 · 입력 초기화: 앞에서 적은 수량을 쓰지 않고 다시 계획의 수량을 따른다.
+        forgetTyped: () => { qtyTyped = false; },
     };
 })();
