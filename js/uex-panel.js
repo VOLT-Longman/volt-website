@@ -116,6 +116,7 @@
             locBtn.addEventListener('click', () => {
                 currentUexLocationFilter = locBtn.getAttribute('data-uex-loc') || 'all';
                 updateUexLocFilterButtons();
+                redrawRecommended();
                 if (select.value) renderUexCommodityCandidates(select.value);
             });
         });
@@ -133,6 +134,7 @@
                     currentUexSystemFilter = Array.from(next);
                 }
                 updateUexSystemChips();
+                redrawRecommended();
                 if (select.value) renderUexCommodityCandidates(select.value);
             });
         }
@@ -360,6 +362,9 @@
             renderUexSystemChips(currentUexModel);
             results.innerHTML = renderUexCandidateCards(currentUexModel);
             status.textContent = formatUexLastUpdated(currentUexModel);
+            const card = recommended.find((item) => item.commodity === selectedCommodity);
+            if (card) card.prices = prices; // 이 상품의 시세를 새로 받았으면 추천 카드도 같은 시세로 적는다
+            redrawRecommended();
             refreshProfitSelection();
         } catch (error) {
             if (!isCurrent()) return;
@@ -399,11 +404,11 @@
         if (side === 'buy') currentUexSelection.buyKey = key;
         if (side === 'sell') currentUexSelection.sellKey = key;
         currentUexModel = buildCurrentModel(currentUexModel.rawPrices, currentUexModel.commodity);
-        const keep = holdPlace();
+        const keep = holdPlace(option.closest('.uex-candidate-card'));
         document.getElementById('uex-results').innerHTML = renderUexCandidateCards(currentUexModel);
-        keep();
         document.getElementById('uex-status').textContent = formatUexLastUpdated(currentUexModel);
         refreshProfitSelection();
+        keep(); // 계획과 요약까지 다시 그린 뒤에 자리를 맞춘다: 안내가 늘거나 줄면 그 아래가 움직인다
     }
 
     const PHONE_CANDIDATES = 3;
@@ -676,7 +681,7 @@
         if (restoreFocus && locationModalTrigger) locationModalTrigger.focus();
     }
 
-    let recommended = []; // 화면에 있는 추천 카드의 상품과 시세
+    let recommended = [], drawnCards = ''; // 화면에 있는 추천 카드의 상품과 시세, 마지막으로 그린 카드
 
     async function renderRecommendedCommodities() {
         const status = document.getElementById('uex-recommend-status');
@@ -702,14 +707,19 @@
         }
     }
 
-    // 받아 둔 시세로 카드를 그린다. 함선 · 화물칸 · 예산 · 가격 기준이 바뀌면 다시 받지 않고 이것만 다시 부른다: 카드의 금액이 누른 뒤의 계획과 같아야 한다.
+    // 받아 둔 시세로 카드를 그린다. 함선 · 화물칸 · 예산 · 가격 기준 · 위치 필터가 바뀌면 다시 받지 않고 이것만 다시 부른다: 카드의 금액이 누른 뒤의 계획과 같아야 한다.
+    function redrawRecommended() {
+        if (recommended.length) drawRecommendedCommodities(document.getElementById('uex-recommend-status'), document.getElementById('uex-recommend-results'));
+    }
     function drawRecommendedCommodities(status, results) {
         const ranked = recommended.filter((item) => !item.failed).map(recommendedCommodityModel).filter(Boolean)
             .map((model) => uex.scoreRecommendedCommodity(model))
             .sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score))
             .slice(0, 5);
         if (ranked.length) {
-            results.innerHTML = ranked.map(renderRecommendedCommodityCard).join('');
+            const cards = ranked.map(renderRecommendedCommodityCard).join('');
+            if (cards !== drawnCards || !results.querySelector('.uex-recommend-card')) results.innerHTML = cards; // 내용이 같으면 그대로 둔다: 누른 단추의 초점이 남는다
+            drawnCards = cards;
         } else if (recommended.some((item) => item.failed)) {
             // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
             const note = document.createElement('div');
@@ -813,18 +823,19 @@
     }
 
     // 카드를 다시 그려도 보던 자리를 지킨다: 목록 스크롤 · 초점 · 화면 위치. 휴대폰에서는 카드가 하나 늘거나 줄면 그 아래가 통째로 움직여, 누르던 예산 칸과 단추가 손가락 밑에서 달아난다.
-    function holdPlace() {
+    // pressed: 방금 누른 카드. 아이폰은 누른 단추에 초점을 주지 않아 초점만으로는 알 수 없다.
+    function holdPlace(pressed = null) {
         const results = document.getElementById('uex-results'), active = document.activeElement;
         const topOf = (el) => { const box = el && el !== document.body ? el.getBoundingClientRect() : null; return box && box.bottom > 0 && box.top < window.innerHeight ? box.top : null; };
-        const card = results?.contains(active) ? active.closest('.uex-candidate-card') : null;
-        // 누르던 것이 화면에 있으면 그것을, 없으면(아이폰은 누른 단추에 초점을 주지 않는다) 이번 운송 계획을 붙들어 둔다.
-        const anchor = card || [results?.contains(active) ? null : active, document.getElementById('journey-trade-plan')].find((el) => topOf(el) !== null);
+        const focused = results?.contains(active) ? active.closest('.uex-candidate-card') : null, card = pressed || focused;
+        // 누르던 것이 화면에 있으면 그것을, 없으면 이번 운송 계획을 붙들어 둔다.
+        const anchor = [card, results?.contains(active) ? null : active, document.getElementById('journey-trade-plan')].find((el) => topOf(el) !== null);
         const top = topOf(anchor), lists = [...document.querySelectorAll('#uex-results .uex-candidate-list')].map((list) => list.scrollTop);
         return () => {
             document.querySelectorAll('#uex-results .uex-candidate-list').forEach((list, index) => { list.scrollTop = lists[index] || 0; });
-            const now = card ? [...results.querySelectorAll('.uex-candidate-card')].find((next) => next.dataset.uexKey === card.dataset.uexKey && next.dataset.uexSide === card.dataset.uexSide) : anchor;
-            if (card) now?.querySelector('.uex-candidate-select')?.focus({ preventScroll: true });
-            const moved = now && top !== null ? now.getBoundingClientRect().top - top : 0;
+            const redrawn = card && [...results.querySelectorAll('.uex-candidate-card')].find((next) => next.dataset.uexKey === card.dataset.uexKey && next.dataset.uexSide === card.dataset.uexSide), now = anchor === card ? redrawn : anchor;
+            if (focused) redrawn?.querySelector('.uex-candidate-select')?.focus({ preventScroll: true });
+            const moved = now?.isConnected && top !== null ? now.getBoundingClientRect().top - top : 0;
             if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
         };
     }
@@ -835,7 +846,7 @@
         keep?.();
     }
     function redrawForPlannerInputs() {
-        if (recommended.length) drawRecommendedCommodities(document.getElementById('uex-recommend-status'), document.getElementById('uex-recommend-results'));
+        redrawRecommended();
         if (!currentUexModel?.rawPrices) return;
         currentUexModel = buildCurrentModel(currentUexModel.rawPrices, currentUexModel.commodity);
         const results = document.getElementById('uex-results');
@@ -886,10 +897,12 @@
             // 넘겨받은 곳은 직접 누른 곳처럼 고른 채로 남는다. 가격을 받기 전이라 터미널 번호만 적는다(js/uex.js findPickedRow).
             currentUexSelection = { buyKey: buyTerminal ? `${buyTerminal}|` : '', sellKey: sellTerminal ? `${sellTerminal}|` : '' };
             await renderUexCommodityCandidates(matches[0].id);
-            if (focus) document.getElementById('journey-trade-mode')?.focus({ preventScroll: false });
+            // 시세가 늦게 왔고 그사이 플래너의 칸에 적고 있으면 커서를 뺏지 않는다.
+            if (focus && !document.activeElement?.matches('#trade-planner :is(input, select, textarea)')) document.getElementById('journey-trade-mode')?.focus({ preventScroll: false });
             return true;
         },
         formatLocation: formatUexLocation,
+        oldReportLabel,
         refreshForPlannerInputs: () => refreshUexModelForPlannerInputs(),
         // 언어 토글 시 행성계 칩 라벨 재번역(모델이 있을 때만).
         onLanguageChange: () => { refreshUexModelForPlannerInputs(); if (currentUexModel) renderUexSystemChips(currentUexModel); refreshProfitSelection(); refreshStatusForLanguage(); refreshCommodityLabels(); },

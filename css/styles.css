@@ -12346,7 +12346,9 @@ body.is-community-member .join-member-note {
 #trade-planner #planner-quick-profit .btn { width: auto; min-height: 44px; padding-inline: 12px; flex: none; }
 #trade-planner .uex-candidate-select { scroll-margin-bottom: 100px; }
 @media (max-width: 720px) {
-    #planner-quick-profit:not([hidden]) { padding: 8px 40px 8px 10px; }
+    #planner-quick-profit:not([hidden]) { padding: 8px 40px 8px 10px; flex-wrap: wrap; }
+    #planner-quick-profit > div { flex: 1 1 0; min-width: min-content; } /* 금액이 단위 한가운데서 끊길 만큼 좁으면 단추가 아랫줄로 내려간다 */
+    #planner-quick-profit strong { overflow-wrap: normal; }
     #planner-quick-profit small { font-size: 12px; }
     #trade-planner .uex-candidate-card .uex-candidate-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     #trade-planner .uex-candidate-card .uex-candidate-select { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; min-height: 44px; }

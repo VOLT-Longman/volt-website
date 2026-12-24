@@ -158,9 +158,12 @@
         buyOptions.sort((left, right) => compareUsable(left, right) || earns(right) - earns(left));
         const bestBuy = pickedBuy || buyOptions[0] || null;
         const stockScu = calc.amount(bestBuy?.scu_buy);
+        // 고른 구매처 말고 이 상품을 파는 곳: 'shown' 목록에 보인다 · 'hidden' 필터에 가려졌다 · 'none' 자료에 없다. 품절일 때의 안내와 단추가 함께 쓴다.
+        const elsewhere = prices.some((row) => Number(row.price_buy) > 0 && Number(row.id_terminal) !== Number(bestBuy?.id_terminal));
+        const otherBuy = !elsewhere ? 'none' : buyOptions.length > 1 ? 'shown' : 'hidden';
         const { quantity: usableScu, limitedBy } = calc.tradeQuantity({
             capacity: cargoTarget, quantity: calc.amount(trade.quantity),
-            stock: selling ? null : stockScu, budget: selling || !bestBuy ? null : budget, price: bestBuy?.price_buy
+            stock: selling ? null : stockScu, budget: selling || !bestBuy ? null : budget, price: bestBuy?.price_buy, selling
         });
         const profitPerScu = bestBuy && bestSell ? bestSell.price_sell - bestBuy.price_buy : 0;
         const purchaseCost = bestBuy ? bestBuy.price_buy * usableScu : 0;
@@ -189,6 +192,7 @@
             limitedBy,
             cargoTarget,
             stockScu,
+            otherBuy,
             profitPerScu,
             purchaseCost,
             grossRevenue,

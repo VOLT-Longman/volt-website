@@ -1554,8 +1554,12 @@
         const ship = shipById.get(shipId);
         // 함선 상세('ship') · 보유 현황('fleet-ships')을 보거나, 링크로 연 구성을 보다가 로드아웃으로 돌아오는 것만으로는 내 함선을 바꾸지 않는다.
         // 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
+        // 새로 고친 뒤라 로드아웃을 아직 받지 않았는데 보던 링크가 적혀 있으면(js/loadout.js VISIT_KEY) 그 링크의 함선인지 연 뒤에 안다.
+        const linkNoted = () => { try { return Boolean(window.sessionStorage.getItem('volt-loadout-visit')); } catch (_error) { return false; } };
+        const later = action === 'loadout' && !window.VOLT_LOADOUT && linkNoted();
         const looking = ['ai', 'planner', 'ship', 'fleet-ships'].includes(action) || (action === 'loadout' && window.VOLT_LOADOUT?.isVisiting?.(shipId));
-        if (ship && !looking) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
+        const makeMine = () => { if (ship) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship)); };
+        if (!looking && !later) makeMine();
         if (action === 'loadout') {
             // 쓸 수 없는 방문자에게는 '자료 없음'이 아니라 로드아웃 화면의 이용 안내를 보여 준다(무역플래너로 보내는 단추와 같게).
             if (!canUseCommunityTools()) { closeModal(); showSection('loadout'); return; }
@@ -1566,6 +1570,7 @@
                 // 편집기 파일을 아직 받지 않았으면 먼저 받는다(받지 못하면 아래 catch 의 안내).
                 const loadout = window.VOLT_HELPER?.loadTool ? await window.VOLT_HELPER.loadTool('loadout') : window.VOLT_LOADOUT;
                 const opened = await loadout?.openShip?.(shipId);
+                if (later && !loadout?.isVisiting?.(shipId)) makeMine();
                 if (sectionNow() !== startedOn) return;
                 if (!opened) { showToast(currentLang() === 'en' ? 'No released loadout data for this ship.' : '이 함선의 출시된 로드아웃 자료가 없습니다.'); return; }
                 closeModal(); showSection('loadout');
@@ -1678,8 +1683,7 @@
             renderPlannerShipSummary(shipById.get(ship));
             savePlannerState();
         });
-        cargo.addEventListener('input', savePlannerState);
-        cargo.addEventListener('change', savePlannerState);
+        cargo.addEventListener('input', savePlannerState); // change 에서는 다시 그리지 않는다: 칸을 떠나며 누른 가게 카드가 누르는 사이에 새로 그려져 눌리지 않는다
         setupPlannerShipPicker();
         restorePlannerState();
     }
@@ -2903,7 +2907,7 @@
                 setupSearchPicker, closePicker, announcePickerSelection, trapFocus,
                 UEX_CACHE_TTL_MS, RECOMMENDED_COMMODITY_CANDIDATES,
             });
-            window.VOLT_TRADE_PLANNER?.init?.({ escapeHtml, formatCredits, i18nT, showToast });
+            window.VOLT_TRADE_PLANNER?.init?.({ escapeHtml, formatCredits, formatPercent, i18nT, showToast });
             window.VOLT_TRADE_PLANNER?.setup?.();
             // 플래너가 열려 있으면 시세 패널을 바로 준비한다(이 파일을 기다리던 다른 호출보다 먼저).
             if (document.getElementById('trade-planner')?.classList.contains('active') && canUseCommunityTools()) setupCommunityPanel();

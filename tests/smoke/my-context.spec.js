@@ -149,6 +149,7 @@ test('함선 상세에서 함대 보유 현황을 보는 것만으로는 내 함
     await gotoSection(page, '#ships');
     await page.evaluate(() => window.VOLT_JOURNEY.context.set({ ship: 'c2-hercules' }));
     for (const ship of ['freelancer', 'gladius']) {
+        await page.waitForFunction((id) => Boolean(window.VOLT_TOOLS.shipInfo(id)), ship); // 함선 목록이 아직 오지 않았으면 상세가 열리지 않는다
         await page.evaluate((id) => window.VOLT_TOOLS.open('ship', id), ship);
         await page.locator('#global-modal.active [data-volt-open="fleet-ships"]').click();
         await expect(page).toHaveURL(new RegExp(`#fleet-ships\\?ship=${ship}$`));

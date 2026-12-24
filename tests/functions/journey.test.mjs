@@ -62,7 +62,7 @@ test('the trip sentences name the real limit, warn about a full shop and say wha
     const open = { capacity: 8, quantity: null, budget: null };
     assert.match(say(buy, sell, open).why[0], /^보고된 재고가 7\u00a0SCU뿐이라/); assert.match(say(buy, sell, open).why[1], /^Reported stock is only 7\u00a0SCU/);
     assert.match(say({ ...buy, scu_buy: 0 }, sell, open).why[0], /품절로 보고되었습니다\. 다른 구매처를/);
-    assert.match(calc.tradeNotes(calc.trade({ ...buy, scu_buy: 0 }, sell, open), String, 0).why[0], /파는 다른 곳은 자료에 없습니다/);
+    for (const [others, words] of [['none', /파는 다른 곳은 자료에 없습니다/], ['hidden', /지금 고른 필터에 가려져 있습니다/]]) assert.match(calc.tradeNotes(calc.trade({ ...buy, scu_buy: 0 }, sell, open), String, others).why[0], words);
     assert.match(say(buy, sell, { ...open, budget: 500 }).why[0], /^예산으로 5\u00a0SCU까지/); assert.match(say(buy, sell, { ...open, budget: 50 }).why[0], /^예산이 1\u00a0SCU 값보다 적어/);
     assert.match(say(buy, sell, { ...open, quantity: 3 }).why[0], /^'운송할 양' 칸의 3\u00a0SCU로 계산했습니다/);
     // The boxes sold there are not compared, so "the hold is full" is never said: only that the hold size was used.
@@ -129,6 +129,25 @@ test('AI review says the same as the trip plan: no budget is no limit, a full sh
     const sale = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), { ...context, mode: 'sell', quantity: 3 });
     assert.deepEqual(sale.review.metrics.map(row => [row.key, row.value]), [['quantity', 3], ['revenue', 540]]);
     assert.doesNotMatch(sale.review.checks.map(row => row.detail).join(' '), /자금 제한|보고된 재고/);
+});
+test('a decimal amount: you buy whole SCU, but cargo you already hold is counted as typed', () => {
+    const [buy, sell] = priceRows(), typed = { capacity: 20, quantity: 4.5, budget: null };
+    const bought = calc.trade(buy, sell, typed);
+    assert.deepEqual([bought.quantity, bought.limitedBy, bought.cut, bought.profit], [4, 'quantity', true, 320]);
+    assert.match(calc.tradeNotes(bought, String).why[0], /소수점 아래는 빼고 4\u00a0SCU로/);
+    const held = calc.trade(buy, sell, { ...typed, mode: 'sell' });
+    assert.deepEqual([held.quantity, held.cut, held.revenue], [4.5, false, 810]);
+    const whole = calc.trade(buy, sell, { ...typed, quantity: 4 });
+    assert.equal(whole.cut, false); assert.doesNotMatch(calc.tradeNotes(whole, String).why[0], /소수점/);
+});
+test('AI review of a sold-out shop: "choose another one" only when the data lists another one', async t => {
+    const soldOut = priceRows().map(row => row.price_buy ? { ...row, scu_buy: 0 } : row), buy = soldOut.find(row => row.price_buy);
+    for (const [rows, words] of [[soldOut, /파는 다른 곳은 자료에 없습니다/], [[...soldOut, { ...buy, id_terminal: 999, scu_buy: 5 }], /다른 구매처를 골라 주세요/]]) {
+        const mock = t.mock.method(globalThis, 'fetch', async () => Response.json({ data: rows }));
+        const result = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), validateJourneyContext(base));
+        assert.equal(result.data.trade.quantity, 0); assert.match(result.review.checks.map(row => row.detail).join(' '), words);
+        mock.mock.restore();
+    }
 });
 test('AI does not silently replace a missing selected terminal or accept another commodity', async t => {
     t.mock.method(globalThis, 'fetch', async () => Response.json({ data: priceRows().map(row => ({ ...row, id_commodity: 2 })) }));

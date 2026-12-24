@@ -334,7 +334,7 @@
             const keep = input?.hasAttribute('aria-invalid') && state.budget === shownBudget;
             shownBudget = state.budget;
             if (input && !keep && document.activeElement !== input) { input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); const error = document.getElementById('journey-budget-error'); if (error) error.hidden = true; }
-            if (input) renderTrade();
+            if (input && !core.tradeModel) renderTrade(); // 후보가 있으면 후보를 다시 계산하며 계획도 그린다(refreshForPlannerInputs): 먼저 그리면 보던 자리를 재기 전에 화면이 움직인다
             if (contextPanel?.hasAttribute('data-open')) fillContext();
         }
 
@@ -459,14 +459,14 @@
             ]) { const li = el('li'); li.append(el('span', title), el('strong', detail)); steps.append(li); }
             root.append(steps);
             const statuses = { unavailable: ['사는 값 또는 파는 값 자료가 없습니다.', 'Buy or sell prices are unavailable.'], unreadable: ['운송할 양이나 예산을 읽지 못해 계산을 보류합니다.', 'Calculation paused: the quantity or budget could not be read.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], hold: ['운송 함선을 고르거나 화물량(SCU)을 입력하세요.', 'Choose a transport ship or enter a cargo amount (SCU).'] };
-            const notes = calc.tradeNotes(result, number, (model.rawPrices || []).filter(row => Number(row.price_buy) > 0 && Number(row.id_terminal) !== Number(model.bestBuy?.id_terminal)).length);
+            const notes = calc.tradeNotes(result, number, model.otherBuy);
             const warn = text => { const line = note(...text); line.classList.add('is-warning'); return line; };
             if (result.status !== 'ok') root.append(note(...statuses[result.status]));
             else {
                 const stats = el('dl', undefined, 'journey-totals');
                 for (const [label, value, unit] of [[tr('계산 수량', 'Planned quantity'), result.quantity, 'SCU'], [tr('구매 금액', 'Purchase cost'), result.cost, 'aUEC'], [tr('판매 금액', 'Sale value'), result.revenue, 'aUEC'], [tr('매매 차익', 'Trade margin'), result.profit, 'aUEC']]) {
                     if (state.mode === 'sell' && value === null) continue;
-                    const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)}${NBSP}${unit}`)); stats.append(entry);
+                    const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(unit === 'aUEC' && value !== null ? Math.round(value) : value)}${NBSP}${unit}`)); stats.append(entry);
                 } root.append(stats);
                 if (notes.why) root.append(result.quantity === 0 && result.limitedBy !== 'quantity' ? warn(notes.why) : note(...notes.why));
                 if (!result.selling && result.budget === null) root.append(note('예산을 정하지 않아 돈으로 수량을 줄이지 않았습니다.', 'No budget set, so quantities are not limited by money.'));
@@ -509,9 +509,9 @@
             if (shipId && window.VOLT_TOOLS?.canPlan?.(shipId)) window.VOLT_TOOLS.open('planner', shipId);
             else {
                 window.VOLT_APP?.showSection?.('trade-planner');
-                // 함선 없이 화물칸 크기만 적었거나 플래너에 없는 함선으로 만든 경로다. 화물량 칸이 비어 있으면 경로가 쓴 크기를 적는다: 비워 두면 보낸 거래가 계산되지 않는다.
-                const cargo = document.getElementById('logistics-cargo');
-                if (cargo && hold > 0 && !(Number(cargo.value) > 0)) { cargo.value = String(hold); cargo.dispatchEvent(new Event('input', { bubbles: true })); }
+                // 함선 없이 화물칸 크기만 적었거나 플래너에 없는 함선으로 만든 경로다. 플래너에도 함선이 없으면 경로가 쓴 크기를 적는다: 비워 두면 계산되지 않고, 앞에 보낸 경로의 크기가 남아 있으면 그만큼으로 잘린다.
+                const cargo = document.getElementById('logistics-cargo'), ship = document.getElementById('logistics-ship')?.value;
+                if (cargo && hold > 0 && (!ship || !(Number(cargo.value) > 0))) { cargo.value = String(hold); cargo.dispatchEvent(new Event('input', { bubbles: true })); }
             }
             update({ budget, quantity, quantityFor: commodityId, commodityId, buyTerminal, sellTerminal, buyPicked: true, sellPicked: true, mode: 'buy' });
             renderTradeControls();

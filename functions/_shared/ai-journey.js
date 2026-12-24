@@ -120,7 +120,7 @@ export async function toolReviewJourney(env, request, context, lang = 'ko') {
     if (context.commodityId) { try { payload = await prices(request, context.commodityId); } catch (_error) { /* Report a missing source, never reuse client prices. */ } }
     const rows = (payload?.data || []).filter(row => Number(row.id_commodity) === context.commodityId);
     const buy = selectedPrice(rows, context.buyTerminal, 'buy'), sell = selectedPrice(rows, context.sellTerminal, 'sell');
-    const result = calc.trade(buy, sell, { ...context, capacity: context.cargoScu }), notes = calc.tradeNotes(result, fmt, rows.filter(row => Number(row.price_buy) > 0 && Number(row.id_terminal) !== context.buyTerminal).length); data.trade = result;
+    const result = calc.trade(buy, sell, { ...context, capacity: context.cargoScu }), notes = calc.tradeNotes(result, fmt, rows.some(row => Number(row.price_buy) > 0 && Number(row.id_terminal) !== context.buyTerminal) ? 'shown' : 'none'); data.trade = result;
     if (result.status === 'ok') {
       metric('quantity', tr('계산 수량', 'Planned quantity'), result.quantity, 'SCU');
       if (result.cost !== null) metric('cost', tr('구매 금액', 'Purchase cost'), result.cost, 'aUEC');

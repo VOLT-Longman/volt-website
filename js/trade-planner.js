@@ -16,7 +16,7 @@
     // 비정상적으로 큰 수량 방어 상한(정수 SCU 기준).
     const MAX_LEDGER_QTY = 1000000;
 
-    let escapeHtml, formatCredits, i18nT, showToast;
+    let escapeHtml, formatCredits, formatPercent, i18nT, showToast;
     let items = [];
     // 수량 칸은 이용자가 직접 적기 전까지 실제로 살 수 있는 양을 따라간다(fillQuantity).
     let qtyTyped = false;
@@ -24,7 +24,7 @@
     let addedChoice = '';
 
     function init(deps) {
-        ({ escapeHtml, formatCredits, i18nT, showToast } = deps || {});
+        ({ escapeHtml, formatCredits, formatPercent, i18nT, showToast } = deps || {});
         const loaded = load();
         items = loaded.items;
         // 마이그레이션했거나 잘못된 item을 걸러냈으면 versioned 형태로 다시 저장한다.
@@ -212,6 +212,11 @@
         return { stock: t('planner.uex.soldOut', '품절로 보고됨'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[zeroCause(model, qty)] || '';
     }
 
+    // 고른 곳의 시세가 가격 기준보다 오래되면 이번 운송 계획은 금액을 보류한다. 막대와 선택 요약은 그 시세의 금액을 적되 오래됐다고 함께 적는다.
+    function oldReason(model) {
+        return (!model?.selling && model?.bestBuy?.uexOld) || model?.bestSell?.uexOld ? window.VOLT_UEX_PANEL?.oldReportLabel?.() || '' : '';
+    }
+
     // 보고된 재고보다 많이 적으면 그렇다고 적는다. 재고를 모르거나(null) 이미 가진 상품을 팔 때는 견주지 않는다.
     function stockWarning(stock, qty) {
         if (stock === null || stock === undefined || qty <= stock) return '';
@@ -261,6 +266,7 @@
     }
 
     const OTHER_BUY_PLACE = '#uex-results .uex-candidate-select[data-uex-side="buy"][aria-pressed="false"]';
+    const ACTIVE_FILTER = '.uex-loc-btn[aria-pressed="true"]:not([data-uex-loc="all"], [data-uex-system=""])';
     function renderSelectionProfit(model, ready, qty) {
         const profitEl = document.getElementById('profit-selected-profit');
         const detailEl = document.getElementById('profit-selected-profit-detail');
@@ -270,9 +276,11 @@
         // 칸이 비어 있으면(화물칸을 모르거나 방금 담은 뒤) 총액 대신 SCU당 값을 적는다.
         const counted = ready && document.getElementById('ledger-qty')?.value !== '';
         const overStock = ready && !selling ? stockWarning(model.stockScu, qty) : '';
+        // 칸의 자동 값은 표에 담는 대로 1 SCU 단위다. 가진 상품을 소수로 적었으면(12.34 SCU) 금액은 이번 운송 계획과 같은 양으로 적는다.
+        const amount = ready && selling && !qtyTyped && qty === Math.floor(model.usableScu) ? model.usableScu : qty;
         if (profitEl) {
-            profitEl.textContent = !ready ? '-' : counted ? formatCredits(perScu * qty) : `${formatCredits(perScu)} / SCU`;
-            profitEl.className = profitClass(counted ? perScu * qty : perScu).trim();
+            profitEl.textContent = !ready ? '-' : counted ? formatCredits(perScu * amount) : `${formatCredits(perScu)} / SCU`;
+            profitEl.className = profitClass(counted ? perScu * amount : perScu).trim();
             profitEl.parentElement.querySelector('span').textContent = label;
         }
         const quick = document.getElementById('planner-quick-profit');
@@ -285,18 +293,19 @@
                 const overloaded = panel.classList.contains('is-over-capacity');
                 quick.querySelector('small').textContent = [
                     blocked || overloaded || zeroReason(model, qty) ? document.getElementById('profit-selection-status').textContent : '',
+                    oldReason(model),
                     overStock, overStock ? t('ledger.stockTheory', '이론 수익') : selling ? label : (ko ? '예상 이익' : 'Est. profit'),
-                    counted ? `${formatCount(qty)}\u00a0SCU` : ''
+                    counted ? `${formatCount(amount)}\u00a0SCU` : ''
                 ].filter(Boolean).join(' · ');
                 const value = quick.querySelector('strong');
                 value.textContent = profitEl.textContent;
                 value.className = profitEl.className;
                 const action = quick.querySelector('button');
-                // 막힌 까닭을 고칠 수 있는 곳으로 보낸다. 품절인데 파는 곳이 하나뿐이면 다른 상품을 고르는 수밖에 없다.
+                // 막힌 까닭을 고칠 수 있는 곳으로 보낸다. 품절이면 다른 구매처로, 필터에 가려졌으면 필터로, 파는 곳이 하나뿐이면 다른 상품으로.
                 const cause = blocked ? 'cargo' : zeroCause(model, qty) || (overloaded || !qty ? 'quantity' : 'add');
                 [action.dataset.action, action.textContent] = {
                     cargo: ['#logistics-cargo', ko ? '화물칸 입력' : 'Set capacity'],
-                    stock: model.buyOptions.length > 1 ? [OTHER_BUY_PLACE, ko ? '다른 구매처 보기' : 'Other places'] : ['#uex-commodity-search', ko ? '다른 상품 보기' : 'Other goods'],
+                    stock: { shown: [OTHER_BUY_PLACE, ko ? '다른 구매처 보기' : 'Other places'], hidden: [ACTIVE_FILTER, ko ? '필터 바꾸기' : 'Change filters'], none: ['#uex-commodity-search', ko ? '다른 상품 보기' : 'Other goods'] }[model?.otherBuy],
                     budget: ['#journey-budget', ko ? '예산 고치기' : 'Change budget'],
                     quantity: ['#ledger-qty', ko ? '수량 설정' : 'Set quantity'],
                     add: ['add', ko ? '표에 추가' : 'Add to ledger'],
@@ -305,8 +314,9 @@
         }
         if (detailEl) {
             detailEl.textContent = counted
-                ? [t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(qty) }), t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) }),
-                    zeroReason(model, qty), overStock, overStock && t('ledger.stockTheory', '이론 수익')].filter(Boolean).join(' · ')
+                ? [t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(amount) }),
+                    selling ? t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) }) : t('planner.uex.profitRate', '{amount} / SCU · 이익률 {rate}', { amount: formatCredits(perScu), rate: formatPercent(model.profitRate) }),
+                    zeroReason(model, qty), oldReason(model), overStock, overStock && t('ledger.stockTheory', '이론 수익')].filter(Boolean).join(' · ')
                 : t('ledger.selectionNoQty', '수량을 입력하면 총 이익이 계산됩니다.');
         }
     }
@@ -327,7 +337,7 @@
         const qtyCheck = parseLedgerQty(qtyInput && qtyInput.value);
         if (!qtyCheck.ok) {
             const cause = zeroCause(model, 0);
-            showToast(cause === 'stock' ? t('ledger.errSoldOut', '이 구매처는 품절로 보고되어 담을 양이 0\u00a0SCU입니다. 다른 구매처를 고르거나 수량을 직접 적어 주세요.')
+            showToast(cause === 'stock' ? t('ledger.errSoldOut', '이 구매처는 품절로 보고되어 담을 양이 0\u00a0SCU입니다. 그래도 담으려면 수량을 직접 적어 주세요.')
                 : cause === 'budget' ? t('ledger.errBudgetShort', '예산이 1\u00a0SCU 값보다 적어 담을 양이 0\u00a0SCU입니다. 예산을 고치거나 수량을 직접 적어 주세요.')
                     : qtyErrorMessage(qtyCheck.reason));
             return;
@@ -572,8 +582,13 @@
 
     function setup() {
         document.getElementById('ledger-add')?.addEventListener('click', addFromUex);
-        document.querySelector('#planner-quick-profit button')?.addEventListener('click', (event) => {
-            const action = event.currentTarget.dataset.action;
+        // 누른 순간 단추에 적혀 있던 일을 한다: 수량 칸에 커서를 둔 채 누르면 칸을 떠나며 자동 값이 들어가 '수량 설정'이 '표에 추가'로 바뀐다.
+        const quick = document.querySelector('#planner-quick-profit button');
+        let pressed = '';
+        quick?.addEventListener('pointerdown', () => { pressed = quick.dataset.action; });
+        quick?.addEventListener('click', (event) => {
+            const action = (event.detail > 0 && pressed) || quick.dataset.action; // 키보드로 누르면(detail 0) 지금 적힌 일
+            pressed = '';
             if (action === 'add') return addFromUex();
             const field = document.querySelector(action);
             field?.scrollIntoView({ block: 'center' });

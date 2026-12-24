@@ -51,8 +51,8 @@
     }
     function setContext(patch) {
         const now = context(), next = {};
-        // 함선을 바꾸면 그 함선에 고른 카고 모듈(cargoConfig)은 버린다 (js/routes.js 와 같은 규칙).
-        if ('ship' in patch && (patch.ship || null) !== now.ship) { next.ship = patch.ship || null; next.cargoConfig = ''; }
+        // 함선을 바꾸면 그 함선에 고른 카고 모듈(cargoConfig)은 버린다 (js/routes.js 와 같은 규칙). 전에 고른 함선으로 되돌릴 때만 모듈도 함께 넘겨받는다.
+        if ('ship' in patch && (patch.ship || null) !== now.ship) { next.ship = patch.ship || null; next.cargoConfig = patch.cargoConfig || ''; }
         if ('budget' in patch && amount(patch.budget) !== now.budget) next.budget = amount(patch.budget);
         if (!Object.keys(next).length) return;
         const engine = shared();
@@ -171,7 +171,7 @@
         return loading.then(journey => journey[method](...args), () => { core.deps.toast?.(tr('화면을 불러오지 못했습니다. 다시 시도해 주세요.', 'This screen could not be loaded. Please retry.')); });
     };
     const api = { init, ship, transport, currentContext, miningSelection, tradeSelection, restoreTrade, getSelection: () => ({ ...state }),
-        context: { get: context, set: setContext, subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); } },
+        context: { get: context, cargoModule: () => (shared()?.get() || { ...stored(), ...memory }).cargoConfig || '', set: setContext, subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); } },
         refreshContext: () => { shared(); drawContext(); } };
     for (const method of ['ask', 'open', 'addCraft', 'showCrafts', 'openRoute', 'marketResource', 'openContext']) api[method] = later(method);
     // js/journey-ui.js 가 실행될 때 한 번 부른다: 화면 메서드를 같은 전역에 더하고, init 이 끝났으면 바로 그린다.
