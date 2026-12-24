@@ -1552,8 +1552,10 @@
             return;
         }
         const ship = shipById.get(shipId);
-        // 함선 상세('ship')나 보유 현황('fleet-ships')을 보는 것만으로는 내 함선을 바꾸지 않는다. 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
-        if (ship && !['ai', 'planner', 'ship', 'fleet-ships'].includes(action)) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
+        // 함선 상세('ship') · 보유 현황('fleet-ships')을 보거나, 링크로 연 구성을 보다가 로드아웃으로 돌아오는 것만으로는 내 함선을 바꾸지 않는다.
+        // 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
+        const looking = ['ai', 'planner', 'ship', 'fleet-ships'].includes(action) || (action === 'loadout' && window.VOLT_LOADOUT?.isVisiting?.(shipId));
+        if (ship && !looking) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
         if (action === 'loadout') {
             // 쓸 수 없는 방문자에게는 '자료 없음'이 아니라 로드아웃 화면의 이용 안내를 보여 준다(무역플래너로 보내는 단추와 같게).
             if (!canUseCommunityTools()) { closeModal(); showSection('loadout'); return; }
@@ -2036,8 +2038,8 @@
         copyFeedbackState.set(button, { original, timer });
     }
 
-    // action({ label, run })을 주면 알림 안에 단추 하나를 넣는다(예: 되돌리기). 누를 시간을 주려고 더 오래 띄운다.
-    function showToast(message, action) {
+    // action({ label, run })을 주면 알림 안에 단추 하나를 넣는다(예: 되돌리기). 누를 시간을 주려고 더 오래 띄운다. 두세 문장짜리 알림은 ms 로 시간을 늘린다.
+    function showToast(message, action, ms = action ? 8000 : 2200) {
         let toast = document.getElementById('toast');
         if (!toast) {
             toast = document.createElement('div');
@@ -2059,7 +2061,7 @@
         }
         toast.classList.add('visible');
         window.clearTimeout(showToast.timer);
-        showToast.timer = window.setTimeout(hide, action ? 8000 : 2200);
+        showToast.timer = window.setTimeout(hide, ms);
     }
 
     function setupFaqAccordion() {

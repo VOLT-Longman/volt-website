@@ -25,13 +25,16 @@
         prices: new Map(), priceState: new Map(), priceNames: new Map(), priceIds: new Map(), plan: { mode: 'cheapest', shops: {}, order: [] }, familyOpen: new Set(), keepPicker: false,
         shipMarket: { status: 'idle', data: [], fetchedAt: '' },
         cartOpen: false, detailShop: '', detailId: '', detailSlot: '', detailReturn: '', detailTab: 'stats', collapsed: new Set(), compact: window.matchMedia('(max-width: 640px)').matches, changedOnly: false, redo: [], pickerLimit: 80, pickerReverse: false,
-        tab: '', cart: {}, cartUndo: null, buildName: '', finderType: '', finderQuery: '', finderSize: '', finderSort: 'best', finderReverse: false, finderMetrics: false, finderBuyable: false, finderLimit: 40, qtDistance: 30, compare: null, off: {}, shipMfr: '', shipKind: '', history: [], split: {}, buildsOpen: false, slot: 'A', alt: null,
+        tab: '', cart: {}, cartUndo: null, buildName: '', finderType: '', finderQuery: '', finderSize: '', finderSort: 'best', finderReverse: false, finderMetrics: false, finderBuyable: false, finderLimit: 40, qtDistance: 30, compare: null, off: {}, shipMfr: '', shipKind: '', history: [], split: {}, buildsOpen: false, slot: 'A', alt: null, visiting: '', sharedAsk: false,
     };
 
     // 화면 문구(이 구역 전용). 정적 제목·설명은 js/i18n.js의 loadout.* 키를 쓴다.
     const TEXT = {
         ko: {
-            sharedNotice: '받은 주소의 구성을 보여 주고 있습니다. 이 함선에 저장해 둔 내 구성(A/B)은 그대로 있고, 「내 구성으로 저장」을 누르기 전에는 여기서 바꾼 내용도 저장되지 않습니다.', sharedSave: '내 구성으로 저장', sharedDiscard: '내 구성 열기', sharedSaved: '받은 구성을 내 구성으로 저장했습니다.',
+            sharedNotice: '링크로 연 구성입니다.', sharedStock: '링크로 연 함선의 기본 장착입니다.', sharedKeep: '내 함선과 저장해 둔 구성은 그대로이고, 여기서 바꾼 내용은 저장해야 남습니다.', sharedSide: '링크로 연 구성',
+            sharedMine: '내 구성 {slot}입니다. 링크로 연 구성({other})을 보는 동안에는 여기서 바꾼 내용이 저장되지 않습니다.', sharedSave: '내 구성으로 저장', sharedDiscard: '내 구성 열기', sharedOpenShip: '내 함선 열기',
+            sharedAsk: '{a}와 {b}에 모두 내 구성이 있습니다. 어느 쪽에 덮어쓸까요?', sharedOwn: '구성 {slot}({count}곳 변경됨)', sharedReplace: '구성 {slot}에 덮어쓰기', sharedCancel: '취소', sharedSaved: '내 구성으로 저장했습니다.', sharedAdded: '구성 {slot}에 저장했습니다. 전에 만든 구성 {other}는 그대로 있습니다.',
+            sharedReplaced: '구성 {slot}에 덮어썼습니다.', sharedSame: '구성 {slot}에 이미 저장되어 있는 구성입니다.', sharedMyShip: '이제 이 함선이 내 함선입니다.',
             systemsMissing: '전력 분배·채광 모듈 효과 자료를 불러오지 못해 이 항목은 계산에서 빠집니다.', storeFail: '이 브라우저에 저장하지 못했습니다. 바꾼 내용은 지금 화면에서만 유지됩니다. 브라우저 저장 공간을 확인해 주세요.',
             allMetrics: '상세 수치·변화량', sameRacks: '같은 구성의 랙 {count}개', otherRacks: '나머지 {count}개 랙 편집', hideRacks: '첫 번째 랙만 보기',
             powerDeviceHelp: '번호가 있는 큰 칸으로 장비를 하나씩 켜고 끕니다. 켜려면 최소 전력이 필요합니다. 위의 작은 칸은 추가 전력입니다. 켜진 장비의 성능은 부품 기본 수치로 표시합니다.', powerNeed: '전력을 {count}칸 더 비워야 이 장비를 켤 수 있습니다.', powerParentOff: '상위 장비의 전원이 꺼져 있습니다.', powerDeviceOn: '켜짐', powerDeviceOff: '꺼짐', openShipDb: '함선DB', openPlanner: '무역플래너', openFleetShips: '함대 보유 현황', askLoadoutAi: 'AI로 구성 검토', aiMembersOnly: '멤버 전용', aiMembersOnlyHint: 'VOLT AI는 Discord 로그인 후 쓸 수 있습니다',
@@ -115,7 +118,10 @@
             tokens: { left: '왼쪽', right: '오른쪽', top: '위', bottom: '아래', front: '앞', rear: '뒤', back: '뒤', nose: '기수', wing: '날개', wingtip: '날개 끝', pilot: '파일럿', tail: '꼬리', center: '중앙', upper: '상부', lower: '하부', side: '측면', chin: '턱', remote: '원격', copilot: '부조종사', door: '문' },
         },
         en: {
-            sharedNotice: 'Showing the build from the address you opened. Your own saved build (A/B) for this ship is untouched, and changes made here are not saved until you press "Save as my build".', sharedSave: 'Save as my build', sharedDiscard: 'Open my build', sharedSaved: 'Saved the received build as your build.',
+            sharedNotice: 'This build was opened from a link.', sharedStock: 'This is the ship\'s stock loadout, opened from a link.', sharedKeep: '"My ship" and your saved builds are unchanged, and changes made here are kept only if you save them.', sharedSide: 'From a link',
+            sharedMine: 'This is your own setup {slot}. While the build from the link is open ({other}), changes made here are not saved.', sharedSave: 'Save as my build', sharedDiscard: 'Open my build', sharedOpenShip: 'Open my ship',
+            sharedAsk: '{a} and {b} both hold your own builds. Which one should be overwritten?', sharedOwn: 'Setup {slot} ({count} changed)', sharedReplace: 'Overwrite setup {slot}', sharedCancel: 'Cancel', sharedSaved: 'Saved as your build.', sharedAdded: 'Saved in setup {slot}. Your earlier setup {other} is untouched.',
+            sharedReplaced: 'Overwrote setup {slot}.', sharedSame: 'Setup {slot} already holds this build.', sharedMyShip: 'This ship is now "My ship".',
             systemsMissing: 'Power allocation and mining module effect data could not be loaded, so they are left out.', storeFail: 'Couldn\'t save in this browser. Your changes stay only on this screen. Check your browser storage.',
             allMetrics: 'All stats & differences', sameRacks: '{count} identical rack configurations', otherRacks: 'Edit the other {count} racks', hideRacks: 'Show first rack only',
             powerUnfundedNote: 'Equipment below its minimum power counts as off and is left out of firepower, shield and other figures.', unpoweredState: '{count} unpowered', powerDeviceHelp: 'Numbered blocks switch individual devices on or off. Switching on reserves minimum power. Small blocks add allocation; devices that are on are shown at rated values.', powerNeed: 'Free {count} more power pips to switch this device on.', powerParentOff: 'The parent device is switched off.', powerDeviceOn: 'On', powerDeviceOff: 'Off', openShipDb: 'Ship DB', openPlanner: 'Trade Planner', openFleetShips: 'Fleet owners', askLoadoutAi: 'Review with AI', aiMembersOnly: 'Members only', aiMembersOnlyHint: 'VOLT AI needs a Discord sign-in',
@@ -281,7 +287,7 @@
     }
     function writeStored() {
         // 받은 주소의 구성을 보는 동안에는 저장소의 내 구성을 건드리지 않는다(「내 구성으로 저장」에서만 저장).
-        if (state.visiting) return;
+        if (state.visiting) return false;
         try {
             const stored = readStored();
             stored.ship = state.shipCls;
@@ -295,7 +301,8 @@
             if (state.alt) stored.alt[state.shipCls] = { slot: state.slot, overrides: state.alt.overrides, off: state.alt.off, operation: state.alt.operation }; else delete stored.alt[state.shipCls];
             localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
             noteStoreResult(true);
-        } catch (error) { noteStoreResult(false, error); /* 저장 공간을 쓸 수 없어도 편집은 계속된다 */ }
+            return true;
+        } catch (error) { noteStoreResult(false, error); return false; /* 저장 공간을 쓸 수 없어도 편집은 계속된다 */ }
     }
 
     // 첫 로드 중에 다시 불려도(언어 전환 등) 같은 요청을 함께 기다린다 — 큰 자료를 두 번 받지 않게.
@@ -338,14 +345,31 @@
     }
 
     // 전원을 꺼 둔 자리 가운데 지금 구성에 실제로 있는 자리만 남긴다.
-    function cleanOff(off) {
-        const paths = new Set(); calc.walkLoadout(state.ship, state.items, state.overrides, (node) => { if (node.item) paths.add(node.path); });
+    function cleanOff(off, overrides = state.overrides) {
+        const paths = new Set(); calc.walkLoadout(state.ship, state.items, overrides, (node) => { if (node.item) paths.add(node.path); });
         return Object.fromEntries(Object.keys(off || {}).filter((key) => off[key] && paths.has(key)).map((key) => [key, true]));
     }
 
     // 대표 제품 정리 이전에 저장된 id(내부 변형)를 대표 제품 id로 바꿔 읽는다.
     const canonicalItem = (id) => { const item = state.items?.[id]; return item?.hidden && item.alias && state.items[item.alias] ? item.alias : id; };
     const canonicalShip = (cls) => state.shipAliases?.[cls] || cls;
+
+    // 저장된 구성 하나를 지금 게임 자료에 맞게 정리한다. 값이 없으면 기본 장착이다.
+    function cleanBuild(build = {}) {
+        const overrides = calc.sanitizeOverrides(state.ship, state.items, Object.fromEntries(Object.entries(build.overrides || {}).map(([path, id]) => [path, canonicalItem(id)])));
+        const off = cleanOff(build.off, overrides);
+        return { overrides, off, operation: calc.sanitizeOperation(state.ship, state.items, overrides, build.operation, { off }) };
+    }
+    // 두 구성이 같은지 견줄 때 쓴다: 바꾼 부품 · 끈 장비 · 실제로 배정되는 전력.
+    const buildKey = (build) => JSON.stringify([calc.encodeOverrides(build.overrides), Object.keys(build.off).sort(), copyOperation(build)]);
+    const isStock = (build) => !build || buildKey(build) === buildKey(cleanBuild());
+    const flipSlot = (slot) => (slot === 'A' ? 'B' : 'A');
+    // 이 함선에 저장해 둔 내 구성 A/B. slot: 지금 쓰는 쪽, free: 비어 있는 쪽들(기본 장착 그대로면 잃을 것이 없어 빈 것으로 친다. 지금 쓰는 쪽이 먼저).
+    function savedBuilds() {
+        const stored = readStored(), cls = state.shipCls, alt = stored.alt?.[cls], slot = alt?.slot === 'B' ? 'B' : 'A';
+        const own = { slot, [slot]: cleanBuild({ overrides: stored.sets?.[cls], off: stored.off?.[cls], operation: stored.operation?.[cls] }), [flipSlot(slot)]: alt ? cleanBuild(alt) : null };
+        return { ...own, free: [slot, flipSlot(slot)].filter((side) => isStock(own[side])) };
+    }
 
     let shipRequest = 0;
 
@@ -371,13 +395,14 @@
             state.off = cleanOff(off ?? (overrides === undefined ? readStored().off?.[cls] : {}) ?? {});
             state.operation = calc.sanitizeOperation(ship, state.items, state.overrides, operation ?? (overrides === undefined ? readStored().operation?.[cls] : {}), { off: state.off });
             // A/B: 저장해 둔 것을 되살리고, 같은 함선에 구성을 불러올 때는 다른 쪽을 그대로 둔다.
-            // 받은 구성을 볼 때도 저장해 둔 다른 쪽(A/B)을 그대로 꺼내 둔다.
-            if (overrides === undefined || (shared && !sameShip)) {
-                const alt = readStored().alt?.[cls];
-                state.slot = alt?.slot === 'B' ? 'B' : 'A';
-                state.alt = alt ? { overrides: calc.sanitizeOverrides(ship, state.items, Object.fromEntries(Object.entries(alt.overrides || {}).map(([path, id]) => [path, canonicalItem(id)]))), off: alt.off || {}, operation: calc.sanitizeOperation(ship, state.items, alt.overrides || {}, alt.operation, { off: alt.off }) } : null;
+            // 받은 구성은 비어 있는 쪽에 놓아 저장해 둔 내 구성과 바로 견주게 한다(둘 다 차 있으면 보는 동안만 지금 쓰는 쪽을 가린다).
+            if (overrides === undefined || shared || (state.visiting && sameShip)) {
+                const own = savedBuilds();
+                state.slot = overrides === undefined ? own.slot : own.free[0] || own.slot;
+                state.alt = own[flipSlot(state.slot)];
             } else if (!sameShip) { state.slot = 'A'; state.alt = null; }
-            state.visiting = Boolean(shared);
+            state.visiting = shared ? state.slot : ''; // 받은 구성을 놓은 쪽(A/B). 보는 중이 아니면 ''
+            state.sharedAsk = false;
             writeStored();
         } catch (error) {
             if (request !== shipRequest) return false;
@@ -426,7 +451,7 @@
     }
 
     function readOperation(value) { try { return JSON.parse(value || '{}'); } catch (_error) { return {}; } }
-    const copyOperation = () => ({ power: Object.fromEntries(calc.powerPlan(state.ship, state.items, state.overrides, { off: state.off, operation: state.operation }).groups.map((group) => [group.key, group.allocated])), activeModules: { ...state.operation.activeModules } });
+    const copyOperation = (build = state) => ({ power: Object.fromEntries(calc.powerPlan(state.ship, state.items, build.overrides, { off: build.off, operation: build.operation }).groups.map((group) => [group.key, group.allocated])), activeModules: { ...build.operation.activeModules } });
     const cleanOperation = (value) => calc.sanitizeOperation(state.ship, state.items, state.overrides, value, { off: state.off });
 
     const SHARE_PARAMS = ['loadout', 'set', 'off', 'op'];
@@ -456,7 +481,7 @@
                 if (ok && state.shipCls === canonicalShip(shared)) { state.sharedApplied = true; clearShareParams(); }
                 return undefined;
             }
-            const mine = contextShipToOpen();
+            const mine = state.visiting ? '' : contextShipToOpen(); // 받은 구성을 보다가 언어를 바꿔도 내 함선으로 넘어가지 않는다
             if (mine) return selectShip(mine);
             if (state.shipCls && known(state.shipCls)) { state.loading = false; draw(); return undefined; }
             if (stored.ship && known(stored.ship)) return selectShip(stored.ship);
@@ -471,18 +496,24 @@
         return undefined;
     }
 
-    // 내 함선(공용 선택, js/journey.js)이 이 화면이 마지막으로 본 뒤에 다른 화면에서 바뀌었으면 그 함선의 로드아웃 id 를 돌려준다.
+    // 내 함선(공용 선택, js/journey.js)과 그 함선의 로드아웃 id. 로드아웃 자료가 없으면 ''.
+    const contextShip = () => window.VOLT_JOURNEY?.context?.get().ship || '';
+    function contextShipCls() {
+        const mine = contextShip();
+        const match = mine ? state.index.filter((ship) => ship.volt === mine) : [];
+        return match.length === 1 ? match[0].cls : '';
+    }
+    // 내 함선이 이 화면이 마지막으로 본 뒤에 다른 화면에서 바뀌었으면 그 함선의 로드아웃 id 를 돌려준다.
     // 이 화면에서 직접 고른 함선(함선DB 에 없는 변형 포함)은 그대로 둔다: 바뀐 적이 없으면 ''.
     function contextShipToOpen() {
-        const mine = window.VOLT_JOURNEY?.context?.get().ship || '';
-        if (mine === state.seenContextShip) return '';
-        state.seenContextShip = mine;
-        const match = mine ? state.index.filter((ship) => ship.volt === mine) : [];
-        return match.length === 1 && match[0].cls !== state.shipCls ? match[0].cls : '';
+        if (contextShip() === state.seenContextShip) return '';
+        state.seenContextShip = contextShip();
+        return contextShipCls() === state.shipCls ? '' : contextShipCls();
     }
     // 화면에 다시 들어올 때(js/main.js renderSectionOnShow). 받은 구성을 보는 중이거나 창이 열려 있으면 건드리지 않는다.
     async function followContext() {
-        if (!state.index || state.loading || state.visiting || state.openPath || state.detailId || state.cartOpen || !deps.canUse?.()) return;
+        if (!state.index || state.loading || state.openPath || state.detailId || state.cartOpen || !deps.canUse?.()) return;
+        if (state.visiting) { draw(); return; } // 안내의 단추(내 구성 열기 · 내 함선 열기)만 지금 내 함선에 맞춘다
         const mine = contextShipToOpen();
         if (!mine) return;
         state.browsing = false;
@@ -738,7 +769,7 @@
                     <div class="loadout-ab" role="group" aria-label="${esc(text('abLabel'))}">${['A', 'B'].map((slot) => `<button type="button" class="loadout-abbtn${state.slot === slot ? ' is-active' : ''}" data-loadout-ab="${slot}" aria-pressed="${state.slot === slot}" title="${esc(text('abSlot', { slot }))}"><span class="visually-hidden">${esc(text('abSlot', { slot: '' }))}</span>${slot}</button>`).join('')}</div>
             <div class="loadout-shiphead">
                 ${image ? `<img class="loadout-shipphoto" src="${esc(image.thumbnail.path)}" width="${image.thumbnail.width}" height="${image.thumbnail.height}" alt="" decoding="async">` : '<div class="loadout-shipphoto is-empty" aria-hidden="true"></div>'}
-                <div class="loadout-shipinfo"><span class="loadout-maker">${esc(makerName(ship))}</span><h3 id="loadout-ship-title">${esc(shipName(ship))}</h3>${originalName(ship.name, shipName(ship))}<p class="loadout-shipfacts"><span class="loadout-abstate">${esc(text('abSlot', { slot: state.slot }))}</span>${facts.map((fact) => `<span>${esc(fact)}</span>`).join('')}</p><p class="loadout-shipstate">${esc(totals.changed ? text('changedCount', { count: totals.changed }) : text('stockState'))}${totals.off ? ` · ${esc(text('offState', { count: totals.off }))}` : ''}${totals.unpowered ? ` · ${esc(text('unpoweredState', { count: totals.unpowered }))}` : ''}</p></div>
+                <div class="loadout-shipinfo"><span class="loadout-maker">${esc(makerName(ship))}</span><h3 id="loadout-ship-title">${esc(shipName(ship))}</h3>${originalName(ship.name, shipName(ship))}<p class="loadout-shipfacts"><span class="loadout-abstate">${esc(slotName(state.slot))}</span>${facts.map((fact) => `<span>${esc(fact)}</span>`).join('')}</p><p class="loadout-shipstate">${esc(totals.changed ? text('changedCount', { count: totals.changed }) : text('stockState'))}${totals.off ? ` · ${esc(text('offState', { count: totals.off }))}` : ''}${totals.unpowered ? ` · ${esc(text('unpoweredState', { count: totals.unpowered }))}` : ''}</p></div>
             </div>
             <div class="volt-tool-links"${state.mining.length ? ' data-loadout-mines' : ''}>${state.ship.volt ? `<button type="button" data-volt-open="ship" data-volt-ship-id="${esc(state.ship.volt)}">${esc(text('openShipDb'))}</button>${deps.canPlan?.(state.ship.volt) ? `<button type="button" data-volt-open="planner" data-volt-ship-id="${esc(state.ship.volt)}">${esc(text('openPlanner'))}</button>` : ''}<button type="button" data-volt-open="fleet-ships" data-volt-ship-id="${esc(state.ship.volt)}">${esc(text('openFleetShips'))}</button>` : ''}<button type="button" class="is-ai" data-volt-open="ai" data-volt-context="loadout"${deps.isLoggedIn?.() === false ? ` title="${esc(text('aiMembersOnlyHint'))}"` : ''}>${esc(text('askLoadoutAi'))}${deps.isLoggedIn?.() === false ? ` <small class="loadout-ai-members">${esc(text('aiMembersOnly'))}</small>` : ''}</button></div>
         </div>`;
@@ -1840,8 +1871,8 @@ ${section(text('cost'), `
         const otherSlot = state.slot === 'A' ? 'B' : 'A';
         if (!state.alt) return `<section class="loadout-abcompare"><h3>${esc(text('abCompare'))}</h3><p class="loadout-note">${esc(text('abHint'))}</p><button type="button" class="btn btn-primary" data-loadout-ab="${otherSlot}">${esc(text('abOpen', { slot: otherSlot }))}</button></section>`;
         const [mine, theirs] = compareRows(compareMetrics(state.ship, totals), compareMetrics(state.ship, calc.summarize(state.ship, state.items, state.alt.overrides, { off: state.alt.off, operation: state.alt.operation }), state.alt.overrides, state.alt.off, state.alt.operation));
-        return `<section class="loadout-abcompare"><div class="loadout-viewhead"><h3>${esc(text('abCompare'))}</h3><button type="button" class="btn btn-secondary" data-loadout-ab="${otherSlot}">${esc(text('abGo', { slot: otherSlot }))}</button><button type="button" class="btn btn-secondary" data-loadout-ab-copy>${esc(text('abCopy', { slot: otherSlot }))}</button></div>
-            ${compareTable(text('abSlot', { slot: state.slot }), text('compareNow'), text('abSlot', { slot: otherSlot }), text('changedCount', { count: Object.keys(state.alt.overrides).length }), mine, theirs)}</section>`;
+        return `<section class="loadout-abcompare"><div class="loadout-viewhead"><h3>${esc(text('abCompare'))}</h3><button type="button" class="btn btn-secondary" data-loadout-ab="${otherSlot}">${esc(text('abGo', { slot: otherSlot }))}</button>${state.visiting ? '' : `<button type="button" class="btn btn-secondary" data-loadout-ab-copy>${esc(text('abCopy', { slot: otherSlot }))}</button>`}</div>
+            ${compareTable(slotName(state.slot), text('compareNow'), slotName(otherSlot), text('changedCount', { count: Object.keys(state.alt.overrides).length }), mine, theirs)}</section>`;
     }
     function drawCompare(totals) {
         const other = state.compare;
@@ -1891,6 +1922,63 @@ ${section(text('cost'), `
         </p></details>`;
     }
 
+    // ---- 링크로 연 구성 (?loadout=…) ----------------------------------------
+    // 보는 동안에는 내 함선 · 저장해 둔 구성 · 계정 설정을 바꾸지 않는다(docs/design-system.md 8). 저장하거나 내 것을 열어야 끝난다.
+    // 화면에 적는 A/B 이름: 링크로 연 구성을 놓은 쪽은 내 구성으로 읽히지 않게 따로 적는다.
+    const slotName = (slot) => (slot === state.visiting ? text('sharedSide') : text('abSlot', { slot }));
+    // 이 함선을 링크로 열어 보는 중인가 (js/main.js 가 이 화면으로 돌아오는 단추에서 묻는다)
+    const isVisiting = (id) => Boolean(state.visiting) && (state.shipCls === canonicalShip(id) || state.ship.volt === id);
+    // 링크로 연 구성 옆에서 저장해 둔 내 구성(반대쪽)을 보고 있는가
+    const showsOwn = (own) => state.slot !== state.visiting && !own.free.includes(state.slot);
+    // 「내 구성 열기」로 갈 함선: 이 함선에 저장해 둔 것이 없으면 내 함선으로 돌아간다.
+    const sharedHome = (own) => (own.free.length === 2 && contextShipCls()) || state.shipCls;
+    // 무엇을 보고 있고 무엇이 그대로인지 적는다. A/B가 다 차 있는데 저장하려 하면 어느 쪽에 덮어쓸지 이 자리에서 묻는다.
+    function drawShared() {
+        const own = savedBuilds(), mine = showsOwn(own);
+        const button = (name, label, kind = 'btn btn-secondary', value = '') => `<button type="button" class="${kind}" data-loadout-shared-${name}="${value}">${esc(label)}</button>`;
+        if (state.sharedAsk && !mine) {
+            const [a, b] = ['A', 'B'].map((slot) => { const count = Object.keys(own[slot]?.overrides || {}).length; return text(count ? 'sharedOwn' : 'abSlot', { slot, count }); });
+            return `<div class="loadout-shared-notice" role="group" aria-labelledby="loadout-shared-ask"><p class="loadout-note" id="loadout-shared-ask">${esc(text('sharedAsk', { a, b }))}</p>${['A', 'B'].map((slot) => button('replace', text('sharedReplace', { slot }), undefined, slot)).join('')}${button('cancel', text('sharedCancel'), 'loadout-link')}</div>`;
+        }
+        const note = mine ? text('sharedMine', { slot: state.slot, other: state.visiting }) : `${text(isStock(state) ? 'sharedStock' : 'sharedNotice')} ${text('sharedKeep')}`;
+        return `<div class="loadout-shared-notice"><p class="loadout-note">${esc(note)}</p>${mine ? '' : button('save', text('sharedSave'), 'btn btn-primary')}${button('discard', text(sharedHome(own) === state.shipCls ? 'sharedDiscard' : 'sharedOpenShip'))}</div>`;
+    }
+    // 끝난 뒤의 알림. 그 일로 내 함선이 바뀌었으면 함께 적는다.
+    function tellShared(message, before, action) {
+        const parts = [message, contextShip() !== before ? text('sharedMyShip') : ''].filter(Boolean);
+        if (parts.length) deps.showToast?.(parts.join(' '), action, 8000);
+    }
+    // 이 함선에 저장해 둔 내 구성 slot 을 연다.
+    function openOwn(own, slot) {
+        Object.assign(state, own[slot], { slot, alt: own[flipSlot(slot)], history: [], redo: [], visiting: '', sharedAsk: false });
+        closePicker(); writeStored(); draw(); loadPricesForChanged();
+    }
+    async function leaveShared() {
+        const own = savedBuilds(), home = sharedHome(own), before = contextShip();
+        if (home === state.shipCls) openOwn(own, showsOwn(own) ? state.slot : own.slot);
+        else { closePicker(); if (!await selectShip(home)) return; }
+        tellShared('', before);
+        root()?.querySelector('[data-loadout-browse]')?.focus({ preventScroll: true });
+    }
+    // 저장해 둔 내 구성을 말없이 지우지 않는다: 빈 쪽에 넣고, 둘 다 차 있으면 먼저 묻는다(replace: 덮어쓰기로 고른 쪽).
+    function saveShared(replace = '') {
+        const own = savedBuilds(), used = ['A', 'B'].filter((slot) => !own.free.includes(slot)), before = contextShip();
+        const same = used.find((slot) => buildKey(own[slot]) === buildKey(state)), slot = replace || own.free[0];
+        if (same) { openOwn(own, same); tellShared(text('sharedSame', { slot: same }), before); }
+        else if (!slot) { state.sharedAsk = true; draw(); root()?.querySelector('[data-loadout-shared-cancel]')?.focus({ preventScroll: true }); return; }
+        else {
+            const seen = { slot: state.slot, alt: state.alt, visiting: state.visiting }, replaced = replace && own[replace];
+            Object.assign(state, used.length ? { slot, alt: own[flipSlot(slot)] } : {}, { visiting: '', sharedAsk: false }); // 다른 쪽은 저장해 둔 그대로
+            storeFailNotified = false;
+            if (!writeStored()) { Object.assign(state, seen); draw(); return; } // 저장하지 못했으면 보던 그대로 둔다(안내는 writeStored 가 한다)
+            if (replaced) { state.history = [replaced]; state.redo = []; } // 덮어쓴 구성은 '직전 변경 취소'로 되돌린다
+            draw();
+            if (replaced) tellShared(text('sharedReplaced', { slot }), before, { label: text('cartRestore'), run: () => { if (state.history[state.history.length - 1] === replaced) root()?.querySelector('[data-loadout-undo]')?.click(); } });
+            else tellShared(used.length ? text('sharedAdded', { slot, other: used[0] }) : text('sharedSaved'), before);
+        }
+        root()?.querySelector('[data-loadout-share]')?.focus({ preventScroll: true });
+    }
+
     let composingInput = null;
     let summaryObserver;
 
@@ -1921,7 +2009,7 @@ ${section(text('cost'), `
                 const slots = state.tab === 'slots' ? drawSlots(nodes) : null;
                 const summary = drawSummary(totals, cost, stock, slots?.controls);
                 const main = state.tab === 'weapons' ? drawWeapons(nodes) : state.tab === 'compare' ? drawCompare(totals) : state.tab === 'finder' ? drawFinder() : state.tab === 'cart' ? (state.cartOpen ? '' : drawCart()) : slots.primary;
-                if (state.visiting) body += `<div class="loadout-shared-notice"><p class="loadout-note">${esc(text('sharedNotice'))}</p><button type="button" class="btn btn-primary" data-loadout-shared-save>${esc(text('sharedSave'))}</button> <button type="button" class="btn btn-secondary" data-loadout-shared-discard>${esc(text('sharedDiscard'))}</button></div>`;
+                if (state.visiting) body += drawShared();
                 if (state.systemsMissing) body += `<p class="loadout-note loadout-systems-missing">${esc(text('systemsMissing'))}</p>`;
                 const shopping = slots && cost.rows.length ?`<section class="loadout-shopping"><div class="loadout-viewhead"><h3>${esc(text('shopping'))}</h3><button type="button" class="btn btn-secondary" data-loadout-cart-changed>${esc(text('cartAddChanged'))}</button></div>${drawShopping(cost)}</section>` : '';
                 body += `<div class="loadout-dashboard${slots ? '' : ' is-secondary'}${state.tab === 'cart' ? ' is-cart' : ''}">
@@ -1949,9 +2037,10 @@ ${section(text('cost'), `
         watchShipThumbs(container);
         // wave1:obtain — 부품 상세의 "획득 경로 · 사용처" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 다른 화면으로 가는 연결을 누르면 상세 창을 닫는다.
         if (container.querySelector('[data-obtain-kind]')) { const leave = { onLeave: () => { closePicker(); window.setTimeout(draw, 0); } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(container, leave); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(container, leave)).catch(() => {}); }
+        // 여기서 고른 함선이 내 함선이 된다. 링크로 연 함선은 저장하거나 내 구성을 열기 전에는 보기만 하는 것이라, 머리의 이어 가기 단추만 다시 그린다.
         if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) {
-            state.seenContextShip = state.ship.volt; // 여기서 고른 함선이 내 함선이 된다
-            window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext());
+            if (state.visiting) window.VOLT_JOURNEY?.renderBars?.();
+            else { state.seenContextShip = state.ship.volt; window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext()); }
         }
         summaryObserver?.disconnect();
         const toolbar = container.querySelector('.loadout-topbar');
@@ -2180,8 +2269,10 @@ ${section(text('cost'), `
             draw(); document.getElementById('loadout-picker-search')?.focus({ preventScroll: true }); return;
         }
         if (target.hasAttribute('data-loadout-retry')) { state.error = ''; render(); return; }
-        if (target.hasAttribute('data-loadout-shared-save')) { state.visiting = false; writeStored(); if (!storeFailNotified) deps.showToast?.(text('sharedSaved')); draw(); root()?.querySelector('[data-loadout-share]')?.focus({ preventScroll: true }); return; }
-        if (target.hasAttribute('data-loadout-shared-discard')) { state.visiting = false; closePicker(); selectShip(state.shipCls); return; }
+        if (target.hasAttribute('data-loadout-shared-save')) { saveShared(); return; }
+        if (target.hasAttribute('data-loadout-shared-replace')) { if (event.detail < 2) saveShared(target.getAttribute('data-loadout-shared-replace')); return; } // 두 번 누른 '저장'이 방금 나온 '덮어쓰기'까지 누르지 않게
+        if (target.hasAttribute('data-loadout-shared-cancel')) { state.sharedAsk = false; draw(); root()?.querySelector('[data-loadout-shared-save]')?.focus({ preventScroll: true }); return; }
+        if (target.hasAttribute('data-loadout-shared-discard')) { leaveShared(); return; }
         if (target.hasAttribute('data-loadout-browse')) { state.browsing = !state.browsing; state.query = ''; draw(); if (state.browsing) document.getElementById('loadout-ship-search')?.focus({ preventScroll: true }); return; }
         const shipKind = target.getAttribute('data-loadout-ship-kind');
         if (shipKind !== null) { state.shipKind = shipKind; draw(); return; }
@@ -2486,5 +2577,5 @@ ${section(text('cost'), `
         gameBuild: () => state.meta?.gameVersion || '', // wave2b:builds — 빌드 모음에 공개할 때 적는 게임 빌드
         open: (build) => { state.tab = 'slots'; state.buildsOpen = false; closePicker(); selectShip(build.ship, build.overrides || {}, build.off || {}, build.operation); },
     });
-    window.VOLT_LOADOUT = { init, render, openShip, followContext, aiContext, onLanguageChange: draw, onAuthChange };
+    window.VOLT_LOADOUT = { init, render, openShip, followContext, isVisiting, aiContext, onLanguageChange: draw, onAuthChange };
 })();
