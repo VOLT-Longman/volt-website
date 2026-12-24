@@ -167,7 +167,9 @@
 
 /* Connected tools: a compact shared selection and explicit next actions. */
 .journey-bar, .journey-crafts, .journey-trade-plan { background: var(--surface-card); border: 1px solid var(--color-border-hover); border-radius: 12px; padding: 16px; margin: 0 0 18px; min-width: 0; color: var(--color-text-primary); }
-.journey-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+/* '이어서 보기' 줄은 틀 없는 한 줄, 무역플래너 안의 '이번 운송 계획'은 상자 대신 구분선 + 여백(상자 속 상자를 만들지 않는다). */
+.journey-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 0; border: 0; border-radius: 0; background: none; }
+.journey-trade-plan { padding: 16px 0 0; border: 0; border-top: 1px solid var(--line-1); border-radius: 0; background: none; }
 .journey-bar[hidden], .journey-crafts[hidden] { display: none; }
 .journey-loadout-links { display: contents; }
 .journey-selection { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; min-width: 0; }
@@ -218,7 +220,7 @@
 .journey-next-cargo { border-top: 1px solid var(--color-border); margin-top: 16px; padding-top: 12px; }
 .journey-next-cargo button { margin: 4px; }
 @media (max-width: 700px) {
-    .journey-bar, .journey-crafts, .journey-trade-plan { padding: 12px; }
+    .journey-crafts { padding: 12px; }
     .journey-bar { display: grid; }
     .journey-trade-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .journey-trade-controls > button { grid-column: auto; }
@@ -3283,9 +3285,11 @@ html[data-direct-entry] #home { display: none; }
     font-weight: 700;
 }
 
-.trade-secondary-block summary::marker {
-    color: var(--volt-orange);
-}
+/* 접는 표시: 도구 화면 공통 꺾쇠(8px, 열리면 90도 회전). 빨간 세모 대신 쓴다. */
+.trade-secondary-block summary { list-style: none; }
+.trade-secondary-block summary::-webkit-details-marker { display: none; }
+.trade-secondary-block summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; display: inline-block; margin: 0 12px 3px 3px; vertical-align: middle; }
+.trade-secondary-block[open] > summary::before { transform: rotate(45deg); }
 
 .trade-secondary-block p {
     margin: 10px 0 16px;
@@ -4814,13 +4818,13 @@ html[data-direct-entry] #home { display: none; }
     align-items: center;
     justify-content: center;
     margin: 0;
-    min-height: 52px;
-    padding: 14px 32px;
-    border: 1.5px solid var(--color-border);
-    border-radius: var(--radius-full);
-    background: transparent;
+    min-height: var(--control-h);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-control);
+    background: var(--surface-3);
     color: var(--color-text-primary);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1;
@@ -4828,9 +4832,9 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .modal-hangar-btn:hover {
-    background: var(--color-bg-card-hover);
-    border-color: var(--color-border-accent);
-    transform: translateY(-2px);
+    background: var(--surface-4);
+    border-color: var(--line-3);
+    transform: none;
 }
 
 .modal-hangar-btn.owned {
@@ -7178,10 +7182,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 /* ===== 무역플래너 수익표 ===== */
 .ledger-intro { color: var(--color-text-secondary); font-size: 14px; margin: 4px 0 16px; }
 .ledger {
-    padding: 16px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-md);
-    background: var(--color-bg-card-hover);
+    padding: 0;
 }
 .ledger-add-row {
     display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
@@ -7234,6 +7235,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .ledger-actions { margin-top: 14px; }
 @media (max-width: 768px) {
     .ledger-add-row { flex-direction: column; align-items: stretch; }
+    .ledger-add-hint { flex: 0 1 auto; }
     .ledger-qty-field input { width: 100%; }
     .ledger-add-row .btn { width: 100%; }
 }
@@ -9457,13 +9459,16 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 }
 #trade-planner .uex-loc-btn { min-height: 44px; padding: 8px 16px; }
 #trade-planner .uex-loc-btn[aria-pressed="true"] {
-    background: #f5f5f7;
-    border-color: #f5f5f7;
-    color: #1d1d1f;
+    background: var(--surface-4);
+    border-color: var(--line-3);
+    color: var(--text-1);
 }
+/* 카드 안의 2단계 패널: 상자 대신 위쪽 구분선 + 여백. 상태(준비 · 초과)는 구분선 색과 상태 글자로 알린다. */
 #trade-planner .profit-selection-panel {
-    background: var(--surface-card);
-    border-radius: 18px;
+    padding: 18px 0 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: none;
 }
 #trade-planner .profit-selection-panel.is-ready:not(.is-capacity-blocked):not(.is-over-capacity) { border-color: #ffffff26; }
 #trade-planner .profit-selection-item {
@@ -9472,13 +9477,16 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     padding: 12px 8px;
 }
 #trade-planner .profit-selection-item strong { font-size: 16px; font-weight: 600; }
+/* 수량 · 추가 줄은 '선택 요약'과 한 묶음이다(구분선은 묶음 맨 위 하나만). 아래 접는 상자와는 한 단계 더 띄운다. */
 #trade-planner .ledger-add-row {
     background: transparent;
     border: 0;
-    border-top: 1px solid #ffffff1a;
     border-radius: 0;
-    padding: 18px 0 0;
+    padding: 0;
 }
+#trade-planner .planner-plan-column + .trade-secondary-block { margin-top: var(--space-4); }
+/* 수익표 틀을 걷어낸 뒤에도 빈 안내는 '여기에 표가 들어온다'는 칸으로 보이게 통계 칸과 같은 면을 쓴다. */
+#trade-planner .ledger .ledger-empty { margin-top: var(--space-3); background: var(--surface-2); }
 #trade-planner .btn { box-shadow: none; transform: none; }
 #trade-planner .btn-primary { background: var(--action-primary); }
 #trade-planner .btn-primary:hover { background: var(--action-primary-hover); }
@@ -9511,7 +9519,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #notices .notice-more { color: var(--text-muted-bright); }
 @media (max-width: 600px) {
     #trade-planner .trade-planner { padding: 22px 18px; border-radius: 20px; }
-    #trade-planner .profit-selection-panel { padding: 14px; }
+    #trade-planner .profit-selection-panel { padding: 14px 0 0; }
     #trade-planner .profit-selection-item { padding: 10px 0; }
     #notices .notice-tools { padding: 0; }
 }
@@ -9881,12 +9889,21 @@ html:has(#loadout.active .has-drawer), body:has(#loadout.active .has-drawer) { o
 .mining-table small { color: var(--color-text-secondary); }
 .mining-rowbtn {  padding: 2px 0; border: 0; background: none; color: var(--color-text-primary); font: inherit;  text-align: left; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; cursor: pointer; }
 .mining-rowbtn:hover { text-decoration-color: var(--volt-orange); }
+/* 표 안의 이름: 마우스 화면에서는 밑줄을 줄에 올리거나 키보드 초점일 때만 보인다(숫자가 먼저 읽히게).
+   손가락 화면에는 올리는 동작이 없으므로 옅은 밑줄을 그대로 둔다(눌린다는 표시). */
+.mining-table .mining-rowbtn:focus-visible { text-decoration-color: var(--line-3); }
+@media (hover: hover) {
+    .mining-table .mining-rowbtn { text-decoration-color: transparent; }
+    .mining-table .mining-rowbtn:focus-visible { text-decoration-color: var(--line-3); }
+    .mining-table tr:hover .mining-rowbtn { text-decoration-color: var(--line-3); }
+    .mining-table tr .mining-rowbtn:hover { text-decoration-color: var(--text-1); }
+}
 .mining-tag { display: inline-block; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--mi-line); font-size: 12px; white-space: nowrap; color: var(--color-text-primary); }
 .mining-tag.is-ship { border-color: rgba(232, 72, 47, 0.6); }
 .mining-tag.is-vehicle { border-color: rgba(127, 216, 138, 0.55); }
 .mining-tag.is-hand { border-color: rgba(120, 170, 255, 0.6); }
 .mining-muted { color: var(--color-text-secondary); }
-.mining-detail { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-card); }
+.mining-detail { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--mi-line); border-radius: var(--radius-md); background: var(--mi-card); }
 .mining-detail-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .mining-detail-head h3 { margin: 0; font-size: 18px; }
 .mining-detail .mining-tablewrap { background: transparent; }
@@ -10113,7 +10130,7 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     --tool-selected: var(--surface-4);
     --tool-hairline: var(--line-1);
 }
-.tool-workspace .section-content :is(.gear-toolbar, .gear-filters, .gear-tablewrap, .mining-tablewrap, .hauling-tablewrap, .missions-tablewrap, .fab-tablewrap) {
+.tool-workspace .section-content :is(.gear-filters, .gear-tablewrap, .mining-tablewrap, .hauling-tablewrap, .missions-tablewrap, .fab-tablewrap) {
     border-color: var(--tool-hairline);
     border-radius: 14px;
     background-color: var(--tool-surface);
@@ -10288,6 +10305,10 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     .mypage-panel .mypage-grid { grid-template-columns: repeat(auto-fit, minmax(26rem, 1fr)); }
 }
 .hauling-filter-panel > summary, .mining-price-help > summary, .mining-where-unplaced > summary { cursor: pointer; padding-block: 10px; min-height: 44px; }
+.mining-price-help > summary { list-style: none; }
+.mining-price-help > summary::-webkit-details-marker { display: none; }
+.mining-price-help > summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; display: inline-block; margin: 0 10px 3px 3px; vertical-align: middle; }
+.mining-price-help[open] > summary::before { transform: rotate(45deg); }
 @media (max-width: 700px) {
     .hauling-filter-panel[open] > summary { margin-bottom: 6px; }
     .mining-actions { flex-wrap: wrap; }
@@ -10594,10 +10615,23 @@ main > .section {
         background: rgba(255, 255, 255, 0.05);
         color: var(--text-1);
     }
+    /* 고른 칩은 마우스를 올려도 고른 면을 유지한다(누른 직후 '안 고른 칩'처럼 보이지 않게). 테두리만 한 단계 밝아진다. */
+    .v-chip:is(.is-active, [aria-pressed="true"]):hover,
+    #main-content :is(.ship-filter-btn, .cargo-filter-btn, .uex-loc-btn, .fab-chip, .mining-chip, .starmap-chip, .missions-toggle:not(.missions-viewswitch *)):is(.active, .is-active, .is-on, [aria-pressed="true"]):hover:not(:disabled) {
+        border-color: var(--text-2);
+        background: var(--surface-4);
+    }
 }
-/* 선택됨: 밝은 채움(색이 아니라 명도 반전으로 구분) */
+/* 선택됨: 한 단계 밝은 면 + 밝은 테두리 + 흰 글자. 흰 알약은 구역을 바꾸는 탭에만 쓴다(한 줄에 흰 알약이 둘 생기지 않게).
+   공지 화면은 구역 탭이 회색 칸이라, 분류 칩은 밝은 채움을 그대로 둔다(두 단계가 같은 회색이 되지 않게). */
 .v-chip:is(.is-active, [aria-pressed="true"]),
-#main-content :is(.ship-filter-btn, .notice-filter-btn, .cargo-filter-btn, .uex-loc-btn, .fab-chip, .mining-chip, .starmap-chip, .missions-toggle:not(.missions-viewswitch *)):is(.active, .is-active, .is-on, [aria-pressed="true"]) {
+#main-content :is(.ship-filter-btn, .cargo-filter-btn, .uex-loc-btn, .fab-chip, .mining-chip, .starmap-chip, .missions-toggle:not(.missions-viewswitch *)):is(.active, .is-active, .is-on, [aria-pressed="true"]) {
+    border-color: var(--line-3);
+    background: var(--surface-4);
+    color: var(--text-1);
+    font-weight: 600;
+}
+#main-content #notices .notice-filter-btn:is(.active, .is-active, [aria-pressed="true"]) {
     border-color: var(--text-1);
     background: var(--text-1);
     color: var(--text-on-light);
@@ -10751,6 +10785,22 @@ main > .section {
     }
     #main-content :is(.missions-tablewrap, .hauling-tablewrap) > table > thead th:first-child { border-top-left-radius: calc(var(--radius-card) - 1px); }
     #main-content :is(.missions-tablewrap, .hauling-tablewrap) > table > thead th:last-child { border-top-right-radius: calc(var(--radius-card) - 1px); }
+    /* 채광 · 장비 목록도 같은 방식으로 머리를 붙인다. 단, 상세가 열리지 않아 표가 화면 폭을 다 쓰는 동안만이다
+       (.mining-pick · .gear-hint 가 있는 상태). 옆에 상세가 서서 표가 좁아지면 틀 안에서 옆으로 미는 방식으로 돌아간다. 광물×장소 표(.mining-matrixwrap)는 늘 옆으로 민다. */
+    #main-content .mining-columns:has(.mining-pick) .mining-list > .mining-tablewrap:not(.mining-matrixwrap),
+    #main-content .gear-columns:has(.gear-hint) .gear-list > .gear-tablewrap {
+        overflow: visible;
+        overflow-x: clip;
+    }
+    #main-content .mining-columns:has(.mining-pick) .mining-list > .mining-tablewrap:not(.mining-matrixwrap) > table > thead th,
+    #main-content .gear-columns:has(.gear-hint) .gear-list > .gear-tablewrap > table > thead th {
+        position: sticky;
+        top: var(--nav-h);
+        z-index: 3;
+        box-shadow: inset 0 -1px 0 var(--line-1);
+    }
+    #main-content :is(.mining-columns:has(.mining-pick) .mining-list > .mining-tablewrap:not(.mining-matrixwrap), .gear-columns:has(.gear-hint) .gear-list > .gear-tablewrap) > table > thead th:first-child { border-top-left-radius: calc(var(--radius-card) - 1px); }
+    #main-content :is(.mining-columns:has(.mining-pick) .mining-list > .mining-tablewrap:not(.mining-matrixwrap), .gear-columns:has(.gear-hint) .gear-list > .gear-tablewrap) > table > thead th:last-child { border-top-right-radius: calc(var(--radius-card) - 1px); }
 }
 
 /* ---- I. Empty · loading · error ----------------------------------------- */
@@ -11174,7 +11224,7 @@ main > .section {
 #ships :is(.ship-filter-axis-label, .ship-advanced-label) { padding: 0; color: var(--text-2); font-size: 13px; font-weight: 600; }
 #ships .ship-filter-axis-options, #ships .ships-cargo-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; overflow: visible; }
 #ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn) {  padding: 0 14px; border-color: var(--line-2); color: var(--text-2); }
-#ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn):is(.active, [aria-pressed="true"]) { border-color: var(--text-1); background: var(--text-1); color: var(--text-on-light); }
+#ships .ship-filter-panel :is(.ship-filter-btn, .cargo-filter-btn):is(.active, [aria-pressed="true"]) { border-color: var(--line-3); background: var(--surface-4); color: var(--text-1); }
 #ships .ship-advanced-panel {
     display: grid;
     gap: var(--space-3);
@@ -11257,6 +11307,17 @@ main > .section {
 @media (hover: hover) {
     #ships .ship-card:hover { border-color: var(--line-2); background: var(--surface-2); transform: none; }
     #ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle):hover:not(.active) { border-color: var(--line-3); background: var(--surface-4); color: var(--text-1); }
+}
+/* 마우스로 쓰는 넓은 화면: 카드마다 48px 단추 두 개 대신 36px 의 조용한 글자 단추(카드가 그만큼 짧아진다).
+   손가락 화면과 좁은 화면은 48px 그대로다. 고른 '비교' 단추는 밝은 채움을 그대로 쓴다. */
+@media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+    #ships .ship-card-actions { --ship-card-action-height: var(--control-h-sm); justify-content: space-between; }
+    #ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle) { flex: 0 1 auto; padding: 0 var(--space-2); }
+    #ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle):not(.active, [aria-pressed="true"]) { border-color: transparent; background: transparent; color: var(--text-2); }
+    #ships .ship-card .ship-planner-toggle { margin-inline-start: calc(-1 * var(--space-2)); }
+    #ships .ship-card .ship-compare-toggle:not(.active, [aria-pressed="true"]) { margin-inline-end: calc(-1 * var(--space-2)); }
+    /* '비교 추가' 하나뿐인 카드도 단추 자리는 같다(오른쪽 끝). */
+    #ships .ship-card .ship-compare-toggle:only-child { margin-inline-start: auto; }
 }
 
 /* 목록 보기: 한 줄 56px */
@@ -11683,10 +11744,11 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
    그러면 처음에는 키 큰 머리로 그렸다가 목록이 뜰 때 화면이 94px 위로 당겨진다(느린 휴대폰에서 CLS 0.20).
    그래서 화면 자체(#mining)에 걸어 처음 그릴 때부터 같은 높이로 둔다. 다섯 탭 모두 같은 머리를 쓴다. */
 @media (max-width: 640px) {
-    #main-content #mining .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; margin-bottom: 8px; }
-    #main-content #mining .section-header > p { display: none; }
-    #main-content #mining .v-context { min-width: 0; max-width: 68%; margin: 0; }
-    #main-content #mining .v-context-part { padding-inline: 9px; }
+    /* 성계지도도 같은 머리를 쓴다: 열자마자 지도가 보이게. */
+    #main-content :is(#mining, #starmap) .section-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; margin-bottom: 8px; }
+    #main-content :is(#mining, #starmap) .section-header > p { display: none; }
+    #main-content :is(#mining, #starmap) .v-context { min-width: 0; max-width: 68%; margin: 0; }
+    #main-content :is(#mining, #starmap) .v-context-part { padding-inline: 9px; }
 }
 /* 로드아웃은 함선을 고른 뒤 큰 머리를 접는다(.has-ship). 그때는 편집기 위 줄이 함선을 보여 주므로 단추도 함께 접힌다. */
 

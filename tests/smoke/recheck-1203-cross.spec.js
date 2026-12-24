@@ -307,10 +307,11 @@ test('N55 성계지도: "종류로 거르기"에 펼침 표시(▸ / ▾)가 있
     await gotoSection(page, '#starmap');
     const summary = page.locator('.starmap-filters > summary');
     await expect(summary).toBeVisible({ timeout: 30000 });
-    const mark = () => summary.evaluate((node) => getComputedStyle(node, '::before').content);
-    expect(await mark()).toBe('"▸"');
+    // 표시는 테두리로 그린 꺾쇠다: 닫히면 오른쪽(-45도), 열리면 아래(45도)를 가리킨다.
+    const mark = () => summary.evaluate((node) => { const style = getComputedStyle(node, '::before'); return { width: style.width, turn: Math.round(Math.atan2(new DOMMatrix(style.transform).b, new DOMMatrix(style.transform).a) * 180 / Math.PI) }; });
+    await expect.poll(mark).toEqual({ width: '8px', turn: -45 });
     await summary.click();
-    expect(await mark()).toBe('"▾"');
+    await expect.poll(mark).toEqual({ width: '8px', turn: 45 });
 });
 
 test('J17 · N56 영어 함선 카드: 한글 이름 줄이 없고, 두 단추가 한 줄에 놓인다', async ({ browser }) => {

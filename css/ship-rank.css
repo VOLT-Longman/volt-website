@@ -56,6 +56,8 @@
     cursor: pointer;
 }
 .ship-rank-app .ship-rank-minego { color: var(--text-2); font-weight: 500; }
+/* 순위 줄의 함선 이름: 마우스 화면에서는 밑줄을 줄에 올리거나 키보드 초점일 때만 보인다(아래 hover 묶음). 손가락 화면은 옅은 밑줄을 그대로 둔다. */
+.ship-rank-app .ship-rank-row .ship-rank-open:focus-visible { text-decoration-color: var(--line-3); }
 .ship-rank-app :is(.ship-rank-minego, .ship-rank-open):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .ship-rank-app .ship-rank-list {
     display: grid;
@@ -163,7 +165,10 @@
 .ship-rank-app th[aria-sort] .ship-rank-sortmark { color: var(--text-1); }
 @media (hover: hover) {
     .ship-rank-app .ship-rank-table tbody tr:hover :is(th, td) { background: var(--surface-3); }
-    .ship-rank-app :is(.ship-rank-open, .ship-rank-minego):hover { text-decoration-color: var(--text-1); }
+    .ship-rank-app .ship-rank-row .ship-rank-open { text-decoration-color: transparent; }
+    .ship-rank-app .ship-rank-row .ship-rank-open:focus-visible { text-decoration-color: var(--line-3); }
+    .ship-rank-app .ship-rank-row:hover .ship-rank-open { text-decoration-color: var(--line-3); }
+    .ship-rank-app :is(.ship-rank-open, .ship-rank-minego):hover, .ship-rank-app .ship-rank-row .ship-rank-open:hover { text-decoration-color: var(--text-1); }
 }
 
 /* ── 크기 비교 ────────────────────────────────────────────────────────── */

@@ -45,10 +45,19 @@
 /* 걸러 보기 */
 .missions-app .missions-filters { border: 1px solid var(--ms-line); border-radius: var(--radius-md); background: var(--ms-card); min-width: 0; }
 .missions-app .missions-filters > summary { display: flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 600; cursor: pointer; }
-.missions-app .missions-filters[open] { display: grid; gap: 14px; padding: 0 16px 16px; grid-template-columns: minmax(0, 1fr); }
+.missions-app .missions-filters > summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; }
+.missions-app .missions-filters[open] > summary::before { transform: rotate(45deg); }
+/* 칩 묶음 사이는 넉넉히 띄우고(묶음 안 8px 과 구분), 묶음 이름은 12px 굵게. */
+.missions-app .missions-filters[open] { display: grid; gap: 0; padding: 0 16px 16px; grid-template-columns: minmax(0, 1fr); }
 .missions-app .missions-filters[open] > summary { padding: 0; border-bottom: 1px solid var(--ms-line); }
+.missions-app .missions-filters[open] > summary + * { margin-top: 14px; }
+/* 간격은 여백으로 준다: details 안쪽을 한 덩어리(::details-content)로 감싸는 브라우저에서는 gap 이 묶음 사이에 닿지 않는다.
+   칩 묶음과 입력 칸 앞에만 20px. 아래 접는 줄(.missions-chipfold)은 구분선이 있는 44px 줄이라 줄끼리는 붙인다. */
+.missions-app .missions-filters > :not(summary) + :is(.missions-chipset, .missions-fields),
+.missions-app .missions-filters > :is(.missions-chipset, .missions-fields) + .missions-chipfold { margin-top: var(--space-5); }
+.missions-app .missions-filters > .missions-chipfold + :is(button, .btn) { margin-top: var(--space-3); }
 .missions-app .missions-chipset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.missions-app .missions-chipset legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--color-text-secondary); }
+.missions-app .missions-chipset legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--color-text-secondary); }
 .missions-app .missions-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .missions-app .missions-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: var(--radius-full); border: 1px solid var(--ms-line); background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .missions-app .missions-chip-mark { font-weight: 700; }
@@ -57,6 +66,8 @@
 .missions-app .missions-chip.is-exclude .missions-chip-mark { text-decoration: none; }
 .missions-app .missions-chipfold { min-width: 0; border-top: 1px solid var(--ms-line); }
 .missions-app .missions-chipfold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; }
+.missions-app .missions-chipfold > summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; }
+.missions-app .missions-chipfold[open] > summary::before { transform: rotate(45deg); }
 .missions-app .missions-chipfold[open] > summary { margin-bottom: 4px; }
 .missions-app .missions-fcount { margin-right: 8px; color: var(--color-text-primary); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .missions-app .missions-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
