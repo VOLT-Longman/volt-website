@@ -52,12 +52,29 @@
     // 화면을 바꾸면(메뉴 · 주소) 새로 보이게 된 요소도 같은 기준으로 다시 잰다.
     for (const type of ['click', 'hashchange', 'popstate']) window.addEventListener(type, scheduleRest, { passive: true, capture: true });
 
+    // 이 스크립트가 돌기 전에 이미 화면 안에 그려져 있던 등장 요소(첫 화면의 정적 HTML).
+    // 나중에 켜지는 화면이나 새로 그린 목록은 아직 그려진 적이 없으므로 여기에 들지 않고, 전처럼 등장 모션을 쓴다.
+    const inView = (element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0;
+    };
+    const paintedEarly = new WeakSet();
+    for (const element of document.querySelectorAll('.reveal')) if (inView(element)) paintedEarly.add(element);
+
     function prepare(element) {
-        element.classList.add('motion-ready');
+        // 스크립트보다 먼저 화면에 그려져 있던 요소는 숨기지 않는다(보였다가 사라지는 깜빡임 방지).
+        // .motion-rest 는 '등장 모션 없이 그대로 보인다'는 뜻이라, 감시자가 나중에 .revealed 를 붙여도 다시 움직이지 않는다.
+        // 그 뒤 스크롤로 화면 아래로 내려가면 rearm() 이 다른 요소와 같은 기준으로 다시 숨겨 둔다.
+        if (paintedEarly.has(element) && inView(element)) {
+            element.classList.add('motion-rest');
+            resting = true;
+        } else {
+            element.classList.add('motion-ready');
+        }
         if (!restTimer) scheduleRest();
     }
     function reveal(element, index = 0) {
-        element.style.setProperty('--motion-delay', `${Math.min(index, 4) * 90}ms`);
+        element.style.setProperty('--motion-delay', `${Math.min(index, 4) * 60}ms`);
         element.classList.add('revealed');
     }
     // A component may rebuild its DOM while typing. Animate logical changes only,

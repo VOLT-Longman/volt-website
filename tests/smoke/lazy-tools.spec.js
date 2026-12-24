@@ -79,7 +79,10 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 1920, height: 108
         const count = page.locator('[data-landing-count="ships"]');
         const top = () => count.evaluate((node) => node.getBoundingClientRect().top);
         // 조금만 내린다: 카드는 아직 화면 아래 300px 보다 멀다(예전에는 여기서 받지 않아, 다가간 뒤에 고정 숫자 248 이 244 로 바뀌었다).
-        await page.mouse.wheel(0, 120);
+        // 1224: 카드 제목이 작아지고 등장 이동 거리가 줄어 카드가 조금 올라왔다. 300px 밖에서 시작한다는 전제가 유지되도록,
+        // 고정된 거리 대신 지금 카드 자리에서 30px 여유를 남기는 만큼만(10~120px) 내린다.
+        const room = (await top()) - (viewport.height + 300);
+        await page.mouse.wheel(0, Math.max(10, Math.min(120, Math.floor(room - 30))));
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
         expect(await top()).toBeGreaterThan(viewport.height + 300);
         await expect.poll(() => canonical).toBe(1);

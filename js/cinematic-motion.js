@@ -46,14 +46,16 @@
             if (!entered && window.scrollY < 80) {
                 entered = true;
                 const intro = gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity,clipPath' } });
-                intro.from(select('.hero-cine-media'), { scale: 1.22, opacity: .25, duration: 2 }, 0)
+                intro.from(select('.hero-cine-media'), { scale: 1.22, opacity: .25, duration: 2 }, 0);
+                // 글 · 버튼이 이미 보이고 있었다면(.hero-settled, js/main.js) 다시 숨겼다가 등장시키지 않는다.
+                if (!home.classList.contains('hero-settled')) intro
                     .from(select('.hero-identity'), { y: 20, opacity: 0, duration: .7 }, .1)
                     .from(select('.hero-title-line'), {
                         y: mobile ? 42 : 80, opacity: 0, clipPath: 'inset(0 0 100% 0)',
                         duration: 1.25, stagger: .16
                     }, .16)
                     .from(select('.subtitle, .description'), { y: 28, opacity: 0, duration: .85, stagger: .12 }, .5)
-                    .from(select('.hero-action'), { y: 22, opacity: 0, duration: .65, stagger: .08 }, .7)
+                    .from(select('.hero-action'), { y: 22, opacity: 0, duration: .5, stagger: .08 }, .35)
                     .from(select('.hero-news, .hero-proof'), { y: 18, opacity: 0, duration: .7, stagger: .1 }, .85);
             }
 

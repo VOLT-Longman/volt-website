@@ -177,7 +177,7 @@
 .journey-bar button, .journey-crafts button, .journey-trade-plan button, .journey-mining-next button { min-height: 40px; padding: 8px 12px; border: 1px solid var(--color-border-hover); border-radius: 8px; background: var(--surface-hover); color: var(--color-text-primary); font: inherit; font-size: 13px; cursor: pointer; }
 .journey-bar button:hover, .journey-crafts button:hover, .journey-trade-plan button:hover, .journey-mining-next button:hover { border-color: var(--volt-orange); }
 .journey-bar button[aria-current], button.journey-primary { background: var(--action-primary); border-color: var(--action-primary); color: #fff; }
-.journey-members { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-xs); background: rgba(0, 0, 0, 0.3); color: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.journey-members { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-xs); background: rgba(0, 0, 0, 0.3); color: inherit; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .journey-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
 .journey-heading h3, .journey-trade-plan h3 { font-size: 18px; margin: 0 0 12px; }
 .journey-craft-items, .journey-materials { display: grid; gap: 10px; margin-bottom: 14px; }
@@ -254,6 +254,9 @@ html, body {
     overflow-x: hidden; /* clip 미지원 브라우저용 */
     overflow-x: clip; /* hidden 과 달리 body 를 스크롤 컨테이너로 만들지 않아 position: sticky 가 동작한다 */
 }
+
+/* <small> 은 브라우저 기본값(부모의 약 83%)을 따르되 12px 아래로는 내려가지 않는다. */
+small { font-size: max(var(--text-xs), 0.8333em); }
 
 body {
     font-family: var(--font-family);
@@ -376,7 +379,7 @@ body {
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
+    transition: color var(--dur-1) ease, background-color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 .nav-group-toggle::after {
     content: '';
@@ -528,7 +531,7 @@ body.nav-menu-open::before {
     color: var(--text-1);
     cursor: pointer;
     font: inherit;
-    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 .nav-icon-button:focus-visible {
     outline: 2px solid var(--accent);
@@ -570,7 +573,7 @@ body.nav-menu-open::before {
     line-height: 1;
     letter-spacing: 0.04em;
     cursor: pointer;
-    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 
 .lang-btn.lang-active {
@@ -1036,9 +1039,9 @@ html[data-direct-entry] #home { display: none; }
 
 .btn-primary:hover {
     background: var(--action-primary-hover);
-    transform: translateY(-2px);
     box-shadow: 0 6px 24px rgba(232, 72, 47, 0.45);
 }
+@media (hover: hover) and (pointer: fine) { .btn-primary:hover { transform: translateY(-2px); } }
 
 .btn-secondary {
     background: transparent;
@@ -1049,8 +1052,8 @@ html[data-direct-entry] #home { display: none; }
 .btn-secondary:hover {
     background: var(--color-bg-card-hover);
     border-color: var(--color-border-accent);
-    transform: translateY(-2px);
 }
+@media (hover: hover) and (pointer: fine) { .btn-secondary:hover { transform: translateY(-2px); } }
 
 /* 비활성 버튼은 활성과 구분되게: 흐리게, 금지 커서, hover 강조 없음 */
 .btn:is(:disabled, [aria-disabled="true"]),
@@ -1100,7 +1103,9 @@ html[data-direct-entry] #home { display: none; }
 .section-end a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-2); font-size: 15px; font-weight: 600; text-decoration: none; }
 .section-end a::after { content: "\2192"; color: var(--text-3); transition: transform 0.2s ease, color 0.2s ease; }
 .section-end a:hover, .section-end a:focus-visible { color: var(--text-1); }
-.section-end a:hover::after, .section-end a:focus-visible::after { color: var(--accent-text); transform: translateX(3px); }
+.section-end a:hover::after, .section-end a:focus-visible::after { color: var(--accent-text); }
+.section-end a:focus-visible::after { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) { .section-end a:hover::after { transform: translateX(3px); } }
 @media (max-width: 600px) {
     /* 좁은 화면: 이름표 한 줄 + 링크 줄. 영어처럼 긴 이름은 두 줄로 넘어갈 수 있어 그만큼 자리를 잡아 둔다. */
     #main-content > .section.active:has(> .section-content > .section-end) > .section-content { --section-end-reserve: 160px; }
@@ -1244,9 +1249,9 @@ html[data-direct-entry] #home { display: none; }
 
 .card:hover {
     background: var(--color-bg-card-hover);
-    transform: translateY(-4px);
     border-color: var(--color-border-accent);
 }
+@media (hover: hover) and (pointer: fine) { .card:hover { transform: translateY(-4px); } }
 
 .card::before {
     content: '';
@@ -1261,9 +1266,7 @@ html[data-direct-entry] #home { display: none; }
     transition: transform 0.3s ease;
 }
 
-.card:hover::before {
-    transform: scaleX(1);
-}
+@media (hover: hover) and (pointer: fine) { .card:hover::before { transform: scaleX(1); } }
 
 .about-card h3 {
     margin-bottom: 12px;
@@ -1321,7 +1324,7 @@ html[data-direct-entry] #home { display: none; }
 
 .info-label {
     font-family: var(--font-family);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--volt-orange);
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -1429,9 +1432,9 @@ html[data-direct-entry] #home { display: none; }
 
 .leader-card:hover {
     background: rgba(255, 255, 255, 0.04);
-    transform: translateY(-4px);
     border-color: var(--color-border-accent);
 }
+@media (hover: hover) and (pointer: fine) { .leader-card:hover { transform: translateY(-4px); } }
 
 .leader-avatar {
     width: 72px;
@@ -1667,7 +1670,7 @@ html[data-direct-entry] #home { display: none; }
 .streamer-platform {
     display: inline-block;
     font-family: var(--font-family);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--volt-orange);
     font-weight: 600;
     margin-bottom: 8px;
@@ -1679,12 +1682,12 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .streamer-description {
-    font-size: 13px;
-    color: var(--color-text-tertiary);
+    font-size: 14px;
+    color: var(--text-2);
     /* 가운데 정렬 카드: 65ch 로 좁힌 글 상자도 가운데에 둔다. */
     margin-inline: auto;
     margin-bottom: 24px;
-    font-style: italic;
+    font-style: normal;
 }
 
 .streamer-details {
@@ -1734,8 +1737,8 @@ html[data-direct-entry] #home { display: none; }
 
 .streamer-link:hover {
     background: var(--volt-orange-dark);
-    transform: scale(1.05);
 }
+@media (hover: hover) and (pointer: fine) { .streamer-link:hover { transform: scale(1.05); } }
 
 .streamer-link:focus-visible {
     outline: 2px solid var(--volt-orange);
@@ -1771,10 +1774,10 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .gallery-item:hover {
-    transform: scale(1.02);
     background: rgba(255, 255, 255, 0.06);
     border-color: var(--color-border-accent);
 }
+@media (hover: hover) and (pointer: fine) { .gallery-item:hover { transform: scale(1.02); } }
 
 .gallery-item-overlay {
     position: absolute;
@@ -1900,7 +1903,7 @@ html[data-direct-entry] #home { display: none; }
 
 .search-result-type {
     font-family: var(--font-family);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .search-result-title {
@@ -2059,7 +2062,7 @@ html[data-direct-entry] #home { display: none; }
     display: block;
     color: var(--color-text-tertiary);
     font-family: var(--font-family);
-    font-size: 11px;
+    font-size: 12px;
 }
 
 .ship-modal-stat strong {
@@ -2164,9 +2167,9 @@ html[data-direct-entry] #home { display: none; }
 
 .join-step:hover {
     background: rgba(255, 255, 255, 0.04);
-    transform: translateY(-4px);
     border-color: var(--color-border-accent);
 }
+@media (hover: hover) and (pointer: fine) { .join-step:hover { transform: translateY(-4px); } }
 
 .step-number {
     width: 56px;
@@ -2706,7 +2709,8 @@ html[data-direct-entry] #home { display: none; }
     pointer-events: none;
 }
 #scroll-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
-#scroll-to-top:hover { background: var(--action-primary-hover); transform: translateY(-2px); }
+#scroll-to-top:hover { background: var(--action-primary-hover); }
+@media (hover: hover) and (pointer: fine) { #scroll-to-top:hover { transform: translateY(-2px); } }
 
 /* ?? ?뚮쭏 ?좉? 踰꾪듉 ?? */
 
@@ -2721,11 +2725,11 @@ html[data-direct-entry] #home { display: none; }
     content: ''; position: absolute; top: 0; left: 0; right: 0;
     height: 2px; background: var(--volt-orange); transform: scaleX(0); transform-origin: left; transition: transform 0.3s;
 }
-.notice-card:hover::before { transform: scaleX(1); }
+@media (hover: hover) and (pointer: fine) { .notice-card:hover::before { transform: scaleX(1); } }
 .notice-meta { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 
 .notice-pin {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 4px;
@@ -3160,8 +3164,8 @@ html[data-direct-entry] #home { display: none; }
 }
 .schedule-item:hover {
     border-color: var(--color-border-accent);
-    transform: translateX(4px);
  background: var(--color-bg-card-hover); border-color: var(--color-border-accent); }
+@media (hover: hover) and (pointer: fine) { .schedule-item:hover { transform: translateX(4px); } }
 .schedule-date-col { min-width: 140px; display: flex; flex-direction: column; gap: 6px; }
 .schedule-date { font-family: var(--font-family); font-size: 13px; color: var(--volt-orange); font-weight: 600; }
 /* 시작 시각 보조 글(영어 화면의 "19:00 KST" · "Your time: …") */
@@ -3240,7 +3244,8 @@ html[data-direct-entry] #home { display: none; }
     border-radius: var(--radius-md); padding: 28px; position: relative;
     transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast);
 }
-.guide-card:hover { background: var(--color-bg-card-hover); transform: translateY(-3px); border-color: var(--color-border-accent); }
+.guide-card:hover { background: var(--color-bg-card-hover); border-color: var(--color-border-accent); }
+@media (hover: hover) and (pointer: fine) { .guide-card:hover { transform: translateY(-3px); } }
 .guide-card h3 {   margin-bottom: 10px; }
 .guide-card p { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; }
 .guide-instructions { margin: 12px 0; padding-inline-start: 1.5em; list-style: decimal; color: var(--color-text-secondary); font-size: 14px; line-height: 1.65; }
@@ -4341,7 +4346,7 @@ html[data-direct-entry] #home { display: none; }
 .ship-reader-overview > .ship-modal-grid { margin: 0 0 20px; }
 .ship-reader-overview > .ship-modal-grid:has(> :only-child) { grid-template-columns: 1fr; }
 .ship-reader-overview > .ship-modal-grid:has(> :only-child) .ship-modal-stat {
-    display: flex; align-items: baseline; gap: 14px; padding: 0; background: none;
+    display: flex; align-items: baseline; gap: 14px; padding: 0; border: 0; border-radius: 0; background: none;
 }
 .ship-reader-body .ship-live-summary, .ship-reader-body .ship-market-panel { margin-top: 0; }
 .ship-reader-body .ship-live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -4798,12 +4803,10 @@ html[data-direct-entry] #home { display: none; }
     color: var(--color-text-secondary);
     padding: 2px 4px;
     line-height: 1;
-    transition: color var(--transition-fast), transform var(--transition-fast);
+    transition: color var(--transition-fast), transform var(--transition-fast), scale 140ms var(--ease-out);
 }
 
-.hangar-toggle-btn:hover {
-    transform: scale(1.16);
-}
+@media (hover: hover) and (pointer: fine) { .hangar-toggle-btn:hover { transform: scale(1.08); } }
 
 .hangar-toggle-btn.owned {
     color: var(--volt-orange);
@@ -4830,8 +4833,8 @@ html[data-direct-entry] #home { display: none; }
 .modal-hangar-btn:hover {
     background: var(--color-bg-card-hover);
     border-color: var(--color-border-accent);
-    transform: translateY(-2px);
 }
+@media (hover: hover) and (pointer: fine) { .modal-hangar-btn:hover { transform: translateY(-2px); } }
 
 .modal-hangar-btn.owned {
     border-color: var(--volt-orange);
@@ -4970,7 +4973,7 @@ html[data-direct-entry] #home { display: none; }
 }
 
 .hub-notice-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -4984,14 +4987,7 @@ html[data-direct-entry] #home { display: none; }
     line-height: 1.8;
 }
 
-.ship-card:hover,
-.notice-card:hover,
-.guide-tool-card:hover,
-.timeline-item:hover,
-.streamer-card:hover,
-.hub-feature-card:hover {
-    transform: translateY(-3px);
-}
+@media (hover: hover) and (pointer: fine) { .ship-card:hover, .notice-card:hover, .guide-tool-card:hover, .timeline-item:hover, .streamer-card:hover, .hub-feature-card:hover { transform: translateY(-3px); } }
 
 /* ==========================================================================
    Apple-style typography refinement
@@ -5162,8 +5158,8 @@ body:has(.pwa-install-prompt) #scroll-to-top { bottom: 148px; }
 
 .partner-fleet-card:hover {
     border-color: rgba(232, 72, 47, 0.42);
-    transform: translateY(-2px);
 }
+@media (hover: hover) and (pointer: fine) { .partner-fleet-card:hover { transform: translateY(-2px); } }
 
 .partner-fleet-header {
     display: flex;
@@ -6570,8 +6566,8 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .comms-card:hover {
     background: var(--color-bg-card-hover);
     border-color: var(--color-border-accent);
-    transform: translateY(-3px);
 }
+@media (hover: hover) and (pointer: fine) { .comms-card:hover { transform: translateY(-3px); } }
 
 .comms-card h3 {
     font-size: var(--text-h3);
@@ -7439,7 +7435,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     display: block;
     margin-bottom: 6px;
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
 }
 
@@ -7455,7 +7451,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     display: block;
     margin-top: 4px;
     color: var(--color-text-tertiary);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.4;
     overflow-wrap: anywhere;
 }
@@ -7496,7 +7492,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .ledger-total-card small {
     display: block;
     margin-top: 6px;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.35;
 }
 
@@ -8421,7 +8417,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     margin-bottom: 6px;
     color: #676565;
     font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: 9px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.18em;
     line-height: 1.35;
@@ -8577,9 +8573,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     transition: transform 0.35s ease;
 }
 
-.landing-card:hover::before {
-    transform: scaleX(1);
-}
+@media (hover: hover) and (pointer: fine) { .landing-card:hover::before { transform: scaleX(1); } }
 
 .landing-card:hover {
     background: #151313;
@@ -8638,8 +8632,8 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 
 .landing-card:hover .landing-card-arrow {
     color: var(--volt-orange);
-    transform: translate(3px, -3px);
 }
+@media (hover: hover) and (pointer: fine) { .landing-card:hover .landing-card-arrow { transform: translate(3px, -3px); } }
 
 .landing-briefing {
     position: relative;
@@ -8671,8 +8665,8 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .landing-notice-row:hover {
     border-color: rgba(255, 255, 255, 0.08);
     background: transparent;
-    transform: translateX(5px);
 }
+@media (hover: hover) and (pointer: fine) { .landing-notice-row:hover { transform: translateX(5px); } }
 
 .landing-notice-row:last-child {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -8947,7 +8941,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
     transform: none;
 }
 #home .hero-action strong { font-size: 14px; font-weight: 500; line-height: 1.5; }
-#home .hero-copy .hero-action:hover { background: #ffffff15; border-color: #ffffff60; }
+@media (hover: hover) { #home .hero-copy .hero-action:hover { background: #ffffff15; border-color: #ffffff60; } }
 .hero-news { width: 100%; max-width: 580px; padding: 18px 0 0; margin-bottom: 28px; border-top: 1px solid #ffffff26; text-align: left; }
 /* 공지는 늦게 온다(/api/notices). 오기 전에도 자리를 잡아 두어, 공지 줄이 나타날 때 사진과 아래 내용이 밀리지 않게 한다.
    숨긴 동안에는 보이지 않고 눌리지도 읽히지도 않는다(visibility). 스크립트가 꺼져 있으면 채워질 일이 없으니 자리도 비운다. */
@@ -8955,10 +8949,10 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 @media (scripting: none) { #main-content .hero-news[hidden] { display: none !important; } }
 /* 공지 한 줄 높이(.hero-notice-link 의 최소 높이)만큼 미리 잡는다. 휴대폰 값은 아래 640px 규칙에 있다. */
 #hero-notice { min-height: 44px; }
-.hero-news-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 500; color: var(--text-muted-bright); }
+.hero-news-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; font-weight: 500; color: var(--text-muted-bright); }
 .hero-news-heading > a { color: var(--text-muted-bright); padding: 6px 0 6px 12px; min-height: 32px; text-decoration: none; }
 .hero-notice-link { display: flex; align-items: baseline; gap: 18px; padding: 8px 0; min-height: 44px; color: #f5f5f7; text-decoration: none; }
-.hero-notice-meta { display: flex; flex-shrink: 0; gap: 10px; color: #b6b6bd; font-size: 11px; font-variant-numeric: tabular-nums; }
+.hero-notice-meta { display: flex; flex-shrink: 0; gap: 10px; color: #b6b6bd; font-size: 12px; font-variant-numeric: tabular-nums; }
 .hero-notice-meta > span:first-child { display: none; }
 /* 함대 공지 대신 사이트 업데이트를 보여 줄 때는 무슨 글인지 적는다(js/landing.js). */
 .hero-notice-meta > span.hero-notice-kind { display: inline; }
@@ -9003,7 +8997,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #ships .ship-name { font-size: 21px; letter-spacing: -0.03em; line-height: 1.4; }
 #ships .ship-tag-size, #ships .ship-tag-role { background: #ffffff0c; color: var(--text-muted-bright); border-radius: 6px; }
 #ships .ship-card .ship-stat { background: none; padding: 8px 0; text-align: left; }
-#ships .ship-card .ship-stat-label { color: #a1a1a6; font-size: 12px; text-transform: none; letter-spacing: 0; }
+#ships .ship-card .ship-stat-label { color: var(--text-3); font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
 #ships .ship-card .ship-stats { border-color: #ffffff14;  }
 #ships .ship-card .ship-planner-toggle { color: #f5f5f7; background: #ffffff0d; border-color: transparent; border-radius: 12px; font-weight: 500; }
 #ships .ship-card .ship-compare-toggle { border-color: transparent;  font-weight: 500; }
@@ -9017,7 +9011,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     .hero-news { padding-top: 14px; margin-bottom: 24px; }
     .hero-notice-link { flex-direction: column; gap: 4px; }
     /* 날짜 줄 + 제목 한 줄을 세로로 쌓은 높이. */
-    #hero-notice { min-height: 61px; }
+    #hero-notice { min-height: 63px; }
     #ships .ship-filter-axis { grid-template-columns: 1fr; gap: 8px; }
 }
 
@@ -9350,7 +9344,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #notices .notice-pinned-toggle[hidden] { display: none; }
 #notices .notice-filters { justify-content: flex-start; gap: 8px; margin-bottom: 0; }
 #notices .notice-filter-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
-.notice-filter-count { font-size: 11px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.notice-filter-count { font-size: 12px; opacity: 0.75; font-variant-numeric: tabular-nums; }
 #notices .notice-filters[hidden] { display: none; }
 /* 공지 종류 탭(함대 공지 / 사이트 업데이트): 도구 화면의 세그먼트 탭과 같은 모양. */
 #notices .notice-groups {
@@ -9383,7 +9377,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     line-height: 1.25;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 @media (hover: hover) {
     #notices .notice-group-btn:hover { color: var(--text-1); }
@@ -9599,7 +9593,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #home .hero-copy { width: 58%; max-width: 740px; align-items: flex-end; text-align: right; }
 #home .hero-identity { justify-content: flex-end; margin-bottom: 28px; min-height: 0; }
 #home .hero-logo, #home .hero-logo-fallback { display: none; }
-#home .hero-tagline { color: #d0d0d4; font-family: var(--font-family); letter-spacing: .14em; font-size: 10px; }
+#home .hero-tagline { color: #d0d0d4; font-family: var(--font-family); letter-spacing: .14em; font-size: 12px; }
 #home .hero-live-dot { box-shadow: none; background: #f5f5f7; }
 #home h1 { max-width: 740px; font-size: clamp(66px, 7.7vw, 116px); line-height: 1.02; letter-spacing: -.065em; font-weight: 750; margin-bottom: 28px; }
 #home h1 span { color: #f5f5f7; }
@@ -9608,7 +9602,9 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #home .hero-buttons { justify-content: flex-end; gap: 10px; }
 #home .hero-action { min-width: 116px; padding: 12px 20px; background: #171719; }
 #home .hero-action.btn-primary { background: #f5f5f7; border-color: #f5f5f7; color: #1d1d1f; }
-#home .hero-action.btn-primary:hover { background: #dedee3; }
+/* 흰 알약은 올려도 흰 계열로 남는다. 공용 주 버튼 hover(빨강)보다 명시도를 높여 뒤집히지 않게 한다.
+   히어로 버튼의 hover 색은 마우스 환경에서만: 손가락으로 누른 뒤에 색이 바뀐 채 남지 않는다(터치의 눌림은 css/motion.css). */
+@media (hover: hover) { #home .hero-buttons a.hero-action.btn-primary:hover:not(:disabled, [aria-disabled="true"]) { border-color: #dedee3; background: #dedee3; color: #1d1d1f; } }
 #home .hero-news { max-width: 440px; margin-left: auto; margin-right: 0; margin-top: 18px; text-align: right; }
 #home .hero-cine { top: 56px; left: 0; right: 0; width: 100%; height: calc(100svh - 56px); min-height: 620px; border-radius: 0; }
 #home .landing { padding-top: 100px; }
@@ -9627,7 +9623,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
     #home .hero-layout { order: 0; width: 100%; min-height: 0; padding: 0; }
     #home .hero-content, #home .hero-copy { width: 100%; max-width: none; align-items: flex-start; text-align: left; }
     #home .hero-identity { justify-content: flex-start; margin-bottom: 24px; }
-    #home .hero-tagline { font-size: 8px; letter-spacing: .08em; }
+    #home .hero-tagline { font-size: 11px; letter-spacing: .08em; }
     #home h1 { font-size: clamp(52px,13.8vw,84px); line-height: 1.06; margin-bottom: 20px; }
     #home .subtitle { font-size: 19px; max-width: 320px; margin-bottom: 24px; }
     #home .hero-buttons { grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
@@ -9639,7 +9635,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 #home { background: #070707; }
 #home::before, #home::after { display: none; }
 #home .hero-copy .hero-action.btn-primary { background: #f5f5f7; border-color: #f5f5f7; color: #1d1d1f; }
-#home .hero-copy .hero-action.btn-primary:hover { background: #dedee3; border-color: #dedee3; }
+@media (hover: hover) { #home .hero-copy .hero-action.btn-primary:hover { background: #dedee3; border-color: #dedee3; } }
 #home h1 { background: none; -webkit-text-fill-color: currentColor; }
 @media (max-width: 640px) {
     #home .hero-copy .hero-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -9702,7 +9698,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 
 /* Official fleet photography: responsive originals, restrained editorial placement. */
 #home .hero-cine-image { filter: none; object-position: 40% center; }
-#home .hero-cine::after { background: linear-gradient(270deg,rgba(7,7,7,.86) 0%,rgba(7,7,7,.66) 30%,rgba(7,7,7,.08) 62%,transparent 82%),linear-gradient(0deg,#070707 0%,transparent 24%); }
+#home .hero-cine::after { background: linear-gradient(270deg,rgba(7,7,7,.86) 0%,rgba(7,7,7,.66) 30%,rgba(7,7,7,.08) 62%,transparent 82%),linear-gradient(0deg,#000 0%,transparent 24%); }
 #home .landing-card-photo { display: block; width: calc(100% + 72px); max-width: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover; margin: 8px -36px -36px; }
 #home .landing-card:last-child { min-height: 290px; padding-right: 52%; }
 #home .landing-card:last-child p { max-width: none; margin-bottom: 20px; }
@@ -9817,7 +9813,7 @@ html:lang(en) .hero .subtitle { letter-spacing: -0.01em; }
 .loadout-app [hidden] { display: none !important; }
 .loadout-app button:focus-visible, .loadout-app summary:focus-visible { outline: 2px solid var(--volt-orange-light); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-    .loadout-app button { transition: background-color .15s ease, border-color .15s ease; }
+    .loadout-app button { transition: background-color .15s ease, border-color .15s ease, scale 140ms var(--ease-out); }
     @keyframes loadout-content-in { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 }
 
@@ -10112,6 +10108,7 @@ details[open] > .helper-condition .helper-condition-values { white-space: normal
     --tool-control: var(--surface-3);
     --tool-selected: var(--surface-4);
     --tool-hairline: var(--line-1);
+    font-variant-numeric: tabular-nums;
 }
 .tool-workspace .section-content :is(.gear-toolbar, .gear-filters, .gear-tablewrap, .mining-tablewrap, .hauling-tablewrap, .missions-tablewrap, .fab-tablewrap) {
     border-color: var(--tool-hairline);
@@ -10464,7 +10461,7 @@ main > .section {
     text-align: center;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, opacity var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 @media (hover: hover) {
     .v-btn:hover:not(:disabled, [aria-disabled="true"]),
@@ -10529,6 +10526,9 @@ main > .section {
 }
 
 /* ---- C. Text fields · selects ------------------------------------------- */
+/* 공용 입력칸은 글자가 테두리에 붙지 않게 좌우 여백을 갖는다. 명시도 0 이라 화면이 따로 정한 여백이 있으면 그쪽이 이긴다. */
+:where(.v-field) { padding-inline: var(--space-3); }
+:where(select.v-field) { padding-inline: var(--space-3) var(--space-2); }
 .v-field,
 #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select, textarea):not(.volt-ai-input, .loadout-app *, .starmap-app .starmap-stage *) {
     min-height: var(--control-h);
@@ -10585,7 +10585,7 @@ main > .section {
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 @media (hover: hover) {
     .v-chip:hover,
@@ -10657,7 +10657,7 @@ main > .section {
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--dur-1) ease, color var(--dur-1) ease;
+    transition: background-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 @media (hover: hover) {
     #main-content :is(.gear-tabs, .mining-tabs, .tool-view-links, .market-tabs, .missions-tabs, .fab-tabs, .tours-tabs, .loadout-tabs, .starmap-tabs, .tours-switch, .missions-viewswitch) > :is(button, a):hover { color: var(--text-1); }
@@ -10822,6 +10822,7 @@ main > .section {
     color: var(--text-1);
     font-size: 17px;
 }
+.global-search-input::placeholder { color: var(--text-3); opacity: 1; }
 .global-search-input:focus-visible {
     border-color: var(--accent);
     outline: 2px solid var(--accent);
@@ -10985,7 +10986,7 @@ main > .section {
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--dur-1) ease, background-color var(--dur-1) ease;
+    transition: color var(--dur-1) ease, background-color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 @media (hover: hover) {
     #main-content .v-seg > button:hover { color: var(--text-1); }
@@ -11236,7 +11237,7 @@ main > .section {
 }
 #ships .ship-card .ship-stats { margin: auto 0 0; padding-top: var(--space-3); border-top: 1px solid var(--line-1); }
 #ships .ship-card .ship-stats { margin-inline: var(--space-5); }
-#ships .ship-card .ship-stat-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#ships .ship-card .ship-stat-value { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
 #ships .ship-card-actions { flex-direction: row; flex-wrap: wrap; gap: var(--space-2); margin-top: 0; padding-top: var(--space-3); }
 #ships .ship-card .ship-stats + .ship-card-actions { margin-top: 0; }
 #ships .ship-card :is(.ship-planner-toggle, .ship-compare-toggle) {
@@ -11251,6 +11252,7 @@ main > .section {
     color: var(--text-1);
     font-size: 14px;
     font-weight: 600;
+    transition: background-color var(--dur-1) ease, border-color var(--dur-1) ease, color var(--dur-1) ease, scale 140ms var(--ease-out);
 }
 #ships .ship-card .ship-compare-toggle { flex: 0 1 auto; background: transparent; color: var(--text-2); }
 #ships .ship-compare-toggle:is(.active, [aria-pressed="true"]) { border-color: var(--text-1); background: var(--text-1); color: var(--text-on-light); }
@@ -11609,7 +11611,7 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
     font: inherit;
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), scale 140ms var(--ease-out);
 }
 #main-content .v-context-btn::after {
     content: "";
@@ -11713,7 +11715,7 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
     background: var(--surface-2);
     color: var(--text-1);
     text-decoration: none;
-    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+    transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), scale 140ms var(--ease-out);
 }
 #hub .hub-tool strong { font-size: var(--text-md); font-weight: 700; line-height: 1.35; }
 #hub .hub-tool span { color: var(--text-2); font-size: var(--text-sm); line-height: 1.4; }
@@ -12217,19 +12219,19 @@ body.is-community-member .join-member-note {
 /* Home — a single photo, with the primary action and quick links in one group. */
 #home .hero-live-dot { background: #ff694c; }
 #home .subtitle:lang(en) { letter-spacing: -.01em; }
-#home .hero-tagline { letter-spacing: .16em; font-weight: 600; }
+#home .hero-tagline { letter-spacing: .08em; font-weight: 600; }
 #home .hero-copy .hero-action { border-radius: 999px; font-size: 15px; letter-spacing: -.02em; }
 #home .hero-copy .hero-action strong { font-weight: 600; }
 #home .hero-copy .hero-action.btn-secondary { background: #111114c9; border: 1px solid #ffffff54; color: #fafafa; }
-#home .hero-copy .hero-action.btn-secondary:hover { background: #303035; }
+@media (hover: hover) { #home .hero-copy .hero-action.btn-secondary:hover { background: #303035; } }
 #home .hero-copy .hero-news { padding: 16px 0 0; border-top: 1px solid #ffffff36; }
 #home .hero-copy .hero-proof { gap: 24px; }
 #home .landing-card, #home .landing-card:first-child { background: #18181b; border: 1px solid var(--line-1); border-radius: 26px; }
 #home .landing-card h3, #home .landing-header h2 { letter-spacing: -.045em; text-wrap: balance; }
 #home .landing-card p { color: #bdbdc5; word-break: keep-all; overflow-wrap: anywhere; }
-#home .landing-card-arrow { background: #36363b; color: white; border-radius: 50%; }
+#home .landing-card-arrow { display: grid; place-items: center; flex: 0 0 36px; inline-size: 36px; block-size: 36px; background: #36363b; color: white; border-radius: 50%; }
 @media (min-width: 641px) {
-    #home .hero-cine::after { background: linear-gradient(270deg,#070707e8 0%,#070707ac 31%,transparent 70%), linear-gradient(0deg,#070707,transparent 24%); }
+    #home .hero-cine::after { background: linear-gradient(270deg,#070707e8 0%,#070707ac 31%,transparent 70%), linear-gradient(0deg,#000,transparent 24%); }
     #home .hero-identity { margin-bottom: 20px; }
     #home h1 { margin-bottom: 20px; line-height: 1.01; letter-spacing: -.055em; }
     #home .subtitle { margin-bottom: 12px; font-weight: 600; letter-spacing: -.035em; }
@@ -12248,14 +12250,14 @@ body.is-community-member .join-member-note {
     #home { --hero-top-padding: 88px; --hero-inline-padding: 18px; }
     #home .hero-content, #home .hero-copy { align-items: center; text-align: center; }
     #home .hero-identity { margin-bottom: 14px; justify-content: center; }
-    #home .hero-tagline { font-size: 9px; letter-spacing: .1em; }
+    #home .hero-tagline { font-size: 11px; letter-spacing: .08em; }
     #home h1 { font-size: clamp(46px, 14vw, 76px); letter-spacing: -.055em; line-height: 1; margin-bottom: 14px; }
     #home .subtitle { font-size: clamp(16px, 4.5vw, 21px); margin-bottom: 18px; text-wrap: balance; word-break: keep-all; }
     #home .hero-copy .hero-buttons { display: flex; flex-flow: row wrap; gap: 8px; justify-content: center; margin-bottom: 0; }
     #home .hero-copy .hero-action { width: auto; min-width: 0; flex: 0 1 auto; padding: 0 12px; min-height: 44px; font-size: 14px; }
     #home .hero-copy .hero-news { width: 100%; margin: 22px 0 8px; }
     #home .hero-cine { border-radius: 0; width: 100vw; align-self: center; aspect-ratio: 16 / 10; }
-    #home .hero-cine::after { background: linear-gradient(180deg, #070707, transparent 29%, transparent 72%, #070707); }
+    #home .hero-cine::after { background: linear-gradient(180deg, #000, transparent 29%, transparent 72%, #000); }
 }
 
 /* Consistent segmented controls, table scanning and action hierarchy. */
@@ -12365,3 +12367,18 @@ body.is-community-member .join-member-note {
 }
 
 @media (max-width: 860px) { #routes-app #routes-law { min-height: 46px; } }
+
+/* ==========================================================================
+   디자인 다듬기(1224) — 홈 첫인상
+   ========================================================================== */
+/* 사진 아래를 한 장의 검정으로 잇는다: 판(.landing)의 바탕 · 윗선을 없애고, 본문 왼쪽 선을 내비(--page-gutter)와 맞춘다. */
+#home { background: var(--surface-0); }
+#home .landing { align-self: stretch; width: auto; max-width: none; margin-inline: calc(-1 * var(--hero-inline-padding)); padding-inline: var(--page-gutter); border-top: 0; background: transparent; }
+#home .landing-inner { max-width: none; padding-inline: 0; }
+/* 홈의 버튼은 알약 하나로(히어로와 같은 모양). */
+#home .landing-cta .btn { border-radius: 999px; }
+/* 구역 제목은 두 단계(48 · 40), 카드 제목은 한 단계 아래. */
+#home .landing-notices-head h2 { font-size: clamp(28px, 3vw, 40px); }
+#home .landing-card h3 { font-size: clamp(26px, 3vw, 28px); }
+#home .landing-card p { font-size: 15px; }
+#home .description { text-wrap: balance; }

@@ -2111,7 +2111,14 @@
         const splash = document.getElementById('loading-splash');
         if (!splash) return;
         splash.hidden = true;
-        document.getElementById('home')?.classList.add('hero-enter');
+        const home = document.getElementById('home');
+        if (home && !home.classList.contains('hero-enter')) {
+            // 첫 화면의 글은 등장 모션이 넘겨받을 때까지 CSS 가 숨겨 둔다(css/motion.css volt-hero-hold, 최대 1초).
+            // 스크립트가 그보다 늦어 글이 이미 보이고 있다면 다시 숨겼다가 등장시키지 않는다(깜빡임 방지).
+            const probe = home.querySelector('.hero-copy > h1');
+            if (probe && home.getClientRects().length && window.getComputedStyle(probe).opacity !== '0') home.classList.add('hero-settled');
+            home.classList.add('hero-enter');
+        }
         window.VOLT_LANDING?.startHeroEntrance?.();
     }
 
