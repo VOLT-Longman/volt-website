@@ -478,7 +478,7 @@ test.describe('깨져 보이던 곳', () => {
         expect(await smallText(page, '#search-overlay', 12)).toEqual([]);
         // 안내 글자(placeholder)는 본문 보조색으로 읽힌다.
         await page.locator('#global-search-input').fill('');
-        expect(await page.locator('#global-search-input').evaluate((el) => getComputedStyle(el, '::placeholder').color)).toBe('rgb(154, 154, 161)');
+        expect(await page.locator('#global-search-input').evaluate((el) => getComputedStyle(el, '::placeholder').color)).toBe('rgb(161, 161, 166)');
     });
 
     test('휴대폰: 히어로 꼬리말은 11px 이고 360px 폭에서도 한 줄이며, 공지 자리는 내용 높이만큼 잡혀 있다', async ({ page }) => {
