@@ -1552,8 +1552,8 @@
             return;
         }
         const ship = shipById.get(shipId);
-        // 함선 상세를 보는 것('ship')만으로는 내 함선을 바꾸지 않는다. 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
-        if (ship && !['ai', 'planner', 'ship'].includes(action)) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
+        // 함선 상세('ship')나 보유 현황('fleet-ships')을 보는 것만으로는 내 함선을 바꾸지 않는다. 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
+        if (ship && !['ai', 'planner', 'ship', 'fleet-ships'].includes(action)) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship));
         if (action === 'loadout') {
             // 쓸 수 없는 방문자에게는 '자료 없음'이 아니라 로드아웃 화면의 이용 안내를 보여 준다(무역플래너로 보내는 단추와 같게).
             if (!canUseCommunityTools()) { closeModal(); showSection('loadout'); return; }
@@ -1642,7 +1642,8 @@
             else if (!mine && field.value) clearPlannerShip();
         } else if (shipById.has(field.value)) {
             // 저장해 둔 플래너 상태를 되살린 때(계정마다 따로 저장된다): 그 운송 함선이 내 함선이 된다(채광선이 내 함선이면 그대로 둔다).
-            if (mine !== field.value) window.VOLT_JOURNEY.transport(field.value, getShipDisplayName(shipById.get(field.value)));
+            // 내 함선이 화물칸 없는 함선(전투기 등)이면 플래너가 따라가지 않은 것뿐이다: 화면을 새로 열 때마다 내 함선이 바뀌지 않게 그대로 둔다.
+            if (mine !== field.value && (listed || !shipById.has(mine))) window.VOLT_JOURNEY.transport(field.value, getShipDisplayName(shipById.get(field.value)));
         } else if (listed) selectPlannerShip(mine, true, { quiet: true });
     }
     function clearPlannerShip() {
