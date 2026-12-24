@@ -8,7 +8,8 @@
  *   3. Data.p4k 에서 공용 캐시(Game2.dcb · 영어 global.ini · 함선 구조 XML · 빌드 표)를 한 번만 꺼낸다.
  *   4. 추출 스크립트를 정해진 순서로 돌린다(모두 같은 캐시 · 같은 한국어 패치 global.ini). 하나라도 실패하면 바로 멈춘다.
  *      마지막 단계(ai-index)는 새로 뽑은 자료로 VOLT AI 색인(data/ai)을 다시 만든다. 게임 파일은 읽지 않는다.
- *   5. 모든 자료 파일의 gameVersion 이 설치본 빌드와 같은지 확인한다.
+ *   5. 자료 파일의 gameVersion 이 설치본 빌드와 같은지 확인한다. 이어서 data/ 의 모든 파일에서 빌드 표시를 찾아, 옛 빌드가 남은 파일이 있으면
+ *      목록을 보이고 멈춘다(단계에 넣는 것을 잊은 표를 찾는다). 일부러 남기는 파일과 이유는 아래 OLD_BUILD_OK 에 적는다.
  *   6. data/build-info.json 에 새 빌드 줄을 더한다(공개 패치 이름은 비워 두고 소유자 확인 표시).
  *   7. 이전 요약과 비교해 data/patch-changes/<빌드>.json · index.json 을 쓴다.
  *   8. npm run check · npm run test:functions 를 돌린다.
@@ -36,7 +37,7 @@
  *   새 함선 — data/canonical/ship-identities.json 에 사람이 id 를 더해야 ShipDB 에 들어간다(docs/ship-data-pipeline.md).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_KO_INI, DEFAULT_P4K, ensureGameCache, readInstalledBuild } from './game-cache.mjs';
@@ -65,6 +66,8 @@ export const STEPS = [
     { id: 'pool-givers', script: 'scripts/crafting/build-pool-givers.mjs', args: [], needs: ['contracts'], out: 'data/crafting/pool-givers.json' },
     { id: 'starmap', script: 'scripts/starmap/build-starmap-data.mjs', args: ['--cache-dir', '{cache}', '--ko-ini', '{ko}', '--p4k', '{p4k}'], needs: ['trade', 'mining', 'contracts'], out: 'data/starmap/{index,stanton,pyro,nyx,links}.json' },
     { id: 'place-previews', script: 'scripts/contracts/build-place-previews.mjs', args: [], needs: ['contracts', 'starmap'], out: 'data/contracts/place-previews.json' },
+    // 캐시가 아니라 Data.p4k 를 바로 읽는다: 거점마다 다른 세력 물건이 천체의 장소 파일에 적혀 있다.
+    { id: 'loot', script: 'scripts/loot/build-loot-index.mjs', args: ['--p4k', '{p4k}', '--ko-ini', '{ko}'], out: 'data/loot/index.json' },
     { id: 'obtain', script: 'scripts/obtain/build-obtain-index.mjs', args: [], needs: ['blueprints', 'contracts', 'loadout-crafting', 'shipdb', 'gear-attachments'], out: 'data/obtain/index.json' },
     { id: 'stock-comparison', script: 'scripts/loadout/build-stock-comparison.mjs', args: [], needs: ['loadout-ko', 'loadout-systems', 'shipdb'], out: 'data/loadout/stock-comparison.json' },
     // VOLT AI 색인. 저장소 안의 자료만 읽으므로 맨 마지막에 돌린다(앞 단계의 출력이 모두 새 빌드여야 한다. 하나라도 옛 빌드면 스스로 멈춘다).
@@ -74,7 +77,16 @@ export const STEPS = [
 /** 다시 뽑은 뒤 gameVersion 이 설치본 빌드와 같아야 하는 파일. */
 export const VERSIONED_FILES = ['loadout/meta.json', 'loadout/comparison.json', 'loadout/crafting.json', 'canonical/ships-canonical.json', 'gear/weapons.json', 'gear/armor.json',
     'gear/attachments.json', 'trade/cargo.json', 'trade/world.json', 'mining/helper.json', 'mining/mining.json', 'contracts/missions.json', 'contracts/mission-list.json',
-    'contracts/hauling.json', 'crafting/blueprints.json', 'starmap/index.json', 'starmap/links.json', 'obtain/index.json'];
+    'contracts/hauling.json', 'crafting/blueprints.json', 'starmap/index.json', 'starmap/links.json', 'loot/index.json', 'obtain/index.json'];
+
+/** 옛 빌드 표시가 남아 있어도 되는 파일(data/ 기준, / 로 끝나면 폴더)과 이유. */
+export const OLD_BUILD_OK = {
+    'build-info.json': '지난 빌드의 공개 패치 이름을 남겨 두는 표',
+    'patch-changes/': '이전 빌드와 견준 기록',
+    'gear/models.json': '3D 모형 목록. 모형은 게임 그림이라 따로 뽑아 비공개 R2 로 올린다',
+    'gear/models.check.json': '위 3D 모형을 뽑을 때의 검사 기록',
+    'starmap/textures.json': '행성 그림 목록. 그림은 게임 그림이라 따로 뽑아 비공개 R2 로 올린다',
+};
 
 /** 단계 목록 + 실행 인자. from/only 로 고른다. */
 export function planSteps({ cache, p4k, ko, research, from, only } = {}) {
@@ -95,6 +107,22 @@ export function planSteps({ cache, p4k, ko, research, from, only } = {}) {
 /** gameVersion 이 다른 파일 목록. */
 export function versionMismatches(read, version) {
     return VERSIONED_FILES.map((file) => [file, read(file)?.gameVersion ?? null]).filter(([, value]) => value !== version);
+}
+
+/** data/ 의 모든 파일: [[data/ 기준 경로, 내용], …] */
+export function readDataFiles(root = ROOT) {
+    const dir = resolve(root, 'data');
+    return readdirSync(dir, { recursive: true }).filter((file) => statSync(resolve(dir, file)).isFile()).map((file) => [file.replace(/\\/g, '/'), readFileSync(resolve(dir, file), 'utf8')]);
+}
+
+// 빌드 표시는 두 가지다: 4.10.201.48085(gameVersion) · 4.10.0-LIVE.13220821(로드아웃 자료의 version, 끝이 변경 번호)
+const BUILD_STAMP = /\b\d+\.\d+\.\d+(?:\.\d{4,}|-live\.\d+)\b/gi;
+
+/** 옛 빌드 표시가 남은 파일: [[경로, [표시, …]], …]. VERSIONED_FILES 에 없는 파일도 찾는다. */
+export function oldBuildFiles(files, build) {
+    const kept = (file) => Object.keys(OLD_BUILD_OK).some((path) => (path.endsWith('/') ? file.startsWith(path) : file === path));
+    const old = (stamp) => stamp !== build.Version && !stamp.endsWith(`.${build.RequestedP4ChangeNum}`);
+    return files.filter(([file]) => !kept(file)).map(([file, text]) => [file, [...new Set(text.match(BUILD_STAMP))].filter(old)]).filter(([, stamps]) => stamps.length);
 }
 
 function banner(text) {
@@ -175,10 +203,11 @@ function main() {
     if (only) { console.log('\n--only 실행이라 검사 단계는 건너뜁니다.'); return 0; }
 
     // 5. 빌드 일치.
-    const mismatched = versionMismatches(read, build.Version);
-    if (mismatched.length) {
-        banner(`gameVersion 이 ${build.Version} 이 아닌 파일이 있습니다`);
-        for (const [file, value] of mismatched) console.error(`  data/${file}: ${value}`);
+    const stale = new Map([...versionMismatches(read, build.Version).map(([file, value]) => [file, [value]]), ...oldBuildFiles(readDataFiles(), build)]);
+    if (stale.size) {
+        banner(`빌드가 ${build.Version} 이 아닌 파일이 있습니다`);
+        for (const [file, stamps] of stale) console.error(`  data/${file}: ${stamps.join(', ')}`);
+        console.error('다시 뽑는 단계가 없는 파일이면 STEPS 에 넣고, 일부러 남기는 파일이면 OLD_BUILD_OK 에 이유를 적습니다.');
         return 1;
     }
     const outliers = (read('canonical/ships-canonical.json')?.ships || []).filter((ship) => ship.speedsFlag).map((ship) => `${ship.id}(${ship.speedsFlag})`);

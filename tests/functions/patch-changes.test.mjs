@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { addBuildRow, CATEGORIES, diffCategory, diffSummaries, flatten, norm, summarizeData, upsertIndex } from '../../scripts/gamedata/patch-summary.mjs';
 import { writeChanges } from '../../scripts/gamedata/patch-changes.mjs';
-import { planSteps, STEPS, VERSIONED_FILES, versionMismatches } from '../../scripts/gamedata/refresh-all.mjs';
+import { OLD_BUILD_OK, oldBuildFiles, planSteps, readDataFiles, STEPS, VERSIONED_FILES, versionMismatches } from '../../scripts/gamedata/refresh-all.mjs';
 import { parseBuildManifest, sameBuild } from '../../scripts/gamedata/game-cache.mjs';
 
 const data = (path) => JSON.parse(readFileSync(new URL(`../../data/${path}`, import.meta.url), 'utf8'));
@@ -182,6 +182,11 @@ test('runner: every step runs after the steps it reads from, and --from / --only
     assert.deepEqual(planSteps({ cache: 'C', p4k: 'P', ko: 'K', only: ['loadout-systems'] })[0].argv.slice(-2), ['--cache-dir', 'C']);
     assert.throws(() => planSteps({ from: 'nope' }));
     assert.throws(() => planSteps({ only: ['nope'] }));
+    // The loot table was missing here for one patch. It reads Data.p4k itself: the site files are not in the cache.
+    const [loot, obtain] = planSteps({ cache: 'C', p4k: 'P', ko: 'K', only: ['loot', 'obtain'] });
+    assert.deepEqual([loot.id, obtain.id], ['loot', 'obtain']);
+    assert.deepEqual(loot.argv, ['scripts/loot/build-loot-index.mjs', '--p4k', 'P', '--ko-ini', 'K']);
+    assert.ok(VERSIONED_FILES.includes('loot/index.json'));
 });
 
 test('runner helpers: build manifest parsing and version consistency', () => {
@@ -192,6 +197,28 @@ test('runner helpers: build manifest parsing and version consistency', () => {
     assert.ok(!sameBuild(build, { ...build, RequestedP4ChangeNum: '1' }));
     const read = (file) => (file === 'trade/cargo.json' ? { gameVersion: 'old' } : { gameVersion: 'new' });
     assert.deepEqual(versionMismatches(read, 'new'), [['trade/cargo.json', 'old']]);
+});
+
+test('old-build scan: names every data file that still carries an older build, except the ones kept on purpose', () => {
+    const build = { Version: '5.0.205.33738', RequestedP4ChangeNum: '13468618' };
+    const files = [
+        ['loot/index.json', '{"gameVersion":"4.10.201.48085"}'], ['new/table.json', '{"note":"4.10.201.48085, 4.10.201.48085","build":"4.10.200.58746"}'], ['loadout/ko.json', '{"dataVersion":"4.10.0-LIVE.13220821"}'],
+        ['gear/weapons.json', '{"gameVersion":"5.0.205.33738"}'], ['loadout/items.json', '{"version":"5.0.0-LIVE.13468618"}'], ['volt-data.js', 'patch 4.10.3, schema 1.2.3'],
+        ['patch-changes/5.0.205.33738.json', '{"from":"4.10.201.48085"}'], ['gear/models.json', '{"gameBuild":"4.10.200.58746"}'], ['patch-changes.json', '{"from":"4.10.201.48085"}'],
+    ];
+    assert.deepEqual(oldBuildFiles(files, build), [
+        ['loot/index.json', ['4.10.201.48085']], ['new/table.json', ['4.10.201.48085', '4.10.200.58746']], ['loadout/ko.json', ['4.10.0-LIVE.13220821']], ['patch-changes.json', ['4.10.201.48085']],
+    ]);
+
+    // The committed data: nothing is left behind, and every exception names a real file and says why.
+    const { gameVersion, version } = data('loadout/meta.json');
+    const committed = readDataFiles();
+    assert.ok(committed.some(([file]) => file === 'loot/index.json'));
+    assert.deepEqual(oldBuildFiles(committed, { Version: gameVersion, RequestedP4ChangeNum: version.split('.').pop() }), []);
+    for (const [path, reason] of Object.entries(OLD_BUILD_OK)) {
+        assert.ok(existsSync(new URL(`../../data/${path}`, import.meta.url)), path);
+        assert.ok(reason.length > 5, path);
+    }
 });
 
 test('committed patch-change files match the index, the build table and the data build', () => {
