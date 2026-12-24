@@ -301,6 +301,7 @@
             if (state.alt) stored.alt[state.shipCls] = { slot: state.slot, overrides: state.alt.overrides, off: state.alt.off, operation: state.alt.operation }; else delete stored.alt[state.shipCls];
             localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
             noteStoreResult(true);
+            noteVisit();
             return true;
         } catch (error) { noteStoreResult(false, error); return false; /* 저장 공간을 쓸 수 없어도 편집은 계속된다 */ }
     }
@@ -455,6 +456,13 @@
     const cleanOperation = (value) => calc.sanitizeOperation(state.ship, state.items, state.overrides, value, { off: state.off });
 
     const SHARE_PARAMS = ['loadout', 'set', 'off', 'op'];
+    // 링크로 연 구성은 보는 동안만 이 탭에 적어 둔다: 주소의 값은 연 뒤에 지우므로, 적어 두지 않으면 새로 고칠 때 말없이 내 함선으로 넘어간다.
+    // 저장하거나 내 것을 열거나 다른 함선을 고르면(writeStored 가 처음 저장할 때) 지운다.
+    const VISIT_KEY = 'volt-loadout-visit';
+    function readVisit() { try { return sessionStorage.getItem(VISIT_KEY) || ''; } catch (_error) { return ''; } }
+    function noteVisit(query = '') {
+        try { if (query) sessionStorage.setItem(VISIT_KEY, query); else sessionStorage.removeItem(VISIT_KEY); } catch (_error) { /* 적지 못하면 새로 고칠 때 내 함선이 열린다 */ }
+    }
     function clearShareParams() {
         try {
             const url = new URL(window.location.href);
@@ -469,7 +477,8 @@
         state.loading = true; draw();
         try {
             await ensureBase();
-            const params = new URLSearchParams(window.location.search);
+            const opened = new URLSearchParams(window.location.search);
+            const params = opened.has('loadout') ? opened : new URLSearchParams(readVisit()); // 새로 고친 뒤에는 보던 구성
             const shared = params.get('loadout');
             const stored = readStored();
             const known = (cls) => state.index.some((ship) => ship.cls === canonicalShip(cls));
@@ -478,7 +487,11 @@
             // 첫 시도가 실패하면 '다시 시도'가 같은 받은 구성을 다시 불러온다.
             if (shared && known(shared) && !state.sharedApplied) {
                 const ok = await selectShip(shared, calc.decodeOverrides(params.get('set') || ''), Object.fromEntries((params.get('off') || '').split(',').filter(Boolean).map((key) => [key, true])), readOperation(params.get('op')), true);
-                if (ok && state.shipCls === canonicalShip(shared)) { state.sharedApplied = true; clearShareParams(); }
+                if (ok && state.shipCls === canonicalShip(shared)) {
+                    state.sharedApplied = true;
+                    noteVisit(new URLSearchParams([...params].filter(([key]) => SHARE_PARAMS.includes(key))).toString());
+                    clearShareParams();
+                }
                 return undefined;
             }
             const mine = state.visiting ? '' : contextShipToOpen(); // 받은 구성을 보다가 언어를 바꿔도 내 함선으로 넘어가지 않는다

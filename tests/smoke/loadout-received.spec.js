@@ -246,8 +246,8 @@ test('링크로 연 구성은 저장해 둔 내 구성과 A/B로 바로 견주�
     await page.locator('[data-loadout-tab="slots"]').click();
     await page.locator('[data-loadout-builds-toggle]').click();
     await page.locator('[data-loadout-build-load="0"]').click();
+    await expect.poll(() => builds(page)).toEqual({ slot: 'B', A: MINE, B: OTHER }); // 함선을 다시 읽은 뒤에 적힌다
     await expect(notice(page)).toHaveCount(0);
-    expect(await builds(page)).toEqual({ slot: 'B', A: MINE, B: OTHER });
 });
 
 for (const width of [1440, 360]) test(`${width}px: 링크 안내와 질문은 가로로 넘치지 않고 접근성 검사를 통과한다`, async ({ page }) => {
@@ -264,5 +264,79 @@ for (const width of [1440, 360]) test(`${width}px: 링크 안내와 질문은 �
     await button(page, 'save').click();
     await expect(page.getByRole('group', { name: /어느 쪽에 덮어쓸까요\?$/ })).toBeVisible();
     await check();
+    expect(errors).toEqual([]);
+});
+
+// 새로 고침: 주소의 값은 연 뒤에 지우므로, 보는 동안만 이 탭에 적어 둔 것(sessionStorage 'volt-loadout-visit')으로 되살린다.
+const visit = (page) => page.evaluate(() => window.sessionStorage.getItem('volt-loadout-visit'));
+
+test('새로 고쳐도 링크로 연 구성이 다시 나온다: 바꿔 본 부품은 남지 않고, 저장해 둔 것과 내 함선은 그대로다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await open(page, { ...C2, ...gladius(MINE) }, FRIEND_LINK);
+    const before = await raw(page), shield = page.locator(`.loadout-slot[data-loadout-slot="${LEFT}"]`), received = await shield.innerText();
+    await expect(page).toHaveURL(/\/#loadout$/);
+    await page.locator(`[data-loadout-open="${LEFT}"]`).click();
+    await page.locator(`[data-loadout-pick="${OTHER}"]`).first().click();
+    await expect(shield).not.toHaveText(received);
+    // 두 번 새로 고쳐도 같다. 다른 화면에서 새로 고치고 돌아와도 같다.
+    for (const hash of ['#loadout', '#loadout', '#mining']) {
+        await go(page, hash);
+        await page.reload();
+        if (hash !== '#loadout') { await expect(page.locator(`${hash}.active`)).toBeVisible(); await go(page, '#loadout'); }
+        await expect(title(page)).toHaveText('이지스 글라디우스');
+        await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+        await expect(side(page)).toHaveText('링크로 연 구성');
+        await expect(shield).toHaveText(received, { useInnerText: true });
+        await expect(page).toHaveURL(/\/#loadout$/);
+        expect(await raw(page)).toEqual(before);
+    }
+    expect(errors).toEqual([]);
+});
+
+for (const [name, leave, ship, slots] of [
+    ['저장한', (page) => button(page, 'save').click(), '이지스 글라디우스', { slot: 'B', A: MINE, B: FRIEND }],
+    ['내 구성을 연', (page) => button(page, 'discard').click(), '이지스 글라디우스', { slot: 'A', A: MINE, B: null }],
+    ['다른 함선을 고른', async (page) => {
+        await page.locator('[data-loadout-browse]').click();
+        await page.locator('#loadout-ship-search').fill('freelancer');
+        await page.locator('[data-loadout-ship="misc_freelancer"]').click();
+    }, 'MISC 프리랜서', { slot: 'A', A: MINE, B: null }],
+]) {
+    test(`링크로 연 구성을 ${name} 뒤에 새로 고치면 그것이 열리고, 받은 구성으로 돌아가지 않는다`, async ({ page }) => {
+        await open(page, { ...C2, ...gladius(MINE) }, FRIEND_LINK);
+        expect(await visit(page)).toContain('loadout=aegs_gladius');
+        await leave(page);
+        await expect(title(page)).toHaveText(ship);
+        await expect(notice(page)).toHaveCount(0);
+        expect(await visit(page)).toBeNull();
+        await page.reload();
+        await expect(title(page)).toHaveText(ship);
+        await expect(notice(page)).toHaveCount(0);
+        expect(await builds(page)).toEqual(slots);
+    });
+}
+
+test('보던 중에 다른 링크를 열면 새 링크가 이기고, 새로 고쳐도 새 링크의 구성이 나온다', async ({ page }) => {
+    await open(page, C2, FRIEND_LINK);
+    await gotoSection(page, link('misc_freelancer', `${SHIELD}=${FREELANCER.friend}`));
+    await expect(title(page)).toHaveText('MISC 프리랜서');
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    await page.reload();
+    await expect(title(page)).toHaveText('MISC 프리랜서');
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    expect(await myShip(page)).toBe('c2-hercules');
+});
+
+test('탭에 적어 둘 수 없는 브라우저에서도 링크는 열리고, 새로 고치면 내 함선이 열린다', async ({ page }) => {
+    const errors = trackConsoleErrors(page);
+    await page.addInitScript(() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (key, value) { if (key === 'volt-loadout-visit') throw new DOMException('blocked', 'QuotaExceededError'); return set.call(this, key, value); };
+    });
+    await open(page, C2, FRIEND_LINK);
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    await page.reload();
+    await expect(title(page)).toContainText('C2 허큘리스');
+    await expect(notice(page)).toHaveCount(0);
     expect(errors).toEqual([]);
 });
