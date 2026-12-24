@@ -19,13 +19,55 @@ const priceRows = () => [
     { id_commodity: 1, commodity_name: 'Gold', id_terminal: 102, terminal_name: 'Port B', price_sell: 180, scu_sell: 6, date_modified: Math.floor(Date.now() / 1000) },
 ];
 
-test('trade caps quantity by budget, capacity, stock and demand; zero differs from unknown', () => {
+test('trade caps quantity by budget, capacity and stock; zero differs from unknown', () => {
     const [buy, sell] = priceRows();
     const result = calc.trade(buy, sell, { capacity: 8, quantity: 8, budget: 500 });
-    assert.equal(result.quantity, 5); assert.equal(result.cost, 500); assert.equal(result.profit, 400);
-    assert.equal(calc.trade({ ...buy, scu_buy: 0 }, sell, { capacity: 8, quantity: 8, budget: 500 }).quantity, 0);
-    assert.equal(calc.trade({ ...buy, scu_buy: null }, { ...sell, scu_sell: null }, { capacity: 8, quantity: 8, budget: 800 }).quantity, 8);
-    assert.equal(calc.trade(buy, sell, { capacity: 8, quantity: 8, budget: null }).status, 'budget');
+    assert.equal(result.quantity, 5); assert.equal(result.cost, 500); assert.equal(result.profit, 400); assert.equal(result.limitedBy, 'budget');
+    const soldOut = calc.trade({ ...buy, scu_buy: 0 }, sell, { capacity: 8, quantity: 8, budget: 500 });
+    assert.deepEqual([soldOut.status, soldOut.quantity, soldOut.limitedBy], ['ok', 0, 'stock']);
+    assert.equal(calc.trade({ ...buy, scu_buy: null }, sell, { capacity: 8, quantity: 8, budget: 800 }).quantity, 8);
+});
+test('no figure from the selling side limits a trade: UEX scu_sell is not a demand', () => {
+    const [buy, sell] = priceRows();
+    // 0 = nothing was reported (most rows); any other value is worked out from what the shop itself holds.
+    for (const scu_sell of [0, 1, 6, 840, null, undefined]) for (const status_sell of [1, 7, undefined]) {
+        const result = calc.trade(buy, { ...sell, scu_sell, status_sell }, { capacity: 8, quantity: 8, budget: 800 });
+        assert.deepEqual([result.quantity, result.profit, result.limitedBy], [7, 560, 'stock']); assert.equal(result.full, status_sell === 7);
+        assert.equal(calc.trade(null, { ...sell, scu_sell, status_sell }, { mode: 'sell', capacity: 8, quantity: 8 }).revenue, 1440);
+    }
+});
+test('an empty budget is no limit and an empty quantity is as much as can be loaded', () => {
+    const [buy, sell] = priceRows();
+    for (const empty of [null, undefined, '']) {
+        const result = calc.trade(buy, sell, { capacity: 8, quantity: empty, budget: empty });
+        assert.deepEqual([result.status, result.quantity, result.profit, result.limitedBy], ['ok', 7, 560, 'stock']);
+        assert.deepEqual([calc.trade(null, sell, { mode: 'sell', capacity: 8, quantity: empty }).quantity, calc.trade({ ...buy, scu_buy: null }, sell, { capacity: 8, quantity: empty, budget: empty }).limitedBy], [8, 'hold']);
+    }
+    assert.deepEqual(calc.tradeQuantity({ capacity: 8, quantity: 3, stock: 7, budget: null, price: 100 }), { quantity: 3, limitedBy: 'quantity' });
+    // Whole SCU, like the route screen; a request that is no smaller than the limit is not the reason.
+    assert.deepEqual(calc.tradeQuantity({ capacity: 8, quantity: 5, stock: 7, budget: 599, price: 100 }), { quantity: 5, limitedBy: 'budget' });
+    assert.deepEqual(calc.tradeQuantity({ capacity: 8, budget: 99, price: 100 }), { quantity: 0, limitedBy: 'budget' });
+});
+test('a budget or quantity that cannot be read is an error, never "no limit"; a missing hold is not zero', () => {
+    const [buy, sell] = priceRows();
+    for (const bad of ['abc', NaN, -5, Infinity]) {
+        assert.equal(calc.trade(buy, sell, { capacity: 8, quantity: 8, budget: bad }).status, 'unreadable');
+        assert.equal(calc.trade(buy, sell, { capacity: 8, quantity: bad, budget: 800 }).status, 'unreadable');
+        assert.equal(calc.trade(null, sell, { mode: 'sell', capacity: 8, quantity: 3, budget: bad }).quantity, 3); // money plays no part in a sale
+    }
+    for (const capacity of [null, undefined, '', 0]) { const result = calc.trade(buy, sell, { capacity, quantity: 8, budget: 800 }); assert.deepEqual([result.status, result.quantity, result.profit], ['hold', null, null]); }
+});
+test('the trip sentences name the real limit, warn about a full shop and say what the data does not contain', () => {
+    const [buy, sell] = priceRows(), say = (purchase, sale, choices) => calc.tradeNotes(calc.trade(purchase, sale, choices), String);
+    const open = { capacity: 8, quantity: null, budget: null };
+    assert.match(say(buy, sell, open).why[0], /^보고된 재고가 7\u00a0SCU뿐이라/); assert.match(say(buy, sell, open).why[1], /^Reported stock is only 7\u00a0SCU/);
+    assert.match(say({ ...buy, scu_buy: 0 }, sell, open).why[0], /재고가 없다고 보고되었습니다/);
+    assert.match(say(buy, sell, { ...open, budget: 500 }).why[0], /^예산으로 5\u00a0SCU까지/); assert.match(say(buy, sell, { ...open, budget: 50 }).why[0], /^예산이 1\u00a0SCU 값보다 적어/);
+    assert.match(say(buy, sell, { ...open, quantity: 3 }).why[0], /^'운송할 양' 칸의 3\u00a0SCU로 계산했습니다/); assert.match(say({ ...buy, scu_buy: null }, sell, open).why[0], /화물칸이 꽉/);
+    assert.equal(say(null, sell, { ...open, mode: 'sell', quantity: 3 }).why, null);
+    assert.equal(say(buy, sell, open).full, null); assert.match(say(buy, { ...sell, status_sell: 7 }, open).full[0], /가득 찼다고 보고되었습니다/);
+    assert.match(say(buy, sell, open).source[0], /보고된 재고 7\u00a0SCU\. 판매처가 몇 SCU까지 받아 주는지는 자료에 없습니다/);
+    assert.match(say({ ...buy, scu_buy: null }, sell, open).source[0], /재고 보고 없음/); assert.doesNotMatch(say(null, sell, { ...open, mode: 'sell' }).source[0], /재고/);
 });
 test('sale of existing cargo never fabricates a profit or uses stale/future reports', () => {
     const [, sell] = priceRows();
@@ -67,7 +109,22 @@ test('AI recomputes selected trade and retained equipment from server sources', 
     const result = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), validateJourneyContext(base));
     assert.equal(result.data.trade.profit, 400);
     assert.equal(result.data.loadout.metrics.find(row => row.key === 'shield').value, 2527);
-    assert.match(result.review.checks.map(row => row.detail).join(' '), /재고 7 \/ 수요 6 SCU/);
+    const text = result.review.checks.map(row => row.detail).join(' ');
+    assert.match(text, /보고된 재고 7\u00a0SCU\. 판매처가 몇 SCU까지 받아 주는지는 자료에 없습니다/); assert.doesNotMatch(text, /수요/);
+});
+test('AI review says the same as the trip plan: no budget is no limit, a full shop is a warning', async t => {
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ data: priceRows().map(row => row.price_sell ? { ...row, scu_sell: 0, status_sell: 7 } : row) }));
+    const context = validateJourneyContext({ ...base, shipId: null, loadout: null, budget: null, quantity: null }); // no equipment text: that speaks of power demand
+    for (const [lang, words] of [['ko', [/자금 제한 없음/, /실을 수 있는 만큼/, /보고된 재고가 7\u00a0SCU뿐이라/]], ['en', [/no budget limit/, /as much as you can load/, /Reported stock is only 7\u00a0SCU/]]]) {
+        const result = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), context, lang), text = result.review.checks.map(row => row.detail).join(' ');
+        assert.deepEqual(result.review.metrics.map(row => row.value), [7, 700, 1260, 560]);
+        for (const word of words) assert.match(text, word);
+        assert.doesNotMatch(text, /수요|demand/i);
+        assert.ok(result.review.checks.some(row => row.kind === 'warning' && /가득 찼다고|reported full/.test(row.detail)));
+    }
+    const sale = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), { ...context, mode: 'sell', quantity: 3 });
+    assert.deepEqual(sale.review.metrics.map(row => [row.key, row.value]), [['quantity', 3], ['revenue', 540]]);
+    assert.doesNotMatch(sale.review.checks.map(row => row.detail).join(' '), /자금 제한|보고된 재고/);
 });
 test('AI does not silently replace a missing selected terminal or accept another commodity', async t => {
     t.mock.method(globalThis, 'fetch', async () => Response.json({ data: priceRows().map(row => ({ ...row, id_commodity: 2 })) }));
