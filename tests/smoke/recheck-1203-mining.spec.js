@@ -272,7 +272,8 @@ test.describe('휴대폰 3차', () => {
 
     test('보기 탭 다섯 개는 같은 너비로 3 + 2 칸에 놓인다', async ({ page }) => {
         await openMining(page);
-        const boxes = await page.locator('#mining-app .mining-tab').evaluateAll((tabs) => tabs.map((tab) => { const box = tab.getBoundingClientRect(); return { top: Math.round(box.top), width: Math.round(box.width), right: box.right }; }));
+        // 찾기와 재기를 한 번에 한다: 자료가 도착해 화면을 다시 그리면 떨어져 나간 옛 단추를 재어 0 이 나온다.
+        const boxes = await page.evaluate(() => [...document.querySelectorAll('#mining-app .mining-tab')].map((tab) => { const box = tab.getBoundingClientRect(); return { top: Math.round(box.top), width: Math.round(box.width), right: box.right }; }));
         expect(boxes).toHaveLength(5);
         const widths = boxes.map((box) => box.width);
         expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);

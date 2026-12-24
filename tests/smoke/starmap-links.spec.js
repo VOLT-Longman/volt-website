@@ -567,9 +567,12 @@ async function plannerTrip(page, access) {
         return route.fulfill({ json: { status: 'ok', data } });
     });
     await gotoSection(page, '#trade-planner');
-    await page.locator('#logistics-ship-search').fill('titan');
-    await expect(page.locator('#logistics-ship-results [data-planner-ship-id="avenger-titan"]')).toBeVisible({ timeout: 20000 });
-    await page.locator('#logistics-ship-results [data-planner-ship-id="avenger-titan"]').click();
+    // 저장해 둔 설정이 막 도착하면 적던 이름이 지워지므로, 함선이 골라질 때까지 다시 적는다.
+    await expect(async () => {
+        await page.locator('#logistics-ship-search').fill('titan');
+        await page.locator('#logistics-ship-results [data-planner-ship-id="avenger-titan"]').click({ timeout: 2000 });
+        await expect(page.locator('#logistics-ship')).toHaveValue('avenger-titan', { timeout: 1000 });
+    }).toPass({ timeout: 20000 });
     await page.locator('#uex-commodity-search').fill('Iron');
     await page.locator('#uex-commodity-results [data-commodity-id="2"]').click();
     await page.locator('#uex-refresh').click();
