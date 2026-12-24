@@ -201,6 +201,7 @@
 .journey-material { border: 1px solid var(--color-border); border-radius: 8px; padding: 12px; display: grid; gap: 8px; }
 .journey-material > b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .journey-note { margin: 8px 0 12px; }
+.journey-note.is-warning { color: var(--warning); }
 .has-trip-plan #uex-results .uex-summary-grid, .has-trip-plan #uex-results .uex-capacity-estimate { display: none; }
 .journey-recipe-list { margin-top: 16px; border-top: 1px solid var(--color-border); padding-top: 12px; }
 .journey-recipe-list summary { cursor: pointer; margin-bottom: 12px; }
@@ -224,9 +225,11 @@
 .journey-steps span { font-size: 12px; color: var(--text-muted-bright); }
 .journey-steps span::before { counter-increment: journey-step; content: counter(journey-step) " · "; color: var(--volt-orange-light); }
 .journey-steps strong { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
-.journey-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+/* 금액이 단위 한가운데서 끊기지 않게, 자리가 모자라면 칸 수를 줄인다(좁은 창 · 큰 글자 · 여덟 자리 금액). */
+.journey-totals { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.journey-totals > div { flex: 1 1 125px; }
 .journey-totals dt { color: var(--text-muted-bright); font-size: 12px; }
-.journey-totals dd { margin: 6px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journey-totals dd { margin: 6px 0 0; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .journey-next-cargo { border-top: 1px solid var(--color-border); margin-top: 16px; padding-top: 12px; }
 .journey-next-cargo button { margin: 4px; }
 @media (max-width: 700px) {
@@ -238,8 +241,6 @@
     #trade-planner .uex-loc-filter { flex-wrap: wrap; overflow-x: visible; }
     .journey-steps { grid-template-columns: minmax(0, 1fr); }
     .journey-steps li { grid-template-columns: 54px minmax(0, 1fr); }
-    .journey-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    /* 20px 이면 "4,993,872 aUEC" 같은 금액이 좁은 휴대폰(375px 이하)에서 단위 한가운데서 끊긴다. */
     .journey-totals dd { font-size: var(--text-body); }
     .journey-materials { grid-template-columns: minmax(0, 1fr); }
 }
@@ -7228,6 +7229,7 @@ body:has(#gear.active .gear-cartbar) .volt-ai-return { --volt-ai-return-lift: 64
 .ledger-table th, .ledger-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: top; background: var(--color-bg-card); }
 .ledger-table thead th { color: var(--color-text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 .ledger-table td small, .ledger-mobile-card dd small { display: block; color: var(--color-text-tertiary); font-size: 11px; margin-top: 2px; }
+.ledger-table td small.ledger-over-stock, .ledger-mobile-card dd small.ledger-over-stock { color: var(--warning); }
 .ledger-commodity { font-weight: 700; color: var(--color-text-primary); }
 .ledger-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ledger-qty-edit {

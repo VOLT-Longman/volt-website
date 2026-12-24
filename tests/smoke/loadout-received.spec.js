@@ -24,13 +24,15 @@ const slotButton = (page, slot) => page.locator(`.loadout-identity [data-loadout
 const go = (page, hash) => page.evaluate((next) => { window.location.hash = next; }, hash);
 const raw = (page) => page.evaluate(() => ['volt-helper-state-v1', 'volt-loadout-v1'].map((key) => window.localStorage.getItem(key)));
 const myShip = (page) => page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-helper-state-v1') || '{}').ship ?? null);
-// 저장된 글라디우스 구성: slot 은 지금 쓰는 쪽, A · B 는 왼쪽 실드의 부품(기본 장착이면 'stock', 아직 없으면 null).
-const builds = (page) => page.evaluate((left) => {
-    const stored = JSON.parse(window.localStorage.getItem('volt-loadout-v1') || '{}'), alt = stored.alt?.aegs_gladius, slot = alt?.slot === 'B' ? 'B' : 'A';
-    return { slot, [slot]: stored.sets?.aegs_gladius?.[left] || 'stock', [slot === 'A' ? 'B' : 'A']: alt ? alt.overrides[left] || 'stock' : null };
-}, LEFT);
+// 저장된 구성(적지 않으면 글라디우스): slot 은 지금 쓰는 쪽, A · B 는 실드 자리의 부품(기본 장착이면 'stock', 아직 없으면 null).
+const builds = (page, ship = 'aegs_gladius', shield = LEFT) => page.evaluate(([cls, path]) => {
+    const stored = JSON.parse(window.localStorage.getItem('volt-loadout-v1') || '{}'), alt = stored.alt?.[cls], slot = alt?.slot === 'B' ? 'B' : 'A';
+    return { slot, [slot]: stored.sets?.[cls]?.[path] || 'stock', [slot === 'A' ? 'B' : 'A']: alt ? alt.overrides[path] || 'stock' : null };
+}, [ship, shield]);
+const pick = async (page, part) => { await page.locator(`[data-loadout-open="${LEFT}"]`).click(); await page.locator(`[data-loadout-pick="${part}"]`).first().click(); };
+const choose = async (page, query, cls) => { await page.locator('#loadout-ship-search').fill(query); await page.locator(`[data-loadout-ship="${cls}"]`).click(); };
 
-async function open(page, values, address, { planner = {}, ...options } = {}) {
+async function open(page, values, address, { planner = {}, loading = false, ...options } = {}) {
     // 처음 한 번만 심는다: 새로 고쳐도 화면이 저장한 값을 덮지 않는다.
     await page.addInitScript((list) => {
         if (window.sessionStorage.getItem('seeded')) return;
@@ -42,7 +44,7 @@ async function open(page, values, address, { planner = {}, ...options } = {}) {
     await page.route('**/api/fleet/roster?**', (route) => route.fulfill({ json: { available: false, code: 'fleet_roster_unavailable', viewer: 'guest', items: [] } }));
     await page.route('**/api/me/preferences', (route) => route.fulfill({ json: { preferences: { favorites: [], planner } } }));
     await gotoSection(page, address);
-    await expect(title(page)).toBeVisible();
+    if (!loading) await expect(title(page)).toBeVisible();
 }
 
 for (const width of [1440, 390]) test(`${width}px 멤버: 링크로 연 구성을 보는 동안 내 함선 · 저장해 둔 구성 · 계정 설정은 그대로다`, async ({ page }) => {
@@ -118,7 +120,8 @@ for (const [name, seeds, saved, kept] of [['A만 있을 때', gladius(MINE), 'B'
     });
 }
 
-for (const [slot, undo] of [['A', (page) => page.locator('[data-loadout-undo]').click()], ['B', (page) => toast(page).getByRole('button', { name: '되돌리기' }).click()]]) {
+// 머리의 '직전 변경 취소'는 구성만 되돌린다. 알림의 '되돌리기'는 저장하기 전으로 돌아간다: 내 함선도 돌아오고 링크로 연 구성이 다시 보인다.
+for (const [slot, whole, undo] of [['A', false, (page) => page.locator('[data-loadout-undo]').click()], ['B', true, (page) => toast(page).getByRole('button', { name: '되돌리기' }).click()]]) {
     test(`내 구성으로 저장: 둘 다 있으면 먼저 묻고, 구성 ${slot}에 덮어쓴 것은 되돌릴 수 있다`, async ({ page }) => {
         await open(page, { ...C2, ...gladius(MINE, OTHER) }, FRIEND_LINK);
         const before = await raw(page);
@@ -136,8 +139,19 @@ for (const [slot, undo] of [['A', (page) => page.locator('[data-loadout-undo]').
         await expect(notice(page)).toHaveCount(0);
         expect(await builds(page)).toEqual({ A: MINE, B: OTHER, slot, [slot]: FRIEND });
         await undo(page);
-        await expect(toast(page)).toHaveText('직전 변경을 취소했습니다.');
-        expect(await builds(page)).toEqual({ A: MINE, B: OTHER, slot });
+        await expect(toast(page)).toHaveText(whole ? '덮어쓴 구성과 내 함선을 되돌렸습니다. 링크로 연 구성을 다시 보고 있습니다.' : '직전 변경을 취소했습니다.');
+        expect(await builds(page)).toEqual({ A: MINE, B: OTHER, slot: whole ? 'A' : slot });
+        expect(await myShip(page)).toBe(whole ? 'c2-hercules' : 'gladius');
+        if (!whole) return;
+        await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+        await expect(side(page)).toHaveText('링크로 연 구성');
+        await page.reload();
+        await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+        // 다시 저장할 수 있다.
+        await button(page, 'save').click();
+        await notice(page).getByRole('button', { name: `구성 ${slot}에 덮어쓰기` }).click();
+        expect(await builds(page)).toEqual({ A: MINE, B: FRIEND, slot });
+        expect(await myShip(page)).toBe('gladius');
     });
 }
 
@@ -158,6 +172,10 @@ test('내 구성으로 저장: 브라우저에 저장하지 못하면 보던 그
     await expect(button(page, 'save')).toBeVisible();
     await expect(side(page)).toHaveText('링크로 연 구성');
     expect(await raw(page)).toEqual(before);
+    // 저장할 수 없어도 내 구성을 열었으면 새로 고칠 때 링크의 구성으로 돌아가지 않는다.
+    await button(page, 'discard').click();
+    await expect(notice(page)).toHaveCount(0);
+    expect(await visit(page)).toBeNull();
 });
 
 test('내 구성 열기는 저장해 둔 내 구성을 연다: 보고 있던 쪽을 열고, 보는 동안 바꾼 내용은 남지 않는다', async ({ page }) => {
@@ -165,12 +183,16 @@ test('내 구성 열기는 저장해 둔 내 구성을 연다: 보고 있던 쪽
     // A 자리에 링크로 연 구성이 있고 B 는 내 구성이다. 내 구성을 보는 동안에는 저장 단추가 없다.
     await expect(side(page)).toHaveText('링크로 연 구성');
     await slotButton(page, 'B').click();
-    await expect(notice(page)).toContainText('내 구성 B입니다. 링크로 연 구성(A)을 보는 동안에는 여기서 바꾼 내용이 저장되지 않습니다.');
+    await expect(notice(page)).toContainText('내 구성 B입니다. 링크로 연 구성(A)이 열려 있어 여기서 바꾼 내용은 저장되지 않습니다. 저장하려면 먼저 링크로 연 구성을 닫으세요.');
+    await slotButton(page, 'A').click();
+    await expect(toast(page)).toHaveText('링크로 연 구성을 보고 있습니다.');
+    await slotButton(page, 'B').click();
+    await expect(toast(page)).toHaveText('구성 B로 바꿨습니다.');
     await expect(button(page, 'save')).toHaveCount(0);
     await page.locator('[data-loadout-reset-all]').click();
     await expect(page.locator('.loadout-shipstate')).toContainText('기본 장착 상태');
     expect(await myShip(page)).toBe('c2-hercules');
-    await expect(button(page, 'discard')).toHaveText('내 구성 열기');
+    await expect(button(page, 'discard')).toHaveText('링크로 연 구성 닫기');
     await button(page, 'discard').click();
     await expect(toast(page)).toHaveText('이제 이 함선이 내 함선입니다.');
     await expect(notice(page)).toHaveCount(0);
@@ -259,7 +281,7 @@ test('링크를 보던 중 저장한 로드아웃을 불러와 내 구성을 덮
     await expect(toast(page)).toContainText('구성 A에 덮어썼습니다. 이제 이 함선이 내 함선입니다.');
     expect(await builds(page)).toEqual({ slot: 'A', A: FRIEND, B: OTHER });
     await toast(page).getByRole('button', { name: '되돌리기' }).click();
-    await expect(toast(page)).toHaveText('직전 변경을 취소했습니다.');
+    await expect(toast(page)).toHaveText('직전 변경을 취소했습니다. 내 함선은 계속 이지스 글라디우스입니다.');
     expect(await builds(page)).toEqual({ slot: 'A', A: MINE, B: OTHER });
 });
 
@@ -352,4 +374,87 @@ test('탭에 적어 둘 수 없는 브라우저에서도 링크는 열리고, �
     await expect(title(page)).toContainText('C2 허큘리스');
     await expect(notice(page)).toHaveCount(0);
     expect(errors).toEqual([]);
+});
+
+const MY_GLADIUS = { 'volt-helper-state-v1': { v: 1, ship: 'gladius' } };
+
+test('링크는 새 탭에서 열린다: 그 탭에서 저장한 구성은 먼저 열어 둔 탭에서 부품을 바꿔도 사라지지 않는다', async ({ page }) => {
+    await open(page, { ...MY_GLADIUS, ...gladius(MINE) }, '#loadout');
+    await pick(page, OTHER);
+    const undo = page.locator('[data-loadout-undo]');
+    await expect(undo).toBeEnabled();
+    const second = await page.context().newPage();
+    // 다른 함선을 저장한 것은 이 탭과 관계가 없다: 되돌리기도 그대로다.
+    await open(second, {}, link('misc_freelancer', `${SHIELD}=${FREELANCER.friend}`));
+    await button(second, 'save').click();
+    await expect(toast(second)).toContainText('내 구성으로 저장했습니다.');
+    await expect(undo).toBeEnabled();
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    // 이 함선의 구성 B 로 저장하면 이 탭도 그 구성을 보여 주고, 여기서 바꾼 부품은 B 에만 적힌다.
+    await gotoSection(second, FRIEND_LINK);
+    await button(second, 'save').click();
+    await expect(toast(second)).toContainText('구성 B에 저장했습니다.');
+    await expect(slotButton(page, 'B')).toHaveAttribute('aria-pressed', 'true');
+    expect(await builds(page)).toEqual({ slot: 'B', A: OTHER, B: FRIEND });
+    await pick(page, MINE);
+    expect(await builds(page)).toEqual({ slot: 'B', A: OTHER, B: MINE });
+});
+
+test('저장한 로드아웃을 다른 함선 위에 불러와도 그 함선의 내 구성은 말없이 사라지지 않는다', async ({ page }) => {
+    const saved = (name, part) => ({ name, ship: 'misc_freelancer', overrides: { [SHIELD]: part }, off: {}, operation: {}, at: 1 });
+    await open(page, { ...MY_GLADIUS, 'volt-loadout-v1': { ship: 'aegs_gladius', sets: { misc_freelancer: { [SHIELD]: FREELANCER.mine } }, builds: [saved('예비 1', FREELANCER.friend), saved('예비 2', FREELANCER.other)] } }, '#loadout');
+    const load = async (index) => { await page.locator('[data-loadout-builds-toggle]').click(); await page.locator(`[data-loadout-build-load="${index}"]`).click(); await expect(title(page)).toHaveText('MISC 프리랜서'); };
+    const mine = () => builds(page, 'misc_freelancer', SHIELD);
+    // 빈 쪽이 있으면 거기에 놓는다.
+    await load(0);
+    await expect.poll(mine).toEqual({ slot: 'B', A: FREELANCER.mine, B: FREELANCER.friend });
+    // 둘 다 차 있으면 지금 쓰는 쪽을 덮는다: 알리고, 되돌릴 수 있다.
+    await page.locator('[data-loadout-browse]').click();
+    await choose(page, 'gladius', 'aegs_gladius');
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    await load(1);
+    await expect(toast(page)).toContainText('구성 B에 덮어썼습니다. 이제 이 함선이 내 함선입니다.');
+    expect(await mine()).toEqual({ slot: 'B', A: FREELANCER.mine, B: FREELANCER.other });
+    await toast(page).getByRole('button', { name: '되돌리기' }).click();
+    await expect.poll(mine).toEqual({ slot: 'B', A: FREELANCER.mine, B: FREELANCER.friend });
+});
+
+test('링크를 받는 동안 다른 함선을 고르면 그 함선이 남는다: 언어를 바꾸거나 새로 고쳐도 링크의 구성이 되살아나지 않는다', async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route('**/data/loadout/ships/misc_freelancer.json**', async (route) => { await held; await route.continue(); });
+    await open(page, C2, link('misc_freelancer', `${SHIELD}=${FREELANCER.friend}`), { loading: true });
+    await choose(page, 'gladius', 'aegs_gladius');
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    release();
+    await expect(page).toHaveURL(/\/#loadout$/);
+    await page.evaluate(() => window.VOLT_I18N.setLang('en'));
+    await expect(title(page)).toHaveText('Aegis Gladius');
+    await expect(notice(page)).toHaveCount(0);
+    await page.reload();
+    await expect(title(page)).toHaveText('Aegis Gladius');
+    await expect(notice(page)).toHaveCount(0);
+    expect(await myShip(page)).toBe('gladius');
+});
+
+test('링크의 함선이 게임 자료에서 빠졌으면 그렇다고 알리고 내 함선을 연다. 새로 고치면 다시 알리지 않는다', async ({ page }) => {
+    await open(page, C2, link('anvl_ballista_dunestalker', `${SHIELD}=${FRIEND}`));
+    await expect(toast(page)).toHaveText('링크의 함선이 지금 게임 자료에 없어 받은 구성을 열 수 없습니다.');
+    await expect(title(page)).toContainText('C2 허큘리스');
+    await expect(notice(page)).toHaveCount(0);
+    await expect(page).toHaveURL(/\/#loadout$/);
+    expect(await myShip(page)).toBe('c2-hercules');
+    await page.reload();
+    await expect(title(page)).toContainText('C2 허큘리스');
+    await expect(toast(page)).toHaveCount(0);
+});
+
+test('처음 온 방문자가 링크를 열면 「내 구성 열기」를 두지 않는다: 열 것이 없는데 누르면 기본 장착이 열리고 내 함선이 정해졌다', async ({ page }) => {
+    await open(page, {}, FRIEND_LINK);
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    await expect(notice(page).getByRole('button')).toHaveText(['내 구성으로 저장']);
+    expect(await myShip(page)).toBeNull();
+    await button(page, 'save').click();
+    await expect(toast(page)).toHaveText('내 구성으로 저장했습니다. 이제 이 함선이 내 함선입니다.');
+    expect(await builds(page)).toEqual({ slot: 'A', A: FRIEND, B: null });
 });

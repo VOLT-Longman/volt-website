@@ -231,6 +231,11 @@
             panel.append(el('h3', tr('이번 운송 계획', 'This trip')), el('div', undefined, 'journey-trade-controls'), el('div', undefined, 'journey-trade-result'));
             anchor.before(panel); renderTradeControls(); renderTrade();
         }
+        // 이 칸은 좁아서(휴대폰 두 칸 배치) '(기본)' 꼬리표가 화살표 밑으로 들어간다. 고르는 값은 다른 화면과 같고 꼬리표만 뺀다.
+        function fillAges(select) {
+            select.replaceChildren(...window.VOLT_HELPER.priceAgeOptions(priceDays()).map(choice => { const option = el('option', choice.label.replace(/ \((?:기본|default)\)$/, '')); option.value = String(choice.value); return option; }));
+            select.value = String(priceDays());
+        }
         function renderTradeControls() {
             const root = document.querySelector('.journey-trade-controls'); if (!root) return;
             root.replaceChildren(); shownBudget = state.budget;
@@ -241,9 +246,7 @@
             // 가격 기준은 한 번 왕복 · 여러 곳 돌기 · 시세와 같은 목록에서 고른다. 바꾸면 후보 순서와 '오래됨' 표시도 다시 그린다.
             const ageLabel = el('label', tr('가격 기준', 'Price age'));
             const ageInput = el('select'); ageInput.id = 'journey-price-age';
-            // 이 칸은 좁아서(휴대폰 두 칸 배치) '(기본)' 꼬리표가 화살표 밑으로 들어간다. 고르는 값은 다른 화면과 같고 꼬리표만 뺀다.
-            for (const choice of window.VOLT_HELPER.priceAgeOptions(priceDays())) { const option = el('option', choice.label.replace(/ \((?:기본|default)\)$/, '')); option.value = String(choice.value); ageInput.append(option); }
-            ageInput.value = String(priceDays());
+            fillAges(ageInput);
             ageInput.addEventListener('change', () => {
                 window.VOLT_TRADE_ENGINE?.state?.set?.({ maxAgeDays: Number(ageInput.value) });
                 renderTrade(); window.VOLT_UEX_PANEL?.refreshForPlannerInputs?.();
@@ -327,7 +330,7 @@
         let shownBudget = null;
         function syncBudget() {
             const input = document.getElementById('journey-budget'), age = document.getElementById('journey-price-age');
-            if (age) age.value = String(priceDays());
+            if (age && age.value !== String(priceDays())) fillAges(age);
             const keep = input?.hasAttribute('aria-invalid') && state.budget === shownBudget;
             shownBudget = state.budget;
             if (input && !keep && document.activeElement !== input) { input.value = budgetText(state.budget); input.removeAttribute('aria-invalid'); const error = document.getElementById('journey-budget-error'); if (error) error.hidden = true; }
@@ -456,7 +459,8 @@
             ]) { const li = el('li'); li.append(el('span', title), el('strong', detail)); steps.append(li); }
             root.append(steps);
             const statuses = { unavailable: ['사는 값 또는 파는 값 자료가 없습니다.', 'Buy or sell prices are unavailable.'], unreadable: ['운송할 양이나 예산을 읽지 못해 계산을 보류합니다.', 'Calculation paused: the quantity or budget could not be read.'], stale: [`고른 후보의 가격 보고가 가격 기준(${priceDays()}일)보다 오래되어 금액 계산을 보류합니다. '가격 기준보다 오래됨' 표시가 없는 후보를 고르거나 가격 기준을 늘리세요.`, `Calculation paused: a selected location's price report is older than your price age (${priceDays()} days). Pick a candidate without the "older" tag or raise the price age.`], hold: ['운송 함선을 고르거나 화물량(SCU)을 입력하세요.', 'Choose a transport ship or enter a cargo amount (SCU).'] };
-            const notes = calc.tradeNotes(result, number);
+            const notes = calc.tradeNotes(result, number, (model.rawPrices || []).filter(row => Number(row.price_buy) > 0 && Number(row.id_terminal) !== Number(model.bestBuy?.id_terminal)).length);
+            const warn = text => { const line = note(...text); line.classList.add('is-warning'); return line; };
             if (result.status !== 'ok') root.append(note(...statuses[result.status]));
             else {
                 const stats = el('dl', undefined, 'journey-totals');
@@ -464,11 +468,11 @@
                     if (state.mode === 'sell' && value === null) continue;
                     const entry = el('div'); entry.append(el('dt', label), el('dd', `${number(value)}${NBSP}${unit}`)); stats.append(entry);
                 } root.append(stats);
-                if (notes.why) root.append(note(...notes.why));
+                if (notes.why) root.append(result.quantity === 0 && result.limitedBy !== 'quantity' ? warn(notes.why) : note(...notes.why));
                 if (!result.selling && result.budget === null) root.append(note('예산을 정하지 않아 돈으로 수량을 줄이지 않았습니다.', 'No budget set, so quantities are not limited by money.'));
                 if (state.mode === 'sell') root.append(note('구매 원가를 모르므로 이익이 아닌 판매 금액만 표시합니다.', 'Only sale value is shown; profit requires a known acquisition cost.'));
             }
-            if (notes.full) root.append(note(...notes.full));
+            if (notes.full) root.append(warn(notes.full));
             root.append(note(...notes.source));
             root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 예산을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
             const actions = el('div', undefined, 'journey-links');

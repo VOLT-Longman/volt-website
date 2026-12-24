@@ -128,7 +128,7 @@ test('처음 골라 주는 곳은 실제로 버는 곳이고 1번 카드다. 자
     const order = async () => (await cards(page, 'buy').allTextContents()).map((text) => /ARC-L1|ARC-L4|Levski|SMCa-8/.exec(text)[0]);
     expect(await order()).toEqual(['ARC-L1', 'ARC-L4', 'Levski', 'SMCa-8']);
     await expect(cards(page, 'buy').first()).toHaveClass(/is-selected/);
-    await expect(cards(page, 'buy').nth(2).locator('.uex-candidate-old')).toHaveText('재고 없음');
+    await expect(cards(page, 'buy').nth(2).locator('.uex-candidate-old')).toHaveText('품절로 보고됨');
     await expect(cards(page, 'buy').nth(3).locator('.uex-candidate-old')).toHaveText('가격 기준보다 오래됨');
     // 파는 쪽: 더 비싸지만 가득 찬 곳은 뒤로 간다. 수량은 0 이 아니라 자료가 없다고 적는다.
     await expect(cards(page, 'sell').first()).toContainText('TDD - Area 18');
@@ -144,8 +144,8 @@ test('처음 골라 주는 곳은 실제로 버는 곳이고 1번 카드다. 자
     // 품절인 곳을 일부러 누르면 그대로 두고, 왜 0 인지 말한다.
     await cards(page, 'buy').filter({ hasText: 'Levski' }).locator('.uex-candidate-select').click();
     await same(page, 0, 0);
-    await expect(trip(page)).toContainText('이 구매처는 재고가 없다고 보고되었습니다');
-    await expect(page.locator('#profit-selection-status')).toHaveText('재고 없음');
+    await expect(trip(page)).toContainText('이 구매처는 품절로 보고되었습니다. 다른 구매처를 골라 주세요.');
+    await expect(page.locator('#profit-selection-status')).toHaveText('품절로 보고됨');
     await changeShip(page, 'C2 Hercules', 'c2-hercules');
     await expect(cards(page, 'buy').filter({ hasText: 'Levski' })).toHaveClass(/is-selected/);
     // 새로고침 뒤에도 누른 곳은 남고, 자동이던 판매처는 다시 고른다.
@@ -356,6 +356,8 @@ test('다른 무역 화면에서 바꾼 가격 기준이 플래너의 칸에도 
     await pick(page);
     await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: 7 }));
     await expect(page.locator('#journey-price-age')).toHaveValue('7');
+    await page.evaluate(() => window.VOLT_TRADE_ENGINE.state.set({ maxAgeDays: 9 })); // 목록에 없는 기간도 빈칸이 되지 않는다
+    await expect(page.locator('#journey-price-age option:checked')).toHaveText('9일 이내');
     // 5일 전 보고(6,000 · 재고 900)도 이제 기준 안이다: 696 × 2,500
     await same(page, 696, 1740000);
     await page.locator('#ledger-qty').focus();
@@ -364,4 +366,125 @@ test('다른 무역 화면에서 바꾼 가격 기준이 플래너의 칸에도 
     await expect(page.locator('#ledger-qty')).toHaveValue('696'); // 커서가 있는 칸은 건드리지 않는다
     await page.locator('#ledger-qty').blur();
     await same(page, 500, 750000);
+});
+
+// 예산 +10만에 누른 가게(ARC-L1)가 1번에서 4번 카드로 밀려 카드가 셋에서 넷이 된다.
+const SHUFFLE = (rows) => { const now = rows[0].at; return [...rows.filter((row) => row.t !== 4 && row.t !== 778 && row.t !== 85), ...[[2, 6900, 20], [3, 6500, 15], [4, 6950, 18]].map(([t, buy, stock]) => ({ c: LARANITE, box: ALL, t, buy, stock, sb: 3, at: now }))]; };
+
+test('휴대폰: 예산을 바꿔 가게 카드 수가 달라져도 누르던 단추는 손가락 밑에 그대로 있다', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
+    const page = await context.newPage();
+    await open(page, { change: SHUFFLE });
+    await pick(page);
+    await cards(page, 'buy').first().locator('.uex-candidate-select').tap(); // 1번을 직접 골라 둔다
+    const plus = page.locator('.journey-budget-quick button').first(), budget = page.locator('#journey-budget');
+    await plus.scrollIntoViewIfNeeded();
+    const at = await plus.boundingBox(), x = at.x + at.width / 2, y = at.y + at.height / 2;
+    const still = async () => expect(Math.abs((await plus.boundingBox()).y - at.y)).toBeLessThanOrEqual(1);
+    await page.touchscreen.tap(x, y);
+    await expect(budget).toHaveValue('100,000');
+    await expect(cards(page, 'buy')).toHaveCount(4);
+    await still();
+    await page.touchscreen.tap(x, y);
+    await expect(budget).toHaveValue('200,000');
+    await expect(cards(page, 'buy')).toHaveCount(3);
+    await still();
+    // 아이폰은 누른 단추에 초점을 주지 않는다. 그래도 계획은 제자리에 있다.
+    await page.evaluate(() => { document.activeElement.blur(); });
+    await budget.evaluate((input) => { input.value = '100000'; input.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(cards(page, 'buy')).toHaveCount(4);
+    await still();
+    await context.close();
+});
+
+test('가게를 고르거나 예산을 적어도 목록 위치와 초점은 그대로다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    const list = page.locator('#uex-results .uex-candidate-list').first(), last = cards(page, 'buy').last().locator('.uex-candidate-select');
+    await list.evaluate((node) => { node.style.maxHeight = '180px'; }); // 네 곳으로도 목록이 스크롤되게 한다
+    await page.addStyleTag({ content: '#uex-results .uex-candidate-list { max-height: 180px !important; overflow-y: auto !important; }' });
+    await last.focus();
+    const scrolled = await list.evaluate((node) => { node.scrollTop = node.scrollHeight; return node.scrollTop; });
+    expect(scrolled).toBeGreaterThan(50);
+    await last.press('Enter');
+    await expect(last).toHaveAttribute('aria-pressed', 'true');
+    await expect(last).toBeFocused();
+    expect(await list.evaluate((node) => node.scrollTop)).toBe(scrolled);
+    await page.locator('#journey-budget').fill('300000');
+    await expect(page.locator('#journey-budget')).toBeFocused();
+    expect(await list.evaluate((node) => node.scrollTop)).toBe(scrolled);
+});
+
+for (const [name, side] of [['파는 상점이 없는', 'buy'], ['사 주는 곳이 없는', 'sell']]) test(`${name} 상품은 총액을 적지 않는다: 필요 자금 0 이나 매출 0 이 아니라 자료에 없는 것이다`, async ({ page }) => {
+    await open(page, { change: (rows) => rows.filter((row) => !(side in row)) });
+    await page.locator('#uex-commodity-search').fill('Laranite');
+    await page.locator(`[data-commodity-id="${LARANITE}"]`).click();
+    await page.locator('#uex-refresh').click();
+    await expect(cards(page, side === 'buy' ? 'sell' : 'buy').first()).toBeVisible();
+    await expect(page.locator('.uex-summary-card:last-child strong')).toHaveText('자료에 없음');
+    for (const word of ['필요 자금', '필요 구매 자금', '예상 매출', '예상 판매 금액', '계산 수량']) await expect(page.locator('#uex-results')).not.toContainText(word);
+    await expect(trip(page)).toContainText('사는 값 또는 파는 값 자료가 없습니다.');
+});
+
+test('살 수 없을 때 막대의 단추와 안내는 그 까닭을 고칠 곳으로 보낸다: 품절 · 예산 부족', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    const bar = page.locator('#planner-quick-profit button'), toast = page.locator('#toast.visible');
+    // 품절인 곳: 다른 구매처로 보낸다.
+    await cards(page, 'buy').nth(2).locator('.uex-candidate-select').click();
+    await expect(trip(page).locator('.journey-note.is-warning')).toHaveText('이 구매처는 품절로 보고되었습니다. 다른 구매처를 골라 주세요.');
+    await expect(bar).toHaveText('다른 구매처 보기');
+    await page.locator('#ledger-add').click();
+    await expect(toast).toContainText('이 구매처는 품절로 보고되어 담을 양이 0\u00a0SCU입니다.');
+    await bar.click();
+    await expect(cards(page, 'buy').first().locator('.uex-candidate-select')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(bar).toHaveText('표에 추가');
+    // 예산이 1 SCU 값보다 적다: 예산 칸으로 보낸다.
+    await page.locator('#journey-budget').fill('5000');
+    await expect(trip(page).locator('.journey-note.is-warning')).toHaveText('예산이 1\u00a0SCU 값보다 적어 살 수 없습니다.');
+    await expect(bar).toHaveText('예산 고치기');
+    await page.locator('#ledger-add').click();
+    await expect(toast).toContainText('예산이 1\u00a0SCU 값보다 적어 담을 양이 0\u00a0SCU입니다.');
+    await bar.click();
+    await expect(page.locator('#journey-budget')).toBeFocused();
+});
+
+test('파는 곳이 하나뿐인데 품절이면 다른 구매처를 고르라고 하지 않는다', async ({ page }) => {
+    await open(page, { change: (rows) => rows.filter((row) => !row.buy || row.t === 778) });
+    await pick(page);
+    await expect(trip(page)).toContainText('이 상품을 파는 다른 곳은 자료에 없습니다.');
+    const bar = page.locator('#planner-quick-profit button');
+    await expect(bar).toHaveText('다른 상품 보기');
+    await bar.click();
+    await expect(page.locator('#uex-commodity-search')).toBeFocused();
+});
+
+test('손해 보는 조합은 계획이 있어도 경고가 보인다', async ({ page }) => {
+    await open(page, { change: (rows) => rows.map((row) => (row.sell ? { ...row, sell: 5000 } : row)) });
+    await pick(page);
+    await expect(page.locator('#uex-results .uex-warning', { hasText: '손실이 발생할 수 있습니다' })).toBeVisible();
+});
+
+for (const width of [320, 390, 720, 1440]) test(`${width}px: 이번 운송 계획의 금액은 숫자나 단위 한가운데서 끊기지 않는다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, { change: (rows) => rows.map((row) => (row.sell ? { ...row, sell: 88000 } : { ...row, stock: row.stock && 700 })) }); // 여덟 자리 금액
+    await pick(page);
+    await expect(page.locator('.journey-totals dd').nth(2)).toContainText('61,248,000');
+    const lines = await page.evaluate(() => [...document.querySelectorAll('.journey-totals dd')].map((node) => { const range = document.createRange(); range.selectNodeContents(node); return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size; }));
+    expect(lines).toEqual([1, 1, 1, 1]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+});
+
+test('추천 카드는 재고만 짧게 적고, 화물칸을 모르면 0 SCU 줄을 두지 않는다', async ({ page }) => {
+    await open(page, { ship: null });
+    await recommend(page);
+    const laranite = card(page, '라라나이트');
+    await expect(laranite).toContainText('보고된 재고');
+    await expect(laranite).not.toContainText('SCU 기준 예상 수익');
+    await expect(laranite).not.toContainText('받아 주는 양');
+    await expect(card(page, '금')).toContainText('보고된 재고자료에 없음');
+    await changeShip(page, 'C2', 'c2-hercules');
+    await expect(laranite).toContainText('500\u00a0SCU 기준 예상 수익');
+    await expect(laranite).toContainText('보고된 재고500\u00a0SCU');
 });

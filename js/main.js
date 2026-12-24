@@ -1647,6 +1647,7 @@
             // 내 함선이 화물칸 없는 함선(전투기 등)이면 플래너가 따라가지 않은 것뿐이다: 화면을 새로 열 때마다 내 함선이 바뀌지 않게 그대로 둔다.
             if (mine !== field.value && (listed || !shipById.has(mine))) window.VOLT_JOURNEY.transport(field.value, getShipDisplayName(shipById.get(field.value)));
         } else if (listed) selectPlannerShip(mine, true, { quiet: true });
+        window.VOLT_JOURNEY.renderBars?.(); // '이어서 보기' 띠는 함선 이름을 받기 전에 그려졌다
     }
     function clearPlannerShip() {
         plannerCargoConfig = '';

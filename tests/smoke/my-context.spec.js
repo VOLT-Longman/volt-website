@@ -134,6 +134,11 @@ test('화물칸이 없는 함선(전투기)을 내 함선으로 골라 두면, �
     await go(page, '#trade-planner');
     await expect(page.locator('#logistics-ship')).toHaveValue('c2-hercules');
     expect((await stored(page)).ship).toBe('gladius');
+    // 이 화면을 바로 열어도 '이어서 보기' 띠에 내 함선의 이름과 따로 쓰는 운송 함선이 나온다(띠는 함선 이름을 받기 전에 처음 그려진다).
+    await page.reload();
+    const selection = page.locator('#journey-trade .journey-selection');
+    await expect(selection.locator('strong')).toHaveText('이지스 글라디우스');
+    await expect(selection).toContainText('운송 함선: 크루세이더 C2 허큘리스');
     await go(page, '#ships');
     await expect(bar(page)).toContainText('글라디우스');
 });

@@ -31,8 +31,8 @@
     // 화면 문구(이 구역 전용). 정적 제목·설명은 js/i18n.js의 loadout.* 키를 쓴다.
     const TEXT = {
         ko: {
-            sharedNotice: '링크로 연 구성입니다.', sharedStock: '링크로 연 함선의 기본 장착입니다.', sharedKeep: '내 함선과 저장해 둔 구성은 그대로이고, 여기서 바꾼 내용은 저장해야 남습니다.', sharedSide: '링크로 연 구성',
-            sharedMine: '내 구성 {slot}입니다. 링크로 연 구성({other})을 보는 동안에는 여기서 바꾼 내용이 저장되지 않습니다.', sharedSave: '내 구성으로 저장', sharedDiscard: '내 구성 열기', sharedOpenShip: '내 함선 열기',
+            sharedNotice: '링크로 연 구성입니다.', sharedStock: '링크로 연 함선의 기본 장착입니다.', sharedKeep: '내 함선과 저장해 둔 구성은 그대로이고, 여기서 바꾼 내용은 저장해야 남습니다.', sharedSide: '링크로 연 구성', sharedGone: '링크의 함선이 지금 게임 자료에 없어 받은 구성을 열 수 없습니다.',
+            sharedMine: '내 구성 {slot}입니다. 링크로 연 구성({other})이 열려 있어 여기서 바꾼 내용은 저장되지 않습니다. 저장하려면 먼저 링크로 연 구성을 닫으세요.', sharedClose: '링크로 연 구성 닫기', sharedBack: '링크로 연 구성을 보고 있습니다.', sharedUndone: '덮어쓴 구성과 내 함선을 되돌렸습니다. 링크로 연 구성을 다시 보고 있습니다.', sharedStays: '내 함선은 계속 {ship}입니다.', sharedSave: '내 구성으로 저장', sharedDiscard: '내 구성 열기', sharedOpenShip: '내 함선 열기',
             sharedAsk: '{a}와 {b}에 모두 내 구성이 있습니다. 어느 쪽에 덮어쓸까요?', sharedOwn: '구성 {slot}({count}곳 변경됨)', sharedReplace: '구성 {slot}에 덮어쓰기', sharedCancel: '취소', sharedSaved: '내 구성으로 저장했습니다.', sharedAdded: '구성 {slot}에 저장했습니다. 전에 만든 구성 {other}는 그대로 있습니다.',
             sharedReplaced: '구성 {slot}에 덮어썼습니다.', sharedSame: '구성 {slot}에 이미 저장되어 있는 구성입니다.', sharedMyShip: '이제 이 함선이 내 함선입니다.',
             systemsMissing: '전력 분배·채광 모듈 효과 자료를 불러오지 못해 이 항목은 계산에서 빠집니다.', storeFail: '이 브라우저에 저장하지 못했습니다. 바꾼 내용은 지금 화면에서만 유지됩니다. 브라우저 저장 공간을 확인해 주세요.',
@@ -118,8 +118,8 @@
             tokens: { left: '왼쪽', right: '오른쪽', top: '위', bottom: '아래', front: '앞', rear: '뒤', back: '뒤', nose: '기수', wing: '날개', wingtip: '날개 끝', pilot: '파일럿', tail: '꼬리', center: '중앙', upper: '상부', lower: '하부', side: '측면', chin: '턱', remote: '원격', copilot: '부조종사', door: '문' },
         },
         en: {
-            sharedNotice: 'This build was opened from a link.', sharedStock: 'This is the ship\'s stock loadout, opened from a link.', sharedKeep: '"My ship" and your saved builds are unchanged, and changes made here are kept only if you save them.', sharedSide: 'From a link',
-            sharedMine: 'This is your own setup {slot}. While the build from the link is open ({other}), changes made here are not saved.', sharedSave: 'Save as my build', sharedDiscard: 'Open my build', sharedOpenShip: 'Open my ship',
+            sharedNotice: 'This build was opened from a link.', sharedStock: 'This is the ship\'s stock loadout, opened from a link.', sharedKeep: '"My ship" and your saved builds are unchanged, and changes made here are kept only if you save them.', sharedSide: 'From a link', sharedGone: 'The ship in this link is not in the current game data, so the build cannot be opened.',
+            sharedMine: 'This is your own setup {slot}. The build from the link ({other}) is still open, so changes made here are not saved. To save changes, close the build from the link first.', sharedClose: 'Close the build from the link', sharedBack: 'Showing the build from the link.', sharedUndone: 'Your build and "My ship" are back as they were. Showing the build from the link again.', sharedStays: '"My ship" is still the {ship}.', sharedSave: 'Save as my build', sharedDiscard: 'Open my build', sharedOpenShip: 'Open my ship',
             sharedAsk: '{a} and {b} both hold your own builds. Which one should be overwritten?', sharedOwn: 'Setup {slot} ({count} changed)', sharedReplace: 'Overwrite setup {slot}', sharedCancel: 'Cancel', sharedSaved: 'Saved as your build.', sharedAdded: 'Saved in setup {slot}. Your earlier setup {other} is untouched.',
             sharedReplaced: 'Overwrote setup {slot}.', sharedSame: 'Setup {slot} already holds this build.', sharedMyShip: 'This ship is now "My ship".',
             systemsMissing: 'Power allocation and mining module effect data could not be loaded, so they are left out.', storeFail: 'Couldn\'t save in this browser. Your changes stay only on this screen. Check your browser storage.',
@@ -395,15 +395,16 @@
             state.overrides = calc.sanitizeOverrides(ship, state.items, Object.fromEntries(Object.entries(stored).map(([path, id]) => [path, canonicalItem(id)])));
             state.off = cleanOff(off ?? (overrides === undefined ? readStored().off?.[cls] : {}) ?? {});
             state.operation = calc.sanitizeOperation(ship, state.items, state.overrides, operation ?? (overrides === undefined ? readStored().operation?.[cls] : {}), { off: state.off });
-            // A/B: 저장해 둔 것을 되살리고, 같은 함선에 구성을 불러올 때는 다른 쪽을 그대로 둔다.
-            // 받은 구성은 비어 있는 쪽에 놓아 저장해 둔 내 구성과 바로 견주게 한다(둘 다 차 있으면 보는 동안만 지금 쓰는 쪽을 가린다).
-            if (overrides === undefined || shared || (state.visiting && sameShip)) {
+            // A/B: 저장해 둔 것을 되살리고, 보고 있던 내 함선에 구성을 불러올 때는 다른 쪽을 그대로 둔다.
+            // 받은 구성과 다른 함선의 저장한 로드아웃은 비어 있는 쪽에 놓아 저장해 둔 내 구성과 바로 견주게 한다(받은 구성은 둘 다 차 있으면 보는 동안만 지금 쓰는 쪽을 가린다).
+            if (!sameShip || overrides === undefined || shared || state.visiting) {
                 const own = savedBuilds();
                 state.slot = overrides === undefined ? own.slot : own.free[0] || own.slot;
                 state.alt = own[flipSlot(state.slot)];
-                // 링크를 보던 중에 저장한 로드아웃을 불러왔는데 빈 쪽이 없으면 가려 둔 내 구성을 덮는다: 알리고, 되돌릴 수 있게 둔다.
+                // 저장한 로드아웃을 불러왔는데 빈 쪽이 없으면 보고 있지 않던 내 구성을 덮는다: 알리고, 되돌릴 수 있게 둔다.
                 if (!shared && overrides !== undefined && !own.free.length && buildKey(own[state.slot]) !== buildKey(state)) { covered = { slot: state.slot, build: own[state.slot], before: contextShip() }; state.history = [covered.build]; }
-            } else if (!sameShip) { state.slot = 'A'; state.alt = null; }
+            }
+            if (!shared) { state.sharedApplied = true; noteVisit(); clearShareParams(); } // 다른 것을 연 뒤에는 새로 고치거나 언어를 바꿔도 링크의 구성으로 돌아가지 않는다
             state.visiting = shared ? state.slot : ''; // 받은 구성을 놓은 쪽(A/B). 보는 중이 아니면 ''
             state.sharedAsk = false;
             writeStored();
@@ -497,13 +498,17 @@
                 }
                 return undefined;
             }
+            // 링크의 함선이 지금 게임 자료에 없다(예: 5.0 에서 빠진 발리스타 변형). 말없이 내 함선을 열면 그것을 받은 구성으로 알게 된다.
+            if (shared && !known(shared) && !state.sharedApplied) {
+                state.sharedApplied = true; noteVisit(); clearShareParams();
+                if (/^[a-z0-9_]+$/i.test(shared)) { state.goneNotified = shared; deps.showToast?.(text('sharedGone'), undefined, 8000); }
+            }
             const mine = state.visiting ? '' : contextShipToOpen(); // 받은 구성을 보다가 언어를 바꿔도 내 함선으로 넘어가지 않는다
             if (mine) return selectShip(mine);
             if (state.shipCls && known(state.shipCls)) { state.loading = false; draw(); return undefined; }
             if (stored.ship && known(stored.ship)) return selectShip(stored.ship);
-            // 마지막으로 보던 함선(또는 받은 주소의 함선)이 지금 게임 자료에 없으면 함선 고르기로 돌아가되, 이유를 한 번 알린다.
-            const missing = [shared, stored.ship].find((cls) => cls && /^[a-z0-9_]+$/i.test(cls) && !known(cls));
-            if (missing && state.goneNotified !== missing) { state.goneNotified = missing; deps.showToast?.(text('shipGone')); }
+            // 마지막으로 보던 함선이 지금 게임 자료에 없으면 함선 고르기로 돌아가되, 이유를 한 번 알린다(링크의 함선이 없다고 알렸으면 그것으로 충분하다).
+            if (/^[a-z0-9_]+$/i.test(stored.ship || '') && !known(stored.ship) && !state.goneNotified) { state.goneNotified = stored.ship; deps.showToast?.(text('shipGone')); }
         } catch (error) {
             console.warn('Loadout base load failed', error);
             state.error = text('loadFail');
@@ -1957,7 +1962,9 @@ ${section(text('cost'), `
             return `<div class="loadout-shared-notice" role="group" aria-labelledby="loadout-shared-ask"><p class="loadout-note" id="loadout-shared-ask">${esc(text('sharedAsk', { a, b }))}</p>${['A', 'B'].map((slot) => button('replace', text('sharedReplace', { slot }), undefined, slot)).join('')}${button('cancel', text('sharedCancel'), 'loadout-link')}</div>`;
         }
         const note = mine ? text('sharedMine', { slot: state.slot, other: state.visiting }) : `${text(isStock(state) ? 'sharedStock' : 'sharedNotice')} ${text('sharedKeep')}`;
-        return `<div class="loadout-shared-notice"><p class="loadout-note">${esc(note)}</p>${mine ? '' : button('save', text('sharedSave'), 'btn btn-primary')}${button('discard', text(sharedHome(own) === state.shipCls ? 'sharedDiscard' : 'sharedOpenShip'))}</div>`;
+        // 저장해 둔 구성도 내 함선도 없는 방문자에게는 열 '내 것'이 없다: 단추를 두면 기본 장착이 열리고 그 함선이 내 함선이 된다.
+        const discard = own.free.length === 2 && !contextShipCls() ? '' : button('discard', text(mine ? 'sharedClose' : sharedHome(own) === state.shipCls ? 'sharedDiscard' : 'sharedOpenShip'));
+        return `<div class="loadout-shared-notice"><p class="loadout-note">${esc(note)}</p>${mine ? '' : button('save', text('sharedSave'), 'btn btn-primary')}${discard}</div>`;
     }
     // 끝난 뒤의 알림. 그 일로 내 함선이 바뀌었으면 함께 적는다.
     function tellShared(message, before, action) {
@@ -1965,13 +1972,27 @@ ${section(text('cost'), `
         if (parts.length) deps.showToast?.(parts.join(' '), action, 8000);
     }
     // 내 구성을 덮었다고 알린다: 알림의 단추나 '직전 변경 취소'로 되돌린다.
-    function tellReplaced(slot, replaced, before) {
-        tellShared(text('sharedReplaced', { slot }), before, { label: text('cartRestore'), run: () => { if (state.history[state.history.length - 1] === replaced) root()?.querySelector('[data-loadout-undo]')?.click(); } });
+    function tellReplaced(slot, replaced, before, undo = () => {
+        root()?.querySelector('[data-loadout-undo]')?.click();
+        if (contextShip() !== before) deps.showToast?.(`${text('undone')} ${text('sharedStays', { ship: shipName(state.ship) })}`, undefined, 8000);
+    }) {
+        tellShared(text('sharedReplaced', { slot }), before, { label: text('cartRestore'), run: () => { if (state.history[state.history.length - 1] === replaced) undo(); } });
+    }
+    // 덮어쓰며 저장한 것을 알림의 단추로 되돌린다: 저장해 둔 구성(own)과 내 함선(before)이 저장하기 전으로 돌아가고, 링크로 연 구성(seen)을 다시 보여 준다.
+    function unsaveShared(own, seen, visit, before) {
+        const saved = { overrides: state.overrides, off: state.off, operation: state.operation }, now = { ...saved, slot: state.slot, alt: state.alt, history: state.history, redo: state.redo };
+        Object.assign(state, own[own.slot], { slot: own.slot, alt: own[flipSlot(own.slot)], history: [], redo: [] });
+        if (!writeStored()) { Object.assign(state, now); draw(); return; } // 저장하지 못했으면 그대로 둔다(안내는 writeStored 가 한다)
+        Object.assign(state, saved, seen);
+        noteVisit(visit);
+        window.VOLT_JOURNEY?.context?.set({ ship: before });
+        draw();
+        deps.showToast?.(text('sharedUndone'), undefined, 8000);
     }
     // 이 함선에 저장해 둔 내 구성 slot 을 연다.
     function openOwn(own, slot) {
         Object.assign(state, own[slot], { slot, alt: own[flipSlot(slot)], history: [], redo: [], visiting: '', sharedAsk: false });
-        closePicker(); writeStored(); draw(); loadPricesForChanged();
+        closePicker(); noteVisit(); writeStored(); draw(); loadPricesForChanged();
     }
     async function leaveShared() {
         const own = savedBuilds(), home = sharedHome(own), before = contextShip();
@@ -1987,13 +2008,13 @@ ${section(text('cost'), `
         if (same) { openOwn(own, same); tellShared(text('sharedSame', { slot: same }), before); }
         else if (!slot) { state.sharedAsk = true; draw(); root()?.querySelector('[data-loadout-shared-cancel]')?.focus({ preventScroll: true }); return; }
         else {
-            const seen = { slot: state.slot, alt: state.alt, visiting: state.visiting }, replaced = replace && own[replace];
+            const seen = { slot: state.slot, alt: state.alt, visiting: state.visiting }, visit = readVisit(), replaced = replace && own[replace];
             Object.assign(state, used.length ? { slot, alt: own[flipSlot(slot)] } : {}, { visiting: '', sharedAsk: false }); // 다른 쪽은 저장해 둔 그대로
             storeFailNotified = false;
             if (!writeStored()) { Object.assign(state, seen); draw(); return; } // 저장하지 못했으면 보던 그대로 둔다(안내는 writeStored 가 한다)
             if (replaced) { state.history = [replaced]; state.redo = []; } // 덮어쓴 구성은 '직전 변경 취소'로 되돌린다
             draw();
-            if (replaced) tellReplaced(slot, replaced, before);
+            if (replaced) tellReplaced(slot, replaced, before, () => unsaveShared(own, seen, visit, before));
             else tellShared(used.length ? text('sharedAdded', { slot, other: used[0] }) : text('sharedSaved'), before);
         }
         root()?.querySelector('[data-loadout-share]')?.focus({ preventScroll: true });
@@ -2372,7 +2393,7 @@ ${section(text('cost'), `
             state.alt = current; state.slot = abSlot; state.history = []; state.redo = [];
             state.overrides = calc.sanitizeOverrides(state.ship, state.items, next.overrides); state.off = cleanOff(next.off); state.operation = cleanOperation(next.operation);
             closePicker(); writeStored(); draw(); loadPricesForChanged();
-            deps.showToast?.(text(fresh ? 'abStarted' : 'abSwitched', { slot: abSlot }));
+            deps.showToast?.(text(fresh ? 'abStarted' : abSlot === state.visiting ? 'sharedBack' : 'abSwitched', { slot: abSlot }));
             root()?.querySelector(`[data-loadout-ab="${abSlot}"]`)?.focus({ preventScroll: true });
             return;
         }
@@ -2578,6 +2599,17 @@ ${section(text('cost'), `
         if (!key || !root()?.contains(event.target)) return;
         if (event.target.open) folds.add(key); else folds.delete(key);
     }, true);
+
+    // 링크는 새 탭에서 열린다. 그 탭에서 저장한 구성을 먼저 열어 둔 탭이 다음 저장 때 지우지 않게, 다른 탭이 저장하면 그 값을 따른다.
+    window.addEventListener('storage', (event) => {
+        if (event.key !== STORAGE_KEY || !event.newValue || !state.ship || state.loading) return;
+        if (!state.visiting) {
+            const own = savedBuilds(), other = own[flipSlot(own.slot)], key = (build) => (build ? buildKey(build) : '');
+            if (own.slot === state.slot && key(own[own.slot]) === key(state) && key(other) === key(state.alt)) return;
+            Object.assign(state, own[own.slot], { slot: own.slot, alt: other, history: [], redo: [] });
+        }
+        draw();
+    });
 
     // 로그인 확인이 끝나 손님 여부가 바뀌었으면 AI 단추의 '멤버 전용' 꼬리표를 맞춘다(바뀌지 않았으면 다시 그리지 않는다).
     function onAuthChange() {

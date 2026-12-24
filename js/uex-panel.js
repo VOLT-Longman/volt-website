@@ -388,7 +388,7 @@
         if (moreButton && currentUexModel) {
             const side = moreButton.getAttribute('data-uex-more');
             shownAllSides.add(side);
-            refreshUexModelForPlannerInputs();
+            refreshUexModelForPlannerInputs(false);
             document.querySelector(`#uex-results .uex-candidate-card[data-uex-side="${side}"]:nth-child(${PHONE_CANDIDATES + 1}) .uex-candidate-select`)?.focus();
             return;
         }
@@ -399,7 +399,9 @@
         if (side === 'buy') currentUexSelection.buyKey = key;
         if (side === 'sell') currentUexSelection.sellKey = key;
         currentUexModel = buildCurrentModel(currentUexModel.rawPrices, currentUexModel.commodity);
+        const keep = holdPlace();
         document.getElementById('uex-results').innerHTML = renderUexCandidateCards(currentUexModel);
+        keep();
         document.getElementById('uex-status').textContent = formatUexLastUpdated(currentUexModel);
         refreshProfitSelection();
     }
@@ -411,9 +413,9 @@
         const stale = renderUexStaleBanner(model);
         if (!model.buyOptions.length && !model.sellOptions.length) return `${stale}<div class="uex-empty">${escapeHtml(t('planner.uex.emptyCandidates', '현재 표시할 구매처·판매처 후보가 없습니다.'))}</div>`;
         const warning = model.bestBuy && model.bestSell && model.profitPerScu <= 0
-            ? `<p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.lossWarning', '현재 선택 조합은 수익이 없거나 손실이 발생할 수 있습니다.'))}</p>`
+            ? `<p class="uex-warning">${escapeHtml(t('planner.uex.lossWarning', '현재 선택 조합은 수익이 없거나 손실이 발생할 수 있습니다.'))}</p>`
             : '';
-        const estimate = model.cargoTarget > 0
+        const estimate = totalsKnown(model, 'sell')
             ? `<p class="uex-warning uex-capacity-estimate">${escapeHtml(t('planner.uex.quantityEstimate', '계산 수량 {usable}\u00a0SCU (화물칸 {cargo}\u00a0SCU, 보고된 재고와 예산 반영). 판매처가 몇 SCU까지 받아 주는지는 자료에 없습니다. 가격과 재고는 보고 시점의 참고값입니다.', { cargo: formatCount(model.cargoTarget), usable: formatCount(model.usableScu) }))}</p>`
             : '';
         return `
@@ -427,6 +429,11 @@
             </div>`;
     }
 
+    // 총액은 살 곳과 팔 곳이 다 있을 때만 적는다: 파는 상점이 없는 상품(퀀터늄 등)에 '필요 자금 0'이라고 적으면 공짜로 읽힌다. 이미 가진 상품을 팔 때는 판매 금액만 적는다.
+    function totalsKnown(model, side) {
+        return model.cargoTarget > 0 && (model.selling ? side === 'sell' && Boolean(model.bestSell) : Boolean(model.bestBuy && model.bestSell));
+    }
+
     function renderUexSummaryGrid(model) {
         const buyPrice = model.bestBuy ? `${formatCredits(model.bestBuy.price_buy)} / SCU` : t('planner.uex.noBuy', '구매처 후보 없음');
         const sellPrice = model.bestSell ? `${formatCredits(model.bestSell.price_sell)} / SCU` : t('planner.uex.noSell', '판매처 후보 없음');
@@ -437,8 +444,8 @@
                 : [`${formatCredits(model.profitPerScu)} / SCU`, `${t('planner.rec.rate', '예상 이익률')} ${formatPercent(model.profitRate)}`];
         return `<div class="uex-summary-grid">
             ${renderUexSummaryCard(t('planner.uex.summaryCommodity', '선택 상품'), model.commodityLabel, formatUexLastUpdated(model))}
-            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '선택한 구매처'), formatUexLocation(model.bestBuy), sized ? `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}` : buyPrice)}
-            ${renderUexSummaryCard(t('planner.uex.summarySell', '선택한 판매처'), formatUexLocation(model.bestSell), sized ? `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}` : sellPrice)}
+            ${renderUexSummaryCard(t('planner.uex.summaryBuy', '선택한 구매처'), formatUexLocation(model.bestBuy), totalsKnown(model, 'buy') ? `${buyPrice} · ${t('planner.uex.requiredFunds', '필요 자금 {amount}', { amount: formatCredits(model.purchaseCost) })}` : buyPrice)}
+            ${renderUexSummaryCard(t('planner.uex.summarySell', '선택한 판매처'), formatUexLocation(model.bestSell), totalsKnown(model, 'sell') ? `${sellPrice} · ${t('planner.uex.expectedRevenue', '예상 매출 {amount}', { amount: formatCredits(model.grossRevenue) })}` : sellPrice)}
             ${renderUexSummaryCard(t('planner.uex.summaryProfit', '예상 수익'), profit, rate)}
         </div>`;
     }
@@ -460,7 +467,7 @@
         const empty = filtered
             ? t('planner.uex.emptyFiltered', '선택한 필터 조건에 해당하는 후보가 없습니다.')
             : (isBuy ? t('planner.uex.emptyBuy', '현재 UEX 기준 구매처 후보가 없습니다.') : t('planner.uex.emptySell', '현재 UEX 기준 판매처 후보가 없습니다.'));
-        const summary = !(model.cargoTarget > 0) ? '' : isBuy
+        const summary = !totalsKnown(model, side) ? '' : isBuy
             ? t('planner.uex.buySummary', '계산 수량 {scu}\u00a0SCU 기준 필요 구매 자금: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.purchaseCost) })
             : t('planner.uex.sellSummary', '계산 수량 {scu}\u00a0SCU 기준 예상 판매 금액: {amount}', { scu: formatCount(model.usableScu), amount: formatCredits(model.grossRevenue) });
         // 8곳까지 보여 준다. 휴대폰에서는 먼저 3곳만 보여 주고 나머지는 '더 보기'로 편다.
@@ -749,7 +756,7 @@
     }
 
     function renderRecommendedCommodityCard(model) {
-        const projectedScu = model.usableScu;
+        const stock = model.stockScu === null ? t('planner.uex.noData', '자료에 없음') : `${formatCount(model.stockScu)}\u00a0SCU`;
         return `<article class="uex-recommend-card">
             <div>
                 <strong>${escapeHtml(model.commodityLabel)}</strong>
@@ -759,10 +766,10 @@
             <dl>
                 <div><dt>${escapeHtml(t('planner.rec.rate', '예상 이익률'))}</dt><dd>${escapeHtml(formatPercent(model.profitRate))}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.profitPerScu', 'SCU당 예상 수익'))}</dt><dd>${escapeHtml(formatCredits(model.profitPerScu))}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu}\u00a0SCU 기준 예상 수익', { scu: formatCount(projectedScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>
+                ${model.cargoTarget > 0 ? `<div><dt>${escapeHtml(t('planner.rec.projectedProfit', '{scu}\u00a0SCU 기준 예상 수익', { scu: formatCount(model.usableScu) }))}</dt><dd>${escapeHtml(formatCredits(model.estimatedProfit))}</dd></div>` : ''}
                 <div><dt>${escapeHtml(t('planner.rec.buy', '구매처'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestBuy))} ${renderUexLocBadge(model.bestBuy)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.sell', '판매처'))}</dt><dd>${escapeHtml(formatUexLocation(model.bestSell))} ${renderUexLocBadge(model.bestSell)}</dd></div>
-                <div><dt>${escapeHtml(t('planner.rec.availableQty', '거래 가능 수량'))}</dt><dd>${escapeHtml(formatUexQuantity(model.bestBuy, 'buy') || '-')} / ${escapeHtml(formatUexQuantity(model.bestSell, 'sell') || '-')}</dd></div>
+                <div><dt>${escapeHtml(t('planner.rec.stock', '보고된 재고'))}</dt><dd>${escapeHtml(stock)}</dd></div>
                 <div><dt>${escapeHtml(t('planner.rec.updated', '최근 갱신'))}</dt><dd>${escapeHtml(formatUexLastUpdated(model, 'time'))}</dd></div>
             </dl>
             <button class="btn btn-secondary" type="button" data-recommended-commodity-id="${escapeHtml(String(model.commodityId))}">${escapeHtml(t('planner.rec.select', '이 상품 선택'))}</button>
@@ -793,7 +800,7 @@
 
     // 재고 0 인 구매처 · 가득 찼다고 보고된 판매처의 표시.
     function blockedLabel(side) {
-        return side === 'buy' ? t('planner.uex.soldOut', '재고 없음') : t('planner.uex.sellFull', '가득 찼다고 보고됨');
+        return side === 'buy' ? t('planner.uex.soldOut', '품절로 보고됨') : t('planner.uex.sellFull', '가득 찼다고 보고됨');
     }
 
     // 구매처는 보고된 재고를 적는다. 판매처의 UEX scu_sell 은 '받아 주는 양'이 아니라서(docs/uex-endpoints.md) 숫자 대신 자료가 없다고 적는다.
@@ -805,7 +812,29 @@
         return value === null ? '' : t('planner.uex.inventory', '재고 {count}', { count: formatCount(value) });
     }
 
-    function refreshUexModelForPlannerInputs() {
+    // 카드를 다시 그려도 보던 자리를 지킨다: 목록 스크롤 · 초점 · 화면 위치. 휴대폰에서는 카드가 하나 늘거나 줄면 그 아래가 통째로 움직여, 누르던 예산 칸과 단추가 손가락 밑에서 달아난다.
+    function holdPlace() {
+        const results = document.getElementById('uex-results'), active = document.activeElement;
+        const topOf = (el) => { const box = el && el !== document.body ? el.getBoundingClientRect() : null; return box && box.bottom > 0 && box.top < window.innerHeight ? box.top : null; };
+        const card = results?.contains(active) ? active.closest('.uex-candidate-card') : null;
+        // 누르던 것이 화면에 있으면 그것을, 없으면(아이폰은 누른 단추에 초점을 주지 않는다) 이번 운송 계획을 붙들어 둔다.
+        const anchor = card || [results?.contains(active) ? null : active, document.getElementById('journey-trade-plan')].find((el) => topOf(el) !== null);
+        const top = topOf(anchor), lists = [...document.querySelectorAll('#uex-results .uex-candidate-list')].map((list) => list.scrollTop);
+        return () => {
+            document.querySelectorAll('#uex-results .uex-candidate-list').forEach((list, index) => { list.scrollTop = lists[index] || 0; });
+            const now = card ? [...results.querySelectorAll('.uex-candidate-card')].find((next) => next.dataset.uexKey === card.dataset.uexKey && next.dataset.uexSide === card.dataset.uexSide) : anchor;
+            if (card) now?.querySelector('.uex-candidate-select')?.focus({ preventScroll: true });
+            const moved = now && top !== null ? now.getBoundingClientRect().top - top : 0;
+            if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
+        };
+    }
+
+    function refreshUexModelForPlannerInputs(hold = true) {
+        const keep = hold ? holdPlace() : null;
+        redrawForPlannerInputs();
+        keep?.();
+    }
+    function redrawForPlannerInputs() {
         if (recommended.length) drawRecommendedCommodities(document.getElementById('uex-recommend-status'), document.getElementById('uex-recommend-results'));
         if (!currentUexModel?.rawPrices) return;
         currentUexModel = buildCurrentModel(currentUexModel.rawPrices, currentUexModel.commodity);
@@ -861,7 +890,7 @@
             return true;
         },
         formatLocation: formatUexLocation,
-        refreshForPlannerInputs: refreshUexModelForPlannerInputs,
+        refreshForPlannerInputs: () => refreshUexModelForPlannerInputs(),
         // 언어 토글 시 행성계 칩 라벨 재번역(모델이 있을 때만).
         onLanguageChange: () => { refreshUexModelForPlannerInputs(); if (currentUexModel) renderUexSystemChips(currentUexModel); refreshProfitSelection(); refreshStatusForLanguage(); refreshCommodityLabels(); },
     };

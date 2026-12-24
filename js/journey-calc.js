@@ -41,12 +41,13 @@
         return { ...result, status: 'ok', quantity, limitedBy, cost, revenue, profit: selling ? null : round(revenue - cost), reportAt: Math.min(Number(sell.date_modified), selling ? Infinity : Number(buy.date_modified)) };
     }
     // 이번 운송 계획(js/journey-ui.js)과 VOLT AI 검토(functions/_shared/ai-journey.js)가 같은 말을 하도록 함께 쓰는 문장 [한국어, 영어].
-    // 무역 경로(js/routes.js)의 whyStock · whyBudget · destFull · destUnknown 과 같은 말이다. format 은 숫자를 그 화면의 꼴로 적는 함수다.
+    // 무역 경로(js/routes.js)의 whyStock · whyBudget · destFull · destUnknown 과 같은 말이다. format 은 숫자를 그 화면의 꼴로 적는 함수, others 는 이 상품을 파는 다른 곳의 수다(모르면 null).
     // 여기서는 상자 크기를 맞춰 보지 않으므로 무역 경로의 '화물칸이 꽉 찰 만큼 실었습니다'(whyHold)는 쓰지 않는다: 큰 상자만 파는 곳에서는 덜 실리거나 못 싣는다.
-    function tradeNotes(result, format) {
+    function tradeNotes(result, format, others = null) {
         const scu = value => `${format(value)}\u00a0SCU`, n = scu(result.quantity), none = result.quantity === 0;
         const why = {
-            stock: none ? ['이 구매처는 재고가 없다고 보고되었습니다. 다른 구매처를 골라 주세요.', 'This buy place is reported out of stock. Choose another one.']
+            stock: none ? (others === 0 ? ['이 구매처는 품절로 보고되었습니다. 이 상품을 파는 다른 곳은 자료에 없습니다.', 'This buy place is reported sold out. The data lists no other place that sells this commodity.']
+                : ['이 구매처는 품절로 보고되었습니다. 다른 구매처를 골라 주세요.', 'This buy place is reported sold out. Choose another one.'])
                 : [`보고된 재고가 ${n}뿐이라 그만큼만 삽니다.`, `Reported stock is only ${n}, so that is all you buy.`],
             budget: none ? ['예산이 1\u00a0SCU 값보다 적어 살 수 없습니다.', 'Your budget does not cover 1\u00a0SCU.']
                 : [`예산으로 ${n}까지 매입할 수 있습니다.`, `Your budget covers up to ${n}.`],

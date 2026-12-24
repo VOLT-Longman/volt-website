@@ -62,9 +62,12 @@ test('E04·N32: 헐 C의 방(Room) 안 부품은 제 종류 패널에 놓이고,
     expect(power.height).toBeLessThan(shield.height - 100);
 });
 
+// 가격이 도착하면 화면을 다시 그려 요소가 새것으로 바뀐다. 요소를 찾아 둔 뒤에 재면 떨어져 나간 옛 요소를 재어 0 이 나오므로, 찾기와 재기를 한 번에 한다.
+const boxes = (page, selector) => page.evaluate((css) => [...document.querySelectorAll(css)].map((el) => { const { x, y, width, height, top, bottom } = el.getBoundingClientRect(); return { x, y, width, height, top, bottom, page: top + window.scrollY }; }), selector);
+const box = async (page, selector) => (await boxes(page, selector))[0];
 // 교체 시트에서 위쪽 이름 줄과 아래쪽 개수 줄 사이에 온전히 보이는 후보 카드 수
-const fullCards = (page) => page.locator('.loadout-optrows tr').evaluateAll((list) => {
-    const title = document.querySelector('.loadout-swap .loadout-picker-title').getBoundingClientRect();
+const fullCards = (page) => page.evaluate(() => {
+    const list = [...document.querySelectorAll('.loadout-optrows tr')], title = document.querySelector('.loadout-swap .loadout-picker-title').getBoundingClientRect();
     const count = document.querySelector('.loadout-swap .loadout-picker-count').getBoundingClientRect();
     return list.filter((row) => { const box = row.getBoundingClientRect(); return box.top >= title.bottom - 1 && box.bottom <= count.top + 1; }).length;
 });
@@ -80,8 +83,7 @@ test.describe('휴대폰 390px', () => {
             await page.locator(`.loadout-group.is-${group} .loadout-slot:not(.is-parent) [data-loadout-open]`).first().click();
             await expect(page.locator('.loadout-picker.loadout-swap')).toBeVisible();
             expect(await fullCards(page)).toBeGreaterThanOrEqual(3);
-            const search = await page.locator('#loadout-picker-search').boundingBox();
-            const sort = await page.locator('#loadout-picker-sort').boundingBox();
+            const [search] = await boxes(page, '#loadout-picker-search'), [sort] = await boxes(page, '#loadout-picker-sort');
             // 같은 줄: 두 칸의 세로 가운데가 서로의 높이 안에 든다(칸 높이는 조금 달라도 된다).
             expect(Math.abs((search.y + search.height / 2) - (sort.y + sort.height / 2))).toBeLessThan(Math.min(search.height, sort.height) / 2);
             expect(search.width).toBeGreaterThan(120);
@@ -93,10 +95,10 @@ test.describe('휴대폰 390px', () => {
 
     test('E08: 전력 칸은 40px 이상, − / + 단추는 44px 이상이다', async ({ page }) => {
         await loadShip(page, 'aegs_gladius', 'gladius');
-        const sizes = await page.locator('.loadout-power-pips > button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
+        const sizes = (await boxes(page, '.loadout-power-pips > button')).map((pip) => pip.height);
         expect(sizes.length).toBeGreaterThan(5);
         expect(Math.min(...sizes)).toBeGreaterThanOrEqual(40);
-        const steps = await page.locator('.loadout-power-adjust button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().height));
+        const steps = (await boxes(page, '.loadout-power-adjust button')).map((step) => step.height);
         expect(Math.min(...steps)).toBeGreaterThanOrEqual(44);
     });
 
@@ -104,8 +106,7 @@ test.describe('휴대폰 390px', () => {
         await loadShip(page, 'aegs_gladius', 'gladius');
         await expandEquipment(page);
         for (const id of ['loadout-compact', 'loadout-changed-only']) {
-            const box = await page.locator(`label:has(#${id})`).boundingBox();
-            expect(box.height).toBeGreaterThanOrEqual(40);
+            expect((await box(page, `label:has(#${id})`)).height).toBeGreaterThanOrEqual(40);
         }
         const sources = page.locator('#loadout-sources');
         if (!(await sources.evaluate((node) => node.open))) await sources.locator('summary').click();
@@ -131,7 +132,7 @@ test.describe('휴대폰 390px', () => {
 
     test('E02·N05·E06: 장비 패널은 접힌 채 탭 줄 바로 아래에 오고, 탭을 누르면 내용이 바로 아래에 나온다', async ({ page }) => {
         await loadShip(page, 'aegs_gladius', 'gladius');
-        const top = (selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+        const top = async (selector) => (await box(page, selector)).page;
         // 순서: 탭 줄 → 장비 목록 → 구성 작업 → 전력 분배
         const tabs = await top('.loadout-tabs');
         const slots = await top('.loadout-slots');
@@ -189,18 +190,19 @@ test.describe('휴대폰 390px', () => {
         const rows = page.locator('.loadout-optrows tr');
         expect(await rows.count()).toBeGreaterThan(8);
         // 후보 한 장: 전에는 197px 이상이었다. 이름·판매처 + 장착 단추, 그 아래 핵심 수치 두 개.
-        expect((await rows.first().boundingBox()).height).toBeLessThan(125);
+        expect((await box(page, '.loadout-optrows tr')).height).toBeLessThan(125);
         await expect(rows.first().locator('.loadout-cmp-cell:visible')).toHaveCount(2);
         // 열자마자(스크롤 전) 후보가 석 장 이상 온전히 보인다.
         expect(await fullCards(page)).toBeGreaterThanOrEqual(3);
         // 검색과 정렬은 한 줄에 놓인다.
-        const search = await page.locator('#loadout-picker-search').boundingBox();
-        const sort = await page.locator('#loadout-picker-sort').boundingBox();
+        const search = await box(page, '#loadout-picker-search'), sort = await box(page, '#loadout-picker-sort');
         expect(Math.abs(search.y - sort.y)).toBeLessThan(4);
         // 옵션 안의 선택 줄도 손가락으로 누를 만한 높이(44px)다.
         await page.locator('.loadout-picker-baseline > summary').click();
         // 시트 안 레이아웃은 소수점 높이(예: 43.99997px)가 나올 수 있어 0.01px 이내 반올림 오차는 같은 44px로 본다.
-        for (const label of await page.locator('.loadout-picker-baseline label').all()) expect((await label.boundingBox()).height).toBeGreaterThanOrEqual(44 - 0.01);
+        const labels = await boxes(page, '.loadout-picker-baseline label');
+        expect(labels.length).toBeGreaterThan(0);
+        for (const label of labels) expect(label.height).toBeGreaterThanOrEqual(44 - 0.01);
         await page.locator('.loadout-picker-baseline > summary').click();
         // 시트가 스크롤 주인이다: 내리면 이름·닫기와 개수 줄만 남고 목록이 화면 대부분을 쓴다.
         expect(await sheet.evaluate((el) => el.scrollHeight > el.clientHeight + 200)).toBe(true);

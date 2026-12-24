@@ -61,7 +61,8 @@ test('the trip sentences name the real limit, warn about a full shop and say wha
     const [buy, sell] = priceRows(), say = (purchase, sale, choices) => calc.tradeNotes(calc.trade(purchase, sale, choices), String);
     const open = { capacity: 8, quantity: null, budget: null };
     assert.match(say(buy, sell, open).why[0], /^보고된 재고가 7\u00a0SCU뿐이라/); assert.match(say(buy, sell, open).why[1], /^Reported stock is only 7\u00a0SCU/);
-    assert.match(say({ ...buy, scu_buy: 0 }, sell, open).why[0], /재고가 없다고 보고되었습니다/);
+    assert.match(say({ ...buy, scu_buy: 0 }, sell, open).why[0], /품절로 보고되었습니다\. 다른 구매처를/);
+    assert.match(calc.tradeNotes(calc.trade({ ...buy, scu_buy: 0 }, sell, open), String, 0).why[0], /파는 다른 곳은 자료에 없습니다/);
     assert.match(say(buy, sell, { ...open, budget: 500 }).why[0], /^예산으로 5\u00a0SCU까지/); assert.match(say(buy, sell, { ...open, budget: 50 }).why[0], /^예산이 1\u00a0SCU 값보다 적어/);
     assert.match(say(buy, sell, { ...open, quantity: 3 }).why[0], /^'운송할 양' 칸의 3\u00a0SCU로 계산했습니다/);
     // The boxes sold there are not compared, so "the hold is full" is never said: only that the hold size was used.

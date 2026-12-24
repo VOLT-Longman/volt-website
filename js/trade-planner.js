@@ -204,16 +204,18 @@
         return zero || t('ledger.selectionReady', '추가 가능');
     }
 
-    // 자동 수량이 0 인 까닭. 0 aUEC 만 보이면 이익이 없는 거래로 읽힌다.
+    // 자동 수량이 0 인 까닭('stock' 품절 · 'budget' 예산 부족). 0 aUEC 만 보이면 이익이 없는 거래로 읽힌다.
+    function zeroCause(model, qty) {
+        return !model || qtyTyped || qty > 0 || model.usableScu > 0 || !['stock', 'budget'].includes(model.limitedBy) ? '' : model.limitedBy;
+    }
     function zeroReason(model, qty) {
-        if (!model || qtyTyped || qty > 0 || model.usableScu > 0) return '';
-        return { stock: t('planner.uex.soldOut', '재고 없음'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[model.limitedBy] || '';
+        return { stock: t('planner.uex.soldOut', '품절로 보고됨'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[zeroCause(model, qty)] || '';
     }
 
     // 보고된 재고보다 많이 적으면 그렇다고 적는다. 재고를 모르거나(null) 이미 가진 상품을 팔 때는 견주지 않는다.
     function stockWarning(stock, qty) {
         if (stock === null || stock === undefined || qty <= stock) return '';
-        return stock > 0 ? t('ledger.stockWarning', '재고 {limit}\u00a0SCU보다 많음', { limit: formatCount(stock) }) : t('planner.uex.soldOut', '재고 없음');
+        return stock > 0 ? t('ledger.stockWarning', '재고 {limit}\u00a0SCU보다 많음', { limit: formatCount(stock) }) : t('planner.uex.soldOut', '품절로 보고됨');
     }
 
     function updateQuantityLimit() {
@@ -258,6 +260,7 @@
         setText('profit-selected-sell-detail', ready ? `${formatCredits(Number(model.bestSell.price_sell) || 0)} / SCU` : '');
     }
 
+    const OTHER_BUY_PLACE = '#uex-results .uex-candidate-select[data-uex-side="buy"][aria-pressed="false"]';
     function renderSelectionProfit(model, ready, qty) {
         const profitEl = document.getElementById('profit-selected-profit');
         const detailEl = document.getElementById('profit-selected-profit-detail');
@@ -289,9 +292,15 @@
                 value.textContent = profitEl.textContent;
                 value.className = profitEl.className;
                 const action = quick.querySelector('button');
-                action.dataset.action = blocked ? 'logistics-cargo' : overloaded || !qty ? 'ledger-qty' : 'add';
-                action.textContent = blocked ? (ko ? '화물칸 입력' : 'Set capacity')
-                    : overloaded || !qty ? (ko ? '수량 설정' : 'Set quantity') : (ko ? '표에 추가' : 'Add to ledger');
+                // 막힌 까닭을 고칠 수 있는 곳으로 보낸다. 품절인데 파는 곳이 하나뿐이면 다른 상품을 고르는 수밖에 없다.
+                const cause = blocked ? 'cargo' : zeroCause(model, qty) || (overloaded || !qty ? 'quantity' : 'add');
+                [action.dataset.action, action.textContent] = {
+                    cargo: ['#logistics-cargo', ko ? '화물칸 입력' : 'Set capacity'],
+                    stock: model.buyOptions.length > 1 ? [OTHER_BUY_PLACE, ko ? '다른 구매처 보기' : 'Other places'] : ['#uex-commodity-search', ko ? '다른 상품 보기' : 'Other goods'],
+                    budget: ['#journey-budget', ko ? '예산 고치기' : 'Change budget'],
+                    quantity: ['#ledger-qty', ko ? '수량 설정' : 'Set quantity'],
+                    add: ['add', ko ? '표에 추가' : 'Add to ledger'],
+                }[cause];
             }
         }
         if (detailEl) {
@@ -317,7 +326,10 @@
         const qtyInput = document.getElementById('ledger-qty');
         const qtyCheck = parseLedgerQty(qtyInput && qtyInput.value);
         if (!qtyCheck.ok) {
-            showToast(qtyErrorMessage(qtyCheck.reason));
+            const cause = zeroCause(model, 0);
+            showToast(cause === 'stock' ? t('ledger.errSoldOut', '이 구매처는 품절로 보고되어 담을 양이 0\u00a0SCU입니다. 다른 구매처를 고르거나 수량을 직접 적어 주세요.')
+                : cause === 'budget' ? t('ledger.errBudgetShort', '예산이 1\u00a0SCU 값보다 적어 담을 양이 0\u00a0SCU입니다. 예산을 고치거나 수량을 직접 적어 주세요.')
+                    : qtyErrorMessage(qtyCheck.reason));
             return;
         }
         const qty = qtyCheck.qty;
@@ -525,7 +537,7 @@
     // 표 안에서 수량을 바로 고친다. 값은 change(입력을 마쳤을 때)에 반영한다.
     function renderQtyField(it) {
         const overStock = stockWarning(it.stock, it.qty);
-        return `<input class="ledger-qty-edit" type="number" min="1" max="${MAX_LEDGER_QTY}" step="1" inputmode="numeric" value="${escapeHtml(String(it.qty))}" data-ledger-qty="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.qtyLabel', '수량 (SCU)'))}">\u00a0SCU${overStock ? `<small>${escapeHtml(overStock)}</small>` : ''}`;
+        return `<input class="ledger-qty-edit" type="number" min="1" max="${MAX_LEDGER_QTY}" step="1" inputmode="numeric" value="${escapeHtml(String(it.qty))}" data-ledger-qty="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.qtyLabel', '수량 (SCU)'))}">\u00a0SCU${overStock ? `<small class="ledger-over-stock">${escapeHtml(overStock)}</small>` : ''}`;
     }
 
     function changeItemQty(id, rawValue) {
@@ -563,7 +575,7 @@
         document.querySelector('#planner-quick-profit button')?.addEventListener('click', (event) => {
             const action = event.currentTarget.dataset.action;
             if (action === 'add') return addFromUex();
-            const field = document.getElementById(action);
+            const field = document.querySelector(action);
             field?.scrollIntoView({ block: 'center' });
             field?.focus({ preventScroll: true });
         });
