@@ -54,6 +54,9 @@
 .market-app .market-btn:disabled { opacity: 0.5; cursor: default; }
 .market-app .market-link { color: var(--color-text-primary); text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.3); text-underline-offset: 3px; }
 .market-app .market-link.is-strong { font-weight: 650; }
+/* 표 안의 이름 · 거래소 링크: 마우스 화면에서는 밑줄을 줄에 올리거나 키보드 초점일 때만 보인다(아래 hover 묶음).
+   손가락 화면에는 올리는 동작이 없으므로 옅은 밑줄을 그대로 둔다(눌린다는 표시). */
+.market-app .market-table .market-link:focus-visible { text-decoration-color: var(--line-3); }
 .market-app a:focus-visible,
 .market-app button:focus-visible,
 .market-app input:focus-visible,
@@ -110,10 +113,10 @@
 
 .market-app .market-assume { font-size: 13px; color: var(--color-text-secondary); }
 .market-app .market-assume summary { min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; cursor: pointer; color: var(--color-text-primary); }
-/* 접는 구역 표시는 무역 화면 어디서나 같은 모양(＋ / −)이다. */
+/* 접는 구역 표시는 무역 화면 어디서나 같은 모양(꺾쇠: 닫히면 오른쪽, 열리면 아래)이다. */
 .market-app .market-assume summary::-webkit-details-marker { display: none; }
-.market-app .market-assume summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--mk-line); border-radius: 6px; color: var(--text-2); font-weight: 400; }
-.market-app .market-assume[open] summary::before { content: "−"; }
+.market-app .market-assume summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; }
+.market-app .market-assume[open] summary::before { transform: rotate(45deg); }
 .market-app .market-assume ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.6; }
 
 .market-app .market-figure { margin: 0; display: grid; gap: 6px; }
@@ -142,6 +145,9 @@
 @media (hover: hover) {
     .market-app .market-table tbody tr:hover { background: var(--mk-card-2); }
     .market-app .market-table tbody tr.market-historyrow:hover { background: transparent; }
+    .market-app .market-table .market-link { text-decoration-color: transparent; }
+    .market-app .market-table .market-link:focus-visible { text-decoration-color: var(--line-3); }
+    .market-app .market-table tbody tr:hover .market-link { text-decoration-color: var(--line-3); }
     .market-app .market-link:hover { text-decoration-color: var(--volt-orange); }
     .market-app .market-btn:hover:not(:disabled) { border-color: var(--volt-orange); }
     .market-app .market-chip:hover { border-color: var(--color-border-hover); }
@@ -191,6 +197,19 @@
     .market-app .market-chart { height: 180px; }
 }
 .market-app .market-table .market-place-link { display: flex; flex-direction: column; justify-content: center; min-height: 44px; width: 100%; box-sizing: border-box; }
+/* 상품 시세 표(넓은 화면): 한 칸 네 줄을 두 줄로 묶는다 — 보고 시각 · 가격이 한 줄, 위치 · 거래소가 한 줄. 가격과 거래소 이름은 칸 오른쪽 끝에 맞춘다. */
+@media (min-width: 901px) {
+    #market-app .market-table[data-sort-source="market-prices"] td:is(:nth-child(2), :nth-child(3)) .market-cell { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 var(--space-2); }
+    #market-app .market-table[data-sort-source="market-prices"] td:is(:nth-child(2), :nth-child(3)) .market-cell > small { order: -1; margin: 0; }
+    #market-app .market-table[data-sort-source="market-prices"] .market-where { flex: 0 0 100%; min-width: 0; }
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link { flex-flow: row-reverse wrap; justify-content: flex-start; align-items: baseline; align-content: center; gap: 0 var(--space-2); }
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link > small { margin: 0; }
+}
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+    /* 줄은 낮추되 누르는 자리는 글자보다 넓게(위아래 6px 씩 더) 둔다. */
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link { position: relative; min-height: 0; }
+    #market-app .market-table[data-sort-source="market-prices"] .market-place-link::after { content: ""; position: absolute; inset: -6px 0; }
+}
 
 /* ==========================================================================
    2단계(2026-12): 내 함선 · 예산 첫 줄, 조건 칩 줄, 휴대폰 시세 카드 (docs/design-system.md 7장)

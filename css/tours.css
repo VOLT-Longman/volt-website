@@ -37,8 +37,8 @@
 /* 접는 구역 표시는 무역 화면 어디서나 같은 모양(＋ / −)이다. */
 .tours-app :is(.tours-times, .tours-assume) > summary { list-style: none; }
 .tours-app :is(.tours-times, .tours-assume) > summary::-webkit-details-marker { display: none; }
-.tours-app :is(.tours-times, .tours-assume) > summary::before { content: "+"; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid var(--to-line); border-radius: 6px; color: var(--text-2); font-weight: 400; }
-.tours-app :is(.tours-times, .tours-assume)[open] > summary::before { content: "−"; }
+.tours-app :is(.tours-times, .tours-assume) > summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; }
+.tours-app :is(.tours-times, .tours-assume)[open] > summary::before { transform: rotate(45deg); }
 .tours-app .tours-times .tours-grid { margin: 10px 0; }
 .tours-app .tours-switch { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--to-line); border-radius: var(--radius-sm); overflow: hidden; }
 .tours-app .tours-switch-btn { min-height: 44px; padding: 6px 10px; border: 0; background: transparent; color: var(--color-text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

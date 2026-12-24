@@ -2,8 +2,9 @@ const { test, expect } = require('@playwright/test');
 const { SHIPS_ALL, SHIPS_CARDS, mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 
 // 카드 액션 버튼(무역 플래너에서 사용 / 비교 추가)의 공통 높이 계약:
-// 두 버튼을 .ship-card-actions로 감싸고 --ship-card-action-height(48px)로 고정.
-// 버튼 유무·설명 길이·뷰포트와 무관하게 각 버튼 높이는 항상 48px.
+// 두 버튼을 .ship-card-actions로 감싸고 --ship-card-action-height 로 고정한다.
+// 마우스로 쓰는 넓은 화면(769px 이상)은 36px 의 조용한 글자 단추, 좁은 화면과 손가락 화면은 48px.
+// 버튼 유무·설명 길이와 무관하게 한 화면 안에서는 모든 버튼 높이가 같다.
 async function actionHeights(page) {
     return page.$$eval('.ship-card-actions .ship-compare-toggle, .ship-card-actions .ship-planner-toggle',
         (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
@@ -32,15 +33,15 @@ async function auditCardHeaders(page) {
     }, []));
 }
 
-test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
-    test('데스크톱: 모든 플래너·비교 버튼 높이 = 48px', async ({ page }) => {
+test.describe('카드 액션 버튼 높이 계약 (데스크톱 36px · 휴대폰 48px)', () => {
+    test('데스크톱: 모든 플래너·비교 버튼 높이 = 36px', async ({ page }) => {
         const errors = trackConsoleErrors(page);
         await mockApi(page);
         await gotoSection(page, '#ships');
         await page.waitForSelector('.ship-card-actions .ship-compare-toggle');
         const heights = await actionHeights(page);
         expect(heights.length).toBeGreaterThan(0);
-        expect(heights.every((h) => h === 48)).toBe(true);
+        expect(heights.every((h) => h === 36)).toBe(true);
         // 두 버튼이 함께 있는 카드에서 플래너=비교 높이 동일
         const pair = await page.$$eval('.ship-card-actions', (conts) => {
             for (const c of conts) {
@@ -51,8 +52,8 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
             return null;
         });
         expect(pair).not.toBeNull();
-        expect(pair[0]).toBe(48);
-        expect(pair[1]).toBe(48);
+        expect(pair[0]).toBe(36);
+        expect(pair[1]).toBe(36);
         expect(errors).toEqual([]);
     });
 
@@ -117,7 +118,7 @@ test.describe('카드 액션 버튼 높이 계약 (48px)', () => {
         const heights = await page.$$eval('.ships-toolbar > *', (controls) => controls
             .map((control) => Math.round(control.getBoundingClientRect().height)));
         // 공용 컨트롤 높이(--control-h 44px): 검색 · 제조사 · 정렬 · 필터 · 보기 방식(카드/목록).
-        // 카드 액션 버튼의 48px 계약은 위 테스트가 그대로 지킨다.
+        // 카드 액션 버튼의 높이 계약(데스크톱 36px)은 위 테스트가 그대로 지킨다.
         expect(heights).toEqual([44, 44, 44, 44, 44]);
         await expect(page.locator('#ship-results-summary')).toContainText(/\d+척/);
     });

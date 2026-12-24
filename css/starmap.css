@@ -81,8 +81,8 @@
 .starmap-app .starmap-chips-title { width: 100%; font-size: 13px; color: var(--color-text-secondary); }
 .starmap-app .starmap-chip { border-radius: 999px; font-size: 13px; }
 /* display: flex 인 summary 는 브라우저의 펼침 세모가 사라진다. 누르면 펼쳐진다는 표시를 직접 그린다. */
-.starmap-app .starmap-filters > summary::before, .starmap-app .starmap-how > summary::before { content: '\25B8'; }
-.starmap-app .starmap-filters[open] > summary::before, .starmap-app .starmap-how[open] > summary::before { content: '\25BE'; }
+.starmap-app .starmap-filters > summary::before, .starmap-app .starmap-how > summary::before { content: ""; flex: none; box-sizing: border-box; width: 8px; height: 8px; margin-inline: 3px 5px; border: solid var(--text-2); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform 150ms ease; }
+.starmap-app .starmap-filters[open] > summary::before, .starmap-app .starmap-how[open] > summary::before { transform: rotate(45deg); }
 .starmap-app .starmap-filters > summary, .starmap-app .starmap-how > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
 .starmap-app .starmap-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
 .starmap-app .starmap-check input { width: 20px; height: 20px; accent-color: var(--volt-orange); }
@@ -176,8 +176,14 @@
 
 /* 휴대폰: 정보 칸은 아래에서 올라오는 판 */
 @media (max-width: 699px) {
+    /* 열자마자 지도가 보이게: 행성계 탭 한 줄, 이동 단추 한 줄, 주소 복사 한 줄, 바로 지도. 장소 찾기는 지도 아래로 내린다.
+       단추가 글자 중간에서 잘리지 않게 줄마다 온 폭을 쓰고(넘치면 다음 줄로), 복사 안내 글이 떠도 다른 단추를 밀지 않는다. */
     .starmap-app .starmap-top { gap: 8px; }
-    .starmap-app .starmap-share { margin-left: 0; }
+    .starmap-app .starmap-tabs, .starmap-app .starmap-exits, .starmap-app .starmap-share { flex: 1 1 100%; }
+    .starmap-app .starmap-share { margin-left: 0; flex-wrap: nowrap; }
+    .starmap-app .starmap-share > .starmap-btn { flex: none; width: auto; }
+    .starmap-app .starmap-flash { min-width: 0; line-height: 1.35; }
+    .starmap-app .starmap-grid { grid-template-areas: "stage" "search" "panel" "tree"; }
     .starmap-app .starmap-tab { flex: 1 1 0; min-width: 0; }
     .starmap-app .starmap-stage { --sm-view-h: clamp(320px, 54vh, 460px); }
     /* 목록을 다 펼쳐도 페이지가 끝없이 길어지지 않게 목록 안에서 스크롤한다. */
