@@ -49,6 +49,8 @@ function prepare(source, origin) {
     offsets: valid ? offsets : [], kinds: new Set(valid ? offsets.map((item) => item.kind) : []),
     meta: { gameVersion: source?.gameVersion || null, builtAt: source?.builtAt || null, count: valid ? source.e.length : 0 },
     vague: valid && Array.isArray(source.v) ? new Set(source.v) : null,
+    // Catalog ships whose class left the game files: [id, name, since build, [normalised names]]. They have no entity (nothing to answer with).
+    gone: valid && Array.isArray(source.gone) ? source.gone : [],
     ids: null
   };
 }
@@ -303,6 +305,16 @@ export function resolve(index, text, { lang = 'ko', kinds = null } = {}) {
 
 // One name -> one entity of the given kinds, or null when nothing or several things match.
 // Used to check an id a model wrote as a name.
+/** A catalog ship that is no longer in the game files, when the text names it: { id, name, since } (longest name wins), else null. */
+export function findGone(index, text) {
+  const typed = normalizeKey(text);
+  let best = null;
+  for (const [id, name, since, keys] of index?.gone || []) {
+    for (const key of keys || []) if (key && typed.includes(key) && (!best || key.length > best.key.length)) best = { id, name, since, key };
+  }
+  return best ? { id: best.id, name: best.name, since: best.since } : null;
+}
+
 export function resolveOne(index, text, kinds) {
   const { entities } = resolve(index, text, { kinds });
   const named = entities.filter((entity) => !entity.ambiguous);

@@ -21,6 +21,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { DataForge } from '../gamedata/dataforge.mjs';
+import { stripKoSpecSuffix } from '../gamedata/ko-text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_PATH = resolve(ROOT, 'data/contracts/missions.json');
@@ -104,13 +105,18 @@ function main() {
      * When the key has no usable English text and a record id is used instead, the pair is { en: <record id>, raw: 1 }
      * so a screen can tell an internal id from a display name.
      */
-    function names(key, fallback, { title = false } = {}) {
+    function names(key, fallback) {
         const english = usable(raw(en, key)) ? cleanText(raw(en, key)) : '';
         if (!english) return fallback ? { en: fallback, raw: 1 } : undefined;
         let korean = raw(ko, key);
-        korean = usable(korean) ? cleanText(title ? stripPatchSuffix(korean) : korean) : undefined;
+        // The patch suffix is cut from every text, not only from title fields: in 5.0.205.33738 some contracts use their title key as the
+        // description as well ("Write Off", "Stopping the Competition") and a title is used inside a variant description, so the same
+        // "<EM4>[100 평판]</EM4>" note reached texts read without the title flag. No English text of that build ends in such a tag.
+        korean = usable(korean) ? cleanText(stripPatchSuffix(korean)) : undefined;
         // 한글 패치의 오타 한 곳(mg_battaglia_RepScope_Rank5 '프레스트지 3')은 같은 줄의 '프레스티지 1 · 2'와 맞춘다.
         if (korean) korean = korean.replace('프레스트지', '프레스티지');
+        // Part names carry the patch's spec note ("카마 [산업/S3/C]") since the 2026-12-22 Korean patch; it is not game text.
+        if (korean) korean = stripKoSpecSuffix(korean);
         return korean && korean !== english ? { en: english, ko: korean } : { en: english };
     }
     const short = (ref) => (ref?.name ? String(ref.name).split('.').slice(1).join('.') : undefined);
@@ -741,7 +747,7 @@ function main() {
                     if (handler.factionReputation && rep.some((r) => r.n > 0 && !r.on && r.s === scope && r.f !== by)) odd.push('repOtherFaction');
 
                     const out = prune({
-                        id: contract.id, n: contract.debugName, src, t: useText(title), tAlt: titled?.alt.map(useText), d: useText(description), dAlt: described?.alt.map(useText), dRaw: placeholderOnly(description) ? 1 : undefined, type, tmpl: tmplId, by, bySrc, con: useText(contractor), scope,
+                        id: contract.id, n: contract.debugName, src, t: useText(title), tRaw: placeholderOnly(title) ? 1 : undefined, tAlt: titled?.alt.map(useText), d: useText(description), dAlt: described?.alt.map(useText), dRaw: placeholderOnly(description) ? 1 : undefined, type, tmpl: tmplId, by, bySrc, con: useText(contractor), scope,
                         sys, sysBy, loc: pre.loc, at: pre.at,
                         illegal: illegal === undefined ? undefined : illegal ? 1 : 0, once: once === undefined ? undefined : once ? 1 : 0, share: share === undefined ? undefined : share ? 1 : 0, shareDef: shareParam === undefined && share !== undefined ? 1 : undefined,
                         players: players !== undefined && players !== 1 ? players : undefined, cd: intern(cooldowns, cooldownIndex, cd), min, max,
@@ -810,7 +816,7 @@ function main() {
         const needs = (b.requiredMissions || []).map(short).filter(Boolean);
         const time = contract.contractResults?.timeToComplete;
         const out = prune({
-            id: contract.id, n: contract.debugName, src: 'legacy', t: useText(title), tAlt: titled?.alt.map(useText), d: useText(description), dAlt: described?.alt.map(useText), dRaw: placeholderOnly(description) ? 1 : undefined, type, by,
+            id: contract.id, n: contract.debugName, src: 'legacy', t: useText(title), tRaw: placeholderOnly(title) ? 1 : undefined, tAlt: titled?.alt.map(useText), d: useText(description), dAlt: described?.alt.map(useText), dRaw: placeholderOnly(description) ? 1 : undefined, type, by,
             // bySrc: 'rep' = faction of the reputation this mission pays ; 'req' = faction of its first reputation requirement
             bySrc: by ? (paid ? 'rep' : 'req') : undefined, con: useText(contractor), scope,
             sys, sysBy, loc, at, illegal: b.lawfulMission ? 0 : 1, once: b.onceOnly ? 1 : 0, share: b.canBeShared ? 1 : 0, players: b.maxPlayersPerInstance !== 1 ? b.maxPlayersPerInstance : undefined, cd: intern(cooldowns, cooldownIndex, cd), min, max,
@@ -855,6 +861,8 @@ function main() {
         titled: count((c) => c.t !== undefined), titledKo: count((c) => c.t !== undefined && texts[c.t].length > 1), described: count((c) => c.d !== undefined),
         describedKo: count((c) => c.d !== undefined && texts[c.d].length > 1),
         // dRaw = the briefing is only a placeholder the files do not fix (not a real description)
+        // tRaw = the title is only a run-time placeholder ("{Title}": the five NB_L_Local_* notice-board contracts of 5.0.205.33738); screens show "no title" instead
+        titlePlaceholderOnly: count((c) => c.tRaw),
         descPlaceholderOnly: count((c) => c.dRaw), titleVariants: count((c) => c.tAlt), descVariants: count((c) => c.dAlt),
         // results whose missionResults are all false (kept in res / rep[].on = [], never shown as rewards)
         resultNoSlot: count((c) => (c.odd || []).includes('resultNoSlot')),

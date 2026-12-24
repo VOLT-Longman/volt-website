@@ -1,6 +1,6 @@
 {
   "schema": "ship-identities/v1",
-  "note": "Stable website IDs mapped to game class names. Identity only; no gameplay values.",
+  "note": "Stable website IDs mapped to game class names. Identity only; no gameplay values. gameRecord \"removed\": the class is no longer in the installed game files (removedIn = first build without it, lastRef = its record id in the last build that had it); the id stays in the catalog and every game value is null.",
   "records": [
     {
       "id": "100i",
@@ -60,11 +60,17 @@
     },
     {
       "id": "anvil-ballista-dunestalker",
-      "cls": "anvl_ballista_dunestalker"
+      "cls": "anvl_ballista_dunestalker",
+      "gameRecord": "removed",
+      "removedIn": "5.0.205.33738",
+      "lastRef": "50f551e3-3435-4cbe-9ecf-8712855a8e27"
     },
     {
       "id": "anvil-ballista-snowblind",
-      "cls": "anvl_ballista_snowblind"
+      "cls": "anvl_ballista_snowblind",
+      "gameRecord": "removed",
+      "removedIn": "5.0.205.33738",
+      "lastRef": "aaeb976b-7a79-4a9c-91ee-07ed05d4a399"
     },
     {
       "id": "apollo-medivac",

@@ -16,14 +16,14 @@
 // 3 tools. With no model the same path still answers with blocks.
 // No message text is stored or logged anywhere in this file.
 
-import { loadIndex, resolve } from './resolver.js';
+import { findGone, loadIndex, resolve } from './resolver.js';
 import { readState, createState } from './state.js';
 import { detectRefusal, detectSmallTalk, looksOffTopic, refusalAnswer } from './safety.js';
 import { buildQuery, fastCandidates, shortlistTools, topicTools, buildPlanPrompt, parsePlan, candidateIds, hydratePrevious, FAST_DIRECT, FAST_FALLBACK, MAX_CALLS } from './planner.js';
 import { buildExplainPrompt, collectAllowed, validateProse } from './explain.js';
 import { callModel } from './provider.js';
 import { gateAllows, normalizeResult, gatedResult, failedResult, validateArgs, memoryArgs } from './tools/registry.js';
-import { blocksToText, listedCounts, note, sanitizeBlocks } from './blocks.js';
+import { blocksToText, buildHash, links, listedCounts, note, sanitizeBlocks } from './blocks.js';
 import { normalizeKey } from './text.js';
 import { wantsLoadoutReview } from '../ai-loadout.js';
 import { wantsJourneyReview } from '../ai-journey.js';
@@ -242,6 +242,16 @@ export async function runPipeline(input, emit = () => {}) {
   let previous = hydratePrevious(index, registry, await readState(env, session.sub, stateToken), lang);
   const planTools = tools.filter((tool) => tool.planner !== false);
   if (!previous && history.length) previous = replayHistory(index, planTools, history, lang);
+  // A catalog ship that left the game files (names.json `gone`): one fixed line. Its name would otherwise be read as the base model
+  // ("발리스타 스노우블라인드" -> Ballista) and answered with that ship's numbers.
+  const gone = findGone(index, message);
+  if (gone) {
+    const text = lang === 'en'
+      ? `${gone.name} is not in the game files${gone.since ? ` since build ${gone.since}` : ''}, so there are no game values to answer with. Numbers from an older build are not used.`
+      : `${gone.name}은(는) ${gone.since ? `빌드 ${gone.since}부터 ` : ''}게임 자료에 없는 함선이라, 게임에서 읽은 수치로 답할 수 없어요. 이전 빌드의 값은 쓰지 않습니다.`;
+    const linkItems = [{ label: lang === 'en' ? 'Open in Ship DB' : '함선DB에서 보기', hash: buildHash('ships', { ship: gone.id }) }];
+    return finish({ intent: 'help', outcome: 'gone_entity', parts: { blocks: [note('info', text), links(linkItems)], answer: text, links: linkItems }, state: previous ? await createState(env, session.sub, { lang, entities: previous.entities, calls: previous.calls }) : null });
+  }
   const resolved = resolve(index, message, { lang });
   const q = buildQuery({ message, lang, resolved, previous });
   const fastTools = index.origin === 'names.json' ? planTools : tools.filter(tool => tool.planner !== false || tool.name === 'market_info');

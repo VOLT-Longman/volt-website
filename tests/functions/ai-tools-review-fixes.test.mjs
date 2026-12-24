@@ -239,7 +239,7 @@ test('item 13: the word 아머/armor is personal armour, never the shield genera
   const shield = await ask('ARMOR 실드 스펙');
   assert.equal(shield.intent, 'parts');
   assert.match(shield.text, /종류: 실드 제너레이터/);
-  assert.match(shield.text, /실드 HP: 72000 HP/);
+  assert.match(shield.text, /실드 HP: 86400 HP/);
 });
 
 test('item 19: an armour set named in a stat question limits the answer to that set', async () => {
@@ -262,7 +262,7 @@ test('item 19: an armour set named in a stat question limits the answer to that 
   // Questions without a name are unchanged.
   const heavy = await ask('헤비 아머 코어 물리 방어 몇 퍼센트야?');
   assert.match(heavy.text, /헤비 아머 코어 \(몸통\) · 물리 피해 감소/);
-  assert.match(heavy.text, /29종 모두: 40 %/);
+  assert.match(heavy.text, /30종 모두: 40 %/);
   assert.doesNotMatch(heavy.text, /찾지 못했습니다/);
   assert.doesNotMatch((await ask('헤비아머 코어 물리방어 몇퍼임')).text, /찾지 못했습니다/);
   assert.match((await ask('추위에 제일 강한 헬멧')).text, /2종: -225 °C/);
@@ -280,8 +280,8 @@ test('item 14: a part size written as "크기 2" or "2크기" is read', async ()
     const body = await ask(question);
     assert.equal(body.intent, 'parts', question);
     assert.match(body.text, /S2 실드 제너레이터 · 실드 HP 높은 순/, question);
-    assert.match(body.text, /10560 HP/, question);
-    assert.doesNotMatch(body.text, /72000 HP/, `${question}: no S3 shield`);
+    assert.match(body.text, /10138 HP/, question);
+    assert.doesNotMatch(body.text, /86400 HP/, `${question}: no S3 shield`);
   }
 });
 
@@ -304,7 +304,7 @@ test('item 16: hauling pay questions show the fixed amounts that are written in 
   // The same numbers, straight from the mission index.
   const missions = json('data/ai/missions.json');
   assert.ok(missions, 'mission index exists');
-  for (const [question, lang, count] of [['코발렉스 운송 계약 보수', 'ko', /금액이 적힌 임무: 386 개 \(조건에 맞는 404개 중\)/], ['스탠턴 운송 임무 보상 얼마', 'ko', /금액이 적힌 임무: 386 개 \(조건에 맞는 419개 중\)/], ['How much do Covalex hauling contracts pay?', 'en', /Contracts with an amount: 386 \(of 404 matching\)/]]) {
+  for (const [question, lang, count] of [['코발렉스 운송 계약 보수', 'ko', /금액이 적힌 임무: 386 개 \(조건에 맞는 422개 중\)/], ['스탠턴 운송 임무 보상 얼마', 'ko', /금액이 적힌 임무: 386 개 \(조건에 맞는 419개 중\)/], ['How much do Covalex hauling contracts pay?', 'en', /Contracts with an amount: 386 \(of 422 matching\)/]]) {
     const body = await ask(question, lang);
     assert.equal(body.intent, 'missions', question);
     assert.match(body.text, count, question);
@@ -322,15 +322,15 @@ test('item 16: hauling pay questions show the fixed amounts that are written in 
 test('item 17: a hauling question about one cargo only counts contracts that list that cargo', async () => {
   const quantainium = await ask('What hauling contracts carry Quantainium?', 'en');
   assert.equal(quantainium.intent, 'hauling');
-  assert.match(quantainium.text, /Contracts: 0 \(of 290 hauling contracts\)/);
+  assert.match(quantainium.text, /Contracts: 0 \(of 327 hauling contracts\)/);
   assert.match(quantainium.text, /No hauling contract in the game data lists Quantainium as cargo/);
-  assert.match(quantainium.text, /53 of the 290 hauling contracts list no cargo at all/);
-  assert.doesNotMatch(quantainium.text, /Trainee|Master/, 'no breakdown of all 290 contracts');
+  assert.match(quantainium.text, /72 of the 327 hauling contracts list no cargo at all/);
+  assert.doesNotMatch(quantainium.text, /Trainee|Master/, 'no breakdown of all 327 contracts');
   const ko = await ask('퀀터늄 나르는 운송 계약 뭐 있어?');
-  assert.match(ko.text, /계약 수: 0 개 \(운송 계약 전체 290개 중\)/);
+  assert.match(ko.text, /계약 수: 0 개 \(운송 계약 전체 327개 중\)/);
   assert.doesNotMatch(ko.text, /교육생/);
   const gold = await ask('금 운송 계약 어떤 게 있어?');
-  assert.match(gold.text, /계약 수: 1 개 \(운송 계약 전체 290개 중\)/);
+  assert.match(gold.text, /계약 수: 1 개 \(운송 계약 전체 327개 중\)/);
   assert.match(gold.text, /금 \| 8 SCU \| 2 SCU \| 신입 \| 성계 간 \| 레드 윈드 노선화물/);
   // The counts agree with the hauling index.
   const hauling = JSON.stringify(json('data/ai/hauling.json'));

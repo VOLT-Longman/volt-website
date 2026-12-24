@@ -72,10 +72,16 @@ function equipment(root) {
     const result = { cargo: 0, cargoComplete: true, fuel: { hydrogenScu: 0, quantumScu: 0 }, flight: null, flightRecord: null, flightAtRoot: false, armor: null, countermeasures: {} };
     // These unresolved ports were inspected in this build: personal inventory,
     // fuel-access helpers, interior doors, fuses and seat-access helpers, not cargo.
-    const nonCargoMissing = new Set(['hardpoint_personal_storage', 'hardpoint_personal_storage_left', 'hardpoint_personal_storage_right', 'hardpoint_fuel_port', 'hardpoint_int_door', 'hardpoint_int', 'hardpoint_seat_access_leg_right', 'hardpoint_dummy_power_state', '$slot_fuse_01', '$slot_fuse_02', '$slot_fuse_03']);
+    const nonCargoMissing = new Set(['hardpoint_personal_storage', 'hardpoint_personal_storage_left', 'hardpoint_personal_storage_right', 'hardpoint_fuel_port', 'hardpoint_int_door', 'hardpoint_int', 'hardpoint_seat_access_leg_right', 'hardpoint_dummy_power_state', '$slot_fuse_01', '$slot_fuse_02', '$slot_fuse_03',
+    // 5.0.205.33738: three more ports name an item that is not in the file. hardpoint_lighting_oc (Hammerhead, Tiburon: lighting),
+    // radar_helper (Hammerhead) and hardpoint_controller_flight (ARGO_MPUV names Controller_Flight_ARGO_MPUV; that record, id 607ee9a7-… in 4.10,
+    // was the IFCS flight controller and is gone, so the MPUV Cargo has no flight values in this build). None of them is cargo.
+    'hardpoint_lighting_oc', 'radar_helper', 'hardpoint_controller_flight']);
     const walk = (entries, ancestry = new Set()) => {
         for (const slot of entries || []) {
             const r = slot.entityClassReference?.__record ? df.recordById.get(slot.entityClassReference.__record) : records.get(String(slot.entityClassName || '').toLowerCase());
+            // A root flight-controller port whose item is not in the file is not cargo, but it must not pass silently: the ship then has no speed / rotation values.
+            if (!r && ancestry.size === 0 && slot.itemPortName === 'hardpoint_controller_flight' && (slot.entityClassReference || slot.entityClassName)) result.flightMissing = String(slot.entityClassName || slot.entityClassReference?.__record || 'unknown');
             if (!r) { if ((slot.entityClassReference || slot.entityClassName) && !nonCargoMissing.has(slot.itemPortName)) { result.cargoComplete = false; if (process.env.SHIP_EXTRACT_DEBUG) console.log('Unresolved entry', slot.itemPortName, slot.entityClassReference, slot.entityClassName); } continue; }
             // A recursive self-reference does not represent another installed port.
             if (ancestry.has(r.id)) continue;
@@ -86,6 +92,9 @@ function equipment(root) {
                 const container = follow(component(e, 'SCItemInventoryContainerComponentParams')?.containerParams);
                 const dimensions = container?.interiorDimensions;
                 if (!container && !component(e, 'SCItemInventoryContainerComponentParams') && nested?.length) { /* carrier plate; capacity belongs to its child grids */ }
+                // 5.0.205.33738: crafting bench grids (BaseBuilding_FPSCraftingBench_CargoGridEntity*) use the new InventoryOpenAlwaysContainerType. No ship hold
+                // uses that type, so such a grid is not added to cargoScu and does not make it unknown (same rule as scripts/trade/build-cargo-data.mjs).
+                else if (container?.inventoryType?.__type === 'InventoryOpenAlwaysContainerType' && dimensions && ['x', 'y', 'z'].every((key) => dimensions[key] > 0)) { /* bench grid, not the hold */ }
                 else if (container?.inventoryType?.__type !== 'InventoryOpenContainerType' || !dimensions || !['x', 'y', 'z'].every((key) => dimensions[key] > 0)) { result.cargoComplete = false; if (process.env.SHIP_EXTRACT_DEBUG) console.log('Unresolved grid', r.name); }
                 else result.cargo += dimensions.x * dimensions.y * dimensions.z / (1.25 ** 3);
             }
@@ -144,7 +153,32 @@ const ships = []; const names = []; const localization = []; const operational =
 for (const identity of identities) {
     const { id, cls } = identity;
     if (isExcludedShip(id, cls)) throw Error(`Excluded ship ${id}`);
-    const record = records.get(cls); if (!record) throw Error(`Missing game record ${cls}`);
+    const record = records.get(cls);
+    // A catalog id whose class left the game files (ship-identities.json gameRecord "removed") keeps its entry: every value read from
+    // the game files is null (never the previous build's number), gameMissing says why. Release status (RSI) and prices (UEX) are other
+    // sources and stay. 5.0.205.33738: anvl_ballista_dunestalker and anvl_ballista_snowblind (record ids of 4.10 absent, no successor).
+    // An identity that is missing without that mark still stops the build.
+    if (identity.gameRecord === 'removed') {
+        if (record) throw Error(`${cls} is marked removed in ship-identities.json but the game record exists`);
+        const prior = oldNames.get(id);
+        if (!prior?.name) throw Error(`Removed ship ${id} has no display name in presentation-ships.json`);
+        const status = release.ships.find((r) => norm(r.name) === norm(identity.rsiName || prior.name));
+        const shop = markets.ships.find((r) => norm(r.name) === norm(prior.name));
+        ships.push({ id, ...source, gameClass: cls, gameRef: null, gameMissing: true, gameMissingSince: identity.removedIn || null, nameKo: null, manufacturer: null, role: null, career: null,
+            size: null, platform: null, crewSize: null, cargoScu: null, hp: null, massKg: null,
+            speeds: { scm: null, scmBoostForward: null, scmBoostBackward: null, navMax: null }, rotation: { pitch: null, yaw: null, roll: null },
+            dimensions: { length: null, beam: null, height: null }, fuel: { hydrogenScu: null, quantumScu: null },
+            damageReduction: { physical: null, energy: null, distortion: null, fuse: null, component: null },
+            // implemented = in the game files AND released per RSI; a class that is not in the files is not implemented in this build.
+            catalogStatus: status?.status === 'flight-ready' ? 'flight-ready' : status ? 'concept' : 'unconfirmed', implemented: false, releaseSource: status ? release.source : null,
+            descriptions: { en: null }, market: { purchase: shop?.purchase || [], rentals: shop?.rentals || [] } });
+        names.push({ id, name: prior.name, rsiUrl: prior.rsiUrl || status?.url || null });
+        localization.push({ id, status: 'missing', ko: null, source: 'korean-patch', sourceEnHash: null });
+        operational.push({ id, syncedAt: `${release.checkedAt}T00:00:00.000Z`, sourceVersion, sourceGeneratedAt: null, gameClass: cls, implemented: false, anomalies: ['game-record-removed'] });
+        console.warn(`Not in the game files of this build, kept with empty game values: ${id} (${cls})`);
+        continue;
+    }
+    if (!record) throw Error(`Missing game record ${cls}`);
     const root = entity(record); const attach = component(root, 'SAttachableComponentParams')?.AttachDef; const vehicle = component(root, 'VehicleComponentParams');
     const xmlPath = path.join(cache, 'vehicles', vehicle.vehicleDefinition.split('/').pop().toLowerCase());
     const xml = fs.existsSync(xmlPath) ? parseCryXml(fs.readFileSync(xmlPath)) : null;
@@ -176,7 +210,8 @@ for (const identity of identities) {
     names.push({ id, name, rsiUrl: prior?.rsiUrl || prior?.sourceUrl || status?.url || null });
     const koDescription = descriptionBody(localize(vehicle.vehicleDescription, ko));
     localization.push({ id, status: koDescription && /[가-힣]/.test(koDescription) ? 'ok' : 'missing', ko: koDescription && /[가-힣]/.test(koDescription) ? koDescription : null, source: 'korean-patch', sourceEnHash: description ? hash(description).slice(0, 16) : null });
-    operational.push({ id, syncedAt: `${release.checkedAt}T00:00:00.000Z`, sourceVersion, sourceGeneratedAt: null, gameClass: cls, implemented: ship.implemented, anomalies: [] });
+    operational.push({ id, syncedAt: `${release.checkedAt}T00:00:00.000Z`, sourceVersion, sourceGeneratedAt: null, gameClass: cls, implemented: ship.implemented, anomalies: equipmentValues.flightMissing && !flight ? ['flight-controller-missing'] : [] });
+    if (equipmentValues.flightMissing && !flight) console.warn(`Flight controller ${equipmentValues.flightMissing} is not in the game files: ${id} (${cls}) has no speed / rotation values`);
     if (role && localize(vehicle.vehicleRole, ko)) roles[role] = localize(vehicle.vehicleRole, ko);
 }
 write('data/canonical/ships-canonical.json', { schema: 'shipdb-canonical/v1', note: 'Performance extracted from installed game files. Release status: RSI. Prices and rentals: UEX. Unknown fields remain null.', ...source, count: ships.length, ships });

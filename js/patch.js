@@ -149,6 +149,9 @@
         instability: ['불안정성', 'Instability'], resistance: ['저항', 'Resistance'], window: ['최적 구간', 'Optimal window'], windowThinness: ['최적 구간 폭', 'Window thinness'], explosion: ['폭발 배율', 'Explosion multiplier'],
         refined: ['정제 결과', 'Refined into'], modes: ['채광 방식', 'Mining modes'], system: ['항성계', 'System'], minerals: ['나오는 광물', 'Minerals found'], count: ['같은 제목의 임무 수', 'Missions with this title'],
         group: ['상품 분류', 'Commodity group'], boxes: ['상자 크기 (SCU)', 'Box sizes (SCU)'],
+        'w.regen.cd': ['에너지 재충전 대기 (초)', 'Capacitor regen delay (s)'], 'w.regen.load': ['에너지 탄창', 'Capacitor capacity'], 'w.regen.perSec': ['초당 에너지 충전', 'Capacitor regen per second'],
+        'ammo.blast.radius': ['폭발 반경 (m)', 'Blast radius (m)'], 'slots.optics': ['조준경 슬롯 크기', 'Optics slot size'], 'slots.barrel': ['총열 슬롯 크기', 'Barrel slot size'], 'slots.under': ['하부 슬롯 크기', 'Underbarrel slot size'],
+        id: ['게임 자료 ID', 'Game-data id'],
     };
 
     const state = { index: null, info: null, changes: new Map(), build: '', category: '', kind: '', q: '', shown: {}, error: null };
@@ -162,7 +165,20 @@
         if (typeof value === 'boolean') return value ? 'true' : 'false';
         return String(value);
     }
-    const fieldName = (key) => (FIELD_NAMES[key] ? FIELD_NAMES[key][lang() === 'en' ? 1 : 0] : key);
+    // 피해 종류가 끝에 붙는 칸(w.dmg.energy · sh.res.physical …): 앞부분 이름 + 피해 종류. 낱말은 로드아웃 · 개인 장비 화면과 같다.
+    const DAMAGE_TYPES = { physical: ['물리', 'Physical'], energy: ['에너지', 'Energy'], distortion: ['디스토션', 'Distortion'], thermal: ['열', 'Thermal'], biochemical: ['생화학', 'Biochemical'], stun: ['스턴', 'Stun'] };
+    const TYPED_FIELDS = {
+        'w.dmg': ['1발 {type} 피해', '{type} damage per shot'], 'w.beamDps': ['{type} 레이저 출력 (초당)', '{type} beam damage per second'], 'ms.dmg': ['{type} 피해', '{type} damage'],
+        'sh.res': ['실드 {type} 저항 (최소/최대)', 'Shield {type} resistance (min/max)'], 'sh.abs': ['실드 {type} 흡수 (최소/최대)', 'Shield {type} absorption (min/max)'],
+        'ammo.dmg': ['1발 {type} 피해', '{type} damage per shot'], 'ammo.blast.dmg': ['폭발 {type} 피해', '{type} blast damage'],
+    };
+    function fieldName(key) {
+        const at = lang() === 'en' ? 1 : 0;
+        if (FIELD_NAMES[key]) return FIELD_NAMES[key][at];
+        const cut = String(key).lastIndexOf('.');
+        const head = cut > 0 ? TYPED_FIELDS[key.slice(0, cut)] : null; const type = cut > 0 ? DAMAGE_TYPES[key.slice(cut + 1)] : null;
+        return head && type ? head[at].replace('{type}', type[at]) : key;
+    }
 
     /** data/build-info.json 의 이름. confirmed 이고 이름이 있을 때만 패치 이름, 아니면 전체 빌드 번호. */
     function buildLabel(version) {
@@ -234,8 +250,9 @@
         const hay = [entry.id, entry.name?.en, entry.name?.ko].filter(Boolean).join('|').toLowerCase().replace(/\s+/g, '');
         return hay.includes(needle);
     }
-    function links(entry) {
-        const link = entry.link || {};
+    // 삭제된 항목은 다른 화면(로드아웃 · 장비 · 제작)에 더 없다. 함선DB 만 목록에 남겨 두므로(게임 자료에 없음 표시) 그 링크만 둔다.
+    function links(entry, kind) {
+        const link = kind === 'removed' ? { ship: entry.link?.ship } : entry.link || {};
         const out = [];
         if (link.ship) out.push(el('a', { class: 'patch-link', href: H.buildHash('ships', { ship: link.ship }) }, t('openShip')));
         if (link.loadout) out.push(el('a', { class: 'patch-link', href: `?${new URLSearchParams({ loadout: link.loadout })}#loadout` }, t('openLoadout')));
@@ -258,7 +275,7 @@
                     el('td', { class: before === null ? 'patch-none' : null }, fmtValue(before)),
                     el('td', { class: after === null ? 'patch-none' : null }, fmtValue(after))))));
         }
-        return el('li', { class: 'patch-entry', 'data-patch-kind': kind, 'data-patch-id': entry.id }, head, body, links(entry));
+        return el('li', { class: 'patch-entry', 'data-patch-kind': kind, 'data-patch-id': entry.id }, head, body, links(entry, kind));
     }
     function categoryBlock(key, diff, totals) {
         const rows = [];

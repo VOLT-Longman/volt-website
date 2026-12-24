@@ -89,6 +89,8 @@ test('small readers: container XML, jump link text, planet .ale JSON', () => {
     assert.equal(decodeSuperGuid('not-a-link'), null);
     assert.deepEqual(firstJson(Buffer.from('CrCh\0\0{ not json }\0{"data":{"General":{"s":"a}b"}}}tail')), { data: { General: { s: 'a}b' } } });
     assert.equal(firstJson(Buffer.from('no braces')), null);
+    // a stray '{' byte in the binary header never closes: the reader moves on to the next brace (pyro5f.ale in 5.0.205.33738)
+    assert.deepEqual(firstJson(Buffer.from('CrCh{\0\0\0{"data":{"General":{"r":1}}}')), { data: { General: { r: 1 } } });
 });
 
 // ---- generated files --------------------------------------------------------------------------
@@ -149,7 +151,9 @@ test('positions: the frame, known distances, and agreement with the trade data',
     assert.equal(starKm('Stanton2'), 19148528);
     assert.equal(starKm('Stanton4'), 43443353);
     assert.equal(starKm('Pyro5'), 42937353);
-    assert.equal(starKm('Nyx3'), 38000005);
+    // 5.0.205.33738: nyxsystem.socpak places nyx1.socpak (a real container now) but no longer places Nyx II / Nyx III: no position is made up for them.
+    assert.equal(starKm('Nyx1'), 7500001);
+    assert.deepEqual(['Nyx2', 'Nyx3'].map((id) => [byId.get(id).pos, byId.get(id).nopos]), [[undefined, 1], [undefined, 1]]);
     assert.equal(Math.round(km(byId.get('Stanton2b').pos, byId.get('Stanton2').pos)), 63277); // Daymar - Crusader
     assert.equal(Math.round(km(byId.get('Pyro4').pos, byId.get('Pyro5').pos)), 375909);
     // z matters: Stanton's jump points are far off the orbital plane
@@ -164,7 +168,7 @@ test('positions: the frame, known distances, and agreement with the trade data',
         assert.ok(km(object.pos, item.p.map((v) => v * 1000)) < 1.5, `${item.id} position differs from world.json`);
         compared += 1;
     }
-    assert.equal(compared, 326);
+    assert.equal(compared, 330);
     assert.deepEqual(index.systems.find((system) => system.id === 'pyro').frame.rootRotation, [0.73592, 0, 0, -0.677068]);
 });
 
@@ -178,7 +182,7 @@ test('the two gaps of the old position walk are closed', () => {
         assert.equal(area.body, 'Stanton3');
         assert.ok(Math.abs(area.geo[2]) < 5000, `${id} sits on ArcCorp's surface`);
     }
-    assert.deepEqual(byId.get('Area04').rel, [-314337, -601493, 423700]);
+    assert.deepEqual(byId.get('Area04').rel, [-314306, -601435, 423659]); // 5.0.205.33738
 });
 
 test('surface places carry body-fixed coordinates that agree with their system position', () => {
@@ -243,7 +247,10 @@ test('jump links: three working pairs, each two-way, the rest flagged not usable
     assert.equal(jumps.length, all.filter((object) => object.kind === 'jump').length);
     assert.equal(jumps.filter((jump) => jump.usable).length, 6);
     const dead = jumps.filter((jump) => !jump.usable);
-    assert.deepEqual(dead.map((jump) => jump.toName).sort(), ['Bremen', 'Cano', 'Castra', 'Hadrian', 'Odin', 'Oso', 'Terra', 'Terra', 'Tohil', 'Virgil']);
+    // 5.0.205.33738: JumpPoint_Pyro_Castra and JumpPoint_Nyx_Tohil are gone from the files. Two new JumpPoint-typed records in Stanton
+    // (a security dock and a wreck site) name no destination at all: they are listed as not usable, without a made-up target.
+    assert.deepEqual(dead.filter((jump) => jump.toName).map((jump) => jump.toName).sort(), ['Bremen', 'Cano', 'Hadrian', 'Odin', 'Oso', 'Terra', 'Terra', 'Virgil']);
+    assert.deepEqual(dead.filter((jump) => !jump.toName).map((jump) => jump.id), ['JumpPoint_Stanton_Pyro_SecurityDock', 'JumpPoint_Stanton_Pyro_Wrecksite']);
     for (const jump of dead) assert.deepEqual([jump.to, jump.peer, jump.entry], [undefined, undefined, undefined]);
     // the record names mislead; the files say where each one really goes
     assert.equal(systems.stanton.jumps.find((jump) => jump.id === 'JumpPoint_Stanton_Magnus').to, 'nyx');
@@ -274,8 +281,8 @@ test('review fixes: shared region names, claims kept apart, stand-in bodies, liv
     assert.deepEqual([typeC.at.length, typeC.also.length], [50, 120]);
     assert.ok(typeC.also.includes('PrivateMiningPoint_Stanton1_L1_001'));
     for (const file of Object.values(systems)) for (const item of file.regions) for (const id of item.also || []) assert.ok(!item.at.includes(id), `${item.id}: ${id} in both lists`);
-    // Nyx I-III are placed through a stand-in container: their size is a placeholder
-    assert.deepEqual(all.filter((item) => item.stub).map((item) => [item.id, item.r, item.phys]), [['Nyx1', 1000000, undefined], ['Nyx2', 1000000, undefined], ['Nyx3', 1000000, undefined]]);
+    // 5.0.205.33738: no body is placed through a stand-in container any more (Nyx I has its own container, Nyx II / III are not placed).
+    assert.deepEqual(all.filter((item) => item.stub).map((item) => item.id), []);
     for (const item of all.filter((object) => ['planet', 'moon'].includes(object.kind) && object.pos && !object.stub)) assert.ok(item.phys?.r > 0, `${item.id} has a container radius`);
     // terminals UEX marks as not live are kept for look-ups but left out of uexLive
     const snapshot = JSON.parse(readFileSync(new URL('../../scripts/trade/uex-join-snapshot.json', import.meta.url)));
@@ -362,7 +369,10 @@ test('joins: every key the trade, mining and mission screens use resolves or is 
 
 test('texture keys match the exported textures; stars and Pyro V have none', () => {
     assert.deepEqual(index.checks.textures.star.sort(), ['NyxStar', 'PyroStar', 'StantonStar']);
-    assert.deepEqual(index.checks.textures.borrowed, ['Pyro5']);
+    // Pyro V names its own texture in 5.0.205.33738, but that file has not been exported to the site yet: no other body's picture is borrowed.
+    assert.deepEqual(index.checks.textures.borrowed, []);
+    assert.deepEqual(index.checks.textures['not-exported'], ['Pyro5']);
+    assert.deepEqual([byId.get('Pyro5').tex, byId.get('Pyro5').texNone, typeof byId.get('Pyro5').texKey], [undefined, 'not-exported', 'string']);
     assert.deepEqual(index.checks.textures.none, ['Delamar']);
     assert.deepEqual(index.checks.textures.materialFilesMissing, []);
     const keys = all.filter((object) => object.tex).map((object) => object.tex);
@@ -379,8 +389,12 @@ test('raw body numbers are passed through, not interpreted', () => {
     assert.deepEqual(byId.get('Stanton1').phys, { r: 1000000, rot: 2.48, atmo: 80, g: -9.81 });
     assert.deepEqual(byId.get('Stanton2').phys, { r: 7450010, rot: 5.1, atmo: 600, g: -9.81, gas: 1 });
     assert.equal(byId.get('Stanton2').r, 7450000);
-    assert.equal(byId.get('Nyx1').phys, undefined, 'the Nyx planets point at a container that is not in the game archive');
-    assert.equal(all.filter((object) => object.phys).length, 28);
+    // 5.0.205.33738: nyx1.socpak exists and carries these numbers (the same as Hurston's); they are passed through as written.
+    assert.deepEqual(byId.get('Nyx1').phys, { r: 1000000, rot: 2.48, atmo: 80, g: -9.81 });
+    assert.deepEqual([byId.get('Nyx2').phys, byId.get('Nyx3').phys], [undefined, undefined]);
+    // Pyro5f: its General block follows a block with an unbalanced brace; the reader must skip that block, not give up.
+    assert.deepEqual(byId.get('Pyro5f').phys, { r: 452830, rot: 5.16, atmo: 60, g: -9.81 });
+    assert.equal(all.filter((object) => object.phys).length, 29);
     assert.match(index.units.phys, /not stated/);
 });
 

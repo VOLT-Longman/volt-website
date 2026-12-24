@@ -10,10 +10,10 @@ async function openHauling(page) {
 
 test('운송 계약: 확인된 화물을 먼저 보여 주고 숨긴 계약 수와 지역 상세를 제공한다', async ({ page }) => {
     await openHauling(page);
-    await expect(page.locator('.hauling-count')).toHaveText('237건 · 화물 내역 미확인 53건 숨김');
+    await expect(page.locator('.hauling-count')).toHaveText('255건 · 화물 내역 미확인 72건 숨김');
     const first = page.locator('.hauling-table tbody tr').first();
-    await expect(first.locator('.hauling-cargo')).toContainText('6 SCU');
-    await expect(first).toContainText('1 SCU 상자');
+    await expect(first.locator('.hauling-cargo')).toContainText('45 SCU'); // 5.0.205.33738: 맨 앞 계약은 코발렉스 직업 게시판 운송(주문 3건 × 45 SCU, 16 SCU 상자)
+    await expect(first).toContainText('16 SCU 상자');
     await expect(first).toContainText('+100');
     await expect(page.locator('.hauling-table')).not.toContainText('자료에 화물 내역 없음');
     await expect(page.locator('.hauling-table')).not.toContainText(/Region[A-D]|PyroAndNyx/);
@@ -21,7 +21,7 @@ test('운송 계약: 확인된 화물을 먼저 보여 주고 숨긴 계약 수�
     await expect(first.locator('.hauling-places')).toContainText('닉스');
     await expect(first.locator('.hauling-places')).toContainText('계약 발급 가능 지역');
     await page.locator('#hauling-missing').check();
-    await expect(page.locator('.hauling-count')).toHaveText('290건 · 화물 내역 미확인 53건 포함');
+    await expect(page.locator('.hauling-count')).toHaveText('327건 · 화물 내역 미확인 72건 포함');
     await expect(page.locator('.hauling-table tbody tr').first().locator('.hauling-cargo')).toBeVisible();
     // Cargo merged from the same build's mission flow (missions.json, cargoFrom: 'missions').
     await page.locator('#hauling-kind').selectOption('solar');

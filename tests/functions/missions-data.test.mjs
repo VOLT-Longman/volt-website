@@ -60,9 +60,9 @@ test('mission data is from the same game build as the other guides', () => {
 
 test('every released contract is present once with a stable id and a snapshot hash', () => {
     const { contracts, snapshot, stats } = missions;
-    assert.equal(contracts.length, 2259);
+    assert.equal(contracts.length, 2499);
     assert.equal(stats.contracts, contracts.length);
-    assert.equal(contracts.filter((c) => c.src !== 'legacy').length, 1873);
+    assert.equal(contracts.filter((c) => c.src !== 'legacy').length, 2113);
     assert.equal(contracts.filter((c) => c.src === 'legacy').length, 386);
     const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     const ids = [...contracts.map((c) => c.id), ...contracts.flatMap((c) => (c.v || []).map((v) => v.id))];
@@ -80,14 +80,17 @@ test('aUEC is given only where the game files hold a fixed amount', () => {
         else assert.ok(contract.pay === 'calc' || contract.pay === 'none', contract.n);
     }
     assert.equal(missions.payout.calc, 'not in game data');
-    assert.equal(contracts.filter((c) => c.src !== 'legacy' && typeof c.pay === 'object').length, 7);
+    assert.equal(contracts.filter((c) => c.src !== 'legacy' && typeof c.pay === 'object').length, 5);
     assert.ok(contracts.filter((c) => c.src === 'legacy').every((c) => typeof c.pay === 'object'));
     assert.equal(byName('HaulCargo_AToB_RefinedOre_Aluminium_Stanton_SupplyGrade1').pay.a, 59500);
     assert.equal(byName('HaulCargo_Multi3ToSingle_RawOre_Iron_Stanton1_SmallGrade').pay.a, 118750);
     // calculated contracts still carry the inputs that exist in the files
     const calculated = contracts.filter((c) => c.pay === 'calc');
     assert.ok(calculated.length > 1700);
-    assert.ok(calculated.every((c) => c.time > 0 && c.diff && missions.difficultyProfiles[c.diff[0]] && c.diff.slice(1).every((level) => level >= 1 && level <= 8)));
+    // 5.0.205.33738: the Hockrow Agency career board contracts have difficultyProfile null in the game file: kept as null, never a guessed profile.
+    const noProfile = contracts.filter((c) => c.diff && c.diff[0] === null);
+    assert.ok(noProfile.length === 21 && noProfile.every((c) => /^CB_MG_[A-Z]_Hockrow_/.test(c.n)));
+    assert.ok(calculated.every((c) => c.time > 0 && c.diff && (c.diff[0] === null || missions.difficultyProfiles[c.diff[0]]) && c.diff.slice(1).every((level) => level >= 1 && level <= 8)));
 });
 
 test('reputation ladders support a runs-to-rank calculation', () => {
@@ -97,7 +100,7 @@ test('reputation ladders support a runs-to-rank calculation', () => {
         assert.ok(scope.ranks.every((rank, index) => rank.name?.en && Number.isFinite(rank.min) && (index === 0 || rank.min >= scope.ranks[index - 1].min)), id);
     }
     const hauling = scopes.ReputationScope_Hauling.ranks;
-    assert.equal(hauling.find((rank) => rank.name.en === 'Master').min, 237750);
+    assert.equal(hauling.find((rank) => rank.name.en === 'Master').min, 16600);
     assert.ok(hauling.find((rank) => rank.name.en === 'Master').name.ko);
     for (const contract of contracts) {
         for (const key of ['min', 'max']) if (contract[key] !== undefined) assert.ok(scopes[contract.scope].ranks[contract[key]], `${contract.n} ${key}`);
@@ -107,7 +110,7 @@ test('reputation ladders support a runs-to-rank calculation', () => {
     const gain = patrol.rep.find((entry) => entry.s === patrol.scope && !entry.on).n;
     const standing = scopes[patrol.scope].ranks;
     assert.equal(gain, 100);
-    assert.equal(runsNeeded(standing[0].min, standing[1].min, gain), 8);
+    assert.equal(runsNeeded(standing[0].min, standing[1].min, gain), 4); // 5.0.205.33738: Applicant 0 -> Jr. Contractor 350, 100 per run
 });
 
 test('every reference inside a contract points at an existing table row', () => {
@@ -151,7 +154,11 @@ test('titles and briefings filled from a contractor placeholder keep Korean and 
         if (c.t !== undefined) assert.ok(!/\{Contractor\|/i.test(english(c.t)), c.n);
         for (const index of [...(c.tAlt || []), ...(c.dAlt || [])]) assert.ok(texts[index], c.n);
     }
-    assert.equal(stats.descPlaceholderOnly, 0);
+    // 5.0.205.33738: five NB_L_Local_* contracts have only a placeholder as title and as briefing in the game file; both are marked (tRaw / dRaw).
+    assert.equal(stats.descPlaceholderOnly, 5);
+    assert.equal(stats.titlePlaceholderOnly, 5);
+    assert.deepEqual(contracts.filter((c) => c.tRaw).map((c) => c.n), contracts.filter((c) => c.dRaw).map((c) => c.n));
+    assert.ok(contracts.filter((c) => c.tRaw).every((c) => /^NB_L_Local_/.test(c.n)));
     assert.ok(stats.titledKo >= 1900 && stats.describedKo >= 2230);
     assert.equal(stats.descVariants, contracts.filter((c) => c.dAlt).length);
 });
@@ -169,14 +176,14 @@ test('results the file ties to no outcome are never shown as completion rewards'
     assert.ok(!(patrol.items || []).some(([id]) => id === 'Carryable_1H_CY_Physical_Currency_Scrip_Merc_1'));
     assert.ok(missions.items.Carryable_1H_CY_Physical_Currency_Scrip_Merc_1);
     const kinds = contracts.flatMap((c) => c.res || []).filter((entry) => !entry[1].length).reduce((acc, [kind]) => { acc[kind] = (acc[kind] || 0) + 1; return acc; }, {});
-    assert.deepEqual(kinds, { refund: 6, tags: 2, pay: 4, item: 3 });
+    assert.deepEqual(kinds, { refund: 12, tags: 2, pay: 3, item: 3 });
     assert.ok(contracts.every((c) => c.refund === undefined));
     for (const c of contracts) {
         const noSlot = (c.res || []).some((entry) => !entry[1].length) || (c.rep || []).some((entry) => entry.on && !entry.on.length);
         assert.equal((c.odd || []).includes('resultNoSlot'), noSlot, c.n);
         for (const entry of c.res || []) assert.ok(entry[1].every((slot) => missions.resultSlots[slot]), c.n);
     }
-    assert.equal(stats.resultNoSlot, 25);
+    assert.equal(stats.resultNoSlot, 30);
     assert.match(missions.assumptions.resultSlots, /inferred/);
 });
 
@@ -186,7 +193,7 @@ test('system source, missing defaults and raw ids are marked instead of asserted
     const patrol = byName('FoxwellEnforcement_Patrol_Stanton_VeryEasy');
     assert.deepEqual([patrol.sys, patrol.sysBy, patrol.loc, patrol.at], [['Stanton'], 'sites', undefined, undefined]);
     assert.equal(stats.sysFromSites, contracts.filter((c) => c.sysBy === 'sites').length);
-    assert.equal(stats.sysFromSites, 109);
+    assert.equal(stats.sysFromSites, 114);
     assert.equal(byName('FoxwellEnforcement_Stanton_DefendShipNamed_E_NearLocation').sysBy, 'mixed');
     assert.ok(contracts.every((c) => !c.sysBy || c.sys));
     // no template -> no source for legality: the field is absent, not 0
@@ -238,7 +245,7 @@ test('sharing, legality, once-only and cooldown come from contract, handler or t
     assert.equal(stats.shareExplicit + stats.shareFromTemplate + stats.shareUnknown, contracts.length);
     assert.ok(stats.shareUnknown < 10);
     assert.ok(contracts.every((c) => (c.illegal === 0 || c.illegal === 1 || (c.illegal === undefined && c.odd.includes('templateMissing'))) && (c.once === 0 || c.once === 1)));
-    assert.equal(contracts.filter((c) => c.illegal && c.src !== 'legacy').length, 372);
+    assert.equal(contracts.filter((c) => c.illegal && c.src !== 'legacy').length, 342);
     // one-week lockout (10080 minutes) is what fixes the cooldown unit
     assert.ok(contracts.some((c) => cooldowns[c.cd].on === 1 && cooldowns[c.cd].p === 10080));
     assert.match(missions.units.cd, /^minutes/);

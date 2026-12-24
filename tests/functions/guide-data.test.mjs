@@ -22,7 +22,7 @@ test('generated guides retain audited source values and the same game build', ()
     const mining = data('mining/helper.json'), hauling = data('contracts/hauling.json'), crafting = data('loadout/crafting.json');
     for (const guide of [mining, hauling, crafting]) {
         assert.equal(guide.gameVersion, data('loadout/meta.json').gameVersion);
-        assert.equal(guide.sourceHash, '005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4');
+        assert.equal(guide.sourceHash, '21d5f1964e916ad37468c256735278e60e255dbd4ef3c0ca6f7eb96f0450f507');
     }
     const aphorite = mining.minerals.find((item) => item.id === 'Aphorite');
     assert.deepEqual(aphorite.elementSources, ['MinableElement_FPS_Aphorite']);
@@ -46,10 +46,11 @@ test('hauling availability regions follow named game starmap references', () => 
         assert.ok(place.name.ko);
     }
     assert.deepEqual(localities.PyroAndNyx.members.map(p => p.name.ko), ['파이로', '닉스']);
-    // 36 contracts carry cargo in their own record; 201 more get resource orders from the same build's
-    // missions.json haul (template / missionFlow merge). The remaining 53 are 51 recover contracts and 2 item-only orders.
-    assert.equal(contracts.filter(c => c.cargo?.length).length, 237);
-    assert.equal(contracts.filter(c => c.cargo?.length && !c.cargoFrom).length, 36);
+    // 5.0.205.33738: 54 contracts carry cargo in their own record; 201 more get resource orders from the same build's
+    // missions.json haul (template / missionFlow merge). The remaining 72 list no cargo (51 recover, 19 other, 2 interstellar).
+    assert.equal(contracts.filter(c => c.cargo?.length).length, 255);
+    assert.equal(contracts.filter(c => c.cargo?.length && !c.cargoFrom).length, 54);
+    assert.equal(contracts.filter(c => !c.cargo?.length).length, 72);
     assert.equal(contracts.filter(c => c.cargoFrom === 'missions').length, 201);
     assert.ok(contracts.every(c => c.reward === undefined), 'Do not invent missing aUEC payouts');
 });

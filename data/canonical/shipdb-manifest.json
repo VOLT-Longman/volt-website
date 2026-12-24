@@ -1,21 +1,21 @@
 {
   "schema": "shipdb-client-manifest/v1",
-  "version": "ca705a9ba4319d6e",
+  "version": "e13bbc8ec95474b8",
   "files": {
     "canonical": {
       "path": "data/canonical/ships-canonical.json",
       "group": "core",
-      "sha256": "9f45a475afe7374ab878d39da028feb6663a5c10aa5f67761cd40ae78743feb0"
+      "sha256": "46b5fcbc73d2429c1668e15735849edbbdc17bd5756f9caa7378e93d6bfc0a03"
     },
     "localization": {
       "path": "data/canonical/localization-ships.json",
       "group": "core",
-      "sha256": "1243c7f2eb859e269b3ff9be03fe848f1a6a66486b6b446bc2c3c8b3465fad2c"
+      "sha256": "12998f691ccde3c07bd52325b0712fd1b2cfdd0543035deabfa06489b4564f0b"
     },
     "operational": {
       "path": "data/canonical/operational-ships.json",
       "group": "core",
-      "sha256": "e3ad775712ca47b067784fb50f6ad5d689c0cde69cad63ac7c763333b124e3e6"
+      "sha256": "1aa953d6ea86ec478132892dcca8c9b53fe90e8f796092435d9637fad8d4b8e7"
     },
     "editionAliases": {
       "path": "data/canonical/edition-aliases.json",
@@ -30,7 +30,7 @@
     "filterTaxonomy": {
       "path": "data/canonical/ship-filter-taxonomy.json",
       "group": "core",
-      "sha256": "99a31dd8928e3113515e0f4ef5de564e62d8197b47c391984f470892ffbfcb68"
+      "sha256": "0cde5acb3cd9ab53de013b780db57c305e5851b306727ac548b637e0efec459d"
     },
     "rsiOfficial": {
       "path": "data/canonical/ships-rsi-official.json",
@@ -45,7 +45,7 @@
     "presentation": {
       "path": "data/canonical/presentation-ships.json",
       "group": "core",
-      "sha256": "6cb1cb4239079a48e8099741a77e2b23d87e87b365146fde57e56ab8ac2a4446"
+      "sha256": "3f4f526c0710a9285d3a939cedce7823cfc8e6cf65d7426430c99e560d6bc7a0"
     }
   }
 }

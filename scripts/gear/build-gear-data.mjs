@@ -131,7 +131,7 @@ for (const record of df.recordsOfType('EntityClassDefinition')) {
     const cls = idOf(record); if (INTERNAL.test(cls)) continue;
     const entity = df.readRecord(record, 12);
     const def = component(entity, 'SAttachableComponentParams')?.AttachDef; if (!def) continue;
-    const name = lookup(en, def.Localization?.Name); if (!name || /^(PH|TBD|PLACEHOLDER)$/i.test(name)) continue;
+    const name = lookup(en, def.Localization?.Name); if (!name || /^(PH|TBD|PLACEHOLDER)(\s+-\s.*)?$/i.test(name)) continue; // also "PH - <class>" (5.0.205.33738: basl_combat_heavy_helmet_03_01_01, same placeholder in both ini files)
     const nameKo = lookup(ko, def.Localization?.Name);
     const base = { uuid: record.id, cls, en: name, ko: nameKo && nameKo !== name ? nameKo : undefined, mfr: manufacturerOf(def.Manufacturer), mass: round(component(entity, 'SEntityPhysicsControllerParams')?.PhysType?.Mass, 2) };
     if (isWeapon && def.Type === 'WeaponPersonal') {

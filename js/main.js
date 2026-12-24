@@ -667,6 +667,7 @@
             return c.crewMax ?? c.crewMin ?? null;
         }
         if (c?.crewSize != null) return c.crewSize;
+        if (c?.gameMissing) return null; // 게임 파일에서 빠진 함선: 승무원 수를 모른다(0명이 아니다). 정렬에서 뒤로 보낸다.
         return parseLargestNumber(ship.crew);
     }
     // cargo 이관: ON이면 게임 파일 live.cargoScu를 화물 기준값으로(정렬·필터·플래너 게이트/시드).

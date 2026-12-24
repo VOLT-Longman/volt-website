@@ -48,10 +48,10 @@ const app = (page) => page.locator('#fabricator-app');
 test('청사진 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제외', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page);
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
     await app(page).getByRole('button', {name:'획득 경로 미확인', exact:true}).click();
-    await expect(app(page).locator('.fab-count')).toHaveText('871개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('857개 중 60개 표시');
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="list"]').click();
 
     // 기본 보유 청사진 8개
@@ -70,7 +70,7 @@ test('청사진 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제�
     await expect(app(page).locator('[data-act="sub"][data-id="Shield"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(app(page).locator('.fab-list > li')).toHaveCount(37);
     await app(page).locator('[data-act="clear"]').click();
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
 
     // 재료 칩: 포함 → 제외 → 상관없음
     await app(page).locator('.fab-matfilter summary').click();
@@ -81,10 +81,10 @@ test('청사진 찾기: 검색 · 분류 · 획득 경로 · 재료 포함/제�
     await expect(page).toHaveURL(/#fabricator\?mat=Carinite$/);
     await app(page).locator('[data-act="mat"][data-id="Carinite"]').click();
     await expect(app(page).locator('[data-act="mat"][data-id="Carinite"]')).toHaveAttribute('aria-label', '카리나이트: 제외');
-    await expect(app(page).locator('.fab-count')).toHaveText('754개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('855개 중 60개 표시');
     await expect(page).toHaveURL(/#fabricator\?mat=-Carinite$/);
     await app(page).locator('[data-act="mat"][data-id="Carinite"]').click();
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
 
     // 검색: 글자를 치는 동안 입력 칸이 그대로 남는다
     const search = app(page).locator('#fab-q');
@@ -172,14 +172,14 @@ test('낱개 재료 · 얻는 곳 없는 재료 · 골라 채우는 칸은 그�
     expect(texts.filter((text) => (text.match(/값 범위가 게임 자료에 없음/g) || []).length > 1)).toEqual([]);
 
     await page.goto('/?lang=ko#fabricator?bp=BP_CRAFT_COOL_S04_CNOU_Pioneer');
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
     await expect(detail).toHaveCount(0);
 
     // 재료 표: 캐는 곳이 없는 재료는 없다고 적는다
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="mats"]').click();
     const rows = app(page).locator('.fab-table tbody tr');
-    await expect(rows).toHaveCount(37);
-    const carinite = rows.filter({ hasText: '카리나이트' });
+    await expect(rows).toHaveCount(44);
+    const carinite = rows.filter({ hasText: '카리나이트' }).filter({ hasNotText: '순수' }); // 5.0.205.33738: '카리나이트 (순수)' 줄이 따로 있다
     await expect(rows.filter({ hasText: '요르만디' })).toContainText('획득처가 우리 자료에 없음');
     await expect(carinite.getByRole('link', { name: '채광 위치 보기' })).toHaveAttribute('href', '#mining?m=Carinite');
     await expect(carinite).toContainText('낱개');
@@ -208,7 +208,7 @@ test('이 청사진을 주는 임무: 누를 때만 임무 자료를 받고 임�
     // i18n.js strips ?lang after applying it, so the current address is '/#fabricator?bp=…'. Navigate by hash
     // only (same document) — the mission data loaded by the click above stays in memory, as intended here.
     await page.goto('/#fabricator?pool=BP_REWARD_CollectorMaterial_002');
-    await expect(app(page).locator('.fab-detail h3')).toHaveText('위켈로 교환 보상 · 메타물질 실험 #152');
+    await expect(app(page).locator('.fab-detail h3')).toHaveText('위켈로 엠포리움 보상 · 메타물질 실험 #152');
     await expect(app(page).locator('.fab-missionlist li').first()).toContainText('결과 구분: 진행 중');
     await expect(app(page).locator('.fab-missionlist')).not.toContainText('InProgress');
     await page.goBack();
@@ -238,7 +238,7 @@ test('이 청사진을 주는 임무: 누를 때만 임무 자료를 받고 임�
 test('묶음 보기: 들어 있는 청사진과 쓰이는 곳, 청사진으로 돌아가기', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, '#fabricator?tab=pools');
-    await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 176개');
+    await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 221개');
     await app(page).locator('#fab-q').fill('Xenothreat2_15_01');
     await expect(app(page).locator('.fab-list > li')).toHaveCount(1);
     await app(page).locator('.fab-list [data-act="pool"]').click();
@@ -260,13 +260,14 @@ test('묶음 보기: 들어 있는 청사진과 쓰이는 곳, 청사진으로 �
 test('위켈로 교환: 가져갈 것 · 받는 것 · 조건, 수량 0 은 적지 않는다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?tab=trades');
-    await expect(app(page).locator('.fab-title')).toHaveText('위켈로 교환 69건');
-    // 긴 카드라 넓은 화면은 24건씩 그린다. '더 보기'를 끝까지 누르면 69건이 모두 나온다.
+    await expect(app(page).locator('.fab-title')).toHaveText('위켈로 교환 74건');
+    // 긴 카드라 넓은 화면은 24건씩 그린다. '더 보기'를 끝까지 누르면 74건이 모두 나온다.
     await expect(app(page).locator('.fab-trade')).toHaveCount(24);
-    await expect(app(page).locator('.fab-count')).toHaveText('69개 중 24개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('74개 중 24개 표시');
     await app(page).locator('[data-act="more-trades"]').click();
     await app(page).locator('[data-act="more-trades"]').click();
-    await expect(app(page).locator('.fab-trade')).toHaveCount(69);
+    await app(page).locator('[data-act="more-trades"]').click(); // 74건: 24 → 48 → 72 → 74
+    await expect(app(page).locator('.fab-trade')).toHaveCount(74);
     await expect(app(page).locator('[data-act="more-trades"]')).toHaveCount(0);
     await app(page).locator('#fab-q').fill('폴라리스를 원하오');
     const card = app(page).locator('.fab-trade');
@@ -278,7 +279,8 @@ test('위켈로 교환: 가져갈 것 · 받는 것 · 조건, 수량 0 은 적�
     await expect(app(page).locator('.fab-trade')).toHaveCount(24);
     await app(page).locator('[data-act="more-trades"]').click();
     await app(page).locator('[data-act="more-trades"]').click();
-    await expect(app(page).locator('.fab-trade')).toHaveCount(69);
+    await app(page).locator('[data-act="more-trades"]').click(); // 74건: 24 → 48 → 72 → 74
+    await expect(app(page).locator('.fab-trade')).toHaveCount(74);
     const zeros = await app(page).locator('.fab-trade li').evaluateAll((items) => items.filter((item) => /× 0$/.test(item.textContent.trim())).length);
     expect(zeros).toBe(0);
     await app(page).locator('[data-act="trade-type"][data-id="WIkelo_Ships"]').click();
@@ -387,13 +389,13 @@ test('주소에 이상한 묶음 · 종류 이름이 와도 화면이 멈추지 
     let tracker = null;
     for (const word of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
         tracker = await open(page, `#fabricator?pool=${word}&v=${word}`);
-        await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 176개');
+        await expect(app(page).locator('.fab-title')).toHaveText('청사진 묶음 221개');
         await expect(app(page).locator('.fab-hint')).toHaveText('묶음을 고르면 들어 있는 청사진과 쓰이는 곳이 나옵니다.');
         expect(await tracker.problems()).toEqual([]);
         await page.goto('about:blank');
     }
     tracker = await open(page, '#fabricator?sub=constructor&cat=toString&sz=__proto__&own=valueOf&tab=constructor&tt=constructor&mat=constructor,-__proto__');
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
     expect(await tracker.problems()).toEqual([]);
 });
 
@@ -456,7 +458,7 @@ test('375px: 목록으로 돌아가면 보던 줄이 화면에 있다', async ({
 test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const tracker = await open(page, '#fabricator?bp=NOPE&mat=Nothing&cat=zzz&pool=none&sub=x&sz=y&own=q', 'en');
-    await expect(app(page).locator('.fab-count')).toHaveText('showing 60 of 762');
+    await expect(app(page).locator('.fab-count')).toHaveText('showing 60 of 863');
     await expect(app(page).locator('.fab-hint')).toHaveText('Select a blueprint to see its materials and how to obtain it.');
     await expect(app(page).locator('.fab-source')).toHaveCount(0);
     await app(page).locator('#fab-q').fill('S-38 Pistol');
@@ -473,7 +475,7 @@ test('영어 화면 · 모르는 주소 값은 조용히 버린다', async ({ pa
     await page.evaluate(() => window.VOLT_I18N.setLang('en'));
     await app(page).locator('.fab-tabs [data-act="tab"][data-id="mats"]').click();
     await app(page).locator('[data-act="tab"][data-id="trades"]').click();
-    await expect(app(page).locator('.fab-count')).toHaveText('showing 24 of 69');
+    await expect(app(page).locator('.fab-count')).toHaveText('showing 24 of 74');
     await app(page).locator('[data-act="trade-type"][data-id="WIkelo_Ships"]').click();
     await expect(app(page).locator('.fab-trade .fab-meta').first()).toHaveText('Ship trade');
     expect(await tracker.problems()).toEqual([]);
@@ -487,7 +489,7 @@ test('자료를 못 받으면 안내와 다시 시도 버튼을 보여 준다', 
     await expect(app(page).locator('.fab-status')).toContainText('게임 자료를 불러오지 못했습니다');
     fail = false;
     await app(page).locator('[data-act="reload"]').click();
-    await expect(app(page).locator('.fab-count')).toHaveText('762개 중 60개 표시');
+    await expect(app(page).locator('.fab-count')).toHaveText('863개 중 60개 표시');
 });
 
 for (const width of [375, 1440]) {

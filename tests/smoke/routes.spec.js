@@ -550,12 +550,12 @@ test('갤럭시 카고 모듈을 경로와 플래너에서 장착하고 해제�
     await selector.selectOption('galaxy');
     const module = page.locator('#routes-module');
     await module.selectOption('galaxy-cargo');
-    await expect(page.locator('.routes-hold')).toContainText('720 SCU');
+    await expect(page.locator('.routes-hold')).toContainText('792 SCU');
     await gotoSection(page, '#trade-planner');
     await page.locator('#logistics-ship-search').fill('galaxy');
     await page.locator('[data-planner-ship-id="galaxy"]').click();
     await expect(page.locator('#planner-cargo-module')).toHaveValue('galaxy-cargo');
-    await expect(page.locator('#logistics-cargo')).toHaveValue('720');
+    await expect(page.locator('#logistics-cargo')).toHaveValue('792');
     await page.locator('#planner-cargo-module').selectOption('');
     await expect(page.locator('#logistics-cargo')).toHaveValue('64');
     await gotoSection(page, '#routes');

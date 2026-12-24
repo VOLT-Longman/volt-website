@@ -20,6 +20,15 @@
       "needsName": true,
       "addedBy": "scripts/gamedata/refresh-all.mjs",
       "note": "공개 패치 이름은 게임 파일에 없다. RSI 공식 페이지(상태 페이지 배포 공지 등)에서 이 changelist 를 확인하고 patch · confirmed · confirmedFrom 을 채운 뒤 needsName 을 지운다."
+    },
+    "5.0.205.33738": {
+      "patch": "5.0.0",
+      "channel": "LIVE",
+      "changelist": "13468618",
+      "build": "33738",
+      "confirmed": true,
+      "confirmedFrom": "https://status.robertsspaceindustries.com/issues/2026-12-19_live-deployment/",
+      "confirmedNote": "RSI 공식 상태 페이지의 2026-12-19 배포 공지가 Alpha 5.0.0-live.13468618 이라고 적는다. 변경 목록 번호 13468618 은 설치본 build_manifest 의 RequestedP4ChangeNum 과 같다."
     }
   }
 }

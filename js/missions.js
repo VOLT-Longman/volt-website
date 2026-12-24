@@ -59,7 +59,7 @@
             colTitle: '임무', colCon: '의뢰처', colType: '종류', colSys: '행성계', colRank: '필요 등급', colRep: '평판', colPay: '보수', colCargo: '화물', colBox: '가장 큰 상자', colPlace: '장소', dropped: '주소에 있던 조건 {n}개는 지금 자료에 없어 뺐습니다.',
             noTitle: '이름 없는 임무', noName: '이름 없음', rankNo: '{n}단계', token: '게임에서 정해짐', tokenHint: '게임 안에서 채워지는 자리입니다',
             tok_location: '장소', tok_destination: '목적지', tok_target: '목표', tok_creature: '생물', tok_ship: '함선', tok_item: '물품', tok_system: '행성계', tok_amount: '수량', tok_code: '번호', tok_person: '요청한 사람', tok_pay: '보수', tok_contractor: '의뢰처 문구',
-            payCalc: '금액이 게임 자료에 없음', payNone: '돈 보상 없음', payMax: '최대 {v}', repCalc: '양이 게임 자료에 없음', repNone: '평판 보상 없음',
+            profileNone: '게임 자료에 없음', payCalc: '금액이 게임 자료에 없음', payNone: '돈 보상 없음', payMax: '최대 {v}', repCalc: '양이 게임 자료에 없음', repNone: '평판 보상 없음',
             rankRange: '{a} ~ {b}', rankFrom: '{a} 이상', rankUpTo: '{b} 이하', rankNone: '등급 조건 없음', anySys: '행성계 정보 없음',
             back: '목록으로', calcThis: '이 임무로 등급 계산', alsoShown: '게임에서 이렇게도 보입니다', variantNote: '어느 문구가 보일지는 게임 자료에 없습니다.',
             secBrief: '임무 설명', briefAlt: '다른 설명 문구 {n}개', noBrief: '설명 글이 게임 자료에 없습니다.',
@@ -134,7 +134,7 @@
             colTitle: 'Mission', colCon: 'Contractor', colType: 'Type', colSys: 'System', colRank: 'Rank needed', colRep: 'Reputation', colPay: 'Payout', colCargo: 'Cargo', colBox: 'Largest box', colPlace: 'Place', dropped: '{n} filter value(s) in the link are not in the current data and were removed.',
             noTitle: 'Untitled mission', noName: 'No name', rankNo: 'Step {n}', token: 'set in game', tokenHint: 'Filled in by the game',
             tok_location: 'location', tok_destination: 'destination', tok_target: 'target', tok_creature: 'creature', tok_ship: 'ship', tok_item: 'item', tok_system: 'system', tok_amount: 'amount', tok_code: 'code', tok_person: 'requester', tok_pay: 'payout', tok_contractor: 'contractor text',
-            payCalc: 'Amount not in the game files', payNone: 'No money reward', payMax: 'up to {v}', repCalc: 'amount not in the game files', repNone: 'No reputation reward',
+            profileNone: 'Not in the game files', payCalc: 'Amount not in the game files', payNone: 'No money reward', payMax: 'up to {v}', repCalc: 'amount not in the game files', repNone: 'No reputation reward',
             rankRange: '{a} – {b}', rankFrom: '{a} or higher', rankUpTo: 'up to {b}', rankNone: 'No rank requirement', anySys: 'No system in the data',
             back: 'Back to list', calcThis: 'Calculate ranks with this mission', alsoShown: 'Also shown in game as', variantNote: 'Which wording the game shows is not in the game files.',
             secBrief: 'Briefing', briefAlt: '{n} other briefing texts', noBrief: 'No briefing text in the game files.',
@@ -352,7 +352,8 @@
     const plain = (value) => { const english = englishText(String(value ?? '')); return String(value ?? '').replace(TOKEN_PATTERN, (_, key) => `[${tokenLabel(key, english)}]`); };
     const paragraphs = (value) => rich(String(value).trim()).split(/\n{2,}/).map((part) => `<p>${part.replace(/\n/g, '<br>')}</p>`).join('');
 
-    const titleOf = (c) => textAt(c.t) || '';
+    // tRaw: 제목이 게임이 실행 중에 채우는 자리 표시("{Title}")뿐이다. 제목이 없는 임무로 다룬다.
+    const titleOf = (c) => (c.tRaw ? '' : textAt(c.t) || '');
     const titleHtml = (c) => (titleOf(c) ? rich(titleOf(c)) : esc(t('noTitle')));
     // 의뢰처 이름은 칩과 같은 표기로 쓴다 (한 의뢰처에 한글 표기가 둘이어도 카드 · 표 · 상세가 칩과 같은 이름).
     // 게임이 나중에 채우는 의뢰처는 자리 표시([요청한 사람]) 그대로 둔다.
@@ -514,14 +515,14 @@
         const conShown = new Map(); // 의뢰처 글 번호 → 칩 이름으로 쓰는 글 번호
         for (const e of entries) if (e.con && e.con !== DYNAMIC_CON) conShown.set(e.c.con, conText.get(e.con));
         // 이벤트 이름: 게임 파일에는 내부 이름(CleanAir_Scenario)뿐이라 그 이벤트 임무들의 게임 글에서 읽는다.
-        // 임무 제목이 모두 같은 머리말('연합 구호: …')로 시작하면 그 머리말, 임무가 하나뿐이면 그 제목, 모두 한 세력의 임무면 '○○ 이벤트'.
+        // 임무 제목이 모두 같은 머리말('연합 구호: …')로 시작하면 그 머리말, 임무가 하나뿐이거나 제목이 모두 같으면 그 제목, 모두 한 세력의 임무면 '○○ 이벤트'.
         const evLabels = {};
         for (const id of used.ev) {
             const list = listOf((e) => e.c.ev?.includes(id));
             const heads = [...new Set(list.map((e) => /^([^:{]+):/.exec(titleOf(e.c))?.[1].trim() || ''))];
             const orgs = [...new Set(list.map((e) => e.c.by || ''))];
             if (heads.length === 1 && heads[0]) evLabels[id] = heads[0];
-            else if (list.length === 1 && titleOf(list[0].c)) evLabels[id] = plain(titleOf(list[0].c));
+            else if (list.length && titleOf(list[0].c) && list.every((e) => titleOf(e.c) === titleOf(list[0].c))) evLabels[id] = plain(titleOf(list[0].c));
             else if (orgs.length === 1 && orgs[0]) evLabels[id] = t('evByOrg', { org: orgName(orgs[0]) });
             else evLabels[id] = words(data.scenarios[id]?.name || id);
         }
@@ -935,7 +936,7 @@
             if (c.time !== undefined) inputs.push(row(t('timeEst'), `${esc(minutes(c.time))}<small>${esc(t('timeNote'))}</small>`));
             if (c.diff) {
                 const weights = data.difficultyProfiles[c.diff[0]];
-                profile = rawFold(row(t('profile'), `${esc(words(c.diff[0]))}${weights ? `<small>${esc(t('weights'))} ${esc(weights.join(' · '))}</small>` : ''}`));
+                profile = rawFold(row(t('profile'), `${esc(c.diff[0] ? words(c.diff[0]) : t('profileNone'))}${weights ? `<small>${esc(t('weights'))} ${esc(weights.join(' · '))}</small>` : ''}`));
                 Object.keys(data.difficultyLevels || {}).slice(0, 4).forEach((axis, index) => {
                     const level = c.diff[index + 1];
                     const label = data.difficultyLevels[axis]?.[level - 1];

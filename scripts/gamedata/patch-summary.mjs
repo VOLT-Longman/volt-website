@@ -66,6 +66,8 @@ function summarizeShips(read) {
     const loadoutShips = new Set((read('loadout/index.json')?.ships || []).map((ship) => ship.cls));
     const out = {};
     for (const ship of canonical.ships || []) {
+        // 게임 파일에서 빠진 함선(gameMissing)은 요약에 넣지 않는다: 이전 빌드에 있었다면 비교에서 '삭제'로 나온다(값이 모두 '없음'으로 바뀐 '변경'이 아니다).
+        if (ship.gameMissing) continue;
         const fight = stock[ship.id] || {};
         const values = dropEmpty({
             size: ship.size, platform: ship.platform, crew: ship.crewSize, cargo: ship.cargoScu, hp: ship.hp, mass: ship.massKg,
@@ -174,7 +176,7 @@ function summarizeMissions(read) {
     const out = {};
     for (const contract of list.contracts) {
         const text = list.texts?.[contract.t];
-        if (!text?.[0]) continue;
+        if (!text?.[0] || contract.tRaw) continue; // tRaw: 제목이 자리 표시("{Title}")뿐인 임무는 제목으로 세지 않는다
         const key = text[0];
         out[key] ||= { name: dropEmpty({ en: text[0], ko: text[1] && text[1] !== text[0] ? text[1] : null }), v: { count: 0 } };
         out[key].v.count += 1;
@@ -240,6 +242,23 @@ export function diffCategory(before, after) {
         if (changes.length) changed.push({ ...entryHead(id, entry), changes });
     }
     for (const [id, entry] of Object.entries(before)) if (!after[id]) removed.push(entryHead(id, entry));
+    // id 만 바뀐 항목(영문 이름이 같고, 추가 · 삭제 양쪽에 그 이름이 하나씩만 있을 때)은 추가 + 삭제가 아니라 변경 한 줄로 적는다.
+    // 예: 5.0.205.33738 의 상품 PlasmaFuel → HydrogenFuel (둘 다 "Hydrogen Fuel").
+    const nameCount = (list) => { const count = new Map(); for (const row of list) { const key = row.name?.en || ''; count.set(key, (count.get(key) || 0) + 1); } return count; };
+    const addedNames = nameCount(added); const removedNames = nameCount(removed);
+    for (const gone of [...removed]) {
+        const key = gone.name?.en || '';
+        if (!key || addedNames.get(key) !== 1 || removedNames.get(key) !== 1) continue;
+        const fresh = added.find((row) => (row.name?.en || '') === key);
+        const old = before[gone.id]; const entry = after[fresh.id];
+        const changes = [['id', gone.id, fresh.id]];
+        for (const field of [...new Set([...Object.keys(old.v || {}), ...Object.keys(entry.v || {})])].sort()) {
+            const a = old.v?.[field] ?? null; const b = entry.v?.[field] ?? null;
+            if (a !== b) changes.push([field, a, b]);
+        }
+        added.splice(added.indexOf(fresh), 1); removed.splice(removed.indexOf(gone), 1);
+        changed.push({ ...fresh, changes });
+    }
     return { added: added.sort(byName), removed: removed.sort(byName), changed: changed.sort(byName) };
 }
 

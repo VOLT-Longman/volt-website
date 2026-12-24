@@ -628,15 +628,18 @@ test('정보 칸: 임시 천체의 크기·그림 없는 천체·숨은 곳 수�
     const tracker = await prepare(page);
     const info = page.locator('#starmap-app .starmap-info');
     const fieldOf = (label) => info.locator('.starmap-field', { has: page.locator('dt', { hasText: label }) }).locator('dd');
-    // 닉스 I: 게임 파일에 임시 천체로만 놓여 있다. 1,000 km 를 사실처럼 적지 않는다.
-    expect(N.get('Nyx1')).toMatchObject({ stub: 1, r: 1000000 });
+    // 5.0.205.33738: 닉스 I 은 제 컨테이너(nyx1.socpak)가 생겨 더는 임시 천체가 아니다. 파일에 적힌 값을 그대로 적는다.
+    // (임시 천체로만 놓인 천체는 이 빌드에 없다. 그런 천체의 크기를 사실처럼 적지 않는 규칙은 그대로다.)
+    expect(N.get('Nyx1').stub).toBeUndefined();
+    expect(N.get('Nyx1')).toMatchObject({ r: 1000000, phys: { r: 1000000 } });
+    expect([...N.values()].filter((object) => object.stub)).toEqual([]);
     await open3d(page, '#starmap?focus=Nyx1');
-    await expect(fieldOf('반지름')).toContainText('게임 자료에 없음');
-    await expect(fieldOf('반지름')).not.toContainText('1,000 km');
-    // 파이로 V: 표면 그림이 게임 자료에 없다.
+    await expect(fieldOf('반지름')).toContainText('1,000 km');
+    // 파이로 V: 게임 파일에는 제 표면 그림이 있으나 아직 사이트에 올리지 않았다. 다른 천체의 그림을 빌려 쓰지 않고 그렇다고 적는다.
     expect(P.get('Pyro5').tex).toBeUndefined();
+    expect(P.get('Pyro5').texNone).toBe('not-exported');
     await page.evaluate(() => window.VOLT_STARMAP.open({ focus: 'Pyro5' }));
-    await expect(fieldOf('표면 그림')).toContainText('게임 자료에 없음');
+    await expect(fieldOf('표면 그림')).toContainText('게임 파일에는 있으나 아직 사이트에 올리지 않았습니다');
     await page.evaluate(() => window.VOLT_STARMAP.open({ focus: 'Pyro6' }));
     await expect(info.locator('.starmap-info-title')).toHaveText(P.get('Pyro6').name.ko);
     await expect(fieldOf('표면 그림')).toHaveCount(0);

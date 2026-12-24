@@ -104,7 +104,7 @@
             copied: '주소를 복사했습니다.', picked: '{name}{eul} 골랐습니다.',
             unplaced: '놓인 자리 없음',
             unplacedNote: '게임 파일에 이곳이 놓인 자리가 없습니다. 지금 게임에서 갈 수 있는 곳인지 확인되지 않아, 거래·정제 연결과 지도 표시를 넣지 않았습니다.',
-            fArt: '표면 그림', stubNote: '게임 파일에 임시 천체로만 놓여 있어 크기를 알 수 없습니다.',
+            fArt: '표면 그림', artNotExported: '게임 파일에는 있으나 아직 사이트에 올리지 않았습니다', stubNote: '게임 파일에 임시 천체로만 놓여 있어 크기를 알 수 없습니다.',
             bodyShown: '게임 지도에 나오는 곳 {n}곳',
             jumpNamed: '이름에 적힌 곳: {named} · 실제로 이어지는 곳: {name} (게임 파일 기준)',
             areaShared: '{name}{wa} 같은 광물이 나오는 곳', areaSharedNote: '이 구역의 광물 목록은 {name} 것을 함께 씁니다. 이름은 다른 행성계의 장소 이름입니다.',
@@ -176,7 +176,7 @@
             copied: 'Link copied.', picked: '{name} selected.',
             unplaced: 'Not placed',
             unplacedNote: 'The game files do not place this station anywhere. Whether it can be visited in the current game is unconfirmed, so no trade or refining links and no map marker are shown.',
-            fArt: 'Surface picture', stubNote: 'The game files only place a stand-in body here, so its size is unknown.',
+            fArt: 'Surface picture', artNotExported: 'In the game files, not yet added to this site', stubNote: 'The game files only place a stand-in body here, so its size is unknown.',
             bodyShown: '{n} of them on the in-game map',
             jumpNamed: 'Named after: {named} · actually leads to: {name} (per the game files)',
             areaShared: 'Same minerals as {name}', areaSharedNote: 'This field uses the mineral list of {name}. That name belongs to a place in another system.',
@@ -837,7 +837,8 @@
         }
         // 임시 천체(stub)의 크기는 자리 표시용 값이라 실제 값처럼 보여 주지 않는다.
         if (['star', 'planet', 'moon'].includes(o.kind)) rows.push(o.stub === 1 ? field(t('fRadius'), esc(H.unknown('game')), t('stubNote')) : field(t('fRadius'), esc(dist(o.r))));
-        if (['planet', 'moon'].includes(o.kind) && !o.tex && o.pos) rows.push(field(t('fArt'), esc(H.unknown('game'))));
+        // 그림이 게임 파일에는 있지만 아직 사이트에 올리지 않은 천체(texNone 'not-exported')는 '게임 자료에 없음'이라고 적지 않는다.
+        if (['planet', 'moon'].includes(o.kind) && !o.tex && o.pos) rows.push(field(t('fArt'), esc(o.texNone === 'not-exported' ? t('artNotExported') : H.unknown('game'))));
         rows.push(field(t('fQt'), esc(o.qt ? dist(o.qt[1]) : H.unknown('game'))));
 
         const notes = [];

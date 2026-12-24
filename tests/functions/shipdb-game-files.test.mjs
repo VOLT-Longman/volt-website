@@ -7,19 +7,21 @@ test('game-file catalog retains exact identities, source build, verified release
     const catalog = await read('data/canonical/ships-canonical.json');
     const identities = await read('data/canonical/ship-identities.json');
     const byId = new Map(catalog.ships.map(s => [s.id, s]));
-    assert.equal(catalog.gameVersion, '4.10.201.48085'); // wave2a:patch-changes — same Game2.dcb SHA-256 as 4.10.200
-    assert.equal(catalog.sourceSha256, '005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4');
+    assert.equal(catalog.gameVersion, '5.0.205.33738'); // the build the data was extracted from, and the SHA-256 of its Game2.dcb
+    assert.equal(catalog.sourceSha256, '21d5f1964e916ad37468c256735278e60e255dbd4ef3c0ca6f7eb96f0450f507');
     for (const identity of identities.records) {
         const ship = byId.get(identity.id);
         assert.equal(ship.gameClass, identity.cls);
         assert.equal(ship.source, 'game-files');
+        // A catalog ship whose class is no longer in the game files keeps its id but carries no game value at all.
+        if (ship.gameMissing) { assert.equal(ship.gameRef, null); assert.equal(ship.gameMissingSince, catalog.gameVersion); assert.ok([ship.hp, ship.massKg, ship.crewSize, ship.cargoScu, ship.size, ship.platform].every((value) => value === null)); continue; }
         assert.match(ship.gameRef, /^[a-f0-9-]{36}$/);
         assert.doesNotMatch(ship.nameKo || '', /\[[A-Za-z]/);
     }
     // AttachDef.Size is the item size; vehicle XML size is a different field.
     assert.equal(byId.get('135c').size, 'S1');
     assert.equal(byId.get('galaxy').size, 'S5');
-    assert.equal(byId.get('liberator').size, 'S6');
+    assert.equal(byId.get('liberator').size, 'S5'); // 5.0.205.33738: ANVL_Liberator AttachDef.Size 5
     // Installed grids include sub-loadout XMLs and repeated grids on distinct ports.
     for (const [id, cargo] of [['135c', 6], ['890-jump', 388], ['nomad', 24], ['hull-a', 64], ['galaxy', 64], ['liberator', 400], ['hyun', 32]]) assert.equal(byId.get(id).cargoScu, cargo, id);
     assert.equal(byId.get('f7c-hornet-mk-i').cargoScu, null, 'Unresolved container must not become zero');

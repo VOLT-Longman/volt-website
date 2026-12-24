@@ -89,5 +89,7 @@ test('taxonomy: RSI 공식 30척도 같은 역할·규모 계약으로 필터링
     const role = record.rsi.role;
     assert.ok(tax.roleTagMap[role]?.length, `RSI 역할 태그 누락: ${record.id} (${role})`);
   }
-  assert.equal(tax.summary.platformCount.ground, 35, 'RSI vehicle 2척이 지상 축에 반영돼야');
+  // 5.0.205.33738: 발리스타 듄스토커·스노우블라인드는 게임 파일에서 빠져 platform이 null이다(추정하지 않음). 그래서 지상 35 → 33.
+  assert.equal(canon.ships.filter((s) => s.gameMissing && s.platform === null).length, 2);
+  assert.equal(tax.summary.platformCount.ground, 33, 'RSI vehicle 2척이 지상 축에 반영돼야');
 });

@@ -50,8 +50,6 @@
     "anvl_gladiator",
     "anvl_hawk",
     "anvl_ballista",
-    "anvl_ballista_dunestalker",
-    "anvl_ballista_snowblind",
     "anvl_centurion",
     "anvl_spartan",
     "anvl_hurricane",
@@ -67,9 +65,9 @@
     "argo_csv_cargo",
     "argo_mole",
     "argo_moth",
+    "argo_mpuv_1t",
     "argo_mpuv",
     "argo_mpuv_transport",
-    "argo_mpuv_1t",
     "argo_raft",
     "argo_srv",
     "banu_defender",
@@ -227,6 +225,30 @@
   "excluded": [
     {
       "cls": "aegs_javelin",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "anvl_auxilia",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "grin_mfc",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "misc_raptor_cargo",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "misc_raptor",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "orig_m60",
+      "reason": "unverified-release"
+    },
+    {
+      "cls": "rsi_ursa_rover_survey",
       "reason": "unverified-release"
     },
     {

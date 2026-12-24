@@ -32,8 +32,8 @@ const pick = (page, id) => page.locator(`.loadout-optrows [data-loadout-pick="${
 test('전력 분배: 예산·실행 취소·A/B·저장·공유를 보존하고 미검증 캐패시터 성능은 만들지 않는다', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await openAsgard(page);
-    await expect(stat(page, DPS)).toHaveText('5,313');
-    const before = '5,313';
+    await expect(stat(page, DPS)).toHaveText('14,102');
+    const before = '14,102';
     await page.locator('[data-loadout-power-auto]').click();
     await expect(page.locator('.loadout-power-budget')).not.toHaveClass(/is-over/);
     const weapon = page.locator('#loadout-power-weapons');
@@ -223,15 +223,15 @@ test.describe('로드아웃 편집기', () => {
         await expect(page).toHaveURL(/#loadout$/);
         await expect(page.locator('#loadout .section-header h2')).toContainText('로드아웃');
         // 함선을 고르기 전에는 전체 목록을 바로 훑어볼 수 있다.
-        await expect(page.locator('#loadout-ship-count')).toHaveText('전체 221척');
-        await expect(page.locator('#loadout-ship-results [data-loadout-ship]')).toHaveCount(221);
+        await expect(page.locator('#loadout-ship-count')).toHaveText('전체 219척');
+        await expect(page.locator('#loadout-ship-results [data-loadout-ship]')).toHaveCount(219);
 
         await page.locator('#loadout-ship-search').fill('아스가르드');
         await expect(page.locator('#loadout-ship-count')).toHaveText('검색 결과 1척');
         await page.locator('[data-loadout-ship="anvl_asgard"]').click();
         await expect(page.locator('#loadout-ship-title')).toHaveText('앤빌 아스가르드');
-        await expect(stat(page, DPS)).toHaveText('5,313');
-        await expect(panel(page)).toContainText(/파일럿\s*3,274/);
+        await expect(stat(page, DPS)).toHaveText('14,102');
+        await expect(panel(page)).toContainText(/파일럿\s*8,823/);
         // 함선 사진·제조사·크기가 머리 영역에 나온다.
         await expect(page.locator('.loadout-shiphead img.loadout-shipphoto')).toBeVisible();
         await expect(page.locator('.loadout-shipfacts')).toContainText('크기 4');
@@ -240,7 +240,7 @@ test.describe('로드아웃 편집기', () => {
         // 함선을 고르면 목록은 접히고, "함선 바꾸기"로 다시 펼친다.
         await expect(page.locator('#loadout-ship-results')).toHaveCount(0);
         await page.locator('[data-loadout-browse]').click();
-        await expect(page.locator('#loadout-ship-results [data-loadout-ship]')).toHaveCount(221);
+        await expect(page.locator('#loadout-ship-results [data-loadout-ship]')).toHaveCount(219);
         await page.locator('[data-loadout-browse]').click();
 
         // 용어와 부품 이름은 게임 한국어 패치 표기를 따른다.
@@ -263,7 +263,7 @@ test.describe('로드아웃 편집기', () => {
 
     test('무기를 바꾸면 화력·구매 목록이 바뀌고, 기본값으로 되돌릴 수 있다', async ({ page }) => {
         await openAsgard(page, { prices: { [MANTIS]: [{ shop: 'CenterMass', place: 'Area 18', system: 'Stanton', price: 23500 }, { shop: 'Ship Weapons', place: 'MIC-L2', system: 'Stanton', price: 25000 }] } });
-        await expect(stat(page, DPS)).toHaveText('5,313');
+        await expect(stat(page, DPS)).toHaveText('14,102');
         await expect(page.locator('.loadout-shopping')).toHaveCount(0);
 
         await firstGunSlot(page).locator('[data-loadout-open]').click();
@@ -279,13 +279,13 @@ test.describe('로드아웃 편집기', () => {
         await expect(option.locator('strong')).toHaveAttribute('title', 'Mantis GT-220 Gatling');
         await expect(option).toContainText('최저 23,500 aUEC');
         // 지금 달린 무기보다 얼마나 센지 고르기 전에 보인다.
-        await expect(option.locator('.loadout-cmp-cell').first()).toContainText(/DPS\s*853\s*\+\d/);
+        await expect(option.locator('.loadout-cmp-cell').first()).toContainText(/DPS\s*1,094\s*−\d/); // 5.0.205.33738: 맨티스(1,094)는 기본 판터(1,471)보다 약하다
         await pick(page, MANTIS).click();
 
         await expect(page.locator('.loadout-picker')).toHaveCount(0);
-        await expect(stat(page, DPS)).not.toHaveText('5,313');
+        await expect(stat(page, DPS)).not.toHaveText('14,102');
         // 기본 장착보다 얼마나 달라졌는지 통계 패널에 표시된다.
-        await expect(page.locator('.loadout-kpi').filter({ has: page.getByText(DPS, { exact: true }) }).locator('.loadout-change')).toHaveText(/^\+\d/);
+        await expect(page.locator('.loadout-kpi').filter({ has: page.getByText(DPS, { exact: true }) }).locator('.loadout-change')).toHaveText(/^[−-]\d/);
         await expect(page.locator('.loadout-shipstate')).toHaveText('1곳 변경됨');
         const changed = page.locator('.loadout-slot.is-changed');
         await expect(changed).toHaveCount(1);
@@ -297,7 +297,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(stat(page, '바꾼 부품 구매 비용')).toHaveText('23,500 aUEC');
 
         await changed.locator('[data-loadout-reset]').click();
-        await expect(stat(page, DPS)).toHaveText('5,313');
+        await expect(stat(page, DPS)).toHaveText('14,102');
         await expect(page.locator('.loadout-slot.is-changed')).toHaveCount(0);
     });
 
@@ -351,7 +351,7 @@ test.describe('로드아웃 편집기', () => {
         await firstGunSlot(page).locator('[data-loadout-open]').click();
         await pick(page, MANTIS).click();
         const changedDps = await stat(page, DPS).innerText();
-        expect(changedDps).not.toBe('5,313');
+        expect(changedDps).not.toBe('14,102');
 
         await page.reload();
         await page.waitForSelector('#loading-splash', { state: 'hidden' });
@@ -373,7 +373,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(stat(other, DPS)).toHaveText(changedDps);
 
         await page.locator('[data-loadout-reset-all]').click();
-        await expect(stat(page, DPS)).toHaveText('5,313');
+        await expect(stat(page, DPS)).toHaveText('14,102');
     });
 
     test('가격을 못 불러와도 편집은 되고, 영어 화면은 원문으로 표시된다', async ({ browser }) => {
@@ -385,11 +385,11 @@ test.describe('로드아웃 편집기', () => {
         await page.locator('#loadout-ship-search').fill('asgard');
         await page.locator('[data-loadout-ship="anvl_asgard"]').click();
         await expect(page.locator('#loadout-ship-title')).toHaveText('Anvil Asgard');
-        await expect(stat(page, 'Burst DPS')).toHaveText('5,313');
+        await expect(stat(page, 'Burst DPS')).toHaveText('14,102');
         await firstGunSlot(page, 'CF-337 Panther Repeater').locator('[data-loadout-open]').click();
         await expect(page.locator('.loadout-optrows tr').first()).toContainText('Couldn\'t load prices');
         await pick(page, MANTIS).click();
-        await expect(stat(page, 'Burst DPS')).not.toHaveText('5,313');
+        await expect(stat(page, 'Burst DPS')).not.toHaveText('14,102');
         await expect(page.locator('.loadout-shopping')).toContainText('Mantis GT-220 Gatling');
         await expect(page.locator('#loadout-app')).not.toContainText(/[가-힣]/);
 
@@ -484,7 +484,7 @@ test.describe('로드아웃 편집기', () => {
         await expect(page.locator('.loadout-buildlist li')).toContainText('1곳 변경됨');
 
         await page.locator('[data-loadout-reset-all]').click();
-        await expect(stat(page, DPS)).toHaveText('5,313');
+        await expect(stat(page, DPS)).toHaveText('14,102');
         await page.locator('[data-loadout-build-load="0"]').click();
         await expect(stat(page, DPS)).toHaveText(changedDps);
         await openBuilds(page);
@@ -558,8 +558,8 @@ test.describe('로드아웃 편집기', () => {
         const table = page.locator('.loadout-comparetable');
         await expect(table.locator('thead')).toContainText('기본형');
         const dpsRow = table.locator('tbody tr').first();
-        await expect(dpsRow.locator('td').nth(1)).toHaveText('5,313');
-        await expect(dpsRow.locator('td').nth(0)).not.toHaveText('5,313');
+        await expect(dpsRow.locator('td').nth(1)).toHaveText('14,102');
+        await expect(dpsRow.locator('td').nth(0)).not.toHaveText('14,102');
         await expect(dpsRow.locator('.loadout-change')).toBeVisible();
         await expect(table.locator('tbody tr', { hasText: '선체 내구도' })).toContainText('동일');
         await page.locator('[data-loadout-compare-clear]').click();
@@ -568,25 +568,25 @@ test.describe('로드아웃 편집기', () => {
 
     test('부품 전원을 끄면 실드·소비 전력이 줄고, 새로고침과 전체 기본값에서 올바르게 유지·해제된다', async ({ page }) => {
         await openAsgard(page);
-        await expect(stat(page, '실드')).toHaveText('42,240');
+        await expect(stat(page, '실드')).toHaveText('40,552');
         const shield = page.locator('.loadout-group.is-shield .loadout-slot').first();
         // 장비 줄에서 바로 전원을 끌 수 있고 기존 선택 창 동작도 유지한다.
         await expect(shield.locator('[data-loadout-power]')).toHaveAttribute('aria-pressed', 'true');
         await shieldOff(page);
-        await expect(stat(page, '실드')).toContainText('31,680');
+        await expect(stat(page, '실드')).toContainText('30,414');
         await expect(shield).toHaveClass(/is-off/);
         await expect(shield).toContainText('전원 꺼짐');
         await expect(panel(page)).toContainText('부품 1개가 꺼져 있습니다');
         await expect(panel(page)).toContainText(/최대 가동 후 여유|최대 가동 시 부족/);
 
         await page.reload();
-        await expect(stat(page, '실드')).toContainText('31,680');
+        await expect(stat(page, '실드')).toContainText('30,414');
         await page.locator('.loadout-group.is-shield .loadout-slot').first().locator('[data-loadout-power]').click();
-        await expect(stat(page, '실드')).toHaveText('42,240');
+        await expect(stat(page, '실드')).toHaveText('40,552');
 
         await shieldOff(page);
         await page.locator('[data-loadout-reset-all]').click();
-        await expect(stat(page, '실드')).toHaveText('42,240');
+        await expect(stat(page, '실드')).toHaveText('40,552');
         await expect(page.locator('.loadout-slot.is-off')).toHaveCount(0);
     });
 
@@ -617,8 +617,8 @@ test.describe('로드아웃 편집기', () => {
         // 함선을 고르면 큰 제목은 접히고, 상단 바에 핵심 수치가 모인다.
         await expect(page.locator('#loadout .section-header')).toBeHidden();
         const kpis = page.locator('.loadout-kpis');
-        await expect(kpis.locator('.loadout-kpi').first()).toHaveText(/DPS\s*5,313/);
-        await expect(kpis).toContainText(/실드\s*42,240/);
+        await expect(kpis.locator('.loadout-kpi').first()).toHaveText(/DPS\s*14,102/);
+        await expect(kpis).toContainText(/실드\s*40,552/);
         await expect(kpis).toContainText(/선체\s*77,000/);
         await expect(kpis).toContainText(/이동 거리\s*706 Gm/);
         // 최대 가동 수요는 현재 배정 상태의 고장 경고로 표시하지 않는다.
@@ -634,7 +634,7 @@ test.describe('로드아웃 편집기', () => {
         const gun = firstGunSlot(page);
         await expect(gun.locator('.loadout-slot-label')).toContainText('왼쪽');
         await expect(page.locator('[data-loadout-assembly="hardpoint_turret_pilot"]')).toContainText('PC2');
-        await expect(gun.locator('.loadout-metric')).toHaveText(/546\s*순간 DPS/);
+        await expect(gun.locator('.loadout-metric')).toHaveText(/1,471\s*순간 DPS/);
         // 아래에 부품을 거느린 자리(퀀텀 드라이브 › 점프 모듈)는 들여쓰기로 관계를 보여준다.
         await expect(page.locator('.loadout-group.is-quantum .loadout-slot.is-mount')).toHaveCount(1);
         await expect(page.locator('.loadout-group.is-quantum .loadout-slot.is-child')).toHaveCount(1);
@@ -645,7 +645,7 @@ test.describe('로드아웃 편집기', () => {
         // 부품 선택 창: 후보마다 대표 수치와 지금 부품과의 차이가 같은 열에 놓인다.
         await gun.locator('[data-loadout-open]').click();
         const option = page.locator('.loadout-optrows tr', { has: page.locator(`[data-loadout-pick="${MANTIS}"]`) });
-        await expect(option.locator('.loadout-cmp-cell').first()).toContainText(/DPS\s*853\s*\+\d/);
+        await expect(option.locator('.loadout-cmp-cell').first()).toContainText(/DPS\s*1,094\s*−\d/); // 5.0.205.33738: 맨티스(1,094)는 기본 판터(1,471)보다 약하다
     });
 
     test('중복 정리: 한영 어느 쪽으로 찾아도 같은 한 항목이 나오고, 이전에 저장한 구성도 계속 열린다', async ({ page }) => {
@@ -718,18 +718,18 @@ test.describe('로드아웃 편집기', () => {
         await page.locator('[data-loadout-dmg="energy"]').click();
         await expect(stat(page, DPS)).toBeVisible();
         await pick(page, MANTIS).click();
-        await expect(stat(page, DPS)).not.toHaveText('5,313');
+        await expect(stat(page, DPS)).not.toHaveText('14,102');
         // 되돌리기: 방금 바꾼 것만 취소하고, 더 취소할 것이 없으면 버튼이 꺼진다.
         await expect(undo).toBeEnabled();
         await undo.click();
-        await expect(stat(page, DPS)).toHaveText('5,313');
+        await expect(stat(page, DPS)).toHaveText('14,102');
         await expect(page.locator('.loadout-shipstate')).toHaveText('기본 장착 상태');
         await expect(undo).toBeDisabled();
         // 전원 끄기도 되돌릴 수 있다.
         await shieldOff(page);
-        await expect(stat(page, '실드')).toContainText('31,680');
+        await expect(stat(page, '실드')).toContainText('30,414');
         await undo.click();
-        await expect(stat(page, '실드')).toHaveText('42,240');
+        await expect(stat(page, '실드')).toHaveText('40,552');
     });
 
     test('같은 미사일은 한 줄(×16)로 묶이고, 한 번에 바꾸거나 하나씩 풀어 볼 수 있다', async ({ page }) => {
@@ -841,8 +841,8 @@ test.describe('로드아웃 편집기', () => {
         const nose = weapons.locator('.loadout-slot').first();
         await expect(nose.locator('.loadout-slot-label')).toContainText('기수');
         // 줄 안에서 바로 판단할 수 있게 순간 DPS와 지속 DPS·탄속·탄 도달 거리(유효 사거리가 아니다)가 보인다.
-        await expect(nose.locator('.loadout-metric b')).toHaveText('1,266');
-        await expect(nose.locator('.loadout-slot-facts')).toContainText('지속 879');
+        await expect(nose.locator('.loadout-metric b')).toHaveText('1,914');
+        await expect(nose.locator('.loadout-slot-facts')).toContainText('지속 1,329');
         await expect(nose.locator('.loadout-slot-facts')).toContainText('탄 도달 거리');
         // 무기를 바꿔도 자리 수·위치 이름·수치와 연결된 마운트 카드가 유지된다.
         await nose.locator('[data-loadout-open]').click();
@@ -852,15 +852,15 @@ test.describe('로드아웃 편집기', () => {
         const swapped = weapons.locator('.loadout-slot').first();
         await expect(swapped).toContainText('AD4B 실탄 개틀링');
         await expect(swapped.locator('.loadout-slot-label')).toContainText('기수');
-        await expect(swapped.locator('.loadout-metric b')).toHaveText('1,266');
+        await expect(swapped.locator('.loadout-metric b')).toHaveText('1,307');
         await expect(swapped.locator('.loadout-mount-card')).toContainText('짐벌 마운트');
         // 미사일: 랙 크기와 탄 크기를 따로 적고, 발당 피해와 합계 피해를 구분한다.
         const missile = page.locator('.loadout-group.is-missile .loadout-slot', { hasText: '이그나이트 II' }).first();
         await expect(missile.locator('.loadout-size')).toHaveText('S2');
         await expect(missile.locator('.loadout-slot-label')).toContainText('S3 미사일 랙');
         await expect(missile.locator('.loadout-slot-facts')).toContainText('S2 미사일');
-        await expect(missile.locator('.loadout-slot-facts')).toContainText('발당 1,440');
-        await expect(missile.locator('.loadout-metric')).toContainText('2,880');
+        await expect(missile.locator('.loadout-slot-facts')).toContainText('발당 3,528');
+        await expect(missile.locator('.loadout-metric')).toContainText('7,056');
         await expect(missile.locator('.loadout-metric')).toContainText('합계 피해');
     });
 

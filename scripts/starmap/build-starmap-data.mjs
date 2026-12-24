@@ -40,7 +40,7 @@ import { buildLinkIndex, LINKS_PATH, writeLinkIndex } from './build-link-index.m
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const SCHEMA = 1;
-const WALK_VERSION = 4;
+const WALK_VERSION = 5; // 5: firstJson skips an unbalanced '{' in the .ale header (pyro5f in 5.0.205.33738)
 export const SYSTEMS = [
     { id: 'stanton', star: 'StantonStar', record: 'Stanton' },
     { id: 'pyro', star: 'PyroStar', record: 'Pyro' },
@@ -162,7 +162,7 @@ export function firstJson(data) {
             const c = text[i];
             if (inString) { if (c === '\\') i += 1; else if (c === '"') inString = false; } else if (c === '"') inString = true; else if (c === '{') depth += 1; else if (c === '}') { depth -= 1; if (!depth) { end = i; break; } }
         }
-        if (end < 0) return null;
+        if (end < 0) continue; // an unbalanced '{' byte in the binary header (pyro5f.ale in 5.0.205.33738 has one at offset 40): try the next brace
         try { return JSON.parse(Buffer.from(text.slice(start, end + 1), 'latin1').toString('utf8')); } catch { /* not JSON: try the next brace */ }
     }
     return null;
@@ -248,6 +248,8 @@ export function walkContainers(p4k, { wantedBases, materialPaths }) {
                 const ale = planet && files.find((file) => file.name.toLowerCase() === `${base}.ale`);
                 if (ale) {
                     const json = firstJson(ale.read()); const general = json?.data?.General;
+                    // A body container with an .ale but no readable JSON would silently lose gravity / atmosphere (see firstJson). Stop instead.
+                    if (!general) throw new Error(`planet file ${base}.ale has no readable JSON (General block); gravity and atmosphere would be lost`);
                     if (general) Object.assign(planet, prune({ terrainRadius: general.tSphere?.fPlanetTerrainRadius, gas: general.tSphere?.bGasGiant === true ? true : undefined, gravity: general.tSphere?.physProperties?.fGravity, atmo: json.data.atmoParams?.General?.AtmoHeight }));
                 }
             }
@@ -322,6 +324,11 @@ const AMENITY_CODES = { // same codes as data/trade/world.json `amenities` (scri
     'Hangar S': 'hS', 'Hangar M': 'hM', 'Hangar L': 'hL', 'Hangar XL': 'hXL', 'Landing Pad S': 'pS', 'Landing Pad M': 'pM', 'Landing Pad L': 'pL', 'Landing Pad XL': 'pXL',
     'Vehicle Services': 'svc', 'Buy Vehicles': 'vbuy', 'Rent Vehicles': 'vrent', 'Buy and Rent Vehicles': 'vboth', Hospital: 'hosp', Clinic: 'clin', 'Food Court': 'food',
     'Buy Weapons': 'wpn', 'Buy Ship Items and Weapons': 'shipitm', 'Buy Armor': 'armor', 'Buy Clothing': 'cloth', 'Special Event': 'event',
+    // 5.0.205.33738 adds six StarMapAmenityTypeEntry records (each with a requiredEntity LocationEntityDeclaration.Amenity_*). No StarMapObject.amenities
+    // lists any of them in that build, so they appear in the `amenities` name table only. 'Freight Elevator' is a second record next to
+    // 'Commodity Trading - Freight Elevator' (same displayName key Maps_Amenities_CargoFreightElevator); the old record is the one locations still use.
+    'Notice Board': 'nb', 'Career Board - Academy of Sciences': 'cbAOS', 'Career Board - Interstellar Transport Guild': 'cbITG',
+    'Career Board - Mercenary Guild': 'cbMG', 'Career Board - United Resource Workers': 'cbURW', 'Freight Elevator': 'fe2',
 };
 // Kind labels. `key` = the game's own marker text (Korean patch wording). The game has no such text for two kinds; those are ours (own: 1).
 const KIND_LABELS = {
@@ -462,13 +469,20 @@ function main() {
     const isBodyType = (record) => record.type === 'Planet' || record.type === 'Moon';
 
     // ---- objects -------------------------------------------------------------------------------
+    const exportedFile = resolve(ROOT, 'data/starmap/textures.json');
+    const exportedTextures = existsSync(exportedFile) ? new Set(Object.keys(JSON.parse(readFileSync(exportedFile, 'utf8')).textures || {})) : null;
     const texture = (record) => {
         if (!['star', 'planet', 'moon'].includes(kindOf(record.id, record.type))) return {};
         const material = walked.materials[record.material];
         if (record.type === 'Star') return { texNone: 'star' };
         const key = material?.tex4 ? textureKey(material.tex4) : null;
         if (!key) return { texNone: 'none' };
-        return ownsTexture(record.id, key) ? { tex: key } : { texNone: 'borrowed' };
+        if (!ownsTexture(record.id, key)) return { texNone: 'borrowed' };
+        // The body has its own picture in the game files, but the site has not exported it yet (data/starmap/textures.json is the list written by
+        // scripts/starmap/export-textures.mjs, an owner-run step). Without this the map would request a file that does not exist.
+        // 5.0.205.33738: Pyro V now names ui_sm_pyro_5 (4.10 borrowed another body's picture).
+        if (exportedTextures && !exportedTextures.has(key)) return { texNone: 'not-exported', texKey: key };
+        return { tex: key };
     };
     const objects = new Map(); // id -> output object (insertion order fixed later)
     const internal = new Map(); // id -> { row, body, bodyRow }
@@ -569,6 +583,7 @@ function main() {
     });
     const jumps = Object.fromEntries(SYSTEMS.map((system) => [system.id, []]));
     const links = [];
+    const gateOf = new Map(); // station id -> { usable, distance } of the jump point it is the gateway of
     for (const object of objects.values()) {
         if (object.kind !== 'jump') continue;
         const record = byId.get(object.id); const entity = jumpEntities.get(object.id); const jump = { id: object.id };
@@ -588,7 +603,14 @@ function main() {
         if (object.pos) {
             const near = [...objects.values()].filter((other) => other.kind === 'station' && other.pos && byId.get(other.id).system === record.system)
                 .map((other) => [Math.hypot(...other.pos.map((v, i) => v - object.pos[i])), other]).filter(([distance]) => distance <= GATEWAY_METRES).sort((a, b) => a[0] - b[0])[0];
-            if (near) { jump.station = near[1].id; near[1].gate = object.id; }
+            // A station's gate is the working jump point next to it. 5.0.205.33738 adds two StarMapObjects of type JumpPoint beside the Stanton-Pyro
+            // gateway that hold no jump entity (JumpPoint_Stanton_Pyro_SecurityDock "INS Jericho", JumpPoint_Stanton_Pyro_Wrecksite): a working jump
+            // point always wins over those, and between two of the same kind the nearer one wins.
+            if (near) {
+                jump.station = near[1].id;
+                const held = gateOf.get(near[1].id); const usable = jump.usable || 0;
+                if (!held || usable > held.usable || (usable === held.usable && near[0] < held.distance)) { gateOf.set(near[1].id, { usable, distance: near[0] }); near[1].gate = object.id; }
+            }
         }
         object.jump = prune({ usable: jump.usable, to: jump.to, toName: jump.toName, named: jump.named, peer: jump.peer, station: jump.station });
         jumps[record.system].push(prune(jump));
@@ -768,7 +790,7 @@ function main() {
             placementsInAnotherSystem: foreignPlacements, starMapGuidsNotInDatabase: unknownGuids.size,
             multiPlaced: [...objects.values()].filter((object) => object.more).length,
             restStopGuess: guessCheck, unplacedStations: [...unplacedStations].sort(naturalCompare), regionTablesNotPlaced: regionProblems,
-            textures: { own: [...objects.values()].filter((object) => object.tex).length, ...Object.fromEntries(['star', 'borrowed', 'none'].map((why) => [why, [...objects.values()].filter((object) => object.texNone === why).map((object) => object.id)])), materialFilesMissing: Object.entries(walked.materials).filter(([, material]) => !material.found).map(([path]) => path) },
+            textures: { own: [...objects.values()].filter((object) => object.tex).length, ...Object.fromEntries(['star', 'borrowed', 'none', 'not-exported'].map((why) => [why, [...objects.values()].filter((object) => object.texNone === why).map((object) => object.id)])), materialFilesMissing: Object.entries(walked.materials).filter(([, material]) => !material.found).map(([path]) => path) },
         }),
     };
 

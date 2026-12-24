@@ -21,11 +21,11 @@ async function loadGlobals(file) {
   return { ...ctx, ...ctx.window };
 }
 
-test('게임 한국어 패치 설명 220 + 원문만 있는 1척 + sourceEnHash가 현재 EN과 일치(stale 0)', async () => {
+test('게임 한국어 패치 설명 218 + 원문만 있는 1척 + 게임 자료에서 빠진 2척 + sourceEnHash가 현재 EN과 일치(stale 0)', async () => {
   const LIVE = (await loadGlobals('data/ship-live-stats.js')).VOLT_SHIP_LIVE_STATS;
   const loc = JSON.parse(await read('data/canonical/localization-ships.json'));
   assert.equal(loc.records.length, 221);
-  assert.equal(loc.records.filter(r => r.status === 'ok').length, 220);
+  assert.equal(loc.records.filter(r => r.status === 'ok').length, 218);
   for (const row of loc.records) assert.equal(row.source, 'korean-patch');
   // 신선도 재계산: 각 ko 레코드의 sourceEnHash == 현재 live EN 해시
   const stale = [];
@@ -64,7 +64,9 @@ test('게임 패치에 한국어 설명 없는 함선은 번역을 만들지 않
   const rsiLoc = JSON.parse(await read('data/canonical/localization-rsi-official.json'));
   const mainMissing = mainLoc.records.filter((r) => r.status === 'missing').map((r) => r.id);
   const rsiMissing = rsiLoc.records.filter((r) => r.status === 'missing').map((r) => r.id);
-  assert.deepEqual(mainMissing, ['constellation-aquila']);
+  // 5.0.205.33738: 발리스타 듄스토커·스노우블라인드는 클래스가 게임 파일에서 빠져 설명 원문도 없다(gameMissing). 번역을 만들지 않는다.
+  assert.deepEqual(mainMissing, ['anvil-ballista-dunestalker', 'anvil-ballista-snowblind', 'constellation-aquila']);
+  for (const id of ['anvil-ballista-dunestalker', 'anvil-ballista-snowblind']) assert.equal(mainLoc.records.find(r => r.id === id).ko, null);
   assert.equal(mainLoc.records.find(r => r.id === 'constellation-aquila').ko, null);
   assert.equal(rsiMissing.length, 0, `RSI KO 누락: ${rsiMissing.join(', ')}`);
 });

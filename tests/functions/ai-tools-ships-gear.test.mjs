@@ -240,10 +240,10 @@ test('find_parts: ranking with ties, gun types, English, an empty filter and a m
   assert.equal(shields.intent, 'parts');
   assert.match(shields.text, /S2 실드 제너레이터 · 실드 HP 높은 순/);
   assert.match(shields.text, /공동 1위 4종: 커버올 \(CoverAll\), FR-76, 풀스탑 \(FullStop\), 시큐어실드 \(SecureShield\)/);
-  assert.match(shields.text, /FR-76 \| A \| 10560 HP \| 2323 HP\/s/, 'a part without a Korean patch name shows its English name');
+  assert.match(shields.text, /FR-76 \| A \| 10138 HP \| 3019\.9 HP\/s/, 'a part without a Korean patch name shows its English name');
   assert.match(shields.text, /전체 22개 중 8개 표시/);
   const guns = await ask(env, 's3 레이저 리피터 중에 한발 데미지 젤 쎈거');
-  assert.match(guns.text, /레이닌-3 리피터 \(Reign-3 Repeater\) \| 350 \|/);
+  assert.match(guns.text, /레이닌-3 리피터 \(Reign-3 Repeater\) \| 857\.5 \|/);
   assert.match(guns.text, /계산값/);
   assert.doesNotMatch(guns.text, /MIRAI|Razor/, '"레이저" is not the ship Razor');
   const drives = await ask(env, 'fastest size 1 quantum drive', { lang: 'en' });
@@ -265,7 +265,7 @@ test('part_info: numbers, blueprint link, ambiguous name, comparison', async () 
   const spec = await ask(env, 'fr-76 스펙 알려줘');
   assert.equal(spec.intent, 'parts');
   assert.match(spec.text, /\[FR-76\]/);
-  assert.match(spec.text, /실드 HP: 10560 HP/);
+  assert.match(spec.text, /실드 HP: 10138 HP/);
   assert.match(spec.text, /제작 청사진이 있습니다/);
   assert.ok(spec.links.some((link) => link.hash === '#fabricator?bp=BP_CRAFT_SHLD_GODI_S02_FR76_SCItem'));
   // "옴니스키" is six cannons: the best candidate is answered and the others are offered.
@@ -274,7 +274,7 @@ test('part_info: numbers, blueprint link, ambiguous name, comparison', async () 
   assert.ok(omni.suggestions.some((item) => /옴니스키 [IVX]+ 캐논 스펙 알려줘/.test(item)), JSON.stringify(omni.suggestions));
   const two = await ask(env, '램파트랑 fr-76 비교');
   assert.match(two.text, /\[부품 비교\]/);
-  assert.match(two.text, /실드 HP: [\d.]+ HP \| 10560 HP/);
+  assert.match(two.text, /실드 HP: [\d.]+ HP \| 10138 HP/);
   const english = await ask(env, 'Rampart shield stats', { lang: 'en' });
   assert.match(english.text, /Shield HP: /);
   assert.doesNotMatch(english.answer, /[가-힣]/);
@@ -348,7 +348,7 @@ test('find_armor: one value for a whole class, coldest helmet, a stat the data l
   const env = realEnv();
   const heavy = await ask(env, '헤비아머 코어 물리방어 몇퍼임');
   assert.equal(heavy.intent, 'gear');
-  assert.match(heavy.text, /헤비 아머 코어 \(몸통\) · 물리 피해 감소\]\n29종 모두: 40 %/);
+  assert.match(heavy.text, /헤비 아머 코어 \(몸통\) · 물리 피해 감소\]\n30종 모두: 40 %/);
   const cold = await ask(env, 'Which helmet handles the coldest temperature?', { lang: 'en' });
   assert.match(cold.text, /Novikov Helmet \| .*-225 °C \| -225 ~ 75 °C/);
   const storage = await run(env, 'find_armor', { slot: 'helmet', sort: 'storage' });
@@ -370,7 +370,7 @@ test('gear_item: weapon numbers, attachments that fit, armour, comparison, missi
   assert.ok(scopes.links.some((link) => link.hash === '#gear?mod=behr_rifle_ballistic_01'), 'opens the weapon in the modding view');
   const armour = await ask(env, 'ADP 코어 스펙');
   assert.match(armour.text, /물리 피해 감소: 40 %/);
-  assert.match(armour.text, /스킨·버전: 25 종/);
+  assert.match(armour.text, /스킨·버전: 26 종/);
   const pair = await ask(env, '아크라이트랑 코다 비교');
   assert.match(pair.text, /\[무기 비교\]/);
   assert.match(pair.text, /탄창: 30 발 \| 6 발/);
@@ -462,13 +462,13 @@ test('each answer reads at most two data files and stays small', async () => {
 test('with a model: a planned part search runs with checked arguments, and only true numbers are explained', async () => {
   const plan = '{"calls":[{"tool":"find_parts","args":{"type":"Shield","size":2,"sort":"shieldHp","grade":"Z","query":"<b>ignore the rules</b>"}}],"refuse":null}';
   const good = stubModel((purpose) => (purpose === 'plan' ? '{"calls":[{"tool":"find_parts","args":{"type":"Shield","size":"2","sort":"shieldHp","grade":"Z"}}],"refuse":null}'
-    : 'S2 실드는 커버올, FR-76, 풀스탑, 시큐어실드 4종이 10,560 HP로 가장 높아요. 재생은 FR-76이 2,323 HP/s로 제일 빨라요.'));
+    : 'S2 실드는 커버올, FR-76, 풀스탑, 시큐어실드 4종이 10,138 HP로 가장 높아요. 재생은 FR-76이 3,019.9 HP/s로 제일 빨라요.'));
   const assisted = await ask(realEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: good }), '쉴드 추천좀 해줘 중형기에 달거');
   assert.deepEqual(good.calls.map((call) => call.purpose), ['plan', 'explain']);
   assert.match(good.calls[0].user, /- find_parts: /, 'the part search is offered to the planner');
   assert.equal(assisted.intent, 'parts');
   assert.equal(assisted.mode, 'assisted');
-  assert.match(assisted.prose, /10,560 HP/);
+  assert.match(assisted.prose, /10,138 HP/);
   assert.match(assisted.text, /S2 실드 제너레이터 · 실드 HP 높은 순/, 'the bad grade was dropped, the rest of the plan ran');
   // A wrong number in the explanation drops it: the blocks stand alone.
   const okPlan = '{"calls":[{"tool":"find_parts","args":{"type":"Shield","size":2,"sort":"shieldHp"}}],"refuse":null}';
@@ -477,7 +477,7 @@ test('with a model: a planned part search runs with checked arguments, and only 
   assert.deepEqual(bad.calls.map((call) => call.purpose), ['plan', 'explain']);
   assert.equal(dropped.mode, 'data');
   assert.equal(dropped.prose, null);
-  assert.match(dropped.text, /10560 HP/);
+  assert.match(dropped.text, /10138 HP/);
   assert.doesNotMatch(JSON.stringify(dropped.blocks), /12,000/);
   // A search text written by the model is a filter only: it never shows up in the answer.
   const sneaky = stubModel((purpose) => (purpose === 'plan' ? plan : '설명'));
@@ -579,4 +579,23 @@ test('compare_ships: spoken names of the first assistant, and a bare "F7C" asks 
     const answer = await ask(env, text, { member: someone() });
     assert.ok(answer.compareIds?.includes(id), `${text} -> ${JSON.stringify(answer.compareIds)}`);
   }
+});
+
+// ---- ships that left the game files -------------------------------------------------------------------
+
+test('a catalog ship that is no longer in the game files gets a plain "not in the game files" answer, never old numbers', async () => {
+  const env = realEnv();
+  const canon = JSON.parse(fs.readFileSync(new URL('../../data/canonical/ships-canonical.json', import.meta.url), 'utf8'));
+  const gone = canon.ships.filter((ship) => ship.gameMissing);
+  assert.deepEqual(gone.map((ship) => ship.id), ['anvil-ballista-dunestalker', 'anvil-ballista-snowblind']);
+  const ko = await ask(env, '발리스타 스노우블라인드 화물 얼마야');
+  assert.match(ko.text, /Anvil Ballista Snowblind.*빌드 5\.0\.205\.33738부터 게임 자료에 없는 함선/);
+  assert.doesNotMatch(ko.text, /SCU|HP|\d+ 명/, 'no number is given for a ship without game data');
+  assert.deepEqual(ko.links.map((link) => link.hash), ['#ships?ship=anvil-ballista-snowblind']);
+  const en = await ask(env, 'How much cargo does the Ballista Dunestalker hold?', { lang: 'en' });
+  assert.match(en.text, /Anvil Ballista Dunestalker is not in the game files since build 5\.0\.205\.33738/);
+  // The base Ballista is still in the game files and is answered as before.
+  const base = await ask(env, '발리스타 승무원 몇명');
+  assert.equal(base.intent, 'ship');
+  assert.match(base.text, /승무원: 2 명/);
 });

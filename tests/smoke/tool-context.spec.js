@@ -45,8 +45,8 @@ for (const width of [1440, 390]) test(`${width}px 개별 실드 전원과 AI 검
     await expect(page.locator('.volt-ai-review')).toContainText('구성 B');
     expect(requests[0].context.off.hardpoint_shield_generator_left).toBe(true);
     expect(requests[0].context.comparison.off.hardpoint_shield_generator_left).toBeUndefined();
-    await expect(page.locator('.volt-ai-review-metrics')).toContainText('2,160');
-    await expect(page.locator('.volt-ai-review-metrics')).toContainText('4,320');
+    await expect(page.locator('.volt-ai-review-metrics')).toContainText('2,527');
+    await expect(page.locator('.volt-ai-review-metrics')).toContainText('5,054');
     const audit = await new AxeBuilder({ page }).include('#volt-ai-context').include('.volt-ai-review').analyze();
     expect(audit.violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]);
     await page.locator('.volt-ai-review').getByRole('button', { name: '로드아웃으로 돌아가기' }).click();

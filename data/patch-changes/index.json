@@ -3,6 +3,61 @@
  "note": "One row per extracted game build. Each file lists added, removed and changed game-file values against the build extracted before it.",
  "builds": [
   {
+   "to": "5.0.205.33738",
+   "from": "4.10.201.48085",
+   "toChangelist": "13468618",
+   "fromChangelist": "13220821",
+   "generatedAt": "2026-12-24T06:27:57.036Z",
+   "file": "5.0.205.33738.json",
+   "totals": {
+    "ships": {
+     "added": 0,
+     "removed": 2,
+     "changed": 219
+    },
+    "components": {
+     "added": 7,
+     "removed": 0,
+     "changed": 281
+    },
+    "weapons": {
+     "added": 2,
+     "removed": 0,
+     "changed": 20
+    },
+    "armor": {
+     "added": 22,
+     "removed": 10,
+     "changed": 475
+    },
+    "blueprints": {
+     "added": 87,
+     "removed": 0,
+     "changed": 2
+    },
+    "minerals": {
+     "added": 0,
+     "removed": 0,
+     "changed": 0
+    },
+    "miningLocations": {
+     "added": 0,
+     "removed": 0,
+     "changed": 0
+    },
+    "missions": {
+     "added": 163,
+     "removed": 29,
+     "changed": 26
+    },
+    "commodities": {
+     "added": 0,
+     "removed": 0,
+     "changed": 1
+    }
+   }
+  },
+  {
    "to": "4.10.201.48085",
    "from": "4.10.200.58746",
    "toChangelist": "13220821",

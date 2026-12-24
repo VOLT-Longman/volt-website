@@ -88,7 +88,7 @@ test('재점검 F05·N35: 숫자 필터는 치는 동안 적용되고, 입력 �
     // 치기만 해도(엔터 · 탭 없이) 목록이 걸러지고, 입력칸은 그대로 초점을 가진다.
     await mag.click();
     await page.keyboard.type('20');
-    await expect(countLine(page)).not.toHaveText(`62 / ${total}`);
+    await expect(countLine(page)).not.toHaveText(`64 / ${total}`);
     await expect(mag).toBeFocused();
     await expect(mag).toHaveValue('20');
     // 입력 직후 목록 줄을 한 번만 눌러도 상세가 열린다.
@@ -102,13 +102,13 @@ test('재점검 F05·N35: 숫자 필터는 치는 동안 적용되고, 입력 �
     await mag.pressSequentially('100', { delay: 0 });
     await page.locator('.gear-filters [data-gear-reset-filters]').click();
     await expect(page.locator('#gear-min-mag')).toHaveValue('');
-    await expect(countLine(page)).toHaveText(`62 / ${total}`);
+    await expect(countLine(page)).toHaveText(`64 / ${total}`);
     // 음수는 필터로 치지 않는다(칩 · 필터 개수에 잡히지 않는다).
     await page.locator('#gear-min-mag').fill('-5');
     await page.locator('#gear-min-mag').press('Tab');
     await expect(page.locator('#gear-min-mag')).toHaveValue('');
     await expect(page.locator('.gear-filter-chips button')).toHaveCount(0);
-    await expect(countLine(page)).toHaveText(`62 / ${total}`);
+    await expect(countLine(page)).toHaveText(`64 / ${total}`);
     // 필터에 걸러진 장비의 상세는 남지 않는다.
     await page.locator(`[data-gear-pick="${ARCLIGHT}"]`).click();
     await expect(page.locator('#gear-detail-title')).toBeVisible();
@@ -267,7 +267,7 @@ test('재점검 2차 F07·F13: 묶음 이름은 색 이름을 뺀 기본 이름�
     await expect(rows.nth(1)).toContainText('올리브 외 1종');
     // 목록 전체: 줄 글이 똑같은 것이 없고, 한글 이름이 없는 묶음도 없다.
     await page.locator('#gear-search').fill('');
-    await expect(countLine(page)).toContainText('488');
+    await expect(countLine(page)).toContainText('500');
     const data = await page.evaluate(() => fetch('/data/gear/armor.json').then((response) => response.json()));
     expect(data.groups.filter((group) => !group.name.ko).map((group) => group.name.en)).toEqual([]);
 });
@@ -277,7 +277,8 @@ test('재점검 2차 F13: 제조사는 한글과 영어를 함께 보여 주고,
     const makers = await page.locator('#gear-maker option').allTextContents();
     expect(makers).toContain('클라우스 & 베르너 (Klaus & Werner)');
     expect(makers).toContain('제조사 미상');
-    expect(makers.filter((item) => !/[가-힣]/.test(item))).toEqual([]);
+    // 5.0.205.33738: manufacturer_NameASAD 는 게임 글과 한국어 패치 모두 'PH Associated Science and Development' 뿐이다. 한글 이름을 지어내지 않는다.
+    expect(makers.filter((item) => !/[가-힣]/.test(item))).toEqual(['PH Associated Science and Development']);
     await page.locator('#gear-search').fill('베르너');
     await expect(page.locator(`[data-gear-pick="${ARCLIGHT}"]`)).toBeVisible();
     await page.locator(`[data-gear-pick="${ARCLIGHT}"]`).click();
@@ -329,7 +330,7 @@ test('재점검 2차 (PC): 상세를 연 채 필터를 바꾸면 주소에 장�
 test('재점검 2차: 묶어 그린 표도 표로 읽히고, 휴대폰 장바구니의 숨은 머리글에 초점이 가지 않으며, 수량 단추는 줄 앞쪽에 선다', async ({ page }) => {
     await openGear(page, { viewport: PHONE });
     await page.locator(`[data-gear-pick="${ARCLIGHT}"]`).click();
-    await expect(page.getByRole('table').filter({ has: page.locator('[data-gear-add]') }).getByRole('row')).toHaveCount(11);
+    await expect(page.getByRole('table').filter({ has: page.locator('[data-gear-add]') }).getByRole('row')).toHaveCount(12);
     await expect(page.getByRole('rowheader', { name: '아크라이트 권총', exact: true })).toBeVisible();
     await page.locator(`[data-gear-add="${ARCLIGHT_BASE}"]`).click();
     await page.locator('[data-gear-view="cart"]').click();

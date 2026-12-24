@@ -4,17 +4,17 @@
   "sourceDetail": "Data.p4k (Game2.dcb · 함선 구조 XML · global.ini)",
   "priceSource": "UEX",
   "priceSourceUrl": "https://uexcorp.space/",
-  "version": "4.10.0-LIVE.13220821",
-  "gameVersion": "4.10.201.48085",
-  "builtAt": "2026-12-04T00:54:03.540Z",
+  "version": "5.0.0-LIVE.13468618",
+  "gameVersion": "5.0.205.33738",
+  "builtAt": "2026-12-24T05:18:01.340Z",
   "counts": {
-    "items": 1581,
-    "ships": 223,
-    "records": 118499
+    "items": 1602,
+    "ships": 227,
+    "records": 122846
   },
   "samples": {
-    "anvl_asgard": 5313,
-    "aegs_gladius": 1945,
-    "anvl_arrow": 1494
+    "anvl_asgard": 14102,
+    "aegs_gladius": 4035,
+    "anvl_arrow": 3812
   }
 }

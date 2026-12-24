@@ -164,7 +164,7 @@ test('타이탄 실드: 각 2칸 전원을 독립 제어하고 전력·성능·�
     assert.equal(shields.members.length, 2);
     assert.equal(shields.min, 2); assert.equal(shields.max, 3); assert.equal(shields.allocated, 2);
     assert.equal(plan.remaining, before.remaining + 2);
-    assert.equal(calc.summarize(titan, items, {}, first).shield.hp, 2160);
+    assert.equal(calc.summarize(titan, items, {}, first).shield.hp, 2527);
     const both = calc.togglePower(titan, items, {}, right, first);
     assert.equal(calc.summarize(titan, items, {}, both).shield.hp, 0);
     assert.equal(calc.powerPlan(titan, items, {}, both).groups.find(group => group.key === 'shields').members.length, 2);
@@ -173,7 +173,7 @@ test('타이탄 실드: 각 2칸 전원을 독립 제어하고 전력·성능·�
     assert.equal(calc.powerPlan(titan, items, {}, one).groups.find(group => group.key === 'shields').allocated, 2);
     const restored = calc.togglePower(titan, items, {}, right, one);
     assert.deepEqual(restored.off, {});
-    assert.equal(calc.summarize(titan, items, {}, restored).shield.hp, 4320);
+    assert.equal(calc.summarize(titan, items, {}, restored).shield.hp, 5054);
     assert.deepEqual(calc.powerPlan(titan, items, {}, restored).groups.map(group => group.allocated), before.groups.map(group => group.allocated));
 });
 

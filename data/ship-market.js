@@ -2895,80 +2895,8 @@ window.VOLT_SHIP_MARKET = {
     "syncedAt": "2026-11-18T09:08:02.169Z"
   },
   "mpuv-tractor": {
-    "purchase": [
-      {
-        "shop": "New Deal - Teasa Spaceport - Lorville",
-        "location": "Lorville",
-        "price": 395010
-      },
-      {
-        "shop": "Teach's Ship Shop - Levski",
-        "location": "Levski",
-        "price": 415800
-      }
-    ],
-    "rentals": [
-      {
-        "shop": "Traveler Rentals - Stanton Gateway (Nyx)",
-        "location": "Stanton Gateway (Nyx)",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Stanton Gateway (Pyro)",
-        "location": "Stanton Gateway (Pyro)",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Everus Harbor",
-        "location": "Everus Harbor",
-        "price": 9876
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Pyro Gateway (Stanton)",
-        "location": "Pyro Gateway (Stanton)",
-        "price": 9876
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Baijini Point",
-        "location": "Baijini Point",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Seraphim",
-        "location": "Seraphim Station",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Nyx Gateway (Pyro)",
-        "location": "Nyx Gateway (Pyro)",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Pyro Gateway (Nyx)",
-        "location": "Pyro Gateway (Nyx)",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Nyx Gateway (Stanton)",
-        "location": "Nyx Gateway (Stanton)",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Port Tressler",
-        "location": "Port Tressler",
-        "price": 10395
-      },
-      {
-        "shop": "Traveler Rentals - Cargo Center - Terra Gateway (Stanton)",
-        "location": "Terra Gateway (Stanton)",
-        "price": 10395
-      },
-      {
-        "shop": "Vantage Rentals - Lorville",
-        "location": "Lorville",
-        "price": 9875
-      }
-    ],
+    "purchase": [],
+    "rentals": [],
     "source": "uex",
     "syncedAt": "2026-11-18T09:08:02.169Z"
   },

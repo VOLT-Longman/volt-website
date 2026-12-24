@@ -50,9 +50,12 @@ test('trade data comes from the same game build as the other guides', () => {
 test('every canonical ship is present and its grid total equals the canonical cargo figure', () => {
     const byId = new Map(cargo.ships.map((ship) => [ship.id, ship]));
     assert.equal(byId.size, cargo.ships.length, 'duplicate ship id');
-    assert.equal(cargo.ships.length, canonical.ships.length);
+    // Catalog ships whose class left the game files (gameMissing) have no grids to read: they are not in the cargo file.
+    const inGame = canonical.ships.filter((ship) => !ship.gameMissing);
+    assert.equal(cargo.ships.length, inGame.length);
+    for (const ship of canonical.ships.filter((entry) => entry.gameMissing)) assert.ok(!byId.has(ship.id), `${ship.id} is not in the game files`);
     const mismatches = [];
-    for (const ship of canonical.ships) {
+    for (const ship of inGame) {
         const ours = byId.get(ship.id);
         assert.ok(ours, `missing ship ${ship.id}`);
         const fromGrids = ours.g ? ours.g.reduce((sum, grid) => sum + volume(grid.c) * (grid.n || 1), 0) : 0;
@@ -70,11 +73,11 @@ test('every canonical ship is present and its grid total equals the canonical ca
         assert.match(cargo.checks.cargoUnresolvedWhy[id][0], /RSI_Ursa_CargoGrid_Rear/);
     }
     // ships-canonical.json (another builder) still says 0 for these; the disagreement is listed, not hidden
-    assert.deepEqual(cargo.checks.cargoUnknownButCanonicalNumber, canonical.ships.filter((ship) => byId.get(ship.id).scu === undefined && Number.isFinite(ship.cargoScu)).map((ship) => ({ id: ship.id, canonical: ship.cargoScu })));
+    assert.deepEqual(cargo.checks.cargoUnknownButCanonicalNumber, inGame.filter((ship) => byId.get(ship.id).scu === undefined && Number.isFinite(ship.cargoScu)).map((ship) => ({ id: ship.id, canonical: ship.cargoScu })));
     assert.equal(cargo.checks.zeroScu, cargo.ships.filter((ship) => ship.scu === 0).length);
     assert.match(cargo.note, /DEFAULT loadout only/);
     assert.deepEqual(cargo.checks.cargoMismatches, []);
-    assert.equal(cargo.checks.cargoComparedWithCanonical, canonical.ships.length);
+    assert.equal(cargo.checks.cargoComparedWithCanonical, inGame.length);
     assert.deepEqual(cargo.checks.cargoUnresolved, cargo.ships.filter((ship) => ship.scu === undefined).map((ship) => ship.id));
     assert.deepEqual(cargo.checks.tankMismatches, []);
 });
@@ -102,11 +105,12 @@ test('cargo grids keep cell dimensions and box limits from the game records', ()
             if (grid.minBox !== undefined) assert.ok(sizes.has(grid.minBox) && grid.minBox <= grid.box, `${item.id}: min box`);
         }
     }
-    assert.equal(gridCount, 301);
-    assert.equal(cargo.checks.withGrids, 100);
-    assert.equal(cargo.ships.filter((item) => item.g).length, 100);
+    // 5.0.205.33738: ARGO_MPUV_Tractor has no cargo grid in its default loadout any more (300 grids on 99 ships).
+    assert.equal(gridCount, 300);
+    assert.equal(cargo.checks.withGrids, 99);
+    assert.equal(cargo.ships.filter((item) => item.g).length, 99);
     assert.deepEqual(cargo.ships.filter((item) => item.k === 'g' && item.g).map((item) => item.id).sort(), ['csv-sm', 'cyclone', 'mule', 'utv']);
-    assert.equal(cargo.ships.filter((item) => item.k === 'g').length, 27);
+    assert.equal(cargo.ships.filter((item) => item.k === 'g').length, 25); // 27 minus the two Ballista variants that left the game files in 5.0.205.33738
 });
 
 test('default quantum drives resolve and carry real parameters, never a parsing zero', () => {
@@ -198,7 +202,7 @@ test('trading locations reference real bodies, amenities and jurisdictions', () 
     }
     const trade = world.locations.filter((location) => location.am?.includes('fe') || location.am?.includes('ld'));
     assert.equal(trade.length, world.checks.locationsWithTradeAmenity);
-    assert.equal(trade.length + world.unknown.locationsSkipped.length, 223, 'every star map object with a trade amenity is listed or named as skipped');
+    assert.equal(trade.length + world.unknown.locationsSkipped.length, 227, 'every star map object with a trade amenity is listed or named as skipped');
     assert.deepEqual(world.locations.filter((location) => !location.p).map((location) => location.id), world.unknown.locationsWithoutPosition);
     const lorville = world.locations.find((location) => location.id === 'Stanton1_Lorville');
     assert.equal(lorville.name.en, 'Lorville');
@@ -209,8 +213,8 @@ test('trading locations reference real bodies, amenities and jurisdictions', () 
     assert.ok(station.am.includes('ref') && station.am.includes('fe') && station.surface === undefined);
     assert.deepEqual([station.pad, station.hangar], ['M', 'L']);
     assert.equal(new Set(world.locations.flatMap((location) => location.am || [])).has('ld'), true);
-    // jump points: the star map has only two JumpPoint records, so gateways are found through `gate` on their stations
-    assert.equal(world.bodies.filter((body) => body.kind === 'jump').length, 2);
+    // jump points: every positioned JumpPoint-typed record (5.0.205.33738 has 8, one of them a wreck site); gateways are found through `gate` on their stations
+    assert.deepEqual(world.bodies.filter((body) => body.kind === 'jump').map((body) => body.id), ['JumpPoint_Stanton_Magnus', 'JumpPoint_Stanton_Pyro', 'JumpPoint_Stanton_Pyro_Wrecksite', 'JumpPoint_Stanton_Terra', 'JumpPoint_Pyro_Nyx', 'JumpPoint_Pyro_Stanton', 'JumpPoint_Nyx_Castra', 'JumpPoint_Nyx_Pyro']);
     assert.deepEqual(world.locations.filter((location) => location.gate).map((location) => [location.id, location.system, location.gate]), [
         ['RR_JP_StantonMagnus', 'Stanton', 'Nyx'], ['RR_JP_StantonPyro', 'Stanton', 'Pyro'], ['RR_JP_StantonTerra', 'Stanton', 'Terra'],
         ['RR_JP_PyroNyx', 'Pyro', 'Nyx'], ['RR_JP_PyroStanton', 'Pyro', 'Stanton'], ['RR_JP_NyxCastra', 'Nyx', 'Stanton'], ['RR_JP_NyxPyro', 'Nyx', 'Pyro'],

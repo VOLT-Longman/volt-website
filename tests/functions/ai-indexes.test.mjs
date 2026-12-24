@@ -55,7 +55,11 @@ test('Names index: sorted unique normalised keys, valid references, one entity t
     }
     assert.equal(names.kinds.reduce((total, [, count]) => total + count, 0), names.e.length);
     const kinds = Object.fromEntries(names.kinds.map(([kind, count]) => [kind, count]));
-    assert.equal(kinds.ship, source('data/canonical/ships-canonical.json').ships.length);
+    // Catalog ships whose class left the game files (gameMissing) have no entity: they are listed in names.json `gone`.
+    const canonShips = source('data/canonical/ships-canonical.json').ships;
+    assert.equal(kinds.ship, canonShips.filter((ship) => !ship.gameMissing).length);
+    assert.deepEqual((names.gone || []).map((row) => row[0]), canonShips.filter((ship) => ship.gameMissing).map((ship) => ship.id));
+    for (const [, , since, keys] of names.gone || []) { assert.match(since, /^\d+\.\d+\.\d+\.\d+$/); assert.ok(keys.length && keys.every((key) => key.length >= 6 && !names.k.includes(key)), 'a gone name is not also an entity key'); }
     assert.equal(kinds.commodity, source('data/trade/world.json').commodities.length);
     for (const kind of ['mineral', 'material', 'place', 'region', 'system', 'faction', 'scope', 'rank', 'mtype', 'part', 'weapon', 'armor', 'attachment', 'blueprint', 'maker', 'term', 'site']) assert.ok(kinds[kind] > 0, kind);
     assert.equal(normalizeName(' 허스턴 [Hurston] — C2/헐 C! '), '허스턴hurstonc2헐c');
@@ -86,7 +90,7 @@ test('Member wording, typos and model codes resolve to the right entity', () => 
         ['바운티헌터 길드 평판', 'faction', ['Lawful_BountyHuntersGuild']],
         ['폭스웰 미션 뭐뭐 있음', 'faction', ['Lawful_FoxwellEnforcement']],
         ['레드윈드 계약 몇개', 'faction', ['Lawful_RedWindLinehaul']],
-        ['How much standing do I need for Head Contractor?', 'rank', ['FactionReputationScope#5']],
+        ['How much standing do I need for Head Contractor?', 'rank', ['FactionReputationScope#5', 'ReputationScope_Guild#5']], // 5.0.205.33738: the new Guild ladder has the same rank name
         ['옴니스키 III 캐논 만들려면 재료', 'blueprint', ['BP_CRAFT_AMRS_LaserCannon_S1']],
         ['p4-ar에 달 수 있는 스코프', 'weapon', ['behr_rifle_ballistic_01']],
         ['스칼펠 저격총 설계도', 'weapon', ['ksar_sniper_ballistic_01']],
@@ -162,9 +166,9 @@ test('Missions index: one row per contract, decoded the way the mission screen d
     }
     // The Korean patch's own notes are split off the game text.
     for (const [ko] of index.titles) assert.ok(!ko.includes('미션 상세 정보'));
-    // Bounty Hunters Guild "Guild Member" needs 10,000; hauling "Junior" needs 250 (game files).
-    assert.equal(index.ranks.ReputationScope_Bounty_BountyHuntersGuild.find((rank) => rank[1] === 'Guild Member')[2], 10000);
-    assert.equal(ai('reputation.json').scopes.ReputationScope_Hauling.ranks.find((rank) => rank[1] === 'Junior')[2], 250);
+    // Bounty Hunters Guild "Guild Member" needs 2,100; hauling "Junior" needs 500 (game files, 5.0.205.33738).
+    assert.equal(index.ranks.ReputationScope_Bounty_BountyHuntersGuild.find((rank) => rank[1] === 'Guild Member')[2], 2100);
+    assert.equal(ai('reputation.json').scopes.ReputationScope_Hauling.ranks.find((rank) => rank[1] === 'Junior')[2], 500);
 });
 
 test('Hauling contracts are grouped by the rank that opens them', () => {
@@ -246,9 +250,10 @@ test('Ships, parts and gear: game values kept, unknown stays null, prices are ma
     const canon = source('data/canonical/ships-canonical.json');
     const ships = ai('ships.json');
     const col = colsOf(ships.cols);
-    assert.equal(ships.rows.length, canon.ships.length);
+    assert.equal(ships.rows.length, canon.ships.filter((ship) => !ship.gameMissing).length);
+    assert.deepEqual(ships.notInGameFiles, canon.ships.filter((ship) => ship.gameMissing).map((ship) => ship.id));
     assert.equal(ships.priceSource, 'UEX');
-    for (const ship of canon.ships) {
+    for (const ship of canon.ships.filter((entry) => !entry.gameMissing)) {
         const row = ships.rows.find((entry) => entry[col.id] === ship.id);
         assert.equal(row[col.scu], ship.cargoScu ?? null, ship.id);
         assert.equal(row[col.crew], ship.crewSize ?? null, ship.id);

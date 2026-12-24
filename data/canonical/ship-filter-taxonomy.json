@@ -1,14 +1,14 @@
 {
   "layer": "ship-filter-taxonomy",
   "note": "2축(규모·플랫폼 / 역할) 필터 분류. 사실원=게임 파일 canonical과 RSI 공식의 명시 size·role·platform만. 레거시 편집분류 미참조.",
-  "generatedFromCommit": "36d0b5dad687cf94aa9a990c329b0c2a46a7659a",
+  "generatedFromCommit": "5e4677f1207f26a2aacc712643a7038ac8cf54b7",
   "source": "ships-canonical.json[].size·role·platform + ships-rsi-official.json[].rsi.size·role",
   "summary": {
     "totalRoles": 67,
     "mapped": 67,
     "unmapped": 0,
     "platformCount": {
-      "ground": 35,
+      "ground": 33,
       "space": 213,
       "unknown": 0
     }
@@ -496,19 +496,19 @@
     "sizeShipCount": {
       "small": 117,
       "medium": 37,
-      "large": 45,
-      "capital": 14
+      "large": 46,
+      "capital": 13
     },
     "roleTagShipCount": {
-      "combat": 105,
+      "combat": 103,
       "cargo": 37,
-      "transport": 31,
+      "transport": 30,
       "salvage": 6,
       "mining": 7,
       "refining": 2,
       "refuel": 4,
       "medical": 6,
-      "exploration": 27,
+      "exploration": 28,
       "science": 4,
       "racing": 19,
       "multipurpose": 4,

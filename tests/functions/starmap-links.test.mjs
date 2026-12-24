@@ -30,7 +30,7 @@ test('only places the map can point at are listed', () => {
         for (const object of objects.filter((item) => !item.pos && !item.guess)) assert.ok(!onMap.has(object.id), `${object.id} has no position and no guess`);
     }
     assert.equal(flat.length, onMap.size, 'ids are unique across systems');
-    assert.equal(links.places.stanton.length + links.places.pyro.length + links.places.nyx.length, 1203);
+    assert.equal(links.places.stanton.length + links.places.pyro.length + links.places.nyx.length, 1216);
     // no guessed spot is offered any more: the 12 unplaced Pyro stations (and their clinics) have no UEX terminal either
     assert.deepEqual(links.guess, { stanton: [], pyro: [], nyx: [] });
     for (const id of systems.pyro.objects.filter((object) => object.unplaced).map((object) => object.id)) assert.ok(!onMap.has(id), id);

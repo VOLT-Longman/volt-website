@@ -133,7 +133,7 @@ test('N14 휴대폰: 위켈로 교환은 10건씩 나오고 "더 보기"로 이�
     const problems = await open(page, PHONE, '?lang=ko#fabricator?tab=trades');
     await expect(fab(page).locator('.fab-trade').first()).toBeVisible({ timeout: 20000 });
     await expect(fab(page).locator('.fab-trade')).toHaveCount(10);
-    await expect(fab(page).locator('.fab-count')).toHaveText('69개 중 10개 표시');
+    await expect(fab(page).locator('.fab-count')).toHaveText('74개 중 10개 표시');
     await fab(page).locator('[data-act="more-trades"]').click();
     await expect(fab(page).locator('.fab-trade')).toHaveCount(20);
     // 가져갈 것 · 받는 것은 좁은 화면에서 한 줄에 하나씩 쌓인다.

@@ -30,6 +30,7 @@ import zlib from 'node:zlib';
 import { DataForge } from '../gamedata/dataforge.mjs';
 import { P4k, parseCryXml } from '../gamedata/p4k.mjs';
 import { quantumTravel, TRAVEL_MODEL_STATUS } from './travel-model.mjs';
+import { stripKoSpecSuffix } from '../gamedata/ko-text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (name) => { const index = process.argv.indexOf(name); return index > -1 ? process.argv[index + 1] : null; };
@@ -59,7 +60,7 @@ const koPath = arg('--ko-ini');
 const ko = koPath && existsSync(koPath) ? loadIni(koPath) : null;
 const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER|UNINITIALIZED/.test(value) ? value.replace(/<[^>]+>/g, '').replace(/\\n/g, ' ').trim() : undefined; };
 /** {en, ko} from a localisation key; ko only when the Korean patch has a different text. */
-const names = (key) => { const english = lookup(en, key); const korean = lookup(ko, key); return english ? (korean && korean !== english ? { en: english, ko: korean } : { en: english }) : undefined; };
+const names = (key) => { const english = lookup(en, key); const korean = stripKoSpecSuffix(lookup(ko, key)); return english ? (korean && korean !== english ? { en: english, ko: korean } : { en: english }) : undefined; };
 
 const short = (ref) => (ref?.name ? String(ref.name).split('.').slice(1).join('.') : undefined);
 const idOf = (record) => record.name.split('.').slice(1).join('.');
@@ -196,14 +197,18 @@ for (const record of df.recordsOfType('EntityClassDefinition')) {
 const identities = readJson(resolve(ROOT, 'data/canonical/ship-identities.json')).records;
 const canonical = new Map(readJson(resolve(ROOT, 'data/canonical/ships-canonical.json')).ships.map((ship) => [ship.id, ship]));
 // Unresolved default-loadout ports that were inspected and are not cargo (same list as build-game-ships.mjs).
-const NON_CARGO_MISSING = new Set(['hardpoint_personal_storage', 'hardpoint_personal_storage_left', 'hardpoint_personal_storage_right', 'hardpoint_fuel_port', 'hardpoint_int_door', 'hardpoint_int', 'hardpoint_seat_access_leg_right', 'hardpoint_dummy_power_state', '$slot_fuse_01', '$slot_fuse_02', '$slot_fuse_03']);
+const NON_CARGO_MISSING = new Set(['hardpoint_personal_storage', 'hardpoint_personal_storage_left', 'hardpoint_personal_storage_right', 'hardpoint_fuel_port', 'hardpoint_int_door', 'hardpoint_int', 'hardpoint_seat_access_leg_right', 'hardpoint_dummy_power_state', '$slot_fuse_01', '$slot_fuse_02', '$slot_fuse_03',
+    // 5.0.205.33738: three more ports name an item that is not in the file. hardpoint_lighting_oc (Hammerhead, Tiburon: lighting),
+    // radar_helper (Hammerhead) and hardpoint_controller_flight (ARGO_MPUV names Controller_Flight_ARGO_MPUV; that record, id 607ee9a7-… in 4.10,
+    // was the IFCS flight controller and is gone, so the MPUV Cargo has no flight values in this build). None of them is cargo.
+    'hardpoint_lighting_oc', 'radar_helper', 'hardpoint_controller_flight']);
 const boxDims = boxes.map((box) => ({ scu: box.scu, sorted: [...box.cells].sort((x, y) => x - y) }));
 /** Largest / smallest standard box that passes a size limit given in cells. ASSUMPTION: any rotation of the box is allowed. */
 const largestBox = (limit, grid) => { const a = [...limit].sort((x, y) => x - y); const g = [...grid].sort((x, y) => x - y); return boxDims.filter((box) => box.sorted.every((d, i) => d <= a[i] && d <= g[i])).at(-1)?.scu; };
 const smallestBox = (limit) => { const a = [...limit].sort((x, y) => x - y); return boxDims.find((box) => box.sorted.every((d, i) => d >= a[i]))?.scu; };
 
 function readShip(root, replacements = new Map(), extraSlots = []) {
-    const result = { grids: [], cargoComplete: true, unresolved: [], drives: [], tanks: [], subVehicles: [] };
+    const result = { grids: [], cargoComplete: true, unresolved: [], drives: [], tanks: [], subVehicles: [], benchGrids: [] };
     const unresolved = (why) => { result.cargoComplete = false; if (!result.unresolved.includes(why)) result.unresolved.push(why); };
     const walk = (entries, ancestry, depth, inSubVehicle) => {
         for (const slot of entries || []) {
@@ -231,6 +236,11 @@ function readShip(root, replacements = new Map(), extraSlots = []) {
                 const dims = vec(container?.interiorDimensions); // InventoryContainer.interiorDimensions (m)
                 const type = container?.inventoryType; // InventoryContainer.inventoryType (InventoryOpenContainerType)
                 if (!container && !holder && nested?.length) { /* carrier plate: capacity belongs to its child grids */ }
+                // 5.0.205.33738: InventoryOpenAlwaysContainerType is a new container type. Its only users among CargoGrid items are the crafting bench
+                // grids (BaseBuilding_FPSCraftingBench_CargoGridEntity 2x1x1 cells, ..._1SCU 1x1x1) and a hover-trolley template; no ship hold uses it.
+                // A bench grid installed on a ship (Carrack, Carrack Expedition, Clipper, Ironclad Assault) is not added to the hold total and does
+                // not make the total unknown; it is listed under checks.notes with its size.
+                else if (type?.__type === 'InventoryOpenAlwaysContainerType' && dims && dims.every((d) => d > 0)) result.benchGrids.push({ cls: idOf(record), cells: dims.map((d) => round(d / CELL, 3)) });
                 else if (type?.__type !== 'InventoryOpenContainerType' || !dims || !dims.every((d) => d > 0)) unresolved(`grid ${idOf(record)} has no open container with dimensions`);
                 else {
                     const cells = dims.map((d) => d / CELL);
@@ -307,8 +317,17 @@ function cargoConfigurations(id, root) {
 }
 
 const ships = []; const cargoMismatches = []; const cargoUnknownButCanonicalNumber = []; const cargoUnresolvedWhy = {}; const tankMismatches = []; const shipNotes = [];
-for (const { id, cls } of identities) {
+// Identities marked gameRecord "removed" in ship-identities.json: the class is gone from the installed game files
+// (5.0.205.33738: anvl_ballista_dunestalker, anvl_ballista_snowblind — record ids absent, no successor record). They get no
+// cargo.json entry (nothing to read); they are listed under checks.shipsNotInGameFiles. An unmarked missing class still stops the build.
+const shipsNotInGameFiles = [];
+for (const { id, cls, gameRecord } of identities) {
     const record = entityRecords.get(cls.toLowerCase());
+    if (gameRecord === 'removed') {
+        if (record) throw new Error(`${cls} is marked removed in ship-identities.json but the game record exists`);
+        shipsNotInGameFiles.push(id);
+        continue;
+    }
     if (!record) throw new Error(`Missing game record ${cls}`);
     const root = entity(record);
     const vehicle = component(root, 'VehicleComponentParams');
@@ -328,6 +347,7 @@ for (const { id, cls } of identities) {
     if (ownDrives.length > 1) shipNotes.push({ id, note: 'more than one quantum drive on the hull itself', drives: ownDrives.map((d) => d.id) });
     const drive = ownDrives.length === 1 && drives[ownDrives[0].id] ? ownDrives[0].id : undefined;
     if (ownDrives.length === 1 && !drive) shipNotes.push({ id, note: 'default drive record has no usable parameters', drives: [ownDrives[0].id] });
+    if (read.benchGrids.length) shipNotes.push({ id, note: 'crafting bench grid (InventoryOpenAlwaysContainerType) is not counted in the hold total', grids: read.benchGrids.map((grid) => `${grid.cls}:${grid.cells.join('x')}`) });
     if (otherDrives.length) shipNotes.push({ id, note: 'extra quantum drive belongs to a carried vehicle or module and is not used', drives: otherDrives.map((d) => `${d.sub}:${d.id}`) });
     const ownTank = read.tanks.filter((tank) => !tank.sub).reduce((sum, tank) => sum + tank.scu, 0);
     const allTank = read.tanks.reduce((sum, tank) => sum + tank.scu, 0);
@@ -413,6 +433,11 @@ const AMENITY_CODES = {
     'Hangar S': 'hS', 'Hangar M': 'hM', 'Hangar L': 'hL', 'Hangar XL': 'hXL', 'Landing Pad S': 'pS', 'Landing Pad M': 'pM', 'Landing Pad L': 'pL', 'Landing Pad XL': 'pXL',
     'Vehicle Services': 'svc', 'Buy Vehicles': 'vbuy', 'Rent Vehicles': 'vrent', 'Buy and Rent Vehicles': 'vboth', Hospital: 'hosp', Clinic: 'clin', 'Food Court': 'food',
     'Buy Weapons': 'wpn', 'Buy Ship Items and Weapons': 'shipitm', 'Buy Armor': 'armor', 'Buy Clothing': 'cloth', 'Special Event': 'event',
+    // 5.0.205.33738 adds six StarMapAmenityTypeEntry records (each with a requiredEntity LocationEntityDeclaration.Amenity_*). No StarMapObject.amenities
+    // lists any of them in that build, so they appear in the `amenities` name table only. 'Freight Elevator' is a second record next to
+    // 'Commodity Trading - Freight Elevator' (same displayName key Maps_Amenities_CargoFreightElevator); the old record is the one locations still use.
+    'Notice Board': 'nb', 'Career Board - Academy of Sciences': 'cbAOS', 'Career Board - Interstellar Transport Guild': 'cbITG',
+    'Career Board - Mercenary Guild': 'cbMG', 'Career Board - United Resource Workers': 'cbURW', 'Freight Elevator': 'fe2',
 };
 const amenities = {};
 for (const data of amenityById.values()) { const code = AMENITY_CODES[data.name]; if (!code) throw new Error(`Unknown amenity ${data.name}`); amenities[code] = prune({ name: names(data.displayName), game: data.name }); } // StarMapAmenityTypeEntry.name / .displayName
@@ -743,6 +768,7 @@ const cargoOut = {
         zeroScu: ships.filter((ship) => ship.scu === 0).length, // ships whose default loadout has no cargo grid
         tankMismatches, // quantum tank vs ships-canonical.json fuel.quantumScu
         notes: shipNotes,
+        shipsNotInGameFiles, // catalog ids whose game class is not in this build (ship-identities.json gameRecord "removed")
     },
     unknown: [
         'Cargo from optional modules (e.g. Retaliator cargo modules), mining ore pods and salvage holds: not in the default loadout / not cargo grids, so not in `scu` or `g`.',
@@ -800,7 +826,7 @@ const worldOut = {
             'Atmosphere height (no field found).',
             'Hand / tractor loading time per box (loading.manual).',
             'Units of boxes[].load / unload and loading.baseLoad / baseUnload (taken as seconds), loading.deckPerScu (seconds per SCU), boxes[].fee and loading.baseFee (taken as aUEC): the records hold bare numbers, the units are read from the field names only and were not confirmed in game.',
-            'Jump points: the game database has only two StarMapObject records of type JumpPoint (Stanton-Terra, Stanton-Magnus), so bodies[kind=jump] is NOT a list of jump points (none for Stanton-Pyro, none at all in Pyro and Nyx). Use locations with `gate` (the gateway stations) instead. Jump tunnel length / time is not in these files.',
+            'Jump points: bodies[kind=jump] holds every positioned StarMapObject record whose type is JumpPoint. The type alone does not say that a jump works or even that the object is a jump point (5.0.205.33738 types JumpPoint_Stanton_Pyro_Wrecksite, a wreck site, as JumpPoint). Which jump points work and where they lead is in data/starmap/<system>.json `jumps` (usable / to / peer); gateway stations are the locations with `gate`. Jump tunnel length / time is not in these files.',
         ],
     }),
 };

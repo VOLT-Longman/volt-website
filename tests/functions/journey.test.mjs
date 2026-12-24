@@ -66,7 +66,7 @@ test('AI recomputes selected trade and retained equipment from server sources', 
     t.mock.method(globalThis, 'fetch', async () => Response.json({ data: priceRows() }));
     const result = await toolReviewJourney(env(), new Request('https://volt.ceo/api/ai/chat'), validateJourneyContext(base));
     assert.equal(result.data.trade.profit, 400);
-    assert.equal(result.data.loadout.metrics.find(row => row.key === 'shield').value, 2160);
+    assert.equal(result.data.loadout.metrics.find(row => row.key === 'shield').value, 2527);
     assert.match(result.review.checks.map(row => row.detail).join(' '), /재고 7 \/ 수요 6 SCU/);
 });
 test('AI does not silently replace a missing selected terminal or accept another commodity', async t => {

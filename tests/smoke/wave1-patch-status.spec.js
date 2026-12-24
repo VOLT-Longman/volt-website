@@ -18,17 +18,20 @@ const WORDS = {
 };
 // 12:40 UTC = 21:40 KST
 const status = (overrides = {}) => ({ state: 'operational', incident: null, checkedAt: '2026-12-03T12:40:00.000Z', stale: false, source: STATUS_PAGE, ...overrides });
-// wave2a:patch-changes — 지금 자료(4.10.201.48085)는 공개 패치 이름이 아직 확인되지 않아(build-info.json needsName),
-// 짐작한 이름 대신 전체 빌드 번호와 "패치 이름 미정"을 적는다. 이름이 확인되면 STAMP 를 이름 꼴로 되돌린다.
-const GAME_VERSION = '4.10.201.48085';
+// 지금 자료(5.0.205.33738)는 RSI 공식 상태 페이지의 배포 공지로 공개 패치 이름 5.0.0 이 확인되어(build-info.json confirmed),
+// 이름과 빌드 끝 번호를 적는다. 이름이 확인되지 않은 빌드는 짐작한 이름 대신 전체 빌드 번호와 "패치 이름 미정"을 적는다(STAMP_BUILD_ONLY).
+const GAME_VERSION = '5.0.205.33738';
 const STAMP = {
-    ko: /^게임 자료 기준: 빌드 4\.10\.201\.48085 \(패치 이름 미정\) · 2026\.12\.0[3-5] 추출$/,
-    en: /^Game data: build 4\.10\.201\.48085 \(patch name not announced\) · extracted 2026-12-0[3-5]$/,
+    ko: /^게임 자료 기준: 5\.0\.0 \(빌드 33738\) · 2026\.12\.2[3-5] 추출$/,
+    en: /^Game data: 5\.0\.0 \(build 33738\) · extracted 2026-12-2[3-5]$/,
 };
-const STAMP_BUILD_ONLY = STAMP;
+const STAMP_BUILD_ONLY = {
+    ko: /^게임 자료 기준: 빌드 5\.0\.205\.33738 \(패치 이름 미정\) · 2026\.12\.2[3-5] 추출$/,
+    en: /^Game data: build 5\.0\.205\.33738 \(patch name not announced\) · extracted 2026-12-2[3-5]$/,
+};
 const STAMP_NAMED = {
-    ko: /^게임 자료 기준: 9\.9\.9 \(빌드 48085\) · 2026\.12\.0[3-5] 추출$/,
-    en: /^Game data: 9\.9\.9 \(build 48085\) · extracted 2026-12-0[3-5]$/,
+    ko: /^게임 자료 기준: 9\.9\.9 \(빌드 33738\) · 2026\.12\.2[3-5] 추출$/,
+    en: /^Game data: 9\.9\.9 \(build 33738\) · extracted 2026-12-2[3-5]$/,
 };
 
 async function shot(page, name, locator) {
@@ -172,8 +175,8 @@ test('자료 기준 줄: 언어를 바꾸면 줄과 칩이 함께 바뀐다', as
 });
 
 for (const [label, body] of [
-    ['확인되지 않은 이름(confirmed: false)', { schema: 1, builds: { [GAME_VERSION]: { patch: '9.9.9', build: '48085', confirmed: false } } }],
-    ['이름 칸이 빈 자동 줄(needsName)', { schema: 1, builds: { [GAME_VERSION]: { patch: null, build: '48085', changelist: '13220821', confirmed: false, needsName: true } } }],
+    ['확인되지 않은 이름(confirmed: false)', { schema: 1, builds: { [GAME_VERSION]: { patch: '9.9.9', build: '33738', confirmed: false } } }],
+    ['이름 칸이 빈 자동 줄(needsName)', { schema: 1, builds: { [GAME_VERSION]: { patch: null, build: '33738', changelist: '13468618', confirmed: false, needsName: true } } }],
     ['표에 없는 빌드', { schema: 1, builds: {} }],
     ['표를 받지 못함', null],
 ]) {
@@ -193,7 +196,7 @@ for (const lang of LANGS) {
     test(`자료 기준 줄: 확인된 이름이 있으면 이름 (빌드 끝 번호) (${lang})`, async ({ page, context }) => {
         if (lang === 'en') await seedLanguage(context, 'en');
         await mockApi(page, { fleet: true });
-        await page.route('**/data/build-info.json*', (route) => route.fulfill({ json: { schema: 1, builds: { [GAME_VERSION]: { patch: '9.9.9', build: '48085', confirmed: true } } } }));
+        await page.route('**/data/build-info.json*', (route) => route.fulfill({ json: { schema: 1, builds: { [GAME_VERSION]: { patch: '9.9.9', build: '33738', confirmed: true } } } }));
         await gotoSection(page, '#hauling');
         await expect(page.locator('#hauling-app .v-data-stamp')).toHaveText(STAMP_NAMED[lang]);
     });

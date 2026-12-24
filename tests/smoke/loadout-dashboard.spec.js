@@ -45,7 +45,8 @@ test('375px 장비 바로가기는 전력 패널을 지나 실제 장비에 도�
     await expect(device.locator('span').first()).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
     await expect(page.locator('#pwa-install-prompt')).toBeVisible();
-    await page.locator('.loadout-group.is-weapon [data-loadout-component-open]').first().click();
+    // 5.0.205.33738: 리버레이터의 첫 교체 칸은 짐벌 마운트(견줄 수치 없음)라서, 수치가 있는 무기 칸을 연다.
+    await page.locator('.loadout-group.is-weapon [data-loadout-component-open]').nth(1).click();
     await expect(page.locator('#pwa-install-prompt')).toBeHidden();
     const row = page.locator('.loadout-optrows tr').first();
     // 휴대폰 카드는 핵심 수치 두 개만 먼저 보이고, 나머지는 '상세 수치·변화량'을 켜면 나온다.

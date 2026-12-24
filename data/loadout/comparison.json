@@ -1,8 +1,8 @@
 {
   "source": "Star Citizen game files / VOLT extraction",
-  "gameVersion": "4.10.201.48085",
-  "gameChangelist": "13220821",
-  "sourceSha256": "005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4",
+  "gameVersion": "5.0.205.33738",
+  "gameChangelist": "13468618",
+  "sourceSha256": "21d5f1964e916ad37468c256735278e60e255dbd4ef3c0ca6f7eb96f0450f507",
   "sourceFields": [
     "SCItemRadarComponentParams",
     "SEntityComponentMiningLaserParams",
@@ -5465,8 +5465,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 858,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 2103,
           "outsideRangeBufferDistance": 60
         },
         "ping": 2.5
@@ -5529,8 +5529,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 759,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1861,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -5593,8 +5593,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 569.25,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1492,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -5657,8 +5657,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 632.5,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1551,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -5721,8 +5721,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 540,
-          "distanceMaxAssignment": 759,
+          "distanceMinAssignment": 847,
+          "distanceMaxAssignment": 1861,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -5785,8 +5785,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 786.5,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1928,
           "outsideRangeBufferDistance": 60
         },
         "ping": 2.5
@@ -5849,8 +5849,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 643.5,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1577,
           "outsideRangeBufferDistance": 60
         },
         "ping": 2.5
@@ -5913,8 +5913,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 715,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1753,
           "outsideRangeBufferDistance": 60
         },
         "ping": 2.5
@@ -5977,8 +5977,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 540,
-          "distanceMaxAssignment": 632.5,
+          "distanceMinAssignment": 847,
+          "distanceMaxAssignment": 1551,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -6041,8 +6041,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 585,
-          "distanceMaxAssignment": 695.75,
+          "distanceMinAssignment": 918,
+          "distanceMaxAssignment": 1705,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -6105,8 +6105,8 @@
           }
         },
         "aim": {
-          "distanceMinAssignment": 540,
-          "distanceMaxAssignment": 695.75,
+          "distanceMinAssignment": 847,
+          "distanceMaxAssignment": 1705,
           "outsideRangeBufferDistance": 80
         },
         "ping": 2.5
@@ -6371,6 +6371,12 @@
     "4170fcb0-0cef-4228-a3d5-7efc41ba4ea3": {
       "powerLimits": {
         "max": 1.05,
+        "min": 0
+      }
+    },
+    "dfe5aeb2-3b56-422b-ba88-f165e827facd": {
+      "powerLimits": {
+        "max": 0.6,
         "min": 0
       }
     },
@@ -7565,6 +7571,18 @@
         "min": 0
       }
     },
+    "533deace-b8ab-41b2-9f3f-faa78d39e944": {
+      "powerLimits": {
+        "max": 0.45,
+        "min": 0
+      }
+    },
+    "1ec0f438-4b83-4560-ba1f-cadbf3d8ff50": {
+      "powerLimits": {
+        "max": 0.75,
+        "min": 0
+      }
+    },
     "aa7c924e-3f3b-4cea-a948-77753e2b387e": {
       "powerLimits": {
         "max": 0.863,
@@ -7652,6 +7670,18 @@
     "9937a13e-65d7-4ee2-8ce0-d027e999be97": {
       "powerLimits": {
         "max": 2.2,
+        "min": 0
+      }
+    },
+    "e9d8d70b-a5b2-4af1-8c71-4dd63097082a": {
+      "powerLimits": {
+        "max": 2.4,
+        "min": 0
+      }
+    },
+    "e6bcacfc-3182-47ff-bf0f-b2801f62c21d": {
+      "powerLimits": {
+        "max": 2.4,
         "min": 0
       }
     },
@@ -7984,6 +8014,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8044,6 +8080,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8108,6 +8150,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8168,6 +8216,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8232,6 +8286,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8292,6 +8352,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8356,6 +8422,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8416,6 +8488,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8480,6 +8558,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8540,6 +8624,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8604,6 +8694,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8666,6 +8762,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8719,6 +8821,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8783,6 +8891,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8843,6 +8957,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -8907,6 +9027,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -8967,6 +9093,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9031,6 +9163,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9091,6 +9229,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9155,6 +9299,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9215,6 +9365,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9279,6 +9435,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9339,6 +9501,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9403,6 +9571,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9463,6 +9637,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9527,6 +9707,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9587,6 +9773,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9651,6 +9843,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9711,6 +9909,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9775,6 +9979,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9835,6 +10045,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -9899,6 +10115,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -9959,6 +10181,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10023,6 +10251,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10083,6 +10317,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10147,6 +10387,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10207,6 +10453,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10271,6 +10523,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10331,6 +10589,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10395,6 +10659,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10455,6 +10725,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10519,6 +10795,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10579,6 +10861,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10643,6 +10931,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10703,6 +10997,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10767,6 +11067,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10827,6 +11133,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -10891,6 +11203,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -10910,12 +11228,74 @@
         }
       ]
     },
+    "anvl_auxilia": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 4,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WheeledController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "ef1b7a86-4756-47df-847a-6c158252b563",
+          "type": "WheeledController",
+          "count": 1,
+          "max": 2,
+          "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
+        }
+      ]
+    },
     "anvl_ballista": {
       "pools": [
         {
           "kind": "FixedPowerPool",
           "itemType": "WeaponGun",
-          "poolSize": 2,
+          "poolSize": 6,
           "maxItemCount": null
         },
         {
@@ -10962,116 +11342,13 @@
           "count": 1,
           "max": 2,
           "min": 2
-        }
-      ]
-    },
-    "anvl_ballista_dunestalker": {
-      "pools": [
-        {
-          "kind": "FixedPowerPool",
-          "itemType": "WeaponGun",
-          "poolSize": 2,
-          "maxItemCount": null
         },
         {
-          "kind": "DynamicPowerPool",
-          "itemType": "Shield",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "WheeledController",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TractorBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TowingBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "WeaponMining",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "SalvageHead",
-          "poolSize": null,
-          "maxItemCount": -1
-        }
-      ],
-      "fixed": [
-        {
-          "id": "ef1b7a86-4756-47df-847a-6c158252b563",
-          "type": "WheeledController",
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
           "count": 1,
-          "max": 2,
-          "min": 2
-        }
-      ]
-    },
-    "anvl_ballista_snowblind": {
-      "pools": [
-        {
-          "kind": "FixedPowerPool",
-          "itemType": "WeaponGun",
-          "poolSize": 2,
-          "maxItemCount": null
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "Shield",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "WheeledController",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TractorBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TowingBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "WeaponMining",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "SalvageHead",
-          "poolSize": null,
-          "maxItemCount": -1
-        }
-      ],
-      "fixed": [
-        {
-          "id": "ef1b7a86-4756-47df-847a-6c158252b563",
-          "type": "WheeledController",
-          "count": 1,
-          "max": 2,
-          "min": 2
+          "max": 1,
+          "min": 1
         }
       ]
     },
@@ -11189,6 +11466,13 @@
           "count": 1,
           "max": 2,
           "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
         }
       ]
     },
@@ -11233,6 +11517,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -11297,6 +11587,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11357,6 +11653,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -11421,6 +11723,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11481,6 +11789,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -11545,6 +11859,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11605,6 +11925,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -11669,6 +11995,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11724,6 +12056,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11777,6 +12115,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -11903,6 +12247,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11965,6 +12315,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -11980,6 +12336,74 @@
           "type": "LifeSupportGenerator",
           "count": 1,
           "max": 2,
+          "min": 1
+        }
+      ]
+    },
+    "argo_mpuv_1t": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 2,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": 2
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "FlightController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "ea32bd43-280d-4674-b3cd-920326245f9d",
+          "type": "FlightController",
+          "count": 1,
+          "max": 2,
+          "min": 1
+        },
+        {
+          "id": "e947b002-e65e-4637-90b7-c894925d6625",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
           "min": 1
         }
       ]
@@ -12027,16 +12451,15 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
-        {
-          "id": "607ee9a7-71d0-4e2c-9efb-6f5fcf6dcb13",
-          "type": "FlightController",
-          "count": 1,
-          "max": 4,
-          "min": 1
-        },
         {
           "id": "e947b002-e65e-4637-90b7-c894925d6625",
           "type": "LifeSupportGenerator",
@@ -12089,6 +12512,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12097,68 +12526,6 @@
           "type": "FlightController",
           "count": 1,
           "max": 4,
-          "min": 1
-        },
-        {
-          "id": "e947b002-e65e-4637-90b7-c894925d6625",
-          "type": "LifeSupportGenerator",
-          "count": 1,
-          "max": 1,
-          "min": 1
-        }
-      ]
-    },
-    "argo_mpuv_1t": {
-      "pools": [
-        {
-          "kind": "FixedPowerPool",
-          "itemType": "WeaponGun",
-          "poolSize": 2,
-          "maxItemCount": null
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "Shield",
-          "poolSize": null,
-          "maxItemCount": 2
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "FlightController",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TractorBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "TowingBeam",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "WeaponMining",
-          "poolSize": null,
-          "maxItemCount": -1
-        },
-        {
-          "kind": "DynamicPowerPool",
-          "itemType": "SalvageHead",
-          "poolSize": null,
-          "maxItemCount": -1
-        }
-      ],
-      "fixed": [
-        {
-          "id": "ea32bd43-280d-4674-b3cd-920326245f9d",
-          "type": "FlightController",
-          "count": 1,
-          "max": 2,
           "min": 1
         },
         {
@@ -12211,6 +12578,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12275,6 +12648,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12335,6 +12714,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12399,6 +12784,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12452,6 +12843,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12516,6 +12913,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12576,6 +12979,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12640,6 +13049,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12700,6 +13115,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12764,6 +13185,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12824,6 +13251,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -12888,6 +13321,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -12948,6 +13387,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13012,6 +13457,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13072,6 +13523,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13136,6 +13593,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13196,6 +13659,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13260,6 +13729,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13320,6 +13795,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13384,6 +13865,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13444,6 +13931,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13522,6 +14015,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13582,6 +14081,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13646,6 +14151,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13706,6 +14217,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13770,6 +14287,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13830,6 +14353,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -13894,6 +14423,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -13954,6 +14489,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14018,6 +14559,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14080,6 +14627,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14135,6 +14688,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14188,6 +14747,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14252,6 +14817,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14314,6 +14885,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14374,6 +14951,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14452,6 +15035,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14526,6 +15115,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14645,6 +15240,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14705,6 +15306,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14769,6 +15376,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14829,6 +15442,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -14893,6 +15512,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -14953,6 +15578,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -15017,6 +15648,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -15077,6 +15714,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -15141,6 +15784,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -15201,6 +15850,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -15265,6 +15920,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -15325,6 +15986,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -15389,6 +16056,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -15449,6 +16122,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -15513,6 +16192,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -15533,6 +16218,68 @@
       ]
     },
     "grin_mdc": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 2,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WheeledController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "394a67c7-db2c-4b8a-80ef-769212a708a3",
+          "type": "WheeledController",
+          "count": 1,
+          "max": 2,
+          "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
+        }
+      ]
+    },
+    "grin_mfc": {
       "pools": [
         {
           "kind": "FixedPowerPool",
@@ -15974,6 +16721,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16034,6 +16787,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16098,6 +16857,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16158,6 +16923,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16222,6 +16993,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16282,6 +17059,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16346,6 +17129,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16406,6 +17195,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16470,6 +17265,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16530,6 +17331,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16594,6 +17401,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16654,6 +17467,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16718,6 +17537,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16773,6 +17598,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16826,6 +17657,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -16890,6 +17727,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -16950,6 +17793,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17014,6 +17863,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17074,6 +17929,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17138,6 +17999,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17198,6 +18065,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17262,6 +18135,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17322,6 +18201,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17386,6 +18271,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17448,6 +18339,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17463,6 +18360,68 @@
           "type": "LifeSupportGenerator",
           "count": 1,
           "max": 3,
+          "min": 1
+        }
+      ]
+    },
+    "misc_raptor_cargo": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 2,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WheeledController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "af5925dc-a7f1-4033-a920-a89f472aa9e9",
+          "type": "WheeledController",
+          "count": 1,
+          "max": 2,
+          "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
           "min": 1
         }
       ]
@@ -17510,6 +18469,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17522,6 +18487,68 @@
         },
         {
           "id": "e947b002-e65e-4637-90b7-c894925d6625",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
+        }
+      ]
+    },
+    "misc_raptor": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 2,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WheeledController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "af5925dc-a7f1-4033-a920-a89f472aa9e9",
+          "type": "WheeledController",
+          "count": 1,
+          "max": 2,
+          "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
           "type": "LifeSupportGenerator",
           "count": 1,
           "max": 1,
@@ -17570,6 +18597,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17634,6 +18667,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17694,6 +18733,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17758,6 +18803,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17818,6 +18869,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -17882,6 +18939,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -17942,6 +19005,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18006,6 +19075,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18066,6 +19141,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18130,6 +19211,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18190,6 +19277,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18254,6 +19347,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18314,6 +19413,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18378,6 +19483,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18438,6 +19549,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18502,6 +19619,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18562,6 +19685,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18626,6 +19755,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18686,6 +19821,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18750,6 +19891,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -18810,6 +19957,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18874,11 +20027,85 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
         {
           "id": "5265daad-9c37-4a34-bb66-7afd87ba3e38",
+          "type": "FlightController",
+          "count": 1,
+          "max": 4,
+          "min": 1
+        },
+        {
+          "id": "e947b002-e65e-4637-90b7-c894925d6625",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
+        }
+      ]
+    },
+    "orig_m60": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 4,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": 2
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "FlightController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "7300e478-5faf-4c38-82f8-b8a9453cfbc0",
           "type": "FlightController",
           "count": 1,
           "max": 4,
@@ -18934,6 +20161,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -18998,6 +20231,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19051,6 +20290,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19108,6 +20353,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19161,6 +20412,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19225,6 +20482,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19285,6 +20548,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19349,6 +20618,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19409,6 +20684,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19473,6 +20754,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19533,6 +20820,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19597,6 +20890,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19659,6 +20958,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19719,6 +21024,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19797,6 +21108,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -19871,6 +21188,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -19949,6 +21272,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20009,6 +21338,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -20087,6 +21422,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20147,6 +21488,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -20273,6 +21620,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20333,6 +21686,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -20397,6 +21756,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20457,6 +21822,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -20521,6 +21892,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20581,6 +21958,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -20645,6 +22028,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20707,6 +22096,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -20727,6 +22122,68 @@
       ]
     },
     "rsi_ursa_rover": {
+      "pools": [
+        {
+          "kind": "FixedPowerPool",
+          "itemType": "WeaponGun",
+          "poolSize": 4,
+          "maxItemCount": null
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Shield",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WheeledController",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TractorBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "TowingBeam",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "WeaponMining",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        }
+      ],
+      "fixed": [
+        {
+          "id": "b99e2e5a-1402-48ce-921f-a88c142dd304",
+          "type": "WheeledController",
+          "count": 1,
+          "max": 2,
+          "min": 2
+        },
+        {
+          "id": "b9c57c11-2e49-4098-9475-671b7788e318",
+          "type": "LifeSupportGenerator",
+          "count": 1,
+          "max": 1,
+          "min": 1
+        }
+      ]
+    },
+    "rsi_ursa_rover_survey": {
       "pools": [
         {
           "kind": "FixedPowerPool",
@@ -20955,6 +22412,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -21015,6 +22478,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }
@@ -21302,10 +22771,10 @@
     "tmbl_cyclone_tr": {
       "pools": [
         {
-          "kind": "DynamicPowerPool",
+          "kind": "FixedPowerPool",
           "itemType": "WeaponGun",
-          "poolSize": null,
-          "maxItemCount": -1
+          "poolSize": 2,
+          "maxItemCount": null
         },
         {
           "kind": "DynamicPowerPool",
@@ -21577,6 +23046,12 @@
           "itemType": "SalvageHead",
           "poolSize": null,
           "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
+          "poolSize": null,
+          "maxItemCount": -1
         }
       ],
       "fixed": [
@@ -21630,6 +23105,12 @@
         {
           "kind": "DynamicPowerPool",
           "itemType": "SalvageHead",
+          "poolSize": null,
+          "maxItemCount": -1
+        },
+        {
+          "kind": "DynamicPowerPool",
+          "itemType": "Radar",
           "poolSize": null,
           "maxItemCount": -1
         }

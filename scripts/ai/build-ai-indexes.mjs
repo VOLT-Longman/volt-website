@@ -510,7 +510,11 @@ const SHIP_GROUPS = [
     ['gunship', /Gun ?ship/i, /^Gunship$/],
 ];
 function buildShips(R, names) {
-    const canon = R.json('data/canonical/ships-canonical.json');
+    const canonAll = R.json('data/canonical/ships-canonical.json');
+    // A catalog ship whose class is not in the game files of this build (ships-canonical.json gameMissing: every game value null, no Korean
+    // name) has nothing to answer with. It is left out of the rows and listed under notInGameFiles.
+    const canon = { ...canonAll, ships: canonAll.ships.filter((ship) => !ship.gameMissing) };
+    const notInGameFiles = canonAll.ships.filter((ship) => ship.gameMissing).map((ship) => ship.id);
     const present = new Map(R.json('data/canonical/presentation-ships.json').records.map((record) => [record.id, String(record.name || '').trim()]));
     const roleKo = R.json('data/canonical/localization-roles.json').roles;
     const cargo = R.json('data/trade/cargo.json');
@@ -518,6 +522,14 @@ function buildShips(R, names) {
     const loc = loadLocalization(R);
     const loadoutIndex = R.json('data/loadout/index.json');
     const loadoutKo = R.json('data/loadout/ko.json');
+    // Their names still have to be understood: without this "발리스타 스노우블라인드" falls through to the base Ballista and its numbers.
+    // names.json `gone` = [id, display name, build it left the files in, [normalised names]]; the endpoint answers with one fixed line.
+    // Names: the catalog display name, the id and the site's own Korean aliases (data/volt-localization.js). No game value is used.
+    names.gone = canonAll.ships.filter((ship) => ship.gameMissing).map((ship) => {
+        const en = present.get(ship.id) || ship.id;
+        const keys = [...new Set([en, en.replace(/^\S+\s+/, ''), ship.id, ...(loc.ships[en] || [])].map(normalizeName).filter((key) => key.length >= 6))].sort();
+        return [ship.id, en, ship.gameMissingSince || null, keys];
+    });
     const byVolt = new Map(loadoutIndex.ships.filter((ship) => ship.volt).map((ship) => [ship.volt, ship]));
     const shops = [];
     const shopAt = new Map();
@@ -618,6 +630,7 @@ function buildShips(R, names) {
         boxCols: ['scu', 'cellsX', 'cellsY', 'cellsZ'],
         boxes: (R.json('data/trade/world.json').boxes || []).map((box) => [box.scu, ...box.cells]),
         rows, shops, drives, groups,
+        notInGameFiles, // catalog ids without a game record in this build: no row above
     };
 }
 
@@ -852,7 +865,7 @@ function buildMissions(R, names) {
     const titles = table(); const pools = table(); const places = table();
     const typeIds = Object.keys(data.types); const factionIds = Object.keys(data.factions); const scopeIds = Object.keys(data.scopes);
     const rows = data.contracts.map((c) => {
-        const [ko, en] = D.text(c.t);
+        const [ko, en] = c.tRaw ? ['', ''] : D.text(c.t); // tRaw: the title is only a run-time placeholder ("{Title}")
         const { main } = D.gains(c);
         const fixed = typeof c.pay === 'object' && c.pay;
         let flags = 0;
@@ -1481,7 +1494,7 @@ export function buildAll() {
     const header = (file, sources) => ({ schema: SCHEMA, file, gameVersion, builtAt: stampedAt, sources });
     files.set('names.json', { ...header('names.json', Object.fromEntries(Object.entries(allSources).sort(([a], [b]) => (a < b ? -1 : 1)))),
         note: 'Resolver index. e = entities in kind order (kinds = [kind, count, topic file]); k = sorted normalised keys; r[i] = entity number or list of numbers for k[i], best first; v = positions in k of vague wordings (several entities of one kind and none singled out: a series word such as 호넷, 커틀러스). Matching rule: docs/volt-ai-data.md.',
-        entityCols: ['id', 'ko', 'en', 'extra'], ...names.freeze() });
+        entityCols: ['id', 'ko', 'en', 'extra'], ...names.freeze(), ...(names.gone?.length ? { gone: names.gone } : {}) });
     for (const [file, { body, sources }] of out) files.set(file, { ...header(file, sources), ...body });
     shards.forEach((shard, n) => { const file = `missions/d${String(n).padStart(2, '0')}.json`; files.set(file, { ...header(file, missionSources), ...shard }); });
     const text = new Map([...files.entries()].map(([file, value]) => [file, `${JSON.stringify(value)}\n`]));

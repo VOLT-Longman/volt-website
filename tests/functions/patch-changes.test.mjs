@@ -96,6 +96,32 @@ test('a value that disappears is reported as null (shown as "not in game data"),
     assert.deepEqual(diffCategory(null, { a: { v: {} } }).missing, 'before');
 });
 
+test('an id change under the same English name is one changed row (id old -> new), not an added plus a removed row', () => {
+    const diff = diffCategory({ PlasmaFuel: { name: { en: 'Hydrogen Fuel', ko: '수소 연료' }, v: { group: 'Fuel' } }, Iron: { name: { en: 'Iron' }, v: {} } },
+        { HydrogenFuel: { name: { en: 'Hydrogen Fuel', ko: '수소 연료' }, v: { group: 'Gas' } }, Iron: { name: { en: 'Iron' }, v: {} } });
+    assert.deepEqual(diff.added, []);
+    assert.deepEqual(diff.removed, []);
+    assert.deepEqual(diff.changed, [{ id: 'HydrogenFuel', name: { en: 'Hydrogen Fuel', ko: '수소 연료' }, changes: [['id', 'PlasmaFuel', 'HydrogenFuel'], ['group', 'Fuel', 'Gas']] }]);
+    // Two candidates with the same name on one side: not paired (it is not clear which one was renamed).
+    const unclear = diffCategory({ a: { name: { en: 'Same' }, v: {} } }, { b: { name: { en: 'Same' }, v: {} }, c: { name: { en: 'Same' }, v: {} } });
+    assert.equal(unclear.added.length, 2);
+    assert.equal(unclear.removed.length, 1);
+});
+
+test('a ship that left the game files (gameMissing) is reported as removed, not as changed to empty values', () => {
+    const base = fixture();
+    const gone = (path) => {
+        const file = base(path);
+        if (path === 'canonical/ships-canonical.json') file.ships = file.ships.map((ship) => (ship.id === 'bravo' ? { id: 'bravo', gameClass: 'test_bravo', gameMissing: true, nameKo: null, size: null, crewSize: null, cargoScu: null, hp: null, speeds: { scm: null } } : ship));
+        if (path === 'loadout/meta.json') file.gameVersion = '5.0.1.1';
+        return file;
+    };
+    const diff = diffSummaries(summarizeData(base), summarizeData(gone), { generatedAt: 'x' });
+    assert.deepEqual(diff.categories.ships.removed.map((row) => row.id), ['bravo']);
+    assert.deepEqual(diff.categories.ships.changed, []);
+    assert.equal(diff.totals.ships.after, 1);
+});
+
 test('English name changes are reported; summaries of another schema are refused', () => {
     const diff = diffCategory({ a: { name: { en: 'Old' }, v: {} } }, { a: { name: { en: 'New' }, v: {} } });
     assert.deepEqual(diff.changed[0].changes, [['name', 'Old', 'New']]);

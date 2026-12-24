@@ -65,10 +65,10 @@ const dataFiles = (env) => [...new Set(env.ASSETS.requested.filter((file) => fil
 test('missions: what a faction offers — count, split by type and system, link into the mission screen', async () => {
   const body = await ask('폭스웰 미션 뭐뭐 있음');
   assert.equal(body.intent, 'missions');
-  assert.match(body.text, /조건에 맞는 임무: 113 개/);
-  assert.match(body.text, /용병: 105 개/);
-  assert.match(body.text, /스탠턴: 63 개/);
-  assert.match(body.text, /청사진을 주는 임무: 94 개/);
+  assert.match(body.text, /조건에 맞는 임무: 97 개/);
+  assert.match(body.text, /용병: 89 개/);
+  assert.match(body.text, /스탠턴: 52 개/);
+  assert.match(body.text, /청사진을 주는 임무: 78 개/);
   assert.ok(body.links.some((link) => link.hash === '#missions?org=Lawful_FoxwellEnforcement'));
   assert.ok(body.sources.length && body.freshness?.at, 'source and data age are attached by code');
   assert.ok(body.blocks.some((block) => block.type === 'list' && block.items.every((item) => /^#missions\?m=/.test(item.hash))), 'examples open the mission');
@@ -76,17 +76,17 @@ test('missions: what a faction offers — count, split by type and system, link 
 
 test('missions: system + illegal filter, a ship-reward question, and the fixed-pay ranking in English', async () => {
   const pyro = await ask('파이로에 불법 임무 몇개나 있어');
-  assert.match(pyro.text, /조건에 맞는 임무: 171 개/);
-  assert.match(pyro.text, /헤드헌터즈: 168 개/);
+  assert.match(pyro.text, /조건에 맞는 임무: 153 개/);
+  assert.match(pyro.text, /헤드헌터즈: 150 개/);
   assert.ok(pyro.links.some((link) => link.hash === '#missions?flag=illegal&sys=Pyro'));
 
   const ships = await ask('위켈로 임무 중에 배 주는거 몇개야');
-  assert.match(ships.text, /조건에 맞는 임무: 37 개/);
+  assert.match(ships.text, /조건에 맞는 임무: 43 개/);
 
   const pay = await ask("What's the highest fixed-pay contract in the game files?", 'en');
   assert.equal(pay.intent, 'missions');
   assert.match(pay.text, /Master Rank - Medium Cargo Haul: Covalex · Hauling - Stellar · Stanton · pay 395,500 aUEC/);
-  assert.match(pay.text, /Only 393 of these contracts have an amount in the game files/);
+  assert.match(pay.text, /Only 391 of these contracts have an amount in the game files/);
   assert.match(pay.text, /not in the game data/);
 });
 
@@ -139,19 +139,19 @@ test('mission details: found by a quoted title; the pay that the game calculates
 test('reputation: points for a rank, with the ladder; slang, an ambiguous rank name and English', async () => {
   const guild = await ask('바운티헌터 길드 평판 랭크 어떻게 됨? 길드원 되려면 몇점');
   assert.equal(guild.intent, 'reputation');
-  assert.match(guild.text, /필요한 평판: 10,000 점/);
-  assert.match(guild.text, /하급 길드원 \| 3,000/);
+  assert.match(guild.text, /필요한 평판: 2,100 점/);
+  assert.match(guild.text, /하급 길드원 \| 1,050/);
   assert.match(guild.text, /관문이 어떻게 열리는지는 게임 자료에 없음/);
 
   // "주니어" is also "주니어 계약자" (800) on another ladder: the hauling word decides.
   const junior = await ask('운송 평판 주니어 찍으려면 몇점 필요함');
   assert.match(junior.text, /주니어 등급 \(운송\)/);
-  assert.match(junior.text, /필요한 평판: 250 점/);
+  assert.match(junior.text, /필요한 평판: 500 점/);
 
   const head = await ask('How much standing do I need for Head Contractor?', 'en');
-  assert.match(head.text, /Reputation needed: 38,000 points/);
-  assert.match(head.text, /Rank below: Veteran Contractor · 15,000/);
-  assert.match(head.text, /Next rank: Elite Contractor · 95,250/);
+  assert.match(head.text, /Reputation needed: 10,250 points/);
+  assert.match(head.text, /Rank below: Veteran Contractor · 4,800/);
+  assert.match(head.text, /Next rank: Elite Contractor · 21,150/);
 });
 
 test('reputation: a ladder nobody pays into says "게임 자료에 없음"; a security force shows its rank pay bonus; no name lists the ladders', async () => {
@@ -167,14 +167,14 @@ test('reputation: a ladder nobody pays into says "게임 자료에 없음"; a se
 
   const all = await run('reputation_ranks', {});
   assert.equal(all.status, 'ok');
-  assert.match(all.text, /운송 \| 8 \| 마스터 \| 237,750/);
+  assert.match(all.text, /운송 \| 8 \| 마스터 \| 16,600/);
 });
 
 test('rank path: runs per rank step follow the rules of the rank progression screen', async () => {
   const fox = await ask('폭스웰 평판 올리려면 어떤 미션 해야돼');
   assert.equal(fox.intent, 'reputation');
-  assert.match(fox.text, /반복 임무 합계: 39 회/);
-  assert.match(fox.text, /중립 → 주니어 계약자: 8회 반복 — 평판 800 더 필요 · 한 번에 \+100/);
+  assert.match(fox.text, /반복 임무 합계: 76 회/);
+  assert.match(fox.text, /지원자 → 주니어 계약자: 4회 반복 — 평판 350 더 필요 · 한 번에 \+100/);
   assert.match(fox.text, /알려 주지 않아 0으로 계산/);
   assert.ok(fox.links.some((link) => link.hash === '#missions?pp=Lawful_FoxwellEnforcement.FactionReputationScope&pto=6&tab=path'));
 
@@ -185,12 +185,12 @@ test('rank path: runs per rank step follow the rules of the rank progression scr
     assert.equal(runs, Math.ceil(need / best));
     reputation += runs * best;
   }
-  assert.ok(reputation >= 95250);
+  assert.ok(reputation >= 21150);
   assert.equal(result.facts.total, result.facts.steps.reduce((sum, step) => sum + step[2], 0));
 
-  const later = await run('rank_path', { faction: 'Lawful_FoxwellEnforcement', current: 6000, rank: 'FactionReputationScope#4' });
+  const later = await run('rank_path', { faction: 'Lawful_FoxwellEnforcement', current: 2000, rank: 'FactionReputationScope#4' });
   assert.match(later.text, /지금 등급: 선임 계약자/);
-  assert.match(later.text, /목표 등급: 베테랑 계약자 · 15,000/);
+  assert.match(later.text, /목표 등급: 베테랑 계약자 · 4,800/);
   assert.equal(later.facts.steps.length, 1);
 
   const done = await run('rank_path', { faction: 'Lawful_FoxwellEnforcement', current: 99999 });
@@ -215,10 +215,12 @@ test('hauling: contracts of a contractor by rank, and the largest single order (
   for (const line of ['교육생: 43 개', '신입: 40 개', '주니어: 40 개', '정직원: 23 개', '숙련직원: 39 개', '시니어: 24 개', '마스터: 12 개']) assert.ok(red.text.includes(line), line);
 
   const covalex = await ask('코발렉스 운송 계약 제일 큰게 몇 scu야');
-  assert.match(covalex.text, /계약 수: 36 개/);
+  assert.match(covalex.text, /계약 수: 54 개/);
   assert.match(covalex.text, /농업 용품 \| 288 SCU \| 24 SCU \| 마스터/);
   assert.match(covalex.text, /합친 총량은 게임 자료에 없어 계산하지 않습니다/);
-  assert.match(covalex.text, /최소 192 SCU \(상한 게임 자료에 없음\)/, 'an order without an upper limit is not shown as a fixed amount');
+  // 5.0.205.33738: the five largest Covalex orders all have an upper limit; an open order shows when its cargo is asked for.
+  const argon = await ask('코발렉스 아르곤 운송 계약 제일 큰게 몇 scu야');
+  assert.match(argon.text, /최소 192 SCU \(상한 게임 자료에 없음\)/, 'an order without an upper limit is not shown as a fixed amount');
   assert.match(covalex.text, /이 계약 목록에는 보수 금액이 적혀 있지 않습니다/);
   assert.doesNotMatch(covalex.text, /보수 금액: 게임 자료에 없음/, 'fixed pay exists in the mission data, so the list must not say it is missing');
   assert.ok(covalex.links.some((link) => link.hash === '#hauling'));
@@ -239,7 +241,7 @@ test('hauling: what a rank can take in a system (English), and what opens at a r
   const opens = await chatting.ask('정직원 되면 새로 받을 수 있는 계약 몇개야');
   assert.equal(opens.intent, 'hauling');
   assert.match(opens.text, /정직원 등급에서 새로 열리는 운송 계약/);
-  assert.match(opens.text, /계약 수: 29 개/);
+  assert.match(opens.text, /계약 수: 31 개/);
 });
 
 test('hauling: a faction that is not a hauling contractor, and a rank of another ladder, are refused plainly', async () => {
@@ -299,9 +301,9 @@ test('blueprint: how to get it — awarding missions, a default blueprint, an am
 test('materials: what a mineral is used for, by kind, from the material, the mineral or slang', async () => {
   const hadanite = await ask('하다나이트로 뭐 만들 수 있음?');
   assert.equal(hadanite.intent, 'crafting');
-  assert.match(hadanite.text, /청사진 수: 61 개/);
+  assert.match(hadanite.text, /청사진 수: 70 개/);
   assert.match(hadanite.text, /함선 무기: 43 개/);
-  assert.match(hadanite.text, /개인 무기: 18 개/);
+  assert.match(hadanite.text, /개인 무기: 27 개/);
   assert.ok(hadanite.links.some((link) => link.hash === '#fabricator?mat=Hadanite'));
 
   const slang = await ask('퀀타로 뭐 만들 수 있어?');
@@ -310,9 +312,9 @@ test('materials: what a mineral is used for, by kind, from the material, the min
   assert.match(slang.text, /분해해도 돌려받지 못하는 재료/);
 
   const english = await ask('What can I craft with Hadanite?', 'en');
-  assert.match(english.text, /Blueprints: 61/);
+  assert.match(english.text, /Blueprints: 70/);
 
-  const notMaterial = await run('material_uses', { material: { kind: 'commodity', id: 'Widow' } });
+  const notMaterial = await run('material_uses', { material: { kind: 'commodity', id: 'Stims' } /* 5.0.205.33738: WiDoW became a material (Metamaterial Test blueprints) */ });
   assert.equal(notMaterial.status, 'empty');
 });
 
@@ -510,23 +512,23 @@ test('fleet gate: an account without the fleet role gets none of this data, what
     for (const message of ['폭스웰 미션 뭐뭐 있음', '옴니스키 III 캐논 만들려면 재료 뭐 필요해', '콴타늄 어디서 캠?', '레드윈드 계약 몇개 있고 등급별로 어케 나뉨']) {
       const reply = await chat(env, { message }, { member: outsider });
       assert.equal(reply.status, 403, message);
-      assert.doesNotMatch(reply.text, /113 개|0\.36 SCU|아론 헤일로|221 개/, message);
+      assert.doesNotMatch(reply.text, /97 개|0\.36 SCU|아론 헤일로|221 개/, message);
     }
     assert.ok(!env.ASSETS.requested.some((path) => path.startsWith('/data/')), 'no data file was read');
   }
 });
 
 test('with a model: an explanation that uses a number from the tool result is kept, an invented one is dropped', async () => {
-  const good = stubModel((purpose) => (purpose === 'explain' ? '폭스웰 보안집행사 임무는 113개이고, 대부분 용병 임무(105개)예요.' : '{"calls":[]}'));
+  const good = stubModel((purpose) => (purpose === 'explain' ? '폭스웰 보안집행사 임무는 97개이고, 대부분 용병 임무(89개)예요.' : '{"calls":[]}'));
   const kept = await ask('폭스웰 미션 뭐뭐 있음', 'ko', realEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: good }));
   assert.equal(kept.mode, 'assisted');
-  assert.match(kept.prose, /113개/);
+  assert.match(kept.prose, /97개/);
 
   const bad = stubModel((purpose) => (purpose === 'explain' ? '폭스웰 임무는 250개쯤 되고 보수는 평균 45,000 aUEC예요.' : '{"calls":[]}'));
   const dropped = await ask('폭스웰 미션 뭐뭐 있음', 'ko', realEnv({ VOLT_AI_GENERATIVE_ENABLED: 'true', AI: bad }));
   assert.equal(dropped.mode, 'data');
   assert.equal(dropped.prose, null);
-  assert.match(dropped.text, /조건에 맞는 임무: 113 개/);
+  assert.match(dropped.text, /조건에 맞는 임무: 97 개/);
 });
 
 test('with a model: a free-form question is planned onto these tools with ids from the resolver only', async () => {
@@ -548,16 +550,16 @@ test('wording members really use: a number with a comma, "평판 3000인데", an
   const shipName = await ask('스캐너 400i 좋아?');
   assert.notEqual(shipName.intent, 'mining', 'a ship name with digits is not a scanner value');
 
-  const mine = await ask('코발렉스 평판 3000인데 정직원 되려면 몇 번 해야돼');
+  const mine = await ask('코발렉스 평판 3000인데 시니어 되려면 몇 번 해야돼');
   assert.equal(mine.intent, 'reputation');
   assert.match(mine.text, /지금 평판: 3,000 점/);
-  assert.match(mine.text, /목표 등급: 정직원 · 5,250/);
-  assert.ok(mine.links.some((link) => link.hash === '#missions?pp=Lawful_CovalexShipping.ReputationScope_Hauling&prep=3000&pto=4&tab=path'));
+  assert.match(mine.text, /목표 등급: 시니어 · 7,400/);
+  assert.ok(mine.links.some((link) => link.hash === '#missions?pp=Lawful_CovalexShipping.ReputationScope_Hauling&prep=3000&pto=6&tab=path'));
   assert.ok(!mine.blocks.some((block) => /운송 계약/.test(block.title || '')), 'a "how many runs" question is not also answered with the contract list');
 
   const offer = await ask('What does Foxwell offer?', 'en');
   assert.equal(offer.intent, 'missions');
-  assert.match(offer.text, /Matching contracts: 113/);
+  assert.match(offer.text, /Matching contracts: 97/);
 });
 
 test('answers stay inside the block limits and keep every number in facts for the explanation check', async () => {

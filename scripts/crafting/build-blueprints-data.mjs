@@ -18,6 +18,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { DataForge } from '../gamedata/dataforge.mjs';
+import { stripKoSpecSuffix } from '../gamedata/ko-text.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT_FILE = resolve(ROOT, 'data/crafting/blueprints.json');
@@ -117,9 +118,11 @@ export function recipeOf(costs, h) {
     if ((costs.optionalCosts || []).length) throw new Error('optionalCosts is not empty: the builder does not model optional costs yet');
     const slots = root.options.map((slot) => {
         if (slot?.__type !== 'CraftingCost_Select') throw new Error(`Slot is ${slot?.__type}, expected CraftingCost_Select`);
-        return prune({ n: h.slot(slot.nameInfo), pick: slot.count !== slot.options.length ? slot.count : undefined, o: slot.options.map((option) => optionOf(option, h)), ...contextOf(slot, h) });
+        return prune({ n: h.slot(slot.nameInfo), pick: slot.count < slot.options.length ? slot.count : undefined, o: slot.options.map((option) => optionOf(option, h)), ...contextOf(slot, h) });
     });
-    return prune({ s: partitionedSeconds(costs.craftTime), pick: root.count !== root.options.length ? root.count : undefined, ...contextOf(root, h), slots });
+    // 5.0.205.33738: BP_CRAFT_grin_tool_resource_salvage_repair_01_filled has count 2 with a single slot. A count that is not smaller than
+    // the number of slots leaves nothing to choose, so no `pick` is written (the rule above), and the recipe shows its one slot.
+    return prune({ s: partitionedSeconds(costs.craftTime), pick: root.count < root.options.length ? root.count : undefined, ...contextOf(root, h), slots });
 }
 
 /** Our own grouping of BlueprintCategoryRecord names (the records carry no fields or display text). */
@@ -190,7 +193,7 @@ function build({ cacheDir, koIni }) {
     const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/<[^>]+>/g, '').replace(/\\n/g, ' ').trim() || undefined : undefined; };
     // 한글 패치 안에서 표기가 갈리는 낱말은 패치가 더 많이 쓰는 쪽으로 맞춘다(scripts/loadout/build-loadout-ko.mjs 와 같은 규칙): 써마이트 컨선(24줄)/컨션(3줄).
     const koSpelling = (value) => (value ? value.replace(/써마이트 컨션/g, '써마이트 컨선') : value);
-    const names = (key) => { const english = lookup(en, key); if (!english) return undefined; const korean = koSpelling(lookup(ko, key)); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
+    const names = (key) => { const english = lookup(en, key); if (!english) return undefined; const korean = stripKoSpecSuffix(koSpelling(lookup(ko, key))); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
     const component = (entity, type) => (entity?.Components || []).find((c) => c && c.__type === type);
 
     const mining = JSON.parse(readFileSync(resolve(ROOT, 'data/mining/helper.json'), 'utf8'));
@@ -255,8 +258,17 @@ function build({ cacheDir, koIni }) {
         item: (cls) => {
             if (!cls) throw new Error('Item cost without an entity reference');
             const composition = component(entity(cls), 'ResourceContainer')?.defaultComposition || [];
-            const id = composition.length === 1 ? short(composition[0].entry) : undefined;
-            const index = materials.add(id || cls, () => materialEntry(id || cls, cls));
+            const resourceId = composition.length === 1 ? short(composition[0].entry) : undefined;
+            // The piece is the loose form of its commodity only when it carries the commodity's own name (AttachDef.Localization.Name equals
+            // ResourceType.displayName). 5.0.205.33738 has pieces with another name on the same ResourceType: Harvestable_Mineral_1H_CarinitePure
+            // "Carinite (Pure)" next to Harvestable_Mineral_1H_Carinite (both ResourceType.Carinite), and Carryable_TBO_Creature_Trophy_vlkApexFang
+            // "Valakkar Fang (Apex)" (ResourceType.Vlk_Fang "Valakkar Fang"). Such a piece is its own material: id = its class, name = its own name,
+            // `of` = the ResourceType it is made of. It gets no `mine` link (the files do not say that mining the commodity yields this piece).
+            const resourceRecord = resourceId ? resourceRecords.get(resourceId) : undefined;
+            const pieceKey = String(component(entity(cls), 'SAttachableComponentParams')?.AttachDef?.Localization?.Name || '').toLowerCase();
+            const sameName = resourceRecord && pieceKey === String(df.readRecord(resourceRecord, 1).displayName || '').toLowerCase();
+            const id = resourceId && (sameName || !resourceRecord) ? resourceId : undefined;
+            const index = materials.add(id || cls, () => (id || !resourceId ? materialEntry(id || cls, cls) : prune({ id: cls, name: entityNames(cls), item: cls, of: resourceId, noReturn: noReturnItems.includes(cls) ? 1 : undefined })));
             const entry = materials.list[index];
             if (!entry.item) { entry.item = cls; if (noReturnItems.includes(cls)) entry.noReturn = 1; } else if (entry.item !== cls) throw new Error(`Two different piece items share material ${entry.id}: ${entry.item}, ${cls}`);
             return index;

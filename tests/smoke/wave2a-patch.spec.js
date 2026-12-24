@@ -5,14 +5,14 @@ const { test, expect } = require('@playwright/test');
 const AxeBuilder = require('@axe-core/playwright').default;
 const { mockApi, gotoSection, trackConsoleErrors, newEnglishContext } = require('./helpers');
 
-// wave2a:patch-changes — 패치 변경 사항 화면(#patch): 실제 자료(4.10.201.48085, 값 변화 없음),
+// wave2a:patch-changes — 패치 변경 사항 화면(#patch): 실제 자료(5.0.205.33738 = 공개 패치 5.0.0),
 // 시험 자료로 본 필터·검색·링크·빈 값 표시, 들어가는 길(메뉴·휴대폰 메뉴·허브·푸터·사이트 검색), 언어 바꾸기.
 const SHOTS = process.env.WAVE2A_PATCH_SHOTS || '';
 const SIZES = [
     { name: 'pc', viewport: { width: 1440, height: 900 } },
     { name: 'phone', viewport: { width: 390, height: 844 } },
 ];
-const REAL = '4.10.201.48085';
+const REAL = '5.0.205.33738';
 const noSideScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1 && document.body.scrollWidth <= window.innerWidth + 1);
 const serious = (results) => results.violations.filter((v) => ['critical', 'serious'].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.length}`);
 
@@ -59,7 +59,7 @@ async function mockFixture(page) {
 // ── 실제 자료 ─────────────────────────────────────────────────────────────
 for (const size of SIZES) {
     for (const lang of ['ko', 'en']) {
-        test(`#patch 실제 자료 ${size.name} ${lang}: 빌드 이름·변화 없음 안내·접근성·옆 넘침 없음`, async ({ browser }) => {
+        test(`#patch 실제 자료 ${size.name} ${lang}: 빌드 이름·분류별 개수·접근성·옆 넘침 없음`, async ({ browser }) => {
             const context = lang === 'en' ? await newEnglishContext(browser, { viewport: size.viewport }) : await browser.newContext({ viewport: size.viewport, locale: 'ko-KR' });
             const page = await context.newPage();
             const errors = trackConsoleErrors(page);
@@ -69,23 +69,26 @@ for (const size of SIZES) {
             await expect(page.locator('#patch .section-header h2')).toHaveText(lang === 'en' ? 'Patch changes' : '패치 변경 사항');
             await expect(page).toHaveTitle(lang === 'en' ? /^Patch changes \| / : /^패치 변경 사항 \| /);
             const app = page.locator('#patch-app');
-            // 공개 패치 이름이 확인되지 않은 빌드: 짐작한 이름 없이 전체 빌드 번호.
-            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en'
-                ? `This build: Patch name TBD (build ${REAL})`
-                : `이번: 패치 이름 미정 (빌드 ${REAL})`);
-            // 이전 빌드는 확인된 공개 패치 이름이 있어 그 이름으로 적는다.
-            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en' ? 'Compared with: 4.10.3 (build 58746)' : '비교 대상: 4.10.3 (빌드 58746)');
+            // 확인된 공개 패치 이름이 있는 빌드: 이름과 빌드 끝 번호.
+            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en' ? 'This build: 5.0.0 (build 33738)' : '이번: 5.0.0 (빌드 33738)');
+            // 이전 빌드는 공개 패치 이름이 확인되지 않아 짐작한 이름 없이 전체 빌드 번호로 적는다.
+            await expect(app.locator('.patch-title-line')).toContainText(lang === 'en' ? 'Compared with: Patch name TBD (build 4.10.201.48085)' : '비교 대상: 패치 이름 미정 (빌드 4.10.201.48085)');
             await expect(app.locator('.patch-title-line')).not.toContainText('과(와)');
             // 빌드 고르기 칸은 짧은 이름이라 휴대폰에서도 잘리지 않는다(전체 이름은 title).
-            await expect(app.locator('#patch-build option').first()).toHaveText(lang === 'en' ? '4.10.3 → build 48085 (name TBD)' : '4.10.3 → 빌드 48085 (이름 미정)');
+            await expect(app.locator('#patch-build option').first()).toHaveText(lang === 'en' ? 'build 48085 (name TBD) → 5.0.0' : '빌드 48085 (이름 미정) → 5.0.0');
+            await expect(app.locator('#patch-build option').nth(1)).toHaveText(lang === 'en' ? '4.10.3 → build 48085 (name TBD)' : '4.10.3 → 빌드 48085 (이름 미정)');
             if (size.viewport.width < 500) expect(await app.locator('#patch-build').evaluate((select) => { const probe = document.createElement('span'); probe.textContent = select.selectedOptions[0].textContent; probe.style.font = getComputedStyle(select).font; probe.style.whiteSpace = 'nowrap'; probe.style.position = 'absolute'; document.body.append(probe); const fits = probe.getBoundingClientRect().width <= select.clientWidth - 24; probe.remove(); return fits; })).toBe(true);
             await expect(app.locator('.v-data-stamp')).toHaveAttribute('data-game-version', REAL);
-            // 값이 같은 빌드: 빈 화면이 아니라 그렇다고 알려 준다.
-            await expect(app.locator('.patch-empty')).toHaveText(lang === 'en'
-                ? 'The compared game-file values in this build are the same as in the previous build. Nothing was added, removed or changed.'
-                : '이 빌드에서는 비교한 게임 자료 값이 이전 빌드와 같습니다. 추가 · 삭제 · 변경된 항목이 없습니다.');
+            // 분류별 개수는 저장소의 변경 자료(data/patch-changes)와 같다.
+            const real = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'patch-changes', `${REAL}.json`), 'utf8'));
             await expect(app.locator('.patch-summary-card')).toHaveCount(9);
-            await expect(app.locator('#patch-build option')).toHaveCount(1);
+            for (const [key, row] of Object.entries(real.totals)) {
+                const counts = [row.added, row.removed, row.changed];
+                await expect(app.locator(`[data-patch-summary="${key}"]`)).toContainText(lang === 'en' ? new RegExp(`${counts[0]}\\D+${counts[1]}\\D+${counts[2]}`) : `추가 ${counts[0]} · 삭제 ${counts[1]} · 변경 ${counts[2]}`);
+            }
+            await expect(app.locator('.patch-empty')).toHaveCount(0);
+            expect(await app.locator('.patch-entry').count()).toBeGreaterThan(0);
+            await expect(app.locator('#patch-build option')).toHaveCount(2);
             expect(await noSideScroll(page)).toBe(true);
             await shot(page, `patch-real-${size.name}-${lang}`);
             expect(serious(await new AxeBuilder({ page }).include('#patch').analyze())).toEqual([]);
@@ -121,7 +124,8 @@ for (const size of SIZES) {
         await expect(ship.locator('a.patch-link')).toHaveCount(2);
         await expect(ship.locator('a.patch-link').first()).toHaveAttribute('href', '#ships?ship=test-ship');
         await expect(ship.locator('a.patch-link').nth(1)).toHaveAttribute('href', '?loadout=TEST_SHIP#loadout');
-        await expect(app.locator('.patch-entry[data-patch-id="test_helmet"] a.patch-link')).toHaveAttribute('href', '#gear?view=armor&item=test_helmet');
+        // 삭제된 항목은 지금 자료에 없어 장비 · 로드아웃 화면으로 가는 링크가 죽은 링크가 된다: 달지 않는다.
+        await expect(app.locator('.patch-entry[data-patch-id="test_helmet"] a.patch-link')).toHaveCount(0);
         await expect(app.locator('.patch-entry[data-patch-id="BP_TEST"] a.patch-link')).toHaveAttribute('href', '#fabricator?bp=BP_TEST');
         if (size.name === 'phone') expect((await ship.locator('a.patch-link').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
 

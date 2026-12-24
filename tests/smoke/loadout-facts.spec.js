@@ -27,7 +27,7 @@ test('로드아웃 무기 상세: 탄 도달 거리, 탄창 피해·비우는 �
     await expect(table.locator('thead')).toContainText('탄창 비우는 시간');
     // 옐로재킷 GT-210: 탄약 4,440발 × 1발 피해 → 탄창 피해, 분당 발사로 다 쏘는 시간
     const gatling = table.locator('tbody tr', { has: page.locator('td[data-label="탄약"]', { hasText: /^4,440$/ }) });
-    await expect(gatling.locator('td[data-label="탄창 피해"]')).toHaveText('33,566');
+    await expect(gatling.locator('td[data-label="탄창 피해"]')).toHaveText('72,505');
     await expect(gatling.locator('td[data-label="탄창 비우는 시간"]')).toHaveText('166.5초');
     // 에너지 무기(탄약 없음)는 탄창 칸이 비어 있다.
     const panther = table.locator('tbody tr', { hasText: 'CF-337' });

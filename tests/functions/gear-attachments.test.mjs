@@ -104,7 +104,7 @@ test('sampled game values: P4-AR slots, suppressor, laser pointer, scope', () =>
     assert.equal(data.attachments.arma_barrel_supp_s2.family, 'both');
     assert.equal(p4ar.optics.compatible.length, 32);
     assert.equal(p4ar.barrel.compatible.length, 10);
-    assert.equal(p4ar.underbarrel.compatible.length, 10);
+    assert.equal(p4ar.underbarrel.compatible.length, 11);
     assert.ok(p4ar.optics.editable && p4ar.barrel.editable && p4ar.underbarrel.editable);
     // 에너지 총열 자리에는 탄도용 보정기가 맞지 않는다.
     const energy = ports.find((p) => p.kind === 'barrel' && p.family === 'energy');

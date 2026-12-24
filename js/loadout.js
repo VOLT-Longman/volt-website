@@ -87,7 +87,7 @@
             coolingUseRow: '냉각 사용량', coolingDynamic: '고정 값 없음 · 게임이 실행 중에 정함',
             builds: '저장한 로드아웃', buildName: '이름 (비우면 함선명+날짜)', buildSave: '현재 구성 저장', buildSaved: '로드아웃을 저장했습니다.', buildDelete: '삭제', buildsEmpty: '저장한 로드아웃이 없습니다. 이 브라우저에만 저장됩니다.',
             pickShip: '함선 선택', searchShip: '함선명 또는 제조사 검색', noShip: '검색 결과가 없습니다.', shipCount: '전체 {count}척', shipFound: '검색 결과 {count}척', browseShips: '함선 변경', hideShips: '목록 접기',
-            loading: '자료를 불러오는 중입니다.', loadFail: '로드아웃 자료를 불러오지 못했습니다.', retry: '다시 시도',
+            loading: '자료를 불러오는 중입니다.', loadFail: '로드아웃 자료를 불러오지 못했습니다.', shipGone: '저장된 구성의 함선이 지금 게임 자료에 없어 열 수 없습니다. 다른 함선을 골라 주세요.', retry: '다시 시도',
             summary: '요약', dps: 'DPS (초당 피해)', pilot: '파일럿', turret: '터렛', alpha: '알파 (1회 피해)', weapons: '무기 {count}정',
             missiles: '미사일·폭탄 피해', missileCount: '{count}발 탑재', shield: '실드', shieldRegen: '재생률 {value}/초', power: '파워 플랜트 출력', powerUse: '모든 장비 최대 가동 시 {use} 필요',
             cooling: '쿨러 냉각량', coolingUse: '쿨러 합계', quantum: '퀀텀 드라이브', quantumNone: '퀀텀 드라이브 없음', spool: '스풀링 {value}초', range: '최대 이동 {value} Gm',
@@ -171,7 +171,7 @@
             coolingUseRow: 'Cooling use', coolingDynamic: 'No fixed value · set by the game at run time',
             builds: 'Saved loadouts', buildName: 'Name (blank = ship + date)', buildSave: 'Save current setup', buildSaved: 'Loadout saved.', buildDelete: 'Delete', buildsEmpty: 'No saved loadouts. They are stored in this browser only.',
             pickShip: 'Choose a ship', searchShip: 'Search ship or manufacturer', noShip: 'No ships found.', shipCount: 'All {count} ships', shipFound: '{count} ships found', browseShips: 'Change ship', hideShips: 'Hide list',
-            loading: 'Loading data.', loadFail: 'Couldn\'t load loadout data.', retry: 'Retry',
+            loading: 'Loading data.', shipGone: 'The ship of this saved build is not in the current game data, so it cannot be opened. Pick another ship.', loadFail: 'Couldn\'t load loadout data.', retry: 'Retry',
             summary: 'Summary', dps: 'Damage per second', pilot: 'Pilot', turret: 'Turrets', alpha: 'Alpha strike', weapons: '{count} weapons',
             missiles: 'Missiles & bombs', missileCount: '{count} loaded', shield: 'Shields', shieldRegen: 'Regen {value}/s', power: 'Power output', powerUse: '{use} needed with everything at full power',
             cooling: 'Cooling capacity', coolingUse: 'All coolers combined', quantum: 'Quantum travel', quantumNone: 'No quantum drive', spool: 'Spool {value}s', range: 'Range {value} Gm',
@@ -359,7 +359,8 @@
             await ensureBase();
             if (request !== shipRequest) return;
             cls = canonicalShip(cls);
-            if (!state.index.some((entry) => entry.cls === cls)) throw new Error('Ship is not released');
+            // 저장해 둔 구성 · 받은 주소의 함선이 지금 게임 자료에 없다(예: 5.0 에서 빠진 발리스타 변형). 일반 오류가 아니라 그 사실을 적는다.
+            if (!state.index.some((entry) => entry.cls === cls)) { const gone = new Error('Ship is not in the current game data'); gone.shipGone = true; throw gone; }
             const ship = await fetchJson(`${DATA_BASE}/ships/${cls}.json?v=${state.meta?.stamp || ''}`);
             if (request !== shipRequest) return;
             const sameShip = cls === state.shipCls;
@@ -381,7 +382,7 @@
         } catch (error) {
             if (request !== shipRequest) return false;
             console.warn('Loadout load failed', error);
-            state.error = text('loadFail');
+            state.error = text(error?.shipGone ? 'shipGone' : 'loadFail');
         }
         state.loading = false; draw();
         loadPricesForChanged();
@@ -459,6 +460,9 @@
             if (mine) return selectShip(mine);
             if (state.shipCls && known(state.shipCls)) { state.loading = false; draw(); return undefined; }
             if (stored.ship && known(stored.ship)) return selectShip(stored.ship);
+            // 마지막으로 보던 함선(또는 받은 주소의 함선)이 지금 게임 자료에 없으면 함선 고르기로 돌아가되, 이유를 한 번 알린다.
+            const missing = [shared, stored.ship].find((cls) => cls && /^[a-z0-9_]+$/i.test(cls) && !known(cls));
+            if (missing && state.goneNotified !== missing) { state.goneNotified = missing; deps.showToast?.(text('shipGone')); }
         } catch (error) {
             console.warn('Loadout base load failed', error);
             state.error = text('loadFail');
@@ -881,6 +885,8 @@ ${section(text('cost'), `
         const ok = value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value));
         return { label, value: ok ? Number(value) : null, missing: !ok, digits, better, key };
     }
+    // 총기인데 피해 수치가 게임 자료에 없는 부품.
+    const gunDamageMissing = (item) => Boolean(item?.w) && !item.w.dmg && !item.w.beamDps;
     // 부품 종류별로 견줄 수치(최대 4칸). 첫 칸이 대표 수치다. better: 'low'는 낮을수록 유리.
     function metricsOf(item) {
         if (!item) return [];
@@ -921,6 +927,8 @@ ${section(text('cost'), `
         else if (item.emp) list.push(m(text('empDmg'), item.emp.dmg), m(`${text('radiusShort')} (m)`, item.emp.radius), m(`${text('chargeShort')} (s)`, item.emp.charge, 1, 'low'), m(`${text('cooldownLabel')} (s)`, item.emp.cool, 1, 'low'));
         else if (item.qig) list.push(m(`${text('jamRange')} (m)`, item.qig.range), m(`${text('chargeShort')} (s)`, item.qig.charge, 1, 'low'));
         else if (rack.count && !item.w && !item.ms) list.push(m(text('rackCount'), rack.count), m(text('rackSize'), rack.size));
+        // 탄 자료가 게임 파일에 없는 무기(예: BANU_EnergyRepeater_S2)는 화력을 0이 아니라 '게임 자료에 없음'으로 적는다.
+        else if (item.w && gunDamageMissing(item)) list.push(known(text('burstDps'), null), known(text('sustainDps'), null), known(text('alphaShort'), null, { digits: 1 }), known(`${text('reachShort')} (m)`, null, { key: 'range' }));
         else if (item.w) { const stats = calc.weaponStats(item); list.push(m(text('burstDps'), stats.dps), m(text('sustainDps'), calc.weaponSustain(item).dps), m(text('alphaShort'), stats.alpha, 1), { ...m(`${text(item.w.kind === 'beam' ? 'maxRange' : 'reachShort')} (m)`, calc.weaponRange(item)), key: 'range' }); }
         else if (item.sh) list.push(m(text('shield'), item.sh.hp), m(text('regenShort'), item.sh.regen), m(`${text('regenDelay')} (s)`, item.sh.dmgDelay, 1, 'low'));
         else if (item.power?.gen) list.push(m(text('powerShort'), item.power.gen, 1));
@@ -1326,7 +1334,7 @@ ${section(text('cost'), `
                     ${facts.length ? `<span class="loadout-slot-facts">${facts.map((fact) => `<span>${esc(fact)}</span>`).join('')}</span>` : ''}
                 </div>
                 ${slotMetric(node)}
-                ${calc.isGun(item) ? `<div class="loadout-component-stats"><span>${esc(text('alphaShort'))}<b>${num(calc.weaponStats(item).alpha, 1)}</b></span><span>${esc(text('rpmShort'))}<b>${num(item.w.rpm)}</b></span><span>${esc(text('magSize'))}<b>${num(item.w.ammo || item.w.regen?.load)}</b></span><span>${esc(text('powerUseLabel'))}<b>${num(item.power?.use, 1)}</b></span></div>` : ''}
+                ${calc.isGun(item) ? `<div class="loadout-component-stats"><span>${esc(text('alphaShort'))}<b>${gunDamageMissing(item) ? esc(text('noData')) : num(calc.weaponStats(item).alpha, 1)}</b></span><span>${esc(text('rpmShort'))}<b>${num(item.w.rpm)}</b></span><span>${esc(text('magSize'))}<b>${num(item.w.ammo || item.w.regen?.load)}</b></span><span>${esc(text('powerUseLabel'))}<b>${num(item.power?.use, 1)}</b></span></div>` : ''}
                 <div class="loadout-slot-actions">
                     ${item?.miningModule?.activation === 'ActivateOnDemand' ? `<button type="button" class="loadout-link" data-loadout-module-active="${esc(path)}" aria-pressed="${Boolean(state.operation.activeModules[path])}">${esc(text(state.operation.activeModules[path] ? 'disengageModule' : 'engageModule'))}</button>` : ''}
                     ${item ? `<button type="button" class="loadout-link loadout-iconbtn" data-loadout-detail="${esc(itemId)}" data-loadout-detail-slot="${esc(path)}" aria-label="${esc(text('partDetails'))}" title="${esc(text('partDetails'))}">${cardIcon('detail')}</button>` : ''}

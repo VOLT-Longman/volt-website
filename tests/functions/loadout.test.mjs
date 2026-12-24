@@ -51,15 +51,15 @@ test('로드아웃 자료: 출처·버전이 기록되고 함선 목록·파일�
     }
 });
 
-test('계산식: 게임 파일 수치로 계산한 기본 장착 화력 (게임 4.10 기준 기대값)', () => {
-    // 판터 리피터: 에너지 43.65 × 분당 750발 ÷ 60 = 545.6
+test('계산식: 게임 파일 수치로 계산한 기본 장착 화력 (게임 5.0.205.33738 기준 기대값)', () => {
+    // 판터 리피터: 에너지 117.64 × 분당 750발 ÷ 60 = 1470.5
     const panther = Object.values(items).find((item) => item.cls === 'KLWE_LaserRepeater_S3');
     assert.equal(panther.name, 'CF-337 Panther Repeater');
-    assert.ok(Math.abs(calc.weaponStats(panther).dps - 545.6) < 0.5);
+    assert.ok(Math.abs(calc.weaponStats(panther).dps - 1470.5) < 0.5);
     const totals = calc.summarize(asgard, items, {});
     // 아스가르드: 파일럿 무장 판터 6정, 하부 유인 터렛 라이노 2정, 문 기총 2정
-    assert.equal(Math.round(totals.dps.pilot), 3274);
-    assert.equal(totals.shield.hp, 42240);
+    assert.equal(Math.round(totals.dps.pilot), 8823);
+    assert.equal(totals.shield.hp, 40552);
     assert.equal(totals.missiles.count, 16);
     assert.ok(totals.dps.pilot > 0 && totals.dps.turret > 0);
     assert.ok(Math.abs(totals.dps.pilot + totals.dps.turret - totals.dps.total) < 0.001);
@@ -249,7 +249,8 @@ test('함선 고유 수치: 비행·선체·장갑·연료가 게임 파일에�
     assert.equal(calc.quantumTravelTime(null, 30), 0);
     // 우주선은 모두 비행 수치가 있어야 한다(지상 차량 제외).
     const missing = readdirSync(new URL('../../data/loadout/ships/', import.meta.url)).map((file) => read(`data/loadout/ships/${file}`)).filter((ship) => !ship.ground && !ship.base?.flight).map((ship) => ship.cls);
-    assert.deepEqual(missing, []);
+    // 5.0.205.33738: ARGO_MPUV의 기본 장착은 Controller_Flight_ARGO_MPUV를 가리키지만 그 레코드가 게임 파일에 없다. 값을 지어내지 않고 비워 둔다.
+    assert.deepEqual(missing, ['argo_mpuv']);
 });
 
 test('전원 끄기: 꺼 둔 부품과 그 아래 부품은 화력·실드·소비 전력·시그니쳐에서 빠진다', () => {
@@ -280,7 +281,11 @@ test('대표 제품 정리: 내부 변형은 숨기고 원본은 남기며, 같�
     const index = read('data/loadout/index.json');
     // 함선: 같은 이름이 둘 이상 나오지 않고, 옛 클래스명은 새 클래스로 이어진다.
     const shipNames = index.ships.map((ship) => ship.name);
-    assert.equal(new Set(shipNames).size, shipNames.length, '함선 이름 중복 없음');
+    // 5.0.205.33738: 새 클래스 RSI_Ursa_Rover_Survey가 게임 파일에서 RSI_Ursa_Rover와 같은 이름 키(vehicle_NameRSI_Ursa_Rover)를 쓴다.
+    // 다른 이름을 지어내지 않으므로 이 한 쌍만 겹친다(이름·식별은 운영진 결정 대기).
+    const repeatedNames = [...new Set(shipNames.filter((name, at) => shipNames.indexOf(name) !== at))];
+    assert.deepEqual(repeatedNames, ['RSI Ursa'], '함선 이름 중복은 게임 파일이 같은 이름을 쓰는 한 쌍뿐');
+    assert.deepEqual(index.ships.filter((ship) => ship.name === 'RSI Ursa').map((ship) => ship.cls), ['rsi_ursa_rover', 'rsi_ursa_rover_survey']);
     assert.equal(index.aliases.rsi_constellation_phoenix, 'rsi_constellation_phoenix_gs');
     assert.equal(index.aliases.rsi_constellation_taurus, 'rsi_constellation_taurus_gs');
     for (const target of Object.values(index.aliases)) assert.ok(index.ships.some((ship) => ship.cls === target), `별칭 대상 ${target}`);
@@ -321,15 +326,15 @@ test('대표 제품 정리: 내부 변형은 숨기고 원본은 남기며, 같�
 
 test('지속 DPS: 실탄은 과열, 에너지는 축전 탄창을 넣어 계산하고 순간 DPS를 넘지 않는다', () => {
     const byClass = (cls) => Object.values(items).find((item) => item.cls === cls);
-    // 실탄 개틀링: 1발 0.512씩 올라 196발째에 과열(한도 100), 2.61초 뒤 다시 쏜다.
+    // 실탄 개틀링: 1발 0.512씩 올라 196발째에 과열(한도 100), 2.61초 뒤 다시 쏜다. (5.0.205.33738: 1발 41.04)
     const gatling = calc.weaponSustain(byClass('GATS_BallisticGatling_S3'));
     assert.equal(gatling.limit, 'heat');
     assert.equal(gatling.shots, 196);
-    assert.ok(Math.abs(gatling.dps - 632.1) < 0.5, `개틀링 지속 ${gatling.dps}`);
+    assert.ok(Math.abs(gatling.dps - 810.7) < 0.5, `개틀링 지속 ${gatling.dps}`);
     // 에너지 리피터: 75발을 6초에 쏘고, 0.74초 뒤부터 초당 15발씩 다시 찬다.
     const repeater = calc.weaponSustain(byClass('KLWE_LaserRepeater_S3'));
     assert.equal(repeater.limit, 'cap');
-    assert.ok(Math.abs(repeater.dps - 278.9) < 0.5, `리피터 지속 ${repeater.dps}`);
+    assert.ok(Math.abs(repeater.dps - 751.5) < 0.5, `리피터 지속 ${repeater.dps}`);
     // 발사 간격 사이에 다 식는 느린 실탄 캐논은 제한이 없다.
     const cannon = calc.weaponSustain(byClass('BEHR_BallisticCannon_S4'));
     assert.equal(cannon.limit, '');
@@ -339,10 +344,10 @@ test('지속 DPS: 실탄은 과열, 에너지는 축전 탄창을 넣어 계산�
         const sustained = calc.weaponSustain(item); const burst = calc.weaponStats(item).dps;
         assert.ok(sustained.dps <= burst + 1e-9 && sustained.dps >= 0, `${item.cls} 지속 ${sustained.dps} > 순간 ${burst}`);
     }
-    // 함선 합계: 어벤저 스토커 기본 장착(순간 2,360 · 지속 1,460).
+    // 함선 합계: 어벤저 스토커 기본 장착(순간 4,593 · 지속 2,752).  5.0.205.33738
     const stalker = calc.summarize(read('data/loadout/ships/aegs_avenger_stalker.json'), items, {});
-    assert.equal(Math.round(stalker.dps.total), 2360);
-    assert.equal(Math.round(stalker.sustain.total), 1460);
+    assert.equal(Math.round(stalker.dps.total), 4593);
+    assert.equal(Math.round(stalker.sustain.total), 2752);
     assert.ok(Math.abs(stalker.sustain.pilot + stalker.sustain.turret - stalker.sustain.total) < 1e-6);
 });
 
@@ -353,7 +358,9 @@ test('부품 수치 보강: 디스토션·로켓은 폭발 피해를 쓰고, 폭
     assert.equal(Object.keys(byClass('ASAD_DistortionRepeater_S3').w.dmg).join(), 'distortion');
     assert.equal(calc.weaponStats(byClass('RPOD_S1_FSKI_3x_S3')).alpha, 150);
     for (const item of Object.values(items)) {
-        if (item.type === 'WeaponGun' && item.w && !item.hidden) assert.ok(calc.weaponStats(item).dps > 0, `${item.cls} 화력 0`);
+        // 5.0.205.33738: BANU_EnergyRepeater_S2는 탄 레코드(46112a43-…)가 게임 파일에 없어 피해 수치가 없다. 화면은 '게임 자료에 없음'으로 적는다.
+        if (item.type === 'WeaponGun' && item.w && !item.hidden && item.cls !== 'BANU_EnergyRepeater_S2') assert.ok(calc.weaponStats(item).dps > 0, `${item.cls} 화력 0`);
+        if (item.cls === 'BANU_EnergyRepeater_S2') assert.ok(!item.w.dmg && !item.w.beamDps, '없는 피해 수치를 채우지 않는다');
         if (item.type === 'Bomb') assert.ok(calc.sumDamage(item.ms?.dmg) > 0 && item.ms.radius > 0, `${item.cls} 폭탄 수치`);
         if (item.type === 'EMP') assert.ok(item.emp?.dmg > 0 && item.emp.radius > 0, `${item.cls} EMP 수치`);
     }
@@ -362,7 +369,7 @@ test('부품 수치 보강: 디스토션·로켓은 폭발 피해를 쓰고, 폭
     // 채광 레이저는 전투 화력에 넣지 않는다(프로스펙터는 S1 리피터 2정만).
     const prospector = calc.summarize(read('data/loadout/ships/misc_prospector.json'), items, {});
     assert.equal(prospector.weapons, 2);
-    assert.equal(Math.round(prospector.dps.total), 437);
+    assert.equal(Math.round(prospector.dps.total), 1179);
     // 미사일 랙의 탑재 수, 디코이·노이즈 수량.
     const rack = Object.values(items).find((item) => item.cls === 'MRCK_S03_BEHR_Dual_S02');
     assert.deepEqual(calc.rackLoad(rack), { count: 2, size: 2 });

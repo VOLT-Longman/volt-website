@@ -58,6 +58,21 @@
     function isRsiOfficialShip(ship) {
         return canonicalShip(ship)?.source === 'rsi-official';
     }
+    // 게임 파일에서 빠진 함선(canonical gameMissing): 목록에는 남기되 게임에서 읽는 값은 모두 비어 있다. 어느 빌드부터 없는지 한 줄로 적는다.
+    function isGameMissingShip(ship) {
+        return canonicalShip(ship)?.gameMissing === true;
+    }
+    function notInGameData() {
+        return currentLang() === 'en' ? 'Not in game data' : '게임 자료에 없음';
+    }
+    function gameMissingLabel(ship) {
+        const since = canonicalShip(ship)?.gameMissingSince;
+        if (currentLang() === 'en') return since ? `Not in the game files since build ${since}` : 'Not in the game files';
+        return since ? `빌드 ${since}부터 게임 자료에 없음` : '게임 자료에 없음';
+    }
+    function gameMissingStatusHtml(ship) {
+        return isGameMissingShip(ship) ? `<span class="ship-rsi-status ship-game-missing">${escapeHtml(gameMissingLabel(ship))}</span>` : '';
+    }
     function officialMissingValue() {
         return i18nT('ships.officialNotProvided', 'RSI 공식 미제공');
     }
@@ -77,7 +92,8 @@
     // 상세 창 머리의 상태 표시: 목록 카드와 같은 말(컨셉 · 출시 · 출시 미확인)을 줄이지 않고 적는다.
     function renderModalStatus(ship) {
         const parts = [];
-        if (canonicalShip(ship)?.catalogStatus === 'unconfirmed') parts.push(`<span class="ship-rsi-status">${currentLang() === 'en' ? 'Release unconfirmed · game files' : '출시 미확인 · 게임 파일 수록'}</span>`);
+        if (isGameMissingShip(ship)) parts.push(gameMissingStatusHtml(ship));
+        else if (canonicalShip(ship)?.catalogStatus === 'unconfirmed') parts.push(`<span class="ship-rsi-status">${currentLang() === 'en' ? 'Release unconfirmed · game files' : '출시 미확인 · 게임 파일 수록'}</span>`);
         if (isRsiOfficialShip(ship)) {
             const status = canonicalShip(ship).catalogStatus || 'concept';
             parts.push(`<span class="ship-rsi-status ship-rsi-status-${escapeHtml(status)}">${escapeHtml(rsiStatusLabel(ship))}</span>`);
@@ -106,17 +122,20 @@
             if (c.crewMin === c.crewMax) return String(c.crewMin);
             return [c.crewMin, c.crewMax].filter((value) => value != null).join('–');
         }
+        if (c?.gameMissing) return notInGameData();
         return c && c.crewSize != null ? String(c.crewSize) : tx(ship, 'crew');
     }
     function crewMax(ship) {
         const c = canonicalShip(ship);
         // 공식 미제공(null)은 0명으로 보지 않는다 — 비교에서 '최소 인원' 1위가 되지 않게 null로 둔다.
         if (c?.source === 'rsi-official') return c.crewMax ?? c.crewMin ?? null;
+        if (c?.gameMissing) return null; // 게임 자료에 없는 함선은 0명이 아니다
         return c && c.crewSize != null ? c.crewSize : parseLargestNumber(ship.crew);
     }
     function crewMin(ship) {
         const c = canonicalShip(ship);
         if (c?.source === 'rsi-official') return c.crewMin ?? c.crewMax ?? null;
+        if (c?.gameMissing) return null;
         return c && c.crewSize != null ? c.crewSize : parseSmallestNumber(ship.crew);
     }
     // cargo 이관: ON이면 게임 파일 live.cargoScu를 공개 기준값으로(포맷은 레거시와 동일 "N SCU"·콤마 유지).
@@ -201,7 +220,8 @@
     // 카드 태그(ON): 규모·플랫폼 1 + 역할군 최대 2. 세부 역할은 별도 메타 행에서 렌더한다.
     function renderCardTags(ship) {
         const parts = [];
-        if (canonicalShip(ship)?.catalogStatus === 'unconfirmed') parts.push(`<span class="ship-rsi-status">${currentLang() === 'en' ? 'Release unconfirmed · game files' : '출시 미확인 · 게임 파일 수록'}</span>`);
+        if (isGameMissingShip(ship)) parts.push(gameMissingStatusHtml(ship));
+        else if (canonicalShip(ship)?.catalogStatus === 'unconfirmed') parts.push(`<span class="ship-rsi-status">${currentLang() === 'en' ? 'Release unconfirmed · game files' : '출시 미확인 · 게임 파일 수록'}</span>`);
         if (isRsiOfficialShip(ship)) {
             const status = canonicalShip(ship).catalogStatus || 'concept';
             const fullLabel = rsiStatusLabel(ship);
@@ -1702,6 +1722,12 @@
             const description = currentLang() === 'en' ? canonical.descriptions?.en : canonical.descriptions?.ko;
             return description || officialMissingValue();
         }
+        // 게임 파일에서 빠진 함선: 설명도 게임 자료라 없다. 왜 비어 있는지만 적는다.
+        if (canonical?.gameMissing) {
+            return currentLang() === 'en'
+                ? `${gameMissingLabel(ship)}. Values read from the game (role, size, crew, cargo, speeds) are left empty; they are not carried over from an older build.`
+                : `${gameMissingLabel(ship)}. 게임에서 읽는 값(역할 · 크기 · 승무원 · 화물 · 속도)은 비워 두었습니다. 이전 빌드의 값을 가져오지 않습니다.`;
+        }
         // A-9 정책: EN 모드 = 게임 영문 설명 우선, KO 모드 = 한국어 패치 설명 우선.
         // 둘 다 없으면 기존 volt-data 설명(legacy)으로 폴백한다.
         if (currentLang() === 'en' && live?.descriptions?.en) return live.descriptions.en;
@@ -1721,7 +1747,7 @@
         const lowest = purchase.length ? Math.min(...purchase.map((row) => row.price).filter((p) => typeof p === 'number')) : null;
         const items = [
             liveStatItem(i18nT('ships.live.size', '크기'), shipSizeDisplay(ship)),
-            liveStatItem(i18nT('ships.live.crew', '승무원'), live.crewSize),
+            liveStatItem(i18nT('ships.live.crew', '승무원'), isGameMissingShip(ship) ? notInGameData() : live.crewSize),
             // 화물을 모르는 함선(자료에 null)은 칸을 빼지 않고 카드와 같은 말로 적는다.
             liveStatItem(i18nT('ships.live.cargo', '화물'), fmtScu(live.cargoScu) ?? (currentLang() === 'en' ? 'Not in game data' : '게임 자료에 없음')),
             liveStatItem(i18nT('ships.live.hp', 'HP'), fmtInt(live.hp)),
@@ -1849,7 +1875,7 @@
     // live가 없는 함선(미출시/변형)만 legacy volt-data 값으로 전부 폴백한다.
     function renderShipBaseGrid(ship, live) {
         const stat = (label, value) => `<div class="ship-modal-stat"><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`;
-        const items = [stat(i18nT('ships.role', '역할'), roleDisplay(ship))];
+        const items = [stat(i18nT('ships.role', '역할'), roleDisplay(ship) || (isGameMissingShip(ship) ? notInGameData() : ''))];
         if (!live) {
             items.push(stat(i18nT('ships.size', '크기'), shipSizeDisplay(ship)));
             items.push(stat(i18nT('ships.crew', '승무원'), crewDisplay(ship)));
@@ -1860,7 +1886,7 @@
     // 로드아웃 자료는 게임에 출시된 함선에만 있다(data/loadout). RSI 공식 사양만 있는 함선과 출시 미확인 함선에는 단추를 그리지 않는다.
     function shipHasLoadout(ship) {
         const c = canonicalShip(ship);
-        return Boolean(c) && c.source !== 'rsi-official' && c.catalogStatus !== 'unconfirmed';
+        return Boolean(c) && c.source !== 'rsi-official' && c.catalogStatus !== 'unconfirmed' && c.gameMissing !== true;
     }
     let liveRefreshShipId = null;
     function openShipModal(ship, isLiveRefresh = false) {

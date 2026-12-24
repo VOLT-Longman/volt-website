@@ -122,7 +122,7 @@ test('blueprint data comes from the same game build as the other guides', () => 
 
 test('every creation blueprint is present once with a recipe, and table references resolve', () => {
     const list = blueprints.blueprints;
-    assert.equal(list.length, 1634);
+    assert.equal(list.length, 1721);
     assert.equal(new Set(list.map((b) => b.id)).size, list.length);
     const kinds = {};
     for (const blueprint of list) {
@@ -135,7 +135,8 @@ test('every creation blueprint is present once with a recipe, and table referenc
         if (blueprint.m !== undefined) assert.ok(blueprints.makers[blueprint.m]);
         if (/^(armor|fpsWeapon)$/.test(kind) && !blueprint.noOutput) assert.match(blueprint.u, /^[0-9a-f]{8}-[0-9a-f]{4}-/);
     }
-    assert.deepEqual(kinds, { armor: 937, fpsWeapon: 213, shipComponent: 381, shipWeapon: 99, missionItem: 4 });
+    // 5.0.205.33738 adds the Utility category (tractor beam, six mining gadgets): its blueprints are kind 'other'.
+    assert.deepEqual(kinds, { armor: 942, fpsWeapon: 282, shipComponent: 381, shipWeapon: 99, missionItem: 10, other: 7 });
     for (const recipe of blueprints.recipes) {
         if (recipe.pick !== undefined) assert.ok(recipe.pick < recipe.slots.length);
         for (const entry of recipe.slots) {
@@ -150,7 +151,7 @@ test('every creation blueprint is present once with a recipe, and table referenc
             }
         }
     }
-    assert.equal(list.filter((b) => b.name?.en).length, 1630);
+    assert.equal(list.filter((b) => b.name?.en).length, 1717);
     assert.ok(list.filter((b) => b.name?.ko).length >= 1600);
     assert.deepEqual(list.filter((b) => b.noOutput).map((b) => b.id), ['BP_CRAFT_COOL_S04_CNOU_Pioneer']);
 });
@@ -177,7 +178,9 @@ test('audited sample recipes match the game records', () => {
     assert.deepEqual(legs.slots.map((entry) => material(entry.o[0])), ['Taranite', 'Aslarite', 'Lindinium']);
     assert.deepEqual(blueprints.mods[legs.slots[0].f[0]].r, [[0, 1000, 9, 1.1]]);
     assert.equal(blueprints.mods[legs.slots[2].f[0]].r, undefined, 'null value range in the game file');
+    // 5.0.205.33738: BP_CRAFT_grin_tool_resource_salvage_repair_01_filled has mandatoryCost.count 2 with one slot: nothing to choose, so no pick.
     assert.equal(blueprints.recipes.filter((recipe) => recipe.pick !== undefined).length, 1);
+    assert.equal(recipeOfId('BP_CRAFT_grin_tool_resource_salvage_repair_01_filled').pick, undefined);
 
     // BP_CRAFT_AMRS_LaserCannon_S6: SCU and pieces side by side.
     const cannon = recipeOfId('BP_CRAFT_AMRS_LaserCannon_S6');
@@ -207,7 +210,7 @@ test('materials link to the mining guide by id wherever the material is mined', 
     const mining = data('mining/helper.json');
     const allMinerals = [...mining.minerals, ...mining.extraMinerals];
     const minerals = new Map(allMinerals.map((mineral) => [mineral.id, mineral]));
-    assert.equal(blueprints.materials.length, 37);
+    assert.equal(blueprints.materials.length, 44);
     for (const material of blueprints.materials) {
         assert.ok(material.name?.en && material.name?.ko, material.id);
         if (!material.mine) continue;
@@ -215,7 +218,7 @@ test('materials link to the mining guide by id wherever the material is mined', 
         assert.ok(mineral, `${material.id} -> ${material.mine}`);
         assert.ok(mineral.id === material.id || mineral.refined?.id === material.id, 'material id is the mineral id or its refined id');
     }
-    assert.deepEqual(blueprints.materials.filter((m) => !m.mine).map((m) => m.id).sort(), ['YormandiEye']);
+    assert.deepEqual(blueprints.materials.filter((m) => !m.mine).map((m) => m.id).sort(), ['Carryable_TBO_Creature_Trophy_vlkApexFang', 'DegnousRoot', 'Elespo', 'Harvestable_Mineral_1H_CarinitePure', 'Pouchweed', 'RMC', 'Widow', 'YormandiEye']);
     // Every mineral or refined product of the mining guide that a recipe uses must carry the link.
     const mineable = new Set(allMinerals.flatMap((mineral) => [mineral.id, mineral.refined?.id]));
     assert.ok(blueprints.materials.every((m) => Boolean(m.mine) === mineable.has(m.id)));
@@ -223,14 +226,14 @@ test('materials link to the mining guide by id wherever the material is mined', 
 
 test('blueprint pools keep the game weights and only point at real blueprints', () => {
     const ids = Object.keys(blueprints.pools);
-    assert.equal(ids.length, 176);
+    assert.equal(ids.length, 221);
     let entries = 0; let missing = 0;
     for (const id of ids) {
         const pool = blueprints.pools[id];
         for (const [index, weight] of pool.e || []) { entries += 1; assert.ok(blueprints.blueprints[index], id); assert.equal(weight, 1); }
         missing += pool.missing || 0;
     }
-    assert.equal(entries, 838);
+    assert.equal(entries, 941);
     assert.equal(missing, 2, 'two pool entries have a null blueprint reference in the game file');
     const generic = blueprints.pools.BP_MISSIONREWARD_RDC_Generic.e.map(([index]) => blueprints.blueprints[index].id);
     assert.ok(generic.includes('BP_CRAFT_gmni_shotgun_ballistic_01') && generic.includes('BP_CRAFT_kap_combat_heavy_core_02_01_01'));
@@ -263,11 +266,11 @@ test('the earlier loadout crafting file agrees with the full blueprint data', ()
 });
 
 test('fabricators and trades carry only values read from the files', () => {
-    assert.deepEqual(blueprints.stations.map((station) => station.name.en), ['RediMake Item Fabricator AA Support', 'RediMake Item Fabricator']);
+    assert.deepEqual(blueprints.stations.map((station) => station.name.en), ['RediMake Item Fabricator AA Support', 'RediMake Item Fabricator', 'RediMake "HM6" Item Fabricator', 'RediMake "Anvil" Item Fabricator', 'RediMake "Drake" Item Fabricator', 'RediMake "MXC" Item Fabricator']);
     const used = new Set(blueprints.categories.map((category) => category.id));
     for (const station of blueprints.stations) assert.ok([...used].every((id) => station.make.cats.includes(id)));
-    assert.equal(blueprints.trades.length, 69);
-    assert.equal(new Set(blueprints.trades.map((trade) => trade.id)).size, 69);
+    assert.equal(blueprints.trades.length, 74);
+    assert.equal(new Set(blueprints.trades.map((trade) => trade.id)).size, 74);
     for (const trade of blueprints.trades) {
         assert.match(trade.id, /^[0-9a-f]{8}-/);
         assert.match(trade.type, /^WIkelo_/);
@@ -279,8 +282,8 @@ test('fabricators and trades carry only values read from the files', () => {
     }
     // Requirement rows: item rows carry i/min/max, resource rows carry res/minScu/maxScu. Almost half of the item rows have max 0 with min above 0.
     const rows = blueprints.trades.flatMap((trade) => trade.need);
-    assert.equal(rows.length, 298);
-    assert.equal(rows.filter((row) => 'i' in row).length, 291);
+    assert.equal(rows.length, 309);
+    assert.equal(rows.filter((row) => 'i' in row).length, 302);
     assert.equal(rows.filter((row) => 'i' in row && row.max === 0 && row.min > 0).length, 134);
     assert.ok(rows.every((row) => ('i' in row) !== ('res' in row)));
     // TheCollector_Favours_PolarisParts: the template's fixed Quantanium 24 SCU row counts once; the override its template never reads is flagged, not added.
@@ -320,7 +323,7 @@ test('stat units keep the game format: unit text per language, sign and decimals
 test('pool and station oddities of the game file are kept and documented', () => {
     // Blueprint ids that do not follow BP_CRAFT_<output class>; `o` carries the output class for these.
     assert.deepEqual(blueprints.blueprints.filter((b) => !b.id.startsWith('BP_CRAFT_')).map((b) => b.id).sort(), ['BP_HRST_LaserScatterGun_S2', 'kap_combat_heavy_helmet_01_04_01']);
-    assert.equal(blueprints.blueprints.filter((b) => b.o).length, 10);
+    assert.equal(blueprints.blueprints.filter((b) => b.o).length, 11);
     // Two pools list a blueprint more than once in the game file; the repeats are kept.
     const repeated = Object.keys(blueprints.pools).filter((id) => { const list = (blueprints.pools[id].e || []).map(([index]) => index); return new Set(list).size !== list.length; });
     assert.deepEqual(repeated.sort(), ['BP_MISSIONREWARD_NorthRockFPSKill_EliminateBoss', 'BP_MISSIONREWARD_VaughnGenerator_EliminateBoss']);

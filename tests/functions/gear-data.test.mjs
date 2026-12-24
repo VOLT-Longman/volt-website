@@ -8,9 +8,9 @@ const armor = read('armor');
 
 test('gear source build and UUIDs remain traceable, without placeholder/mannequin entries', () => {
     for (const data of [weapons, armor, read('body')]) {
-        // wave2a:patch-changes — 4.10.201 은 4.10.200 과 Game2.dcb 가 같다(같은 SHA-256). 빌드 표기만 바뀐다.
-        assert.equal(data.gameVersion, '4.10.201.48085');
-        assert.equal(data.sourceSha256, '005984f5507314a0d5dc3a8d7457bffc03578eeabb1e5da6e6c2d010e81649f4');
+        // 자료를 뽑은 빌드와 그 Game2.dcb 의 SHA-256. 새 빌드를 뽑으면 함께 바꾼다(2026-12-24: 5.0.205.33738).
+        assert.equal(data.gameVersion, '5.0.205.33738');
+        assert.equal(data.sourceSha256, '21d5f1964e916ad37468c256735278e60e255dbd4ef3c0ca6f7eb96f0450f507');
         assert.equal(data.koSource, 'korean-patch');
     }
     const ids = new Set();

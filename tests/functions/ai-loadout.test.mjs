@@ -19,7 +19,7 @@ test('AI rebuilds the selected loadout from game files, ignoring client-supplied
     assert.equal(context.totals, undefined);
     const result = await toolReviewLoadout(env(), context);
     const shield = result.review.metrics.find(metric => metric.key === 'shield');
-    assert.equal(shield.value, 2160); assert.equal(shield.baseline, 4320);
+    assert.equal(shield.value, 2527); assert.equal(shield.baseline, 5054);
     assert.equal(result.review.comparisonLabel, '구성 B');
     assert.match(result.review.checks.find(check => check.title === '실드별 전원').detail, /2개 중 1개 켜짐/);
     assert.equal(result.data.power.capacity, 15);
@@ -43,7 +43,7 @@ test('AI validates maps and rejects oversized, traversing, polluted and invalid 
 
 test('AI ship and planner handoffs use a unique released game ship, with input cargo distinguished', async () => {
     const result = await toolReviewLoadout(env(), validateAiContext({ kind: 'trade', shipId: 'avenger-titan', cargoScu: 7 }), 'en');
-    assert.equal(result.review.metrics.find(metric => metric.key === 'shield').value, 4320);
+    assert.equal(result.review.metrics.find(metric => metric.key === 'shield').value, 5054);
     assert.match(result.review.checks.find(check => check.title === 'Hauling preparation').detail, /7 SCU, a user input/);
     assert.doesNotMatch(result.answer, /[가-힣]/);
     assert.equal(result.review.comparisonLabel, 'Stock build');
@@ -69,7 +69,7 @@ test('AI endpoint keeps member access, returns contextual review and validates c
     const response = await onRequestPost({ request: jsonRequest('https://volt.ceo/api/ai/chat', { body, cookie }), env: environment, waitUntil: promise => pending.push(promise) });
     assert.equal(response.status, 200);
     const result = await response.json();
-    assert.equal(result.intent, 'loadout'); assert.equal(result.review.metrics.find(metric => metric.key === 'shield').value, 2160);
+    assert.equal(result.intent, 'loadout'); assert.equal(result.review.metrics.find(metric => metric.key === 'shield').value, 2527);
     assert.equal(result.mode, 'data'); assert.equal(result.aiNote, null);
     assert.equal(modelCalls, 0, 'Loadout recommendations must come from verified comparisons, not free-form verdicts');
     await Promise.all(pending);
