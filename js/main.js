@@ -3027,8 +3027,8 @@
         setupScheduleAccordion();
         setupLogisticsCalculator();
         window.VOLT_JOURNEY?.init?.({ toast: showToast, isLoggedIn: () => (authStatus === 'ready' ? authState.loggedIn : null) });
-        // 어느 화면에서든 내 함선을 바꾸면 무역플래너의 운송 함선도 따라온다.
-        window.VOLT_JOURNEY?.context?.subscribe?.(() => syncPlannerWithContext(true));
+        // 어느 화면에서든 내 함선을 바꾸면 무역플래너의 운송 함선도 따라온다. 예산 · 가격 기준이 바뀌면 후보 순서와 금액도 다시 계산한다.
+        window.VOLT_JOURNEY?.context?.subscribe?.(() => { syncPlannerWithContext(true); window.VOLT_UEX_PANEL?.refreshForPlannerInputs?.(); });
         setupGalleryInteractions();
         setupModalControls();
         setupPolicyAnchors();

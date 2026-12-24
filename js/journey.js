@@ -14,7 +14,8 @@
     'use strict';
     const KEY = 'volt-journey-v1';
     const CONTEXT_KEY = 'volt-helper-state-v1';
-    const initial = { shipId: '', shipLabel: '', loadout: null, budget: null, quantity: null, mode: 'buy', commodityId: null, buyTerminal: null, sellTerminal: null, mineralId: '', locationId: '', crafts: [] };
+    // buyPicked · sellPicked: 그 장소를 이용자가 직접 눌렀거나 다른 화면에서 넘겨받았는가. 자동으로 고른 곳은 새로고침 뒤에도 다시 고른다.
+    const initial = { shipId: '', shipLabel: '', loadout: null, budget: null, quantity: null, mode: 'buy', commodityId: null, buyTerminal: null, sellTerminal: null, buyPicked: true, sellPicked: true, mineralId: '', locationId: '', crafts: [] };
     // 상태 객체는 하나를 제자리에서 고친다: js/journey-ui.js 가 같은 객체를 읽는다.
     const state = { ...initial };
     let ui = null, initialized = false;
@@ -139,11 +140,11 @@
     function tradeSelection(model) {
         if (!model && !document.getElementById('uex-commodity-select')?.value && !core.tradeModel) { ui?.renderTrade(); return; }
         core.tradeModel = model;
-        update({ commodityId: Number(model?.commodityId || document.getElementById('uex-commodity-select')?.value) || null, buyTerminal: Number(model?.bestBuy?.id_terminal) || null, sellTerminal: Number(model?.bestSell?.id_terminal) || null });
+        update({ commodityId: Number(model?.commodityId || document.getElementById('uex-commodity-select')?.value) || null, buyTerminal: Number(model?.bestBuy?.id_terminal) || null, sellTerminal: Number(model?.bestSell?.id_terminal) || null, buyPicked: Boolean(model?.buyPicked), sellPicked: Boolean(model?.sellPicked) });
         ui?.renderTrade();
     }
     function restoreTrade() {
-        if (state.commodityId) window.VOLT_UEX_PANEL?.openCommodity?.({ id: state.commodityId, buyTerminal: state.buyTerminal, sellTerminal: state.sellTerminal, focus: false });
+        if (state.commodityId) window.VOLT_UEX_PANEL?.openCommodity?.({ id: state.commodityId, buyTerminal: state.buyPicked ? state.buyTerminal : null, sellTerminal: state.sellPicked ? state.sellTerminal : null, focus: false });
     }
     function init(options = {}) {
         core.deps = options;

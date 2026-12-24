@@ -104,7 +104,9 @@ test('감사: 화물 입력·함선 적용·초기화가 UEX 수익과 수익표
     await page.locator('#logistics-cargo').fill('696');
     await expect(profit).toContainText('55,680');
     await page.locator('#planner-reset').click();
-    await expect(profit).toHaveText('0 aUEC');
+    // 화물칸을 모르면 이익은 0 이 아니라 모르는 것이다. 아래 막대 · 선택 요약과 같이 SCU당 값만 보여 준다.
+    await expect(profit).toHaveText('80 aUEC / SCU');
+    await expect(page.locator('#planner-quick-profit strong')).toHaveText('80 aUEC / SCU');
     await page.locator('#logistics-ship-search').fill('C2 Hercules');
     await page.locator('#logistics-ship-results [role="option"]').first().click();
     await expect(profit).toContainText('55,680');

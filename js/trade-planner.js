@@ -18,6 +18,10 @@
 
     let escapeHtml, formatCredits, i18nT, showToast;
     let items = [];
+    // 수량 칸은 이용자가 직접 적기 전까지 실제로 살 수 있는 양을 따라간다(fillQuantity).
+    let qtyTyped = false;
+    // 방금 표에 담은 선택. 그 선택이 그대로인 동안은 칸을 비워 둔다(두 번 눌러 같은 재고를 또 담지 않게).
+    let addedChoice = '';
 
     function init(deps) {
         ({ escapeHtml, formatCredits, i18nT, showToast } = deps || {});
@@ -76,13 +80,16 @@
     }
 
     // 저장 전/후 item 값을 안전한 형태로 정규화(정수 SCU·상한·숫자 강제).
+    // stock(담을 때 보고된 재고)은 있어도 되고 없어도 된다: 예전 판이 저장한 줄이나 재고 보고가 없던 줄에는 없다.
     function normalizeItem(it) {
-        return {
+        const item = {
             ...it,
             qty: Math.min(MAX_LEDGER_QTY, Math.max(1, Math.floor(Number(it.qty)))),
             buyPrice: Number(it.buyPrice),
             sellPrice: Number(it.sellPrice),
         };
+        if (!(Number.isFinite(item.stock) && item.stock >= 0)) delete item.stock;
+        return item;
     }
 
     function save() {
@@ -132,6 +139,20 @@
         return Math.max(0, capacity - getUsedCargo());
     }
 
+    // 수량 칸의 자동 값: 남은 화물칸과 '이번 운송 계획'의 계산 수량(화물칸 · 재고 · 예산) 가운데 작은 쪽이다.
+    // 직접 적은 값과 지금 적고 있는 칸은 건드리지 않는다.
+    function fillQuantity(model) {
+        const field = document.getElementById('ledger-qty');
+        if (!field || qtyTyped || field === document.activeElement) return;
+        const free = getRemainingCargo(), choice = choiceOf(model);
+        if (addedChoice !== choice) addedChoice = '';
+        field.value = addedChoice || free <= 0 ? '' : String(model ? Math.min(free, Math.floor(model.usableScu)) : free);
+    }
+
+    function choiceOf(model) {
+        return model ? [model.commodityId, model.bestBuy?.uexKey, model.bestSell?.uexKey, model.cargoTarget, model.usableScu].join('/') : '';
+    }
+
     function getCargoUsage() {
         const capacity = getCargoCapacity();
         const used = getUsedCargo();
@@ -155,31 +176,44 @@
         if (!panel) return;
         const model = getPanelModel();
         const ready = Boolean(model?.bestBuy && model?.bestSell);
+        fillQuantity(model);
         const qty = getQuantityValue();
         panel.classList.toggle('is-ready', ready);
-        renderCargoLimitState(panel, ready, qty);
+        renderCargoLimitState(panel, ready, qty, model);
         renderSelectionLocation(model, ready);
         renderSelectionProfit(model, ready, qty);
     }
 
-    function renderCargoLimitState(panel, ready, qty) {
+    function renderCargoLimitState(panel, ready, qty, model) {
         const usage = getCargoUsage();
         const over = ready && qty > 0 && usage.capacity > 0 && qty > usage.remaining;
         const overloaded = over || usage.isOver;
         const blocked = ready && usage.capacity <= 0;
         panel.classList.toggle('is-over-capacity', overloaded);
         panel.classList.toggle('is-capacity-blocked', blocked);
-        setText('profit-selection-status', getSelectionStatus(ready, usage.capacity, usage.remaining, overloaded));
+        setText('profit-selection-status', getSelectionStatus(ready, usage.capacity, overloaded, zeroReason(model, qty)));
         updateQuantityLimit();
         updateCargoHint(usage.capacity, usage.used, usage.remaining, overloaded);
         updateAddButtonState(ready, blocked);
     }
 
-    function getSelectionStatus(ready, capacity, _remaining, over) {
+    function getSelectionStatus(ready, capacity, over, zero) {
         if (!ready) return t('ledger.selectionWaiting', '후보 선택 대기');
         if (capacity <= 0) return t('ledger.selectionCargoMissing', '화물칸 크기 입력 필요');
         if (over) return t('ledger.selectionCargoOver', '화물칸 초과');
-        return t('ledger.selectionReady', '추가 가능');
+        return zero || t('ledger.selectionReady', '추가 가능');
+    }
+
+    // 자동 수량이 0 인 까닭. 0 aUEC 만 보이면 이익이 없는 거래로 읽힌다.
+    function zeroReason(model, qty) {
+        if (!model || qtyTyped || qty > 0 || model.usableScu > 0) return '';
+        return { stock: t('planner.uex.soldOut', '재고 없음'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[model.limitedBy] || '';
+    }
+
+    // 보고된 재고보다 많이 적으면 그렇다고 적는다. 재고를 모르거나(null) 이미 가진 상품을 팔 때는 견주지 않는다.
+    function stockWarning(stock, qty) {
+        if (stock === null || stock === undefined || qty <= stock) return '';
+        return stock > 0 ? t('ledger.stockWarning', '재고 {limit}\u00a0SCU보다 많음', { limit: formatCount(stock) }) : t('planner.uex.soldOut', '재고 없음');
     }
 
     function updateQuantityLimit() {
@@ -227,11 +261,16 @@
     function renderSelectionProfit(model, ready, qty) {
         const profitEl = document.getElementById('profit-selected-profit');
         const detailEl = document.getElementById('profit-selected-profit-detail');
-        const perScu = ready ? (Number(model.bestSell.price_sell) || 0) - (Number(model.bestBuy.price_buy) || 0) : 0;
-        const total = ready && qty > 0 ? perScu * qty : 0;
+        // 이미 가진 상품을 팔 때는 산 값을 모른다. 이번 운송 계획처럼 이익이 아니라 판매 금액을 적는다.
+        const selling = Boolean(model?.selling), label = selling ? t('ledger.selectionSale', '판매 금액') : t('ledger.selectionProfit', '예상 이익');
+        const perScu = ready ? (Number(model.bestSell.price_sell) || 0) - (selling ? 0 : Number(model.bestBuy.price_buy) || 0) : 0;
+        // 칸이 비어 있으면(화물칸을 모르거나 방금 담은 뒤) 총액 대신 SCU당 값을 적는다.
+        const counted = ready && document.getElementById('ledger-qty')?.value !== '';
+        const overStock = ready && !selling ? stockWarning(model.stockScu, qty) : '';
         if (profitEl) {
-            profitEl.textContent = ready ? formatCredits(qty > 0 ? total : perScu) : '-';
-            profitEl.className = profitClass(total || perScu).trim();
+            profitEl.textContent = !ready ? '-' : counted ? formatCredits(perScu * qty) : `${formatCredits(perScu)} / SCU`;
+            profitEl.className = profitClass(counted ? perScu * qty : perScu).trim();
+            profitEl.parentElement.querySelector('span').textContent = label;
         }
         const quick = document.getElementById('planner-quick-profit');
         if (quick) {
@@ -240,30 +279,26 @@
                 const ko = uiLocale() === 'ko-KR';
                 const panel = document.getElementById('profit-selection-panel');
                 const blocked = panel.classList.contains('is-capacity-blocked');
-                const over = panel.classList.contains('is-over-capacity');
-                const limited = Number.isFinite(model.tradeLimitScu) && qty > model.tradeLimitScu;
-                const note = limited ? (ko ? '재고·수요 초과 · 이론 이익' : 'Above supply/demand · theoretical')
-                    : (ko ? '예상 이익' : 'Est. profit');
+                const overloaded = panel.classList.contains('is-over-capacity');
                 quick.querySelector('small').textContent = [
-                    blocked || over ? document.getElementById('profit-selection-status').textContent : '',
-                    note, formatCount(qty || 1) + ' SCU'
+                    blocked || overloaded || zeroReason(model, qty) ? document.getElementById('profit-selection-status').textContent : '',
+                    overStock, overStock ? t('ledger.stockTheory', '이론 수익') : selling ? label : (ko ? '예상 이익' : 'Est. profit'),
+                    counted ? `${formatCount(qty)}\u00a0SCU` : ''
                 ].filter(Boolean).join(' · ');
                 const value = quick.querySelector('strong');
                 value.textContent = profitEl.textContent;
                 value.className = profitEl.className;
                 const action = quick.querySelector('button');
-                action.dataset.action = blocked ? 'logistics-cargo' : over || !qty ? 'ledger-qty' : 'add';
+                action.dataset.action = blocked ? 'logistics-cargo' : overloaded || !qty ? 'ledger-qty' : 'add';
                 action.textContent = blocked ? (ko ? '화물칸 입력' : 'Set capacity')
-                    : over || !qty ? (ko ? '수량 설정' : 'Set quantity') : (ko ? '표에 추가' : 'Add to ledger');
+                    : overloaded || !qty ? (ko ? '수량 설정' : 'Set quantity') : (ko ? '표에 추가' : 'Add to ledger');
             }
         }
         if (detailEl) {
-            detailEl.textContent = ready && qty > 0
-                ? `${t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(qty) })} · ${t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) })}`
+            detailEl.textContent = counted
+                ? [t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(qty) }), t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) }),
+                    zeroReason(model, qty), overStock, overStock && t('ledger.stockTheory', '이론 수익')].filter(Boolean).join(' · ')
                 : t('ledger.selectionNoQty', '수량을 입력하면 총 이익이 계산됩니다.');
-            if (ready && Number.isFinite(model.tradeLimitScu) && qty > model.tradeLimitScu) {
-                detailEl.textContent += ` · ${t('ledger.stockWarning', '보고된 재고·수요 한도 {limit}\u00a0SCU 초과 · 이론 수익', { limit: formatCount(model.tradeLimitScu) })}`;
-            }
         }
     }
 
@@ -302,10 +337,14 @@
             sellLoc: fmtLoc(model.bestSell),
             sellPrice: Number(model.bestSell.price_sell) || 0,
             qty,
+            // 담을 때 보고된 재고. 수량이 이보다 많은 줄은 표에 그렇다고 적는다.
+            ...(model.selling || model.stockScu === null ? {} : { stock: model.stockScu }),
         });
         save();
         render();
         if (qtyInput) qtyInput.value = '';
+        qtyTyped = false;
+        addedChoice = choiceOf(model);
         renderSelectionSummary();
         const message = overloaded
             ? i18nT('ledger.addedOverload', '화물칸보다 많은 채로 수익표에 추가했습니다.')
@@ -353,6 +392,7 @@
 
     function removeItem(id) {
         items = items.filter((it) => it.id !== id);
+        addedChoice = '';
         save();
         render();
         renderSelectionSummary();
@@ -361,6 +401,7 @@
     function clearAll() {
         if (!items.length) return;
         items = [];
+        addedChoice = '';
         save();
         render();
         renderSelectionSummary();
@@ -483,7 +524,8 @@
 
     // 표 안에서 수량을 바로 고친다. 값은 change(입력을 마쳤을 때)에 반영한다.
     function renderQtyField(it) {
-        return `<input class="ledger-qty-edit" type="number" min="1" max="${MAX_LEDGER_QTY}" step="1" inputmode="numeric" value="${escapeHtml(String(it.qty))}" data-ledger-qty="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.qtyLabel', '수량 (SCU)'))}">\u00a0SCU`;
+        const overStock = stockWarning(it.stock, it.qty);
+        return `<input class="ledger-qty-edit" type="number" min="1" max="${MAX_LEDGER_QTY}" step="1" inputmode="numeric" value="${escapeHtml(String(it.qty))}" data-ledger-qty="${escapeHtml(it.id)}" aria-label="${escapeHtml(i18nT('ledger.qtyLabel', '수량 (SCU)'))}">\u00a0SCU${overStock ? `<small>${escapeHtml(overStock)}</small>` : ''}`;
     }
 
     function changeItemQty(id, rawValue) {
@@ -526,7 +568,7 @@
             field?.focus({ preventScroll: true });
         });
         document.getElementById('ledger-clear')?.addEventListener('click', clearAll);
-        document.getElementById('ledger-qty')?.addEventListener('input', renderSelectionSummary);
+        document.getElementById('ledger-qty')?.addEventListener('input', (event) => { qtyTyped = event.target.value !== ''; renderSelectionSummary(); });
         document.getElementById('ledger-list')?.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ledger-remove]');
             if (btn) removeItem(btn.getAttribute('data-ledger-remove'));
@@ -539,14 +581,8 @@
         render();
     }
 
-    // 화물량 입력 시, 수량 입력칸이 비어 있으면 기본값으로 채운다(편의).
+    // 화물칸이 바뀌면 표의 남은 칸과 수량 칸의 자동 값(fillQuantity)이 함께 바뀐다.
     function onCargoChange() {
-        const cargo = document.getElementById('logistics-cargo');
-        const qty = document.getElementById('ledger-qty');
-        if (cargo && qty && !qty.value && Number(cargo.value) > 0) {
-            const remaining = getRemainingCargo();
-            qty.value = remaining > 0 ? String(remaining) : '';
-        }
         render();
         renderSelectionSummary();
     }
