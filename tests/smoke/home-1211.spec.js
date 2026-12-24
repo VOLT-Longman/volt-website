@@ -277,3 +277,40 @@ test.describe('첫 화면 그림 크기', () => {
         await context.close();
     });
 });
+
+test.describe('첫 화면 소개: 무엇을 하는 곳인지 휴대폰에서도 보인다', () => {
+    const LEAD = { ko: '한국 기반 Star Citizen 물류·무역 전문 함대.', en: 'A Korea-based Star Citizen fleet specializing in logistics and trade.' };
+    const REST = { ko: '핵심 가치로 운영됩니다', en: 'reliable intel sharing' };
+    for (const lang of ['ko', 'en']) {
+        for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
+            test(`소개의 첫 문장이 표어와 버튼 사이에 있고, 버튼과 최신 공지는 첫 화면에 남는다 (${lang} · ${viewport.width}px)`, async ({ browser }) => {
+                // 등장 모션이 줄마다 몇 px 씩 밀어 두므로, 멈춘 자리에서 잰다.
+                const context = await browser.newContext({ viewport, locale: lang === 'en' ? 'en-US' : 'ko-KR', isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+                if (lang === 'en') await seedLanguage(context, 'en');
+                const page = await context.newPage();
+                await mockApi(page, { loggedIn: false });
+                await mockNotices(page, NOTICES);
+                await gotoSection(page, '');
+                const intro = page.locator('#home .hero-copy .description');
+                await expect(intro).toBeVisible();
+                expect((await intro.innerText()).trim()).toBe(LEAD[lang]);
+                await expect(page.locator('#hero-news')).toBeVisible();
+                const [slogan, line, buttons, news] = await page.evaluate(() => ['.subtitle', '.description', '.hero-buttons', '#hero-news'].map((s) => { const box = document.querySelector(`#home .hero-copy ${s}`).getBoundingClientRect(); return { top: box.top, bottom: box.bottom }; }));
+                expect(slogan.bottom).toBeLessThanOrEqual(line.top);
+                expect(line.bottom).toBeLessThanOrEqual(buttons.top);
+                expect(news.bottom).toBeLessThanOrEqual(viewport.height);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+                await context.close();
+            });
+        }
+    }
+
+    test('넓은 화면은 두 문장을 모두 보여 준다', async ({ page }) => {
+        await mockApi(page, { loggedIn: false });
+        await gotoSection(page, '');
+        const intro = page.locator('#home .hero-copy .description');
+        await expect(intro).toContainText(LEAD.ko);
+        await expect(page.locator('#home .hero-rest')).toBeVisible();
+        expect(await intro.innerText()).toContain(REST.ko);
+    });
+});
