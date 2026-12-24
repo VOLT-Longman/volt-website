@@ -378,7 +378,7 @@
     async function selectShip(requested, overrides, off, operation, shared = false) {
         if (!/^[a-z0-9_]+$/i.test(requested || '')) return false;
         const request = ++shipRequest;
-        let cls = requested;
+        let cls = requested, covered = null;
         state.loading = true; state.error = ''; state.openPath = ''; draw();
         try {
             await ensureBase();
@@ -401,6 +401,8 @@
                 const own = savedBuilds();
                 state.slot = overrides === undefined ? own.slot : own.free[0] || own.slot;
                 state.alt = own[flipSlot(state.slot)];
+                // 링크를 보던 중에 저장한 로드아웃을 불러왔는데 빈 쪽이 없으면 가려 둔 내 구성을 덮는다: 알리고, 되돌릴 수 있게 둔다.
+                if (!shared && overrides !== undefined && !own.free.length && buildKey(own[state.slot]) !== buildKey(state)) { covered = { slot: state.slot, build: own[state.slot], before: contextShip() }; state.history = [covered.build]; }
             } else if (!sameShip) { state.slot = 'A'; state.alt = null; }
             state.visiting = shared ? state.slot : ''; // 받은 구성을 놓은 쪽(A/B). 보는 중이 아니면 ''
             state.sharedAsk = false;
@@ -411,6 +413,7 @@
             state.error = text(error?.shipGone ? 'shipGone' : 'loadFail');
         }
         state.loading = false; draw();
+        if (covered) tellReplaced(covered.slot, covered.build, covered.before);
         loadPricesForChanged();
         loadShipMarket();
         return !state.error;
@@ -1961,6 +1964,10 @@ ${section(text('cost'), `
         const parts = [message, contextShip() !== before ? text('sharedMyShip') : ''].filter(Boolean);
         if (parts.length) deps.showToast?.(parts.join(' '), action, 8000);
     }
+    // 내 구성을 덮었다고 알린다: 알림의 단추나 '직전 변경 취소'로 되돌린다.
+    function tellReplaced(slot, replaced, before) {
+        tellShared(text('sharedReplaced', { slot }), before, { label: text('cartRestore'), run: () => { if (state.history[state.history.length - 1] === replaced) root()?.querySelector('[data-loadout-undo]')?.click(); } });
+    }
     // 이 함선에 저장해 둔 내 구성 slot 을 연다.
     function openOwn(own, slot) {
         Object.assign(state, own[slot], { slot, alt: own[flipSlot(slot)], history: [], redo: [], visiting: '', sharedAsk: false });
@@ -1986,7 +1993,7 @@ ${section(text('cost'), `
             if (!writeStored()) { Object.assign(state, seen); draw(); return; } // 저장하지 못했으면 보던 그대로 둔다(안내는 writeStored 가 한다)
             if (replaced) { state.history = [replaced]; state.redo = []; } // 덮어쓴 구성은 '직전 변경 취소'로 되돌린다
             draw();
-            if (replaced) tellShared(text('sharedReplaced', { slot }), before, { label: text('cartRestore'), run: () => { if (state.history[state.history.length - 1] === replaced) root()?.querySelector('[data-loadout-undo]')?.click(); } });
+            if (replaced) tellReplaced(slot, replaced, before);
             else tellShared(used.length ? text('sharedAdded', { slot, other: used[0] }) : text('sharedSaved'), before);
         }
         root()?.querySelector('[data-loadout-share]')?.focus({ preventScroll: true });

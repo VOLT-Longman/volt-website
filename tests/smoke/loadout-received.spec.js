@@ -250,6 +250,19 @@ test('링크로 연 구성은 저장해 둔 내 구성과 A/B로 바로 견주�
     await expect(notice(page)).toHaveCount(0);
 });
 
+test('링크를 보던 중 저장한 로드아웃을 불러와 내 구성을 덮으면 알리고, 되돌릴 수 있다', async ({ page }) => {
+    const seeds = gladius(MINE, OTHER);
+    seeds['volt-loadout-v1'].builds = [{ name: '예비 구성', ship: 'aegs_gladius', ...setup(FRIEND), at: 1 }];
+    await open(page, { ...C2, ...seeds }, link('aegs_gladius'));
+    await page.locator('[data-loadout-builds-toggle]').click();
+    await page.locator('[data-loadout-build-load="0"]').click();
+    await expect(toast(page)).toContainText('구성 A에 덮어썼습니다. 이제 이 함선이 내 함선입니다.');
+    expect(await builds(page)).toEqual({ slot: 'A', A: FRIEND, B: OTHER });
+    await toast(page).getByRole('button', { name: '되돌리기' }).click();
+    await expect(toast(page)).toHaveText('직전 변경을 취소했습니다.');
+    expect(await builds(page)).toEqual({ slot: 'A', A: MINE, B: OTHER });
+});
+
 for (const width of [1440, 360]) test(`${width}px: 링크 안내와 질문은 가로로 넘치지 않고 접근성 검사를 통과한다`, async ({ page }) => {
     const errors = trackConsoleErrors(page);
     await page.setViewportSize({ width, height: 800 });
