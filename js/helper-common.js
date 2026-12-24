@@ -876,11 +876,24 @@
     // 탭 화면 파일을 받은 뒤 use(모듈)를 부른다. 이미 받았으면 바로 부른다.
     // 받는 동안 mount 에 "불러오는 중…", 받지 못하면 실패 문구와 "다시 시도" 단추를 둔다.
     // 받는 사이에 이용자가 다른 화면으로 옮겨 갔으면 부르지 않는다 (다시 열 때 다시 부른다).
+    // 받는 동안 보여 줄 자리표시의 모양. 여기 없는 화면(내용이 짧을 수 있는 화면)은 한 줄 안내를 그대로 쓴다.
+    const SKELETON_SHAPE = {
+        routes: 'form', 'trade-planner': 'form', ships: 'cards', loadout: 'cards', starmap: 'map',
+        market: 'rows', tours: 'rows', missions: 'rows', fabricator: 'rows', hauling: 'rows', gear: 'rows', mining: 'rows',
+    };
     function showTool(section, mount, use) {
         const ready = readyModule(section);
         if (ready) { use(ready); return; }
         const host = document.getElementById(section);
-        mount?.replaceChildren(el('p', { role: 'status' }, lang() === 'ko' ? '불러오는 중…' : 'Loading…'));
+        const status = el('p', { role: 'status' }, lang() === 'ko' ? '불러오는 중…' : 'Loading…');
+        // 자리표시(뼈대, css/styles.css X4)는 이 안내 줄에만 붙는다: data-wait 가 화면 모양을 정한다.
+        // 도구가 자료를 받는 동안 스스로 띄우는 안내 문장에는 data-wait 가 없으므로 예전처럼 글자로 보인다.
+        const shape = SKELETON_SHAPE[section];
+        if (shape) status.setAttribute('data-wait', shape);
+        mount?.replaceChildren(status);
+        // 뼈대는 150ms 넘게 걸릴 때만 보인다. 금방 끝나는 로딩에서 번쩍이지 않게.
+        // 표시는 이 안내 줄에 달아서, 화면이 그려져 줄이 사라지면 함께 없어진다.
+        window.setTimeout(() => { status.setAttribute('data-slow', ''); }, 150);
         loadTool(section).then((module) => {
             if (host?.classList.contains('active')) use(module);
         }).catch(() => {
@@ -1276,26 +1289,50 @@
     // 열면 초점을 창 안에 가두고, Esc · 바깥 누르기 · [data-sheet-close] 로 닫으며, 닫으면 연 단추로 초점을 돌려준다.
     // opener 를 다시 그리는 화면은 opener 대신 getOpener() 를 넘긴다.
     const sheetPhone = window.matchMedia('(max-width: 768px)');
+    // 휴대폰 시트가 아래로 내려가는 시간. css/styles.css 의 v-sheet-down 220ms 와 같은 값이다.
+    const SHEET_EXIT_MS = 220;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     function sheet(panel, opener, options = {}) {
         let backdrop = null;
         let token = null;
+        // 닫히는 모습이 남아 있는 동안: data-open 은 그대로 두고(자리 · 모양 유지) data-closing 을 붙인다.
+        // 그동안 창은 inert 이고, 초점 · 스크롤 잠금 · 가림막 누름은 닫는 순간에 이미 풀려 있다.
+        let leaving = null;
+        const finishClose = () => {
+            if (!leaving) return;
+            window.clearTimeout(leaving.timer);
+            leaving.shade?.remove();
+            leaving = null;
+            panel.removeAttribute('data-open');
+            panel.removeAttribute('data-closing');
+            panel.inert = false;
+        };
         // 넓은 화면의 팝오버는 뒤 화면을 막지 않는다: 바깥을 누르면 닫히고 그 누름은 그대로 전달된다.
         const outside = (event) => {
             if (panel.contains(event.target) || openerNode()?.contains(event.target)) return;
             close(false);
         };
-        const onResize = () => close(false);
+        const onResize = () => close(false, false, true);
         const openerNode = () => (typeof options.getOpener === 'function' ? options.getOpener() : opener);
-        const isOpen = () => panel.hasAttribute('data-open');
+        const isOpen = () => panel.hasAttribute('data-open') && !leaving;
         const focusable = () => [...panel.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])')]
             .filter((node) => node.getClientRects().length > 0);
-        function close(restore = true, fromHistory = false) {
+        // instant: 화면 폭이 바뀌어 닫을 때는 모션 없이 바로 닫는다.
+        function close(restore = true, fromHistory = false, instant = false) {
             if (!isOpen()) return;
             if (!fromHistory) token?.done();
             token = null;
-            panel.removeAttribute('data-open');
             panel.removeAttribute('aria-modal');
-            backdrop?.remove();
+            if (backdrop && !instant && !reducedMotion.matches) {
+                // 휴대폰 시트(가림막이 있을 때)만 내려가는 모습을 낸다. 넓은 화면의 팝오버는 예전처럼 바로 닫힌다.
+                leaving = { shade: backdrop, timer: window.setTimeout(finishClose, SHEET_EXIT_MS) };
+                backdrop.setAttribute('data-closing', '');
+                panel.setAttribute('data-closing', '');
+                panel.inert = true;
+            } else {
+                panel.removeAttribute('data-open');
+                backdrop?.remove();
+            }
             backdrop = null;
             document.removeEventListener('pointerdown', outside, true);
             sheetPhone.removeEventListener('change', onResize);
@@ -1306,6 +1343,7 @@
         }
         function open() {
             if (isOpen()) return;
+            finishClose(); // 내려가는 중에 다시 열면 남은 정리를 바로 끝낸다
             if (sheetPhone.matches) {
                 // 휴대폰 시트: 뒤 화면을 가리고(가림막) 스크롤을 잠근다.
                 backdrop = el('div', { class: 'v-sheet-backdrop' });
@@ -1348,10 +1386,26 @@
     // 접는 필터 구역(<details>)에 v-sheet-details 를 붙이면 휴대폰(768px 이하)에서는 펼쳤을 때 아래에서 올라오는 시트가 된다
     // (모양: css/styles.css 공용 층 S). 넓은 화면에서는 예전처럼 그 자리에서 펼쳐진다.
     // 닫기: 머리(summary) · 바깥 누르기 · Esc · [data-sheet-done]. Tab 은 시트 안에서 돈다. 닫으면 초점은 머리로 간다.
-    const openSheetDetails = () => (sheetPhone.matches ? document.querySelector('details.v-sheet-details[open]') : null);
+    // 내려가는 중(data-closing)인 시트는 이미 닫힌 것으로 친다: 초점 가두기 · Esc · 바깥 누르기가 바로 풀린다.
+    const openSheetDetails = () => (sheetPhone.matches ? document.querySelector('details.v-sheet-details[open]:not([data-closing])') : null);
     const closeSheetDetails = (details) => {
-        details.open = false; // toggle 이벤트로 화면 모듈이 상태를 맞춘다
-        details.querySelector('summary')?.focus({ preventScroll: true });
+        const summary = details.querySelector('summary');
+        if (!sheetPhone.matches || reducedMotion.matches) {
+            details.open = false; // toggle 이벤트로 화면 모듈이 상태를 맞춘다
+            summary?.focus({ preventScroll: true });
+            return;
+        }
+        // 휴대폰 시트는 .v-sheet 처럼 220ms 동안 내려간 뒤에 접힌다(css/styles.css v-sheet-details-down).
+        // 초점은 닫는 순간에 머리로 돌아가고, 그동안 시트는 눌리지 않는다.
+        if (details.hasAttribute('data-closing')) return;
+        details.setAttribute('data-closing', '');
+        summary?.focus({ preventScroll: true });
+        window.setTimeout(() => {
+            details.removeAttribute('data-closing');
+            // 그 사이에 화면이 다시 그려져 시트가 새 요소로 바뀌었으면 그 요소를 접는다.
+            const target = details.isConnected ? details : (sheetPhone.matches ? document.querySelector('details.v-sheet-details[open]') : null);
+            if (target) target.open = false;
+        }, SHEET_EXIT_MS);
     };
     // 넓은 화면에서 펼쳐 둔 필터가 화면을 좁혔을 때(회전 등) 갑자기 시트로 화면을 덮지 않게 접는다.
     sheetPhone.addEventListener('change', () => {
@@ -1446,7 +1500,10 @@
         swallowClick = 0;
         const done = event.target.closest?.('[data-sheet-done]');
         const details = done?.closest('details.v-sheet-details');
-        if (details) closeSheetDetails(details);
+        if (details) { closeSheetDetails(details); return; }
+        // 머리(summary)를 눌러 닫을 때도 같은 닫힘 모습을 낸다(브라우저가 바로 접지 않게 막고 대신 닫는다).
+        const head = event.target.closest?.('details.v-sheet-details[open] > summary');
+        if (head && sheetPhone.matches && !reducedMotion.matches) { event.preventDefault(); closeSheetDetails(head.parentElement); }
     }, true);
     document.addEventListener('keydown', (event) => {
         const details = openSheetDetails();

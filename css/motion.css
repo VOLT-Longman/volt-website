@@ -45,12 +45,46 @@
     .landing-card.revealed::before { animation: volt-card-rule 1200ms var(--motion-ease) backwards; animation-delay: var(--motion-delay, 0ms); }
     .landing-card-photo { transition: scale 700ms var(--motion-ease); }
     /* 메뉴·시트는 짧게(≤ 250ms): 상태가 바뀐 것만 알리고 조작을 기다리게 하지 않는다. */
-    .nav-panel.active { transform-origin: top left; animation: volt-menu-in 200ms var(--motion-ease) backwards; }
-    .mobile-menu { transition: right 240ms var(--motion-ease); }
+    /* 닫힘은 열림보다 짧다. display 를 allow-discrete 로 늦춰 닫히는 모습을 낸다(첫 모습은 @starting-style).
+       이 방식을 모르는 브라우저는 아래 @supports not 의 예전 열림 모션만 쓰고, 닫힘은 예전처럼 바로 끝난다. */
+    @supports (transition-behavior: allow-discrete) {
+        /* 묶음 메뉴: 열림 200ms, 닫힘 120ms */
+        .nav-panel {
+            transform-origin: top left; opacity: 0; translate: 0 -6px; scale: .98;
+            transition: opacity 120ms ease-in, translate 120ms ease-in, scale 120ms ease-in, display 120ms allow-discrete;
+        }
+        .nav-panel.active {
+            opacity: 1; translate: 0 0; scale: 1;
+            transition: opacity 200ms var(--motion-ease), translate 200ms var(--motion-ease), scale 200ms var(--motion-ease), display 200ms allow-discrete;
+        }
+        /* 메뉴에서 메뉴로 바로 옮길 때는 닫힘을 생략한다: 두 패널이 겹쳐 보이지 않게. */
+        .nav-links:has(.nav-panel.active) .nav-panel:not(.active) { transition: none; }
+        /* 검색 · 대화상자: 열림 180/240ms, 닫힘 130ms */
+        .search-overlay, .modal-backdrop { opacity: 0; transition: opacity 130ms ease-in, display 130ms allow-discrete; }
+        .search-overlay.active, .modal-backdrop.active { opacity: 1; animation: none; transition: opacity 180ms ease-out, display 180ms allow-discrete; }
+        .search-overlay .search-panel,
+        .modal-backdrop .modal-card { animation: none; translate: 0 8px; scale: .98; transition: translate 130ms ease-in, scale 130ms ease-in; }
+        .search-overlay.active .search-panel,
+        .modal-backdrop.active .modal-card { translate: 0 0; scale: 1; transition: translate 240ms var(--motion-ease), scale 240ms var(--motion-ease); }
+        @starting-style {
+            .nav-panel.active { opacity: 0; translate: 0 -6px; scale: .98; }
+            .search-overlay.active, .modal-backdrop.active { opacity: 0; }
+            .search-overlay.active .search-panel,
+            .modal-backdrop.active .modal-card { translate: 0 16px; scale: .98; }
+        }
+    }
+    @supports not (transition-behavior: allow-discrete) {
+        .nav-panel.active { transform-origin: top left; animation: volt-menu-in 200ms var(--motion-ease) backwards; }
+        .search-overlay.active, .modal-backdrop.active { animation: volt-fade-in 180ms ease-out backwards; }
+        .search-overlay.active .search-panel,
+        .modal-backdrop.active .modal-card { animation: volt-dialog-in 240ms var(--motion-ease) backwards; }
+    }
+    /* 휴대폰 메뉴: 오른쪽에서 280ms 로 들어오고 200ms 로 나간다(자리는 css/styles.css .mobile-menu 의 transform). */
+    .mobile-menu { transition: transform 200ms cubic-bezier(.4, 0, 1, 1), visibility 0s linear 200ms; }
+    .mobile-menu.active { transition: transform 280ms var(--motion-ease), visibility 0s; }
     .mobile-menu.active .mobile-menu-scroll { animation: volt-content-in 240ms var(--motion-ease) backwards; }
-    .search-overlay.active, .modal-backdrop.active { animation: volt-fade-in 180ms ease-out backwards; }
-    .search-overlay.active .search-panel,
-    .modal-backdrop.active .modal-card { animation: volt-dialog-in 240ms var(--motion-ease) backwards; }
+    /* 상세 패널(장비 · 채광 · 제작 · 임무)은 한 가지 모습으로 들어온다. js/search-render.js 가 항목을 처음 열 때만 is-entering 을 단다. */
+    :is(.gear-detail, .mining-detail, .fab-detail, .missions-detail).is-entering { animation: volt-detail-in 220ms var(--motion-ease) backwards; }
     /* The loadout redraws while searching. Its entrances are keyed in motion.js. */
     .loadout-detail-content { animation: none; }
     :is(.btn, .nav-icon-button, .loadout-chip, .loadout-tab, .loadout-category, .ship-filter-chip, .ship-name-btn, .filter-btn) {
@@ -64,8 +98,12 @@
         transition: translate var(--motion-ui) var(--motion-ease), border-color var(--motion-ui) ease, box-shadow var(--motion-ui) ease;
     }
     .toast { transition: opacity 200ms ease, transform 240ms var(--motion-ease); }
-    .faq-icon { transition: transform 400ms var(--motion-ease); }
-    .faq-answer { transition-timing-function: var(--motion-ease); transition-duration: 420ms; }
+    /* FAQ: 펼침 240ms, 접힘 200ms. hidden 이 붙어도 display 를 늦춰 접히는 모습을 낸다(모르는 브라우저는 바로 접힌다). */
+    .faq-icon { transition: transform 240ms var(--motion-ease); }
+    .faq-answer { transition: grid-template-rows 240ms var(--motion-ease), display 240ms; transition-behavior: allow-discrete; }
+    /* 접힘은 천천히 출발한다: 열림의 급한 곡선을 그대로 쓰면 첫 40ms 에 높이의 2/3 가 사라져 뚝 닫히는 것처럼 보인다. */
+    .faq-answer[hidden] { transition-duration: 200ms; transition-timing-function: cubic-bezier(.4, 0, .2, 1); }
+    @starting-style { .faq-answer:not([hidden]) { grid-template-rows: 0fr; } }
     @media (hover: hover) and (pointer: fine) {
         :is(.card, .ship-card, .partner-fleet-card, .streamer-card, .gallery-item, .join-checklist-card, .notice-card, .static-guide-card, .landing-card, .loadout-shipcard):hover {
             translate: 0 -2px; border-color: var(--line-3); box-shadow: var(--shadow-2);
@@ -91,6 +129,7 @@
 @keyframes volt-dialog-in { from { opacity: 0; translate: 0 16px; scale: .98; } to { opacity: 1; translate: 0 0; scale: 1; } }
 @keyframes volt-content-in { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
 @keyframes volt-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes volt-detail-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
     .reveal, .reveal.revealed { opacity: 1; transform: none; }
     *, *::before, *::after { scroll-behavior: auto !important; }

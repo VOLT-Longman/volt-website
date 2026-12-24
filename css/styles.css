@@ -440,6 +440,8 @@ body {
     box-shadow: var(--shadow-2);
 }
 .nav-panel.active { display: block; }
+/* 닫히는 동안(css/motion.css 의 닫힘 120ms)에는 보이더라도 눌리지 않는다. 초점은 js/navigation.js 가 inert 로 막는다. */
+.nav-panel:not(.active) { pointer-events: none; }
 .nav-panel-wide.active {
     display: grid;
     grid-template-columns: repeat(2, minmax(168px, 1fr));
@@ -663,7 +665,7 @@ body.nav-menu-open::before {
 .mobile-menu {
     position: fixed;
     top: 0;
-    right: -100%;
+    right: 0;
     width: 100%;
     height: 100dvh;
     background: var(--surface-scrim);
@@ -672,12 +674,19 @@ body.nav-menu-open::before {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    transition: right var(--dur-2) var(--ease-out);
+    /* 닫힌 메뉴는 화면 오른쪽 밖에 있고 보이지도 눌리지도 않는다(visibility 는 밀려 나간 뒤에 꺼진다). */
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
     overflow: hidden;
 }
 
 .mobile-menu.active {
-    right: 0;
+    transform: none;
+    visibility: visible;
+    /* 열 때 visibility 는 전환하지 않는다: 여는 그 순간에 보여야 js/navigation.js 가 닫기 단추로 초점을 옮길 수 있다
+       (움직임 줄이기 설정의 0.01ms 전환에서도 첫 순간은 hidden 이라 초점이 버려졌다). */
+    transition: transform var(--dur-2) var(--ease-out);
 }
 
 .mobile-menu-panel {
@@ -1836,6 +1845,8 @@ html[data-direct-entry] #home { display: none; }
     display: flex;
     animation: fadeIn 0.2s ease;
 }
+/* 닫히는 동안(css/motion.css 의 닫힘 130ms)에는 눌리지 않는다. 초점은 js/search-modal.js 가 inert 로 막는다. */
+.search-overlay:not(.active) { pointer-events: none; }
 
 .search-panel {
     display: flex;
@@ -2008,6 +2019,8 @@ html[data-direct-entry] #home { display: none; }
     display: flex;
     animation: fadeIn 0.2s ease;
 }
+/* 닫히는 동안(css/motion.css 의 닫힘 130ms)에는 눌리지 않는다. 초점은 js/main.js closeModal 이 inert 로 막는다. */
+.modal-backdrop:not(.active) { pointer-events: none; }
 
 .modal-card {
     width: min(680px, 100%);
@@ -3211,7 +3224,8 @@ html[data-direct-entry] #home { display: none; }
 /* ?? FAQ ?꾩퐫?붿뼵 ?? */
 .faq-accordion { display: flex; flex-direction: column; gap: 12px; margin-top: 56px; max-width: 900px; margin-left: auto; margin-right: auto; }
 .faq-item { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-sm); overflow: hidden; transition: border-color 0.2s; }
-.faq-item:has(.faq-question[aria-expanded="true"]) { border-color: var(--color-border-accent); }
+/* 열린 질문은 테두리만 한 단계 밝게 하고(빨강은 쓰지 않는다) + 기호를 돌려 × 로 보여 준다. */
+.faq-item:has(.faq-question[aria-expanded="true"]) { border-color: var(--line-3); }
 .faq-question {
     width: 100%; display: flex; justify-content: space-between; align-items: center;
     gap: 16px; padding: 20px 24px; background: none; border: none;
@@ -3223,12 +3237,11 @@ html[data-direct-entry] #home { display: none; }
     font-size: 20px; color: var(--volt-orange); min-width: 20px;
     text-align: center; font-weight: 300; transition: transform 0.3s;
 }
-.faq-question[aria-expanded="true"] .faq-icon { transform: none; }
-.faq-answer {
-    max-height: 0; overflow: hidden;
-    transition: max-height 0.35s ease;
-}
-.faq-answer[hidden] { display: none; }
+.faq-question[aria-expanded="true"] .faq-icon { transform: rotate(45deg); }
+/* 펼침: 한 칸짜리 grid 의 줄 높이를 0fr ↔ 1fr 로 바꾼다(높이를 재지 않는다). 움직임은 css/motion.css. */
+.faq-answer { display: grid; grid-template-rows: 1fr; }
+.faq-answer > .faq-answer-inner { min-height: 0; overflow: hidden; }
+.faq-answer[hidden] { display: none; grid-template-rows: 0fr; }
 .faq-answer p { padding: 0 24px 20px; font-size: 15px; color: var(--color-text-secondary); line-height: 1.8; }
 
 /* ?? 臾댁뿭 媛?대뱶 ?? */
@@ -11152,13 +11165,24 @@ main > .section {
         background: var(--surface-scrim);
     }
     body.v-sheet-open { overflow: hidden; }
+    /* 손잡이 막대: 아래에서 올라온 창이라는 표시일 뿐이다(끌어서 닫지는 않는다). */
+    .v-sheet[data-open]::before { content: ""; flex: none; align-self: center; width: 36px; height: 4px; margin-top: var(--space-2); border-radius: 2px; background: var(--line-3); }
+    /* 닫히는 동안(js/helper-common.js sheet 가 data-closing 을 붙인다)에는 보이더라도 눌리지 않는다. */
+    .v-sheet[data-closing], .v-sheet-backdrop[data-closing] { pointer-events: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     @media (max-width: 768px) {
-        .v-sheet[data-open] { animation: v-sheet-up var(--dur-2) var(--ease-out); }
+        /* 아래에서 올라온다 360ms. 닫힘은 더 짧게 220ms (js/helper-common.js SHEET_EXIT_MS 와 같은 값). */
+        .v-sheet[data-open] { animation: v-sheet-up 360ms cubic-bezier(.32, .72, 0, 1); }
+        .v-sheet[data-open][data-closing] { animation: v-sheet-down 220ms cubic-bezier(.4, 0, 1, 1) forwards; }
+        .v-sheet-backdrop { animation: v-sheet-shade 240ms ease-out; }
+        .v-sheet-backdrop[data-closing] { animation: v-sheet-shade-out 220ms ease-in forwards; }
     }
 }
-@keyframes v-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes v-sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes v-sheet-shade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes v-sheet-shade-out { from { opacity: 1; } to { opacity: 0; } }
 /* '필터' 단추(휴대폰에서 시트를 여는 단추) 안의 배지 간격 */
 
 /* ---- P. 함선DB: 도구막대 한 줄 · 필터 창 · 카드/목록 · 나눠 보기 · 비교함 ---------------- */
@@ -11572,9 +11596,9 @@ main > .section {
         align-items: center;
         justify-content: space-between;
         gap: var(--space-3);
-        min-height: 56px;
+        min-height: 68px;
         margin: 0 0 var(--space-3);
-        padding: 0;
+        padding: var(--space-3) 0 0;
         border-bottom: 1px solid var(--line-1);
         background: var(--surface-overlay);
         color: var(--text-1);
@@ -11583,16 +11607,23 @@ main > .section {
         list-style: none;
     }
     #main-content details.v-sheet-details[open] > summary::-webkit-details-marker { display: none; }
-    #main-content details.v-sheet-details[open] > summary::before { content: none; }
+    /* 손잡이 막대: .v-sheet 와 같은 표시(36×4px, 끌어서 닫지는 않는다). 도구별 + 기호 자리를 대신 쓴다. */
+    #main-content details.v-sheet-details[open] > summary::before { content: ""; position: absolute; top: var(--space-2); left: 50%; display: block; width: 36px; height: 4px; margin: 0 0 0 -18px; border: 0; border-radius: 2px; background: var(--line-3); transform: none; }
     #main-content details.v-sheet-details[open] > summary::after { content: "×"; flex: none; margin-inline-start: auto; color: var(--text-2); font-size: 24px; font-weight: 400; line-height: 1; }
     #main-content details.v-sheet-details[open] .v-sheet-done { position: sticky; z-index: 2; bottom: 0; display: flex; width: 100%; margin-top: var(--space-4); }
-    body:has(details.v-sheet-details[open]) { overflow: hidden; }
+    /* 닫히는 동안(js/helper-common.js closeSheetDetails 가 data-closing 을 붙인다)에는 보이더라도 눌리지 않고, 스크롤 잠금은 바로 풀린다. */
+    #main-content details.v-sheet-details[open][data-closing] { pointer-events: none; }
+    body:has(details.v-sheet-details[open]:not([data-closing])) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: no-preference) {
     @media (max-width: 768px) {
-        #main-content details.v-sheet-details[open] { animation: v-sheet-up var(--dur-2) var(--ease-out); }
+        /* .v-sheet 와 같은 값: 올라옴 360ms, 내려감 220ms (js/helper-common.js SHEET_EXIT_MS). 가림막(바깥 그림자)도 함께 흐려진다. */
+        #main-content details.v-sheet-details[open] { animation: v-sheet-details-up 360ms cubic-bezier(.32, .72, 0, 1); }
+        #main-content details.v-sheet-details[open][data-closing] { animation: v-sheet-details-down 220ms cubic-bezier(.4, 0, 1, 1) forwards; }
     }
 }
+@keyframes v-sheet-details-up { from { transform: translateY(100%); box-shadow: 0 0 0 100vmax transparent; } }
+@keyframes v-sheet-details-down { to { transform: translateY(100%); box-shadow: 0 0 0 100vmax transparent; } }
 
 /* ---- T. 운송 계약(#hauling): 휴대폰 한 줄 목록 ------------------------------------------------ */
 @media (max-width: 640px) {
@@ -11974,6 +12005,74 @@ body:has(#ships.active #ship-compare-bar:not([hidden])) #scroll-to-top { bottom:
 #main-content .helper-app > p:is([role="status"], [role="alert"]) { margin: 0; }
 #main-content .helper-app:has(> p[role="alert"]:first-child) { box-shadow: inset 3px 0 0 var(--danger); color: var(--text-1); }
 #main-content .helper-app:has(> p[role="alert"]:first-child) > .btn { width: auto; }
+/* 불러오는 중 자리표시(뼈대): 화면 파일을 받는 동안 회색 상자 대신 그 화면과 닮은 모양을 보여 준다.
+   js/helper-common.js showTool 이 안내 줄에 data-wait(모양 이름)을 달 때만 적용된다. 도구가 자료를 받는 동안 스스로 띄우는
+   안내 문장(예: "채광 자료를 불러오는 중입니다…")에는 적용되지 않는다 — 그 문장은 예전처럼 글자로 보인다.
+   모양: rows(도구 줄 + 목록 줄) · cards(도구 줄 + 사진 카드) · form(입력 칸이 있는 패널) · map(지도 한 장).
+   150ms 안에 끝나는 로딩에서는 보이지 않고(data-slow), 나타날 때는 180ms 로 서서히 밝아진다. 안내 글자는 화면 낭독용으로 남긴다.
+   바닥글 자리는 #main-content 의 min-height 가 잡고 있어 화면이 채워져도 밀리지 않는다.
+   내용이 짧을 수 있는 화면(빌드 모음 · 함대 보유 함선 · 링크 · 패치)은 data-wait 를 달지 않아 예전 한 줄 안내를 그대로 쓴다. */
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child) {
+    display: block;
+    justify-items: normal;
+    align-content: normal;
+    position: relative;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    text-align: start;
+}
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child).helper-app { min-height: 100vh; }
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child) > p[data-wait] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child)::before,
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child)::after { content: ""; display: block; opacity: 0; }
+/* rows(기본): 화면 폭을 다 쓰는 도구 줄 하나 + 화면 아래까지 이어지는 목록 줄 */
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child)::before { height: var(--control-h); border-radius: var(--radius-control); background: var(--surface-3); }
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait]:only-child)::after {
+    height: max(280px, calc(100vh - 420px));
+    margin-top: var(--space-4);
+    border-radius: var(--radius-card);
+    background:
+        repeating-linear-gradient(to bottom, transparent 0 22px, var(--surface-4) 22px 34px, transparent 34px 56px) var(--space-5) 0 / min(38%, 260px) 100% no-repeat,
+        repeating-linear-gradient(to bottom, transparent 0 22px, var(--surface-4) 22px 34px, transparent 34px 56px) right var(--space-5) top 0 / min(14%, 96px) 100% no-repeat,
+        repeating-linear-gradient(to bottom, transparent 0 55px, var(--line-1) 55px 56px),
+        var(--surface-2);
+}
+/* cards(함선DB · 함선 로드아웃): 사진 카드 두 줄. 넓은 화면 4칸, 태블릿 2칸, 휴대폰 1칸. */
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="cards"]:only-child)::after { height: 448px; border-radius: 0; background: linear-gradient(var(--surface-2), var(--surface-2)) 0 0 / calc(25% - 12px) 216px space; }
+@media (max-width: 1024px) {
+    #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="cards"]:only-child)::after { background-size: calc(50% - 8px) 216px; }
+}
+@media (max-width: 640px) {
+    #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="cards"]:only-child)::after { background-size: 100% 216px; }
+}
+/* form(무역 경로 · 무역플래너): 제목 하나와 입력 칸 세 개가 있는 패널. 도구 줄은 없다(탭 줄은 이미 화면에 있다). */
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="form"]:only-child)::before { display: none; }
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="form"]:only-child)::after {
+    height: 340px;
+    margin-top: 0;
+    background:
+        linear-gradient(var(--surface-4), var(--surface-4)) var(--space-5) var(--space-5) / 120px 14px no-repeat,
+        linear-gradient(var(--surface-3), var(--surface-3)) var(--space-5) 64px / calc(50% - 36px) var(--control-h) no-repeat,
+        linear-gradient(var(--surface-3), var(--surface-3)) right var(--space-5) top 64px / calc(50% - 36px) var(--control-h) no-repeat,
+        linear-gradient(var(--surface-3), var(--surface-3)) var(--space-5) 132px / calc(50% - 36px) var(--control-h) no-repeat,
+        var(--surface-2);
+}
+/* 무역플래너는 본문 카드와 같은 가운데 칸(제목과 같은 왼쪽 끝)에 놓인다. */
+#main-content #trade-planner .tool-load-notice:has(> p[data-wait]:only-child) { width: 100%; max-width: var(--section-measure, none); margin-inline: auto; }
+/* map(성계지도): 줄 대신 지도 자리 한 장 */
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait="map"]:only-child)::after { height: min(56vh, 520px); background: var(--surface-2); }
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait][data-slow]:only-child)::before,
+#main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait][data-slow]:only-child)::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    /* 180ms 로 서서히 나타난 뒤 느린 밝기 변화 1.1초. 움직임 줄이기에서는 바로 나타나 멈춘 채로 보인다. */
+    #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait][data-slow]:only-child)::before,
+    #main-content :is([id$="-app"], .tool-load-notice):has(> p[data-wait][data-slow]:only-child)::after { animation: v-skeleton-in 180ms ease-out backwards, v-skeleton-pulse 1.1s ease-in-out 180ms infinite alternate; }
+}
+@keyframes v-skeleton-in { from { opacity: 0; } }
+@keyframes v-skeleton-pulse { from { opacity: 1; } to { opacity: .6; } }
 /* 잠김 안내의 로그인 링크는 다른 잠김 화면과 같은 주요 단추 */
 #main-content .section:not([data-helper-allowed]) > .helper-access a {
     min-height: var(--control-h);

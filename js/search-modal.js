@@ -100,6 +100,7 @@
             lastSearchTrigger = hamburger;
             setMobileMenuState(mobileMenu, hamburger, false);
         }
+        overlay.inert = false;
         overlay.classList.add('active');
         overlay.setAttribute('aria-hidden', 'false');
         // 뒤로 가기는 화면을 떠나기 전에 검색 창부터 닫는다.
@@ -111,14 +112,22 @@
     }
 
     let searchToken = null;
+    // css/motion.css 의 .search-overlay 닫힘 130ms. 움직임 줄이기 설정이거나 닫힘 모션을 모르는 브라우저에서는 바로 끝난다.
+    const SEARCH_EXIT_MS = 130;
+    const searchExitAnimates = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        && Boolean(window.CSS?.supports?.('transition-behavior', 'allow-discrete'));
     function closeSearch(overlay, input) {
         if (!overlay || !input) return;
         searchToken?.done();
         searchToken = null;
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
+        // 닫히는 모습이 남아 있는 동안(css/motion.css 130ms)에도 검색 창은 초점 · 누름을 받지 않는다.
+        overlay.inert = true;
         document.body.style.overflow = '';
-        input.value = '';
+        // 닫히는 모습이 남아 있는 동안에는 검색어를 그대로 둔다(결과 목록 위에 빈 입력 칸이 보이지 않게). 사라진 뒤에 비운다.
+        if (searchExitAnimates()) window.setTimeout(() => { if (!overlay.classList.contains('active')) input.value = ''; }, SEARCH_EXIT_MS + 40);
+        else input.value = '';
         if (lastSearchTrigger?.isConnected) lastSearchTrigger.focus({ preventScroll: true });
         lastSearchTrigger = null;
         const url = new URL(window.location.href);

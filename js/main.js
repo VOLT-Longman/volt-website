@@ -1836,6 +1836,10 @@
         if (!refresh) lastModalTrigger = focused instanceof HTMLElement ? focused : null;
         // 뒤로 가기는 화면을 떠나기 전에 이 창부터 닫는다(js/helper-common.js overlay). 열린 창의 내용을 바꿀 때는 그대로 둔다.
         if (!modalToken) modalToken = window.VOLT_HELPER?.overlay?.(() => closeModal()) || null;
+        // 닫히는 중이던 창(closeModal 의 modalExitTimer)을 다시 열면 남은 정리를 취소하고 바로 새 내용으로 바꾼다.
+        window.clearTimeout(modalExitTimer);
+        modalExitTimer = 0;
+        modal.inert = false;
         modal.innerHTML = `<div class="modal-card${wide ? ' modal-card-wide' : ''}" role="dialog" aria-modal="true">${content}</div>`;
         modal.classList.add('active');
         modal.setAttribute('aria-hidden', 'false');
@@ -1865,6 +1869,18 @@
     }
 
     let modalToken = null;
+    // 닫힘 모션(css/motion.css 의 .modal-backdrop 130ms)이 끝난 뒤에 내용을 비운다. 그동안 창은 inert 라 초점도 누름도 받지 않는다.
+    // 움직임 줄이기 설정이거나 닫힘 모션을 모르는 브라우저에서는 예전처럼 바로 비운다.
+    const MODAL_EXIT_MS = 130;
+    let modalExitTimer = 0;
+    const modalExitAnimates = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        && Boolean(window.CSS?.supports?.('transition-behavior', 'allow-discrete'));
+    function finishModalExit(modal) {
+        window.clearTimeout(modalExitTimer);
+        modalExitTimer = 0;
+        modal.innerHTML = '';
+        modal.inert = false;
+    }
     // byUser: 닫기 단추 · Esc · 바깥 누르기로 닫았다. 그때 주소(#ships?ship= · #notices?notice=)에 이 창의 항목이 적혀 있으면
     // 그 기록 칸은 그대로 두고 한 칸 물러난다 — 브라우저 '앞으로'가 같은 창을 다시 연다(js/helper-common.js overlay 의 back).
     function closeModal({ byUser = false } = {}) {
@@ -1884,7 +1900,12 @@
         setTitleItem('');
         modal?.classList.remove('active');
         modal?.setAttribute('aria-hidden', 'true');
-        if (modal) modal.innerHTML = '';
+        if (modal) {
+            modal.inert = true;
+            window.clearTimeout(modalExitTimer);
+            if (modalExitAnimates()) modalExitTimer = window.setTimeout(() => finishModalExit(modal), MODAL_EXIT_MS + 40);
+            else finishModalExit(modal);
+        }
         activeModal = null;
         document.body.style.overflow = '';
         const noticeId = lastModalTrigger?.dataset.noticeId;
@@ -2059,18 +2080,17 @@
 
     function collapseFaqItem(button) {
         button.setAttribute('aria-expanded', 'false');
-        button.querySelector('.faq-icon').textContent = '+';
         const answer = button.nextElementSibling;
+        // 접히는 모습은 CSS 가 낸다(css/motion.css .faq-answer). 그동안에도 답 안의 링크는 초점 · 누름을 받지 않는다.
         answer.hidden = true;
-        answer.style.maxHeight = null;
+        answer.inert = true;
     }
 
     function expandFaqItem(button) {
         button.setAttribute('aria-expanded', 'true');
-        button.querySelector('.faq-icon').textContent = '−';
         const answer = button.nextElementSibling;
         answer.hidden = false;
-        answer.style.maxHeight = `${answer.scrollHeight}px`;
+        answer.inert = false;
     }
 
 
