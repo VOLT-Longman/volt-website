@@ -162,7 +162,7 @@ test('saved index: same shape, small enough for a lazy load, and no chances or p
     assert.doesNotMatch(text, /\d\s*%|chance|probab|확률\s*\d/i);
 });
 
-test('saved index: same game build as the other data, grades kept, and five sample items', () => {
+test('saved index: same game build as the other data, grades kept, and six sample items', () => {
     const data = (path) => JSON.parse(readFileSync(new URL(`../../data/${path}`, import.meta.url), 'utf8'));
     const saved = data('loot/index.json');
     assert.equal(saved.gameVersion, data('loadout/meta.json').gameVersion);
@@ -180,6 +180,7 @@ test('saved index: same game build as the other data, grades kept, and five samp
     assert.deepEqual(sample('asad_rifle_energy_01'), [19, '커먼 · 언커먼']); // 모델-K2 소총
     assert.deepEqual(sample('rsi_odyssey_centurion_helmet_01'), [15, '언커먼 · 레어']); // 카우딜로 헬멧
     assert.deepEqual(sample('srvl_utility_light_core_02'), [12, '커먼']); // 마이즈마 코어
+    assert.deepEqual(sample('ccc_medium_armor_helmet_01~2'), [1, '전설']); // 에이브스 헬멧 에포크: 닉스 I 거점에서만 나온다. --cache-dir 로 만든 표에는 없다
     assert.deepEqual(sample('doom_armor_medium_helmet_xenothreatcommader'), [0, '']); // 이벤트 전용 도살자 헬멧: 전리품으로 뽑히는 태그가 없다
 });
 

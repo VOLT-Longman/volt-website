@@ -203,7 +203,7 @@ function main() {
     if (only) { console.log('\n--only 실행이라 검사 단계는 건너뜁니다.'); return 0; }
 
     // 5. 빌드 일치.
-    const stale = new Map([...versionMismatches(read, build.Version).map(([file, value]) => [file, [value]]), ...oldBuildFiles(readDataFiles(), build)]);
+    const stale = new Map([...versionMismatches(read, build.Version).map(([file, value]) => [file, [value || '빌드 표시 없음']]), ...oldBuildFiles(readDataFiles(), build)]);
     if (stale.size) {
         banner(`빌드가 ${build.Version} 이 아닌 파일이 있습니다`);
         for (const [file, stamps] of stale) console.error(`  data/${file}: ${stamps.join(', ')}`);

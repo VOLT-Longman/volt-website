@@ -17,7 +17,7 @@ sources that came out empty.
 
 After a new build, look at three things: the console line that lists preset names without a family rule (new names go into `FAMILIES`), the
 number of empty sources, and `tests/functions/loot-index.test.mjs` (same build as the other data, at least 85 % of the items with a rarity
-grade, five sample items). The script stops when the game uses a filter type it does not know.
+grade, six sample items). The script stops when the game uses a filter type it does not know.
 
 ## What the file says, and what it does not
 
@@ -72,7 +72,9 @@ Not read:
   kinds on average (mostly 고철 처리장 and 기타 장소).
 - Slots that name an item through a `HarvestablePreset` (rocks, plants, drinks, ship parts). In 5.0.205 they add nothing: the ship parts in
   305 of them are already listed for the same kind of place.
-- The seasonal lists (`specialEventArchetypes`: Luminalia, Day of the Vara, Darkwater). In 5.0.205 they hold no item that the site shows.
+- The seasonal lists (`specialEventArchetypes`: Luminalia, Day of the Vara, Darkwater), which put an extra item into any container while an
+  event runs. The Vara list names three helmets of the site (필즈버리 다크 베어, 더 힐 호러, 으르렁 반둘). They are kept out of all other loot, so
+  the page says "not found" for them all year. The Luminalia list names one skin of the C54, which is found anyway. Same in 4.10.
 
 If CIG documents these behaviours differently, change the rule in the script header and here together.
 
@@ -88,5 +90,5 @@ container, never under NPC.
   the other 386 have no rarity tag in the game data.
 - Site data matched: personal gear groups 436 / 564 (variants 2,399 / 3,180), attachments 149 / 154, ship parts 105 / 1,602
   (power plants, shields, coolers, quantum drives, missiles, mining modules, a few guns). In the 128 gear groups that are not found no variant
-  carries `CanGenerateAsLoot` and no table lists one.
+  carries `CanGenerateAsLoot` and no table lists one (three of them are in the seasonal list named above).
 - File size about 1.0 MB (about 260 KB with gzip), loaded only when an item detail opens.

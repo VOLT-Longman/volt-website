@@ -21,7 +21,7 @@ const PANTHER = 'bd13235d-1261-4b71-b32f-aed1a8beb526'; // CF-337 판터 리피�
 const DECOY = 'c8797bce-6220-4d1e-bc6d-23da4a366a6d'; // 익스플로러 점프 드라이브: 청사진 · 임무 없음, 판매처 보고도 없음(빈 응답)
 const ARCLIGHT = 'klwe_pistol_energy_01'; // 아크라이트 권총: 스킨·버전별 청사진 여럿
 const ARCLIGHT_BASE = '0ff9144c-970d-4861-ae27-b27ee3c969a9';
-const NO_WAY_HELMET = 'rsi_odyssey_undersuit_helmet_02'; // 청사진 · 임무 없음
+const NO_WAY_HELMET = 'orig_flightsuit_helmet_01'; // 오리진 350r 레이싱 헬멧: 청사진 · 임무 없음, 게임 자료가 전리품에서 빼 둔 물건(CannotGenerateAsLoot)
 const shops = (prices) => prices.map((price, at) => ({ shop: `Test Shop ${at + 1}`, place: 'Area18', system: 'Stanton', price, terminalId: 900 + at }));
 
 async function setup(page, { viewport = DESKTOP, lang = 'ko', prices = {} } = {}) {
