@@ -724,9 +724,11 @@
         const ranked = kept.length ? kept : models.sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score)).slice(0, 5);
         rankedFor = conditions;
         if (ranked.length) {
-            const cards = ranked.map(renderRecommendedCommodityCard);
-            if (shown.length === ranked.length && shown.every((card, index) => modelOf(card) === ranked[index])) shown.forEach((card, index) => updateCard(card, cards[index]));
-            else results.innerHTML = cards.join('');
+            const drawn = document.createElement('div');
+            drawn.innerHTML = ranked.map(renderRecommendedCommodityCard).join('');
+            const cards = [...drawn.children];
+            if (shown.length === ranked.length && shown.every((card, index) => modelOf(card) === ranked[index])) shown.forEach((card, index) => { updateCard(card, cards[index]); });
+            else results.replaceChildren(...cards);
         } else if (recommended.some((item) => item.failed)) {
             // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
             const note = document.createElement('div');
@@ -744,12 +746,10 @@
     }
 
     // 같은 상품의 카드는 달라진 글만 바꾸고 단추는 새로 만들지 않는다: 누른 단추의 초점이 남는다.
-    function updateCard(card, markup) {
-        const box = document.createElement('div');
-        box.innerHTML = markup;
-        const next = [...box.firstElementChild.children];
+    function updateCard(card, drawn) {
+        const next = [...drawn.children];
         [...card.children].forEach((part, index) => {
-            if (part.outerHTML === next[index].outerHTML) return;
+            if (part.isEqualNode(next[index])) return;
             if (part.tagName === 'BUTTON') part.textContent = next[index].textContent; else part.replaceWith(next[index]);
         });
     }
