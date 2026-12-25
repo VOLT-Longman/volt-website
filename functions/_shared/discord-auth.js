@@ -68,6 +68,7 @@ export function createOAuthReturnCookie(returnTo) {
 }
 
 const OAUTH_RETURNS = Object.freeze({
+  portal: { input: '/auth/portal/continue', output: '/auth/portal/continue' },
   starmap: { input: '/#starmap', output: '/#starmap' },
   routes: { input: '/#routes', output: '/#routes' },
   market: { input: '/#market', output: '/#market' },
@@ -194,6 +195,27 @@ async function refreshMembership(env, db, session, row) {
   // 역할 잃은 회원 가리기: Discord가 답해 준 결과(서버를 나갔으면 빈 목록)로 기록을 맞춘다.
   await recordMembership(db, env, session.sub, roleIds, { sid: session.sid, checkedAt: checkStartedAt });
   return roleIds;
+}
+
+// Portal links have already been authenticated and issued by this server. Recheck the
+// original D1 session and Discord membership without exporting its token or cookie.
+export async function readLinkedSessionRoles(env, sid, sub, { membershipTtlMs = 5000 } = {}) {
+  if (typeof sid !== 'string' || typeof sub !== 'string' || !sid || !sub) return null;
+  const db = await securityDb(env);
+  const row = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?').bind(sid, sub).first();
+  if (!row || row.expires_at <= Date.now()) return null;
+  if (Date.now() - row.checked_at < Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
+    const roles = JSON.parse(row.role_ids);
+    return Array.isArray(roles) ? roles : null;
+  }
+  const key = `${sid}:${row.checked_at}`;
+  let pending = membershipChecks.get(key);
+  if (!pending) {
+    pending = refreshMembership(env, db, {sid,sub}, row).finally(() => membershipChecks.delete(key));
+    membershipChecks.set(key, pending);
+  }
+  const roles = await pending;
+  return Array.isArray(roles) ? roles : null;
 }
 
 export function hasUserSessionCookie(request) {
