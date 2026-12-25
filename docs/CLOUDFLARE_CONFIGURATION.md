@@ -75,3 +75,16 @@ CMS 이미지 변환은 `blob:` 이미지 URL 대신 `createImageBitmap`으로 �
 - 삭제 후 계정의 Workers 및 Pages 목록에는 홈페이지와 별도 아트 Pages 프로젝트만 남았다. 두 구형 주소는 404이며 홈페이지 200, 현행 Discord 로그인 302, 공지 API 200을 확인했다.
 - `/auth/*`는 계속 Pages Functions가 처리한다. Pages 프로젝트, D1/R2, 현행 Discord 애플리케이션과 인증정보는 삭제하지 않았다. 실제 Comms 음성 서버의 종단 간 연결 검증을 뜻하지 않는다.
 - 삭제 전 버전·구성·변수 이름 및 사용 여부 기록은 저장소 밖에 보관했다. 브라우저 편집기 제약으로 전체 소스를 내보내지 못했으며, 영구 삭제한 Worker는 제품 내에서 복구할 수 없다.
+
+
+## volt.it.kr 전환 준비 (미배포)
+
+- 신규 zone의 Overview에서 할당된 두 NS를 확인한다. 가비아의 volt.it.kr 네임서버에 정확히 등록하고 Active 및 공개 NS/A/HTTPS 응답을 확인한다. 기존 volt.ceo의 NS와 동일하다고 가정하지 않는다.
+- 기존 Pages 프로젝트 volt-website(volt-ceo.pages.dev) Custom Domains에 www.volt.it.kr과 volt.it.kr을 추가한다. 신규 주소의 인증서·공개 접근을 확인한 뒤 운영 전환한다.
+- Discord 개발자 포털에 https://www.volt.it.kr/auth/discord/callback을 추가하고 Pages Production DISCORD_REDIRECT_URI를 같은 주소로 변경한다. 기존 로그인 쿠키는 이전되지 않는다. 홈페이지 Discord 인증만 다시 실행한다.
+- 현재 공개 갤러리 R2 버킷에 images.volt.it.kr을 연결한다. R2_PUBLIC_BASE_URL=https://images.volt.it.kr 및 R2_PUBLIC_LEGACY_BASE_URLS에 기존 images.volt.ceo와 기존 유효 별칭을 유지한다. 기존 갤러리 주소, 업로드 소유권 및 복구 이력을 삭제하지 않는다.
+- 새 zone에서 HTTPS, SSL Full (strict), 기존 WAF/봇·캐시 규칙, 이미지 gallery 캐시를 확인한다. old 도메인 및 기존 Pages 별칭의 리디렉션은 경로/쿼리를 보존한다. 기존 주소에서 새 주소로의 강제 이동은 신규 서비스 준비 후에만 배포한다.
+- 배포 전후 공개 메인·guide·API·로그인 시작/콜백·회원 역할·VOLT AI·R2 대표 이미지·커밋 SHA와 캐시 버전을 검증한다. 실제 회원/관리자 인증이 필요한 테스트는 승인된 테스트 계정으로 진행한다.
+- 도메인 전환 이후에도 과거 링크를 유지하려면 기존 도메인의 등록 및 DNS가 살아 있어야 한다. 로컬 브라우저 저장 데이터와 쿠키는 origin별로 분리된다.
+
+현재 콘텐츠(D1)의 이미지 URL에 images.volt.ceo가 남아 있고 이전 도메인이 더 이상 해석되지 않는 경우, 별칭 등록만으로 이미지가 복구되지 않는다. 먼저 새 이미지 호스트에서 같은 객체 키의 GET 200을 확인하고 운영 DB 비공개 백업을 만든 뒤 갤러리 및 파트너 이미지의 현재 URL만 정확한 호스트 단위로 이전한다. 다른 외부 이미지 주소와 과거 cms_history는 유지한다. data/external/uex/ship-market.json에 기록된 이전 수집 출처는 역사적 기록이므로 재수집 전 임의 수정하지 않는다. 이전 주소를 사용하는 별도 VOLT Network Command 봇의 API/Cloudflare 분석 설정은 이 저장소 바깥에서 확인해야 한다.

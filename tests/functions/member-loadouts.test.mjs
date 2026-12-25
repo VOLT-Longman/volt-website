@@ -11,7 +11,7 @@ import { MEMBER_LOADOUT_LIMIT, MAX_PAYLOAD_LENGTH } from '../../functions/_share
 import { createSqliteDb } from './sqlite-d1.mjs';
 import { TEST_ENV, jsonRequest, memberCookie } from './helpers.mjs';
 
-const BASE = 'https://volt.ceo/api/me/loadouts';
+const BASE = 'https://www.volt.it.kr/api/me/loadouts';
 // 계정 저장은 함대 Discord 커뮤니티 멤버 역할(공개 role ID)이 있어야 한다.
 const COMMUNITY = '1150059971887771718';
 const ALICE = { sub: 'member-alice', username: 'alice', roles: ['member', COMMUNITY] };

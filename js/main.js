@@ -2724,7 +2724,7 @@
                 startDate: item.date.replace(/\./g, '-'),
                 eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
                 eventStatus: 'https://schema.org/EventScheduled',
-                organizer: { '@type': 'Organization', name: data.fleet.name, url: 'https://www.volt.ceo/' }
+                organizer: { '@type': 'Organization', name: data.fleet.name, url: 'https://www.volt.it.kr/' }
             }));
         if (events.length > 0) appendJsonLd('event-schema', { '@context': 'https://schema.org', '@graph': events });
     }

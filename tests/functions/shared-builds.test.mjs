@@ -16,8 +16,8 @@ import { MAX_PAYLOAD_LENGTH } from '../../functions/_shared/member-loadouts.js';
 import { createSqliteDb } from './sqlite-d1.mjs';
 import { TEST_ENV, adminCookie, jsonRequest, memberCookie } from './helpers.mjs';
 
-const BASE = 'https://volt.ceo/api/builds';
-const ADMIN_BASE = 'https://volt.ceo/api/admin/builds';
+const BASE = 'https://www.volt.it.kr/api/builds';
+const ADMIN_BASE = 'https://www.volt.it.kr/api/admin/builds';
 const COMMUNITY = '1150059971887771718';
 const ALICE = { sub: 'member-alice', username: 'alice', display_name: '앨리스', roles: ['member', COMMUNITY] };
 const BOB = { sub: 'member-bob', username: 'bob', display_name: '밥', roles: ['member', COMMUNITY] };
@@ -132,7 +132,7 @@ test('빌드 모음: 계정 로드아웃에서 공개 — 자기 저장본만, �
   const env = freshEnv();
   const alice = await memberCookie(ALICE, env);
   const bob = await memberCookie(BOB, env);
-  const saved = await (await saveAccountLoadout({ env, request: jsonRequest('https://volt.ceo/api/me/loadouts', { cookie: alice, body: { name: '계정 구성', ship: 'anvl_arrow', overrides: { a: 'B' }, off: {}, operation: {} } }) })).json();
+  const saved = await (await saveAccountLoadout({ env, request: jsonRequest('https://www.volt.it.kr/api/me/loadouts', { cookie: alice, body: { name: '계정 구성', ship: 'anvl_arrow', overrides: { a: 'B' }, off: {}, operation: {} } }) })).json();
   const from = saved.item.id;
   const ok = await publish(env, alice, { title: '애로우', purpose: 'combat', fromLoadout: from });
   assert.equal(ok.status, 201);
@@ -245,7 +245,7 @@ test('빌드 모음: 관리자 Discord 역할(ADMIN_DISCORD_ROLES) 계정도 추
   const alice = await memberCookie(ALICE, env);
   const { data } = await publish(env, alice);
   const userCookie = await memberCookie({ sub: 'staff-1', display_name: '임원 A', roles: ['executive', COMMUNITY] }, env);
-  const login = await adminDiscordLogin({ request: jsonRequest('https://volt.ceo/api/admin/discord-login', { cookie: userCookie }), env });
+  const login = await adminDiscordLogin({ request: jsonRequest('https://www.volt.it.kr/api/admin/discord-login', { cookie: userCookie }), env });
   assert.equal(login.status, 200);
   const staff = `${userCookie}; ${login.headers.get('Set-Cookie').split(';')[0]}`;
   const response = await adminSingle({ env, request: adminPut(data.item.id, staff, { staffPick: true }), params: { id: data.item.id } });

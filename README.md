@@ -5,7 +5,7 @@
 > Voyagers of Logistics & Trade  
 > 물류와 무역을 위해 여행하는 항해자
 
-- 라이브 사이트: https://www.volt.ceo
+- 라이브 사이트: https://www.volt.it.kr
 - Discord: https://discord.gg/voltstarcitizen
 - RSI 공식 페이지: https://robertsspaceindustries.com/orgs/VOLT
 
@@ -346,7 +346,7 @@ FAQ는 전체 검색에도 자동 포함됩니다.
 1. 파일 수정
 2. GitHub main 브랜치에 반영
 3. Cloudflare Pages 자동 배포
-4. https://www.volt.ceo 에서 확인 (node scripts/check-deploy-sync.mjs 로 캐시 버전 동기화 자동 점검)
+4. https://www.volt.it.kr 에서 확인 (node scripts/check-deploy-sync.mjs 로 캐시 버전 동기화 자동 점검)
 ```
 
 프런트엔드 빌드는 없습니다. Pages 빌드 명령 `node scripts/check-release-gate.mjs` 는 같은 main 커밋의 Smoke Tests 가 성공해야 통과하는 배포 게이트입니다.

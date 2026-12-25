@@ -70,13 +70,14 @@ function apiResponseDefaults(response) {
 
 async function handleRequest(context) {
   const url = new URL(context.request.url);
-  // The production Pages hostname must not expose an alternate API/auth origin.
+  // The Pages alias, old domains and new apex must not expose alternate API/auth origins.
   // Changing only the origin preserves encoded paths and query parameters.
-  if (url.hostname === 'volt-ceo.pages.dev') {
+  if (['volt-ceo.pages.dev', 'volt.ceo', 'www.volt.ceo', 'volt.it.kr'].includes(url.hostname)) {
+    const isPagesAlias = url.hostname === 'volt-ceo.pages.dev';
     url.protocol = 'https:';
-    url.host = 'www.volt.ceo';
+    url.host = 'www.volt.it.kr';
     const headers = new Headers({ Location: url.href });
-    if (url.pathname === '/.well-known/volt-release') {
+    if (isPagesAlias && url.pathname === '/.well-known/volt-release') {
       headers.set('Cache-Control', 'no-store');
       if (productionCommit) headers.set('X-VOLT-Production-Commit', productionCommit);
     }

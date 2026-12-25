@@ -9,13 +9,15 @@ async function invoke(host, path = '/', method = 'GET', env = {}) {
   return { response, calls };
 }
 
-test('Production Pages origin redirects static, API and auth paths before serving them', async () => {
+test('Production Pages, legacy domains and new apex redirect before serving static, API and auth paths', async () => {
   for (const path of ['/', '/css/styles.css?v=1', '/api/health?next=%2Floadout&a=1&a=2', '/auth/discord/callback?code=sample', '/data/%6coadout/items.json']) {
     for (const method of ['GET', 'HEAD', 'POST']) {
-      const { response, calls } = await invoke('volt-ceo.pages.dev', path, method);
-      assert.equal(response.status, 308);
-      assert.equal(response.headers.get('Location'), `https://www.volt.ceo${path}`);
-      assert.equal(calls, 0);
+      for (const host of ['volt-ceo.pages.dev', 'volt.ceo', 'www.volt.ceo', 'volt.it.kr']) {
+        const { response, calls } = await invoke(host, path, method);
+        assert.equal(response.status, 308);
+        assert.equal(response.headers.get('Location'), `https://www.volt.it.kr${path}`);
+        assert.equal(calls, 0);
+      }
     }
   }
 });
@@ -38,7 +40,7 @@ test('Preview deployments retain responses and add noindex, including protected 
 });
 
 test('Public domain, local testing and unrelated hosts keep their existing routing', async () => {
-  for (const host of ['www.volt.ceo', 'volt.ceo', 'localhost:8793', 'volt-ceo.pages.dev.example.com', 'unrelated.pages.dev']) {
+  for (const host of ['www.volt.it.kr', 'localhost:8793', 'volt-ceo.pages.dev.example.com', 'unrelated.pages.dev']) {
     const { response, calls } = await invoke(host);
     assert.equal(response.status, 200); assert.equal(calls, 1);
     assert.equal(response.headers.get('Location'), null);

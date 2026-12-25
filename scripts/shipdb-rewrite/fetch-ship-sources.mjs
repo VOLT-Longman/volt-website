@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 const urls = {
     release: 'https://robertsspaceindustries.com/ship-matrix/index',
-    purchase: 'https://www.volt.ceo/api/uex/ship-prices',
+    purchase: 'https://www.volt.it.kr/api/uex/ship-prices',
     rentals: 'https://api.uexcorp.space/2.0/vehicles_rentals_prices_all',
     terminals: 'https://api.uexcorp.space/2.0/terminals',
 };

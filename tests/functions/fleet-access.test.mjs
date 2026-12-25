@@ -16,7 +16,7 @@ const helpers = ['/data/mining/helper.json', '/data/contracts/mission-list.json'
   ...['market', 'terminals', 'refineries', 'vehicle-prices', 'price-history', 'fuel'].map((name) => '/api/uex/' + name)];
 const paths = ['/data/gear/models.json', '/data/gear/attachments.json', asset, '/assets/models/gear/tex/example.webp'];
 const environment = () => ({ ...TEST_ENV, DB: createSqliteDb(), FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true', COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false', DISCORD_ROLE_MAP: JSON.stringify({ [FLEET]: 'VOLT 함대원', [COMMUNITY]: '커뮤니티 멤버', admin: '대표이사' }) });
-const request = (path, cookie = '', method = 'GET', origin = 'https://www.volt.ceo') => new Request(origin + path, { method, headers: { Cookie: cookie } });
+const request = (path, cookie = '', method = 'GET', origin = 'https://www.volt.it.kr') => new Request(origin + path, { method, headers: { Cookie: cookie } });
 async function invoke(env, path, cookie = '', method = 'GET', origin) {
   let calls = 0;
   const response = await onRequest({ env, request: request(path, cookie, method, origin), next: async () => {

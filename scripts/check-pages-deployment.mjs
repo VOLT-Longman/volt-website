@@ -5,6 +5,6 @@ export async function checkPagesDeployment(sha, fetchImpl = fetch) {
   const response = await fetchImpl('https://volt-ceo.pages.dev/.well-known/volt-release', {
     method: 'HEAD', redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(15000)
   });
-  return response.status === 308 && response.headers.get('location') === 'https://www.volt.ceo/.well-known/volt-release'
+  return response.status === 308 && response.headers.get('location') === 'https://www.volt.it.kr/.well-known/volt-release'
     && response.headers.get('x-volt-production-commit') === sha;
 }

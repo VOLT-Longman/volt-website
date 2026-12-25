@@ -21,7 +21,7 @@ function environment(overrides = {}) {
 async function call(env, path, { cookie = '', method = 'GET' } = {}) {
   let served = 0;
   const response = await onRequest({
-    env, request: new Request(`https://www.volt.ceo${path}`, { method, headers: { Cookie: cookie } }),
+    env, request: new Request(`https://www.volt.it.kr${path}`, { method, headers: { Cookie: cookie } }),
     next: async () => { served += 1; return new Response(method === 'HEAD' ? null : '{"k":[]}', { headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } }); }
   });
   return { status: response.status, served, cache: response.headers.get('Cache-Control'), cdn: response.headers.get('CDN-Cache-Control') };
