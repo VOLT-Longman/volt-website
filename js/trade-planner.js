@@ -587,10 +587,12 @@
         // 누른 순간 단추에 적혀 있던 일을 한다: 수량 칸에 커서를 둔 채 누르면 칸을 떠나며 자동 값이 들어가 '수량 설정'이 '표에 추가'로 바뀐다.
         // 아주 좁은 화면에서는 그때 금액이 길어져 단추가 다음 줄로 내려간다. 그러면 누름이 단추가 아니라 막대에 닿으므로 막대에서 듣는다.
         const bar = document.getElementById('planner-quick-profit'), quick = bar?.querySelector('button');
-        let pressed = '';
-        bar?.addEventListener('pointerdown', (event) => { pressed = event.target.closest('button') ? quick.dataset.action : ''; });
+        let pressed = '', down = null;
+        bar?.addEventListener('pointerdown', (event) => { pressed = event.target.closest('button') ? quick.dataset.action : ''; down = event; });
         bar?.addEventListener('click', (event) => {
-            if (!pressed && !event.target.closest('button')) return;
+            // 손가락은 그대로인데 단추가 내려간 때만이다. 단추 밖으로 끌고 나가 놓았으면 그만둔 것이다.
+            const slipped = pressed && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) < 16;
+            if (!slipped && !event.target.closest('button')) return;
             const action = (event.detail > 0 && pressed) || quick.dataset.action; // 키보드로 누르면(detail 0) 지금 적힌 일
             pressed = '';
             if (action === 'add') return addFromUex();

@@ -59,6 +59,12 @@ async function pick(page, name = 'Laranite') {
 }
 const cards = (page, side) => page.locator('#uex-results .uex-candidate-column').nth(side === 'buy' ? 0 : 1).locator('.uex-candidate-card');
 const trip = (page) => page.locator('.journey-trade-result');
+// 부드럽게 넘어가던 화면이 멈추고 그것이 창 안에 보일 때까지 기다린 뒤 그 자리(y).
+const stands = async (page, selector) => {
+    let last = NaN;
+    await expect.poll(async () => { const box = await page.locator(selector).boundingBox(), still = box.y === last && box.y >= 0 && box.y + box.height <= page.viewportSize().height; last = box.y; return still; }, { intervals: [250] }).toBe(true);
+    return last;
+};
 const changeShip = async (page, name, id) => {
     await page.locator('#logistics-ship-search').fill(name);
     await page.locator(`#logistics-ship-results [data-planner-ship-id="${id}"]`).click();
@@ -728,6 +734,86 @@ test('아주 좁은 화면: 비운 수량 칸에 커서를 둔 채 「수량 설
     expect(Math.abs((await middle())[1] - y)).toBeGreaterThan(10); // 단추는 정말로 내려갔다
     expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('volt-trade-ledger') || '{}').items || []).length)).toBe(0);
     await context.close();
+});
+
+test('아이폰: 누른 추천 카드의 시세를 받지 못해도 카드는 제자리다. 이익이 나지 않게 된 상품은 빠졌다가 시세가 돌아오면 다시 나온다', async ({ browser }) => {
+    const context = await browser.newContext({ locale: 'ko-KR', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await likeIphone(page);
+    await open(page);
+    await pick(page);
+    await recommend(page);
+    const count = page.locator('.uex-recommend-card'), choose = card(page, '금').getByRole('button'), url = `/api/uex/commodities/${GOLD}/prices`;
+    await expect(count).toHaveCount(2);
+    const good = await page.evaluate((path) => fetch(path).then((answer) => answer.json()), url);
+    const answer = async (reply) => { await page.unroute(`**${url}*`); await page.route(`**${url}*`, (route) => route.fulfill(reply)); };
+    const later = () => page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 31 * 60000; }); // 받아 둔 시세를 쓰지 않게 한다
+    await answer({ status: 502, json: { error: 'down' } });
+    await later();
+    await choose.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const top = (await choose.boundingBox()).y;
+    await choose.tap();
+    await expect(page.locator('[data-uex-retry]')).toBeVisible();
+    expect(Math.abs((await choose.boundingBox()).y - top)).toBeLessThanOrEqual(2);
+    // 사 주는 곳이 없어졌다가 돌아온다.
+    await answer({ json: { ...good, data: good.data.filter((row) => !row.price_sell) } });
+    await page.locator('[data-uex-retry]').tap();
+    await expect(count).toHaveCount(1);
+    await answer({ json: good });
+    await later();
+    await page.locator('#uex-refresh').tap();
+    await expect(count).toHaveCount(2);
+    await context.close();
+});
+
+test('PC: 막대의 단추를 눌렀다가 밖으로 끌고 나가 놓으면 그만둔 것이다. 제자리에서 놓으면 담긴다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    const rows = () => page.evaluate(() => (JSON.parse(localStorage.getItem('volt-trade-ledger') || '{}').items || []).length);
+    const middle = async (selector) => { const box = await page.locator(selector).boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+    await expect(page.locator('#planner-quick-profit button')).toHaveText('표에 추가');
+    await page.locator('#planner-quick-profit').scrollIntoViewIfNeeded();
+    await stands(page, '#planner-quick-profit');
+    const button = await middle('#planner-quick-profit button'), amount = await middle('#planner-quick-profit strong');
+    await page.mouse.move(...button);
+    await page.mouse.down();
+    await page.mouse.move(...amount, { steps: 4 });
+    await page.mouse.up();
+    expect(await rows()).toBe(0);
+    await page.mouse.click(...amount);
+    expect(await rows()).toBe(0);
+    await page.mouse.click(...button);
+    expect(await rows()).toBe(1);
+});
+
+test('새로 연 화면에서 처음 보낸 경로도 두 번째와 같은 자리에서 멈춘다: 그 위의 가게 목록이 아니라 보낸 거래의 계획이다', async ({ page }) => {
+    // 전에 보던 거래(금)가 남아 있는 채로 무역 경로에서 새로 고친 화면이다.
+    await page.addInitScript(([key, id]) => { if (!sessionStorage.getItem(key)) sessionStorage.setItem(key, JSON.stringify({ commodityId: id, mode: 'buy' })); }, ['volt-journey-v1', GOLD]);
+    await open(page, { hash: '#routes?from=1&to=12' });
+    expect(await page.evaluate(() => Boolean(window.VOLT_UEX_PANEL))).toBe(false);
+    const mode = page.locator('#journey-trade-mode'), stops = [];
+    for (const time of ['처음', '두 번째']) {
+        await page.locator('#routes-detail [data-act="planner"]').first().click();
+        await expect(page.locator('#trade-planner')).toHaveClass(/active/);
+        await same(page, 500, 750000);
+        await expect(mode, time).toBeFocused();
+        await expect(page.locator('#uex-commodity-search')).toHaveValue(/라라나이트/);
+        stops.push(await stands(page, '#journey-trade-mode'));
+        await page.evaluate(() => { window.location.hash = '#routes?from=1&to=12'; });
+        await expect(page.locator('#routes')).toHaveClass(/active/);
+    }
+    expect(Math.abs(stops[0] - stops[1]), stops.join(' · ')).toBeLessThanOrEqual(5);
+});
+
+test('플래너에 다른 함선이 있으면 보낸 경로의 화물칸 크기를 그 함선 옆에 적지 않는다', async ({ page }) => {
+    await open(page, { ship: 'cutlass-black' });
+    await pick(page);
+    await expect(page.locator('#logistics-cargo')).toHaveValue('46');
+    // 글라디우스는 화물칸이 없어 플래너에서 고를 수 없다. 화물칸 크기 200 을 적어 만든 경로다.
+    await page.evaluate((id) => window.VOLT_JOURNEY.openRoute({ shipId: 'gladius', hold: 200, budget: null, quantity: 155, commodityId: id, buyTerminal: 1, sellTerminal: 12 }), LARANITE);
+    await expect(page.locator('#logistics-ship')).toHaveValue('cutlass-black');
+    await expect(page.locator('#logistics-cargo')).toHaveValue('46');
+    await same(page, 46, 69000);
 });
 
 test('다른 상품을 넘겨받으면 시세를 받지 못해도 행성계 필터는 풀려 있다', async ({ page }) => {

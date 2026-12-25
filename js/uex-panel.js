@@ -30,6 +30,7 @@
     let locationModalTrigger = null;
     let locationModalRequest = 0;
     let commodityLoad = null;
+    let handedOver = false; // 다른 화면에서 거래를 넘겨받았는가
 
     function init(deps) {
         ({
@@ -142,7 +143,8 @@
         }
         updateUexLocFilterButtons();
         commodityLoad = loadUexCommodities();
-        commodityLoad.then(() => window.VOLT_JOURNEY?.restoreTrade?.());
+        // 새로 연 화면에 전에 보던 거래를 되살린다. 다른 화면에서 거래를 넘겨받는 중이면 하지 않는다: 둘이 겹치면 보낸 거래의 계획이 아니라 그 위의 가게 목록에서 화면이 멈춘다.
+        commodityLoad.then(() => { if (!handedOver) window.VOLT_JOURNEY?.restoreTrade?.(); });
     }
 
     function updateUexLocFilterButtons() {
@@ -373,9 +375,11 @@
             currentUexModel = null;
             const errorType = uex.uexErrorType ? uex.uexErrorType(error) : 'network';
             console.warn('UEX candidate load failed', errorType, error);
+            const keep = holdPlace(pressed, false);
             results.innerHTML = renderUexErrorState(errorType);
             status.textContent = uexErrorMessage(errorType);
             refreshProfitSelection();
+            keep();
         }
     }
 
@@ -720,8 +724,10 @@
         const shown = [...results.querySelectorAll('.uex-recommend-card')], conditions = rankingConditions();
         const modelOf = (card) => models.find((model) => String(model.commodityId) === card.querySelector('[data-recommended-commodity-id]').dataset.recommendedCommodityId);
         // 조건이 그대로면 카드 자리도 그대로 두고 금액만 고친다. 누른 상품의 시세가 새로 왔다고 순서를 바꾸면 손가락 밑에 다른 상품이 와서, 한 번 더 누르면 그것이 골라진다.
+        // 더는 이익이 나지 않아 빠진 카드의 자리는 다음 상품으로 채운다.
         const kept = conditions === rankedFor ? shown.map(modelOf).filter(Boolean) : [];
-        const ranked = kept.length ? kept : models.sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score)).slice(0, 5);
+        const best = models.sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score));
+        const ranked = [...kept, ...best.filter((model) => !kept.includes(model))].slice(0, 5);
         rankedFor = conditions;
         if (ranked.length) {
             const drawn = document.createElement('div');
@@ -906,6 +912,7 @@
         setup: setupUexLivePanel,
         getCurrentModel: () => currentUexModel,
         openCommodity: async ({ id, name, buyTerminal, sellTerminal, focus = true } = {}) => {
+            if (focus) handedOver = true;
             if (commodityLoad) await commodityLoad;
             if (!availableUexCommodities.length) { commodityLoad = loadUexCommodities(); await commodityLoad; }
             const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');

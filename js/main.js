@@ -1571,6 +1571,7 @@
                 // 편집기 파일을 아직 받지 않았으면 먼저 받는다(받지 못하면 아래 catch 의 안내).
                 const loadout = window.VOLT_HELPER?.loadTool ? await window.VOLT_HELPER.loadTool('loadout') : window.VOLT_LOADOUT;
                 const opened = await loadout?.openShip?.(shipId);
+                if (loadout && opened === undefined) return; // 받는 동안 다른 함선을 골랐다: 나중에 고른 것이 이긴다
                 if (later && !loadout?.isVisiting?.(shipId) && myShip() === shipAtPress) makeMine(); // 받는 동안 다른 화면에서 고른 내 함선은 그대로 둔다
                 if (sectionNow() !== startedOn) return;
                 if (opened === null) throw new Error('Ship file did not load');

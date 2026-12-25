@@ -389,7 +389,7 @@
             const ship = await fetchJson(`${DATA_BASE}/ships/${cls}.json?v=${state.meta?.stamp || ''}`);
             if (request !== shipRequest) return;
             const sameShip = cls === state.shipCls;
-            const onScreen = sameShip && overrides !== undefined && !shared && !state.visiting ? { overrides: state.overrides, off: state.off, operation: copyOperation() } : null;
+            const onScreen = sameShip && overrides !== undefined && !shared && !state.visiting ? { overrides: state.overrides, off: state.off, operation: copyOperation() } : null, steps = state.history;
             ship.systems = state.systems[cls];
             state.ship = ship; state.shipCls = cls; state.history = []; state.redo = []; state.detailId = ''; state.changedOnly = false; state.equipmentGroup = '';
             const stored = overrides ?? readStored().sets?.[cls] ?? readStored().sets?.[requested] ?? {};
@@ -407,17 +407,18 @@
                 // 저장한 로드아웃을 불러왔는데 빈 쪽이 없으면 보고 있지 않던 내 구성을 덮는다: 알리고, 되돌릴 수 있게 둔다.
                 if (!shared && overrides !== undefined && !own.free.length && buildKey(own[state.slot]) !== buildKey(state)) { covered = { slot: state.slot, build: own[state.slot], before: contextShip() }; state.history = [covered.build]; }
             }
-            // 보고 있던 내 구성 위에 불러왔으면 되돌릴 수 있게 둔다. 따로 저장해 두지 않은 구성이면 여기서 사라지는 것이라 알린다.
+            // 보고 있던 내 구성 위에 불러왔으면 되돌릴 수 있게 둔다. 여러 개를 이어서 불러와도 처음 구성까지 되돌아간다. 따로 저장해 두지 않은 구성이면 여기서 사라지는 것이라 알린다.
+            if (onScreen) state.history = steps;
             if (onScreen && buildKey(onScreen) !== buildKey(state)) {
-                state.history = [onScreen];
+                state.history = [...steps, onScreen].slice(-30);
                 if (!isStock(onScreen) && !readBuilds().some((build) => canonicalShip(build.ship) === cls && buildKey(cleanBuild(build)) === buildKey(onScreen))) covered = { slot: state.slot, build: onScreen, before: contextShip() };
             }
             if (!shared) { state.sharedApplied = true; noteVisit(); clearShareParams(); } // 다른 것을 연 뒤에는 새로 고치거나 언어를 바꿔도 링크의 구성으로 돌아가지 않는다
             state.visiting = shared ? state.slot : ''; // 받은 구성을 놓은 쪽(A/B). 보는 중이 아니면 ''
             state.sharedAsk = false;
-            writeStored();
+            if (!writeStored()) covered = null; // 저장하지 못했으면 덮어쓴 것도 없다: 저장하지 못했다는 알림을 가리지 않는다
         } catch (error) {
-            if (request !== shipRequest) return false;
+            if (request !== shipRequest) return undefined;
             console.warn('Loadout load failed', error);
             // 지금 게임 자료에 없는 함선은 다시 받아도 없다: 보던 함선을 그대로 두고 까닭만 알린다.
             if (error?.shipGone && state.ship) { state.loading = false; draw(); deps.showToast?.(text('shipGone'), undefined, 8000); return false; }
@@ -566,10 +567,10 @@
         return again ? again() : render();
     }
 
-    // 다른 함선을 받지 못했다는 안내를 닫고 보던 함선으로 돌아간다.
-    function dismissError() { state.error = ''; state.retry = null; draw(); }
+    // 다른 함선을 받지 못했다는 안내를 닫고 보던 함선(없으면 함선 목록)으로 돌아간다. 다른 화면에서 고른 내 함선은 그대로 둔다.
+    function dismissError() { state.error = ''; state.retry = null; drawFollowing(); }
 
-    // 돌려주는 값: 열었으면 true, 이 함선의 자료가 없으면 false, 받지 못했으면 null.
+    // 돌려주는 값: 열었으면 true, 이 함선의 자료가 없으면 false, 받지 못했으면 null, 받는 동안 다른 함선을 골랐으면 undefined.
     async function openShip(id) {
         if (!deps.canUse?.()) return false;
         await ensureBase();
@@ -579,7 +580,7 @@
         // 링크를 보다가 다른 화면에서 새로 고친 탭이다: 같은 함선을 열면 보던 구성으로 돌아간다(내 함선은 그대로).
         const link = state.sharedApplied ? '' : linkParams().get('loadout');
         if (link && canonicalShip(link) === matches[0].cls) await render();
-        else if (state.shipCls !== matches[0].cls) await selectShip(matches[0].cls);
+        else if (state.shipCls !== matches[0].cls) { if (await selectShip(matches[0].cls) === undefined) return undefined; }
         else if (state.error) dismissError(); // 다른 함선을 받지 못한 안내가 떠 있었다: 이 함선은 그대로 있다
         return state.error ? null : true;
     }
@@ -2079,7 +2080,7 @@ ${section(text('cost'), `
         const sheetScroll = container.querySelector('.loadout-swap')?.scrollTop || 0; // 휴대폰에서는 시트 전체가 스크롤된다
         const detailScroll = container.querySelector('.loadout-detail-content')?.scrollTop || 0;
         let body = '';
-        if (state.error) body = `<div class="loadout-error" role="alert"><p>${esc(state.error)}</p><button type="button" class="btn btn-secondary" data-loadout-retry>${esc(text('retry'))}</button>${state.ship ? `<button type="button" class="loadout-link" data-loadout-error-back>${esc(text('errorBack', { ship: shipName(state.ship) }))}</button>` : ''}</div>`;
+        if (state.error) body = `<div class="loadout-error" role="alert"><p>${esc(state.error)}</p><button type="button" class="btn btn-secondary" data-loadout-retry>${esc(text('retry'))}</button>${state.index ? `<button type="button" class="loadout-link" data-loadout-error-back>${esc(state.ship ? text('errorBack', { ship: shipName(state.ship) }) : text('pickShip'))}</button>` : ''}</div>`;
         else if (!state.index) body = `<p class="loadout-note" role="status">${esc(text('loading'))}</p>`;
         else {
             body = state.ship ? '' : drawShipPicker();
@@ -2123,8 +2124,9 @@ ${section(text('cost'), `
         // wave1:obtain — 부품 상세의 "획득 경로 · 사용처" 자리를 채운다 (js/obtain.js, 처음 필요할 때 받는다). 다른 화면으로 가는 연결을 누르면 상세 창을 닫는다.
         if (container.querySelector('[data-obtain-kind]')) { const leave = { onLeave: () => { closePicker(); window.setTimeout(draw, 0); } }; if (window.VOLT_OBTAIN) window.VOLT_OBTAIN.fill(container, leave); else window.VOLT_HELPER?.loadTool?.('obtain').then((obtain) => obtain.fill(container, leave)).catch(() => {}); }
         // 여기서 고른 함선이 내 함선이 된다. 링크로 연 함선은 저장하거나 내 구성을 열기 전에는 보기만 하는 것이라(다른 탭을 따라 그릴 때도 고른 것이 아니라), 머리의 이어 가기 단추만 다시 그린다.
+        // 받지 못했다는 안내가 떠 있을 때도 그렇다: 화면 뒤에 남은 것은 전에 보던 함선이다.
         if (state.ship?.volt && !state.loading && document.getElementById('loadout')?.classList.contains('active')) {
-            if (state.visiting || (following && contextShip() !== state.ship.volt)) window.VOLT_JOURNEY?.renderBars?.();
+            if (state.error || state.visiting || (following && contextShip() !== state.ship.volt)) window.VOLT_JOURNEY?.renderBars?.();
             else { state.seenContextShip = state.ship.volt; window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext()); }
         }
         summaryObserver?.disconnect();
@@ -2362,7 +2364,7 @@ ${section(text('cost'), `
             draw(); document.getElementById('loadout-picker-search')?.focus({ preventScroll: true }); return;
         }
         if (target.hasAttribute('data-loadout-retry')) { retry(); return; }
-        if (target.hasAttribute('data-loadout-error-back')) { dismissError(); root()?.querySelector('[data-loadout-browse]')?.focus({ preventScroll: true }); return; }
+        if (target.hasAttribute('data-loadout-error-back')) { dismissError(); (root()?.querySelector('[data-loadout-browse]') || root()?.querySelector('[data-loadout-ship]'))?.focus({ preventScroll: true }); return; }
         if (target.hasAttribute('data-loadout-shared-save')) { saveShared(); return; }
         if (target.hasAttribute('data-loadout-shared-replace')) { if (event.detail < 2) saveShared(target.getAttribute('data-loadout-shared-replace')); return; } // 두 번 누른 '저장'이 방금 나온 '덮어쓰기'까지 누르지 않게
         if (target.hasAttribute('data-loadout-shared-cancel')) { state.sharedAsk = false; draw(); root()?.querySelector('[data-loadout-shared-save]')?.focus({ preventScroll: true }); return; }
@@ -2371,7 +2373,17 @@ ${section(text('cost'), `
         const shipKind = target.getAttribute('data-loadout-ship-kind');
         if (shipKind !== null) { state.shipKind = shipKind; draw(); return; }
         const shipCls = target.getAttribute('data-loadout-ship');
-        if (shipCls) { state.query = ''; state.browsing = false; closePicker(); selectShip(shipCls); return; }
+        if (shipCls) {
+            const mine = contextShip();
+            state.query = ''; state.browsing = false; closePicker();
+            // 다 받기 전에 다른 화면으로 갔어도 여기서 고른 함선이 내 함선이 된다. 그사이 다른 화면에서 고른 것이 있으면 그것이 먼저다.
+            selectShip(shipCls).then((opened) => {
+                if (!opened || !state.ship.volt || contextShip() !== mine || mine === state.ship.volt) return;
+                state.seenContextShip = state.ship.volt;
+                window.VOLT_JOURNEY?.ship?.(state.ship.volt, shipName(state.ship), aiContext());
+            });
+            return;
+        }
         const openAttribute = ['data-loadout-open', 'data-loadout-component-open', 'data-loadout-rack-open'].find((attribute) => target.hasAttribute(attribute));
         const openPath = openAttribute ? target.getAttribute(openAttribute) : null;
         if (openPath !== null) {
