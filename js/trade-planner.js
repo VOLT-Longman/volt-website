@@ -209,7 +209,15 @@
         return !model || qtyTyped || qty > 0 || model.usableScu > 0 || !['stock', 'budget'].includes(model.limitedBy) ? '' : model.limitedBy;
     }
     function zeroReason(model, qty) {
-        return { stock: t('planner.uex.soldOut', '품절로 보고됨'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[zeroCause(model, qty)] || '';
+        const { capacity, remaining } = getCargoUsage();
+        return { stock: t('planner.uex.soldOut', '품절로 보고됨'), budget: t('ledger.selectionBudgetShort', '예산 부족') }[zeroCause(model, qty)]
+            || (model && !qtyTyped && !qty && capacity > 0 && !remaining ? t('ledger.selectionCargoFull', '화물칸 가득 참') : '');
+    }
+
+    // 수익표에 담은 양을 뺀 남은 칸만큼만 셌으면 그렇다고 적는다. 적지 않으면 이번 운송 계획과 같은 거래의 이익이 두 가지로 보인다.
+    function countedScu(model, amount) {
+        const { used, remaining } = getCargoUsage(), text = formatCount(amount);
+        return !qtyTyped && used > 0 && amount > 0 && amount === remaining && amount < Math.floor(model.usableScu) ? t('ledger.remainingQty', '남은 화물칸 {qty}', { qty: text }) : text;
     }
 
     // 고른 곳의 시세가 가격 기준보다 오래되면 이번 운송 계획은 금액을 보류한다. 막대와 선택 요약은 그 시세의 금액을 적되 오래됐다고 함께 적는다.
@@ -297,7 +305,7 @@
                     blocked || overloaded || zeroReason(model, qty) ? document.getElementById('profit-selection-status').textContent : '',
                     oldReason(model),
                     overStock, overStock ? t('ledger.stockTheory', '이론 수익') : selling ? label : (ko ? '예상 이익' : 'Est. profit'),
-                    counted ? `${formatCount(amount)}\u00a0SCU` : ''
+                    counted ? `${countedScu(model, amount)}\u00a0SCU` : ''
                 ].filter(Boolean).join(' · ');
                 const value = quick.querySelector('strong');
                 value.textContent = profitEl.textContent;
@@ -316,7 +324,7 @@
         }
         if (detailEl) {
             detailEl.textContent = counted
-                ? [t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: formatCount(amount) }),
+                ? [t('ledger.selectionQtyHint', '{qty}\u00a0SCU 기준', { qty: countedScu(model, amount) }),
                     selling ? t('ledger.selectionPerScu', 'SCU당 {amount}', { amount: formatCredits(perScu) }) : t('planner.uex.profitRate', '{amount} / SCU · 이익률 {rate}', { amount: formatCredits(perScu), rate: formatPercent(model.profitRate) }),
                     zeroReason(model, qty), oldReason(model), overStock, overStock && t('ledger.stockTheory', '이론 수익')].filter(Boolean).join(' · ')
                 : t('ledger.selectionNoQty', '수량을 입력하면 총 이익이 계산됩니다.');

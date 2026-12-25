@@ -647,6 +647,35 @@ test('자동 수량은 표에 담고 남은 화물칸까지이고, 「가능한 
     await expect(page.locator('.journey-totals')).toContainText('500 SCU');
 });
 
+test('수익표에 담은 양 때문에 막대의 이익이 계획보다 적으면 남은 화물칸으로 셌다고 적고, 다 찼으면 가득 찼다고 알린다', async ({ page }) => {
+    await open(page, { ledger: { version: 1, items: [{ id: 'a', commodity: 'Gold', buyLoc: 'Port A', buyPrice: 100, sellLoc: 'Port B', sellPrice: 180, qty: 600 }] } });
+    await pick(page);
+    const bar = page.locator('#planner-quick-profit'), detail = page.locator('#profit-selected-profit-detail'), field = page.locator('#ledger-qty'), status = page.locator('#profit-selection-status');
+    await expect(page.locator('.journey-totals')).toContainText('750,000 aUEC'); // 계획: 500 SCU
+    await expect(trip(page)).toContainText('표에 담은 양은 이 계획의 화물칸과 예산에서 빼지 않습니다.');
+    await expect(bar.locator('strong')).toHaveText('144,000 aUEC'); // 막대: 696 가운데 600 을 담고 남은 96 SCU
+    await expect(bar.locator('small')).toHaveText('예상 이익 · 남은 화물칸 96\u00a0SCU');
+    await expect(detail).toHaveText('남은 화물칸 96\u00a0SCU 기준 · 1,500 aUEC / SCU · 이익률 21.4%');
+    await field.fill('20'); // 직접 적은 양은 그 사람이 아는 수다
+    await expect(bar.locator('small')).toHaveText('예상 이익 · 20\u00a0SCU');
+    await field.fill('96');
+    await page.locator('#ledger-add').click();
+    await expect(status).toHaveText('화물칸 가득 참');
+    await expect(bar.locator('small')).toHaveText('화물칸 가득 참 · 예상 이익');
+    await expect(bar.locator('strong')).toHaveText('1,500 aUEC / SCU');
+    await page.evaluate(() => window.VOLT_I18N.setLang('en'));
+    await expect(bar.locator('small')).toHaveText('Cargo full · Est. profit');
+    await page.locator('[data-ledger-remove]:visible').last().click(); // 방금 담은 줄을 지우면 다시 남은 칸으로 센다
+    await expect(bar.locator('small')).toHaveText('Est. profit · remaining 96\u00a0SCU');
+    await expect(detail).toContainText('Based on remaining 96\u00a0SCU');
+    await field.fill('97');
+    await expect(status).toHaveText('Overloaded');
+    await page.evaluate(() => document.querySelectorAll('[data-ledger-remove]').forEach((button) => { button.click(); }));
+    await field.fill('');
+    await field.blur();
+    await expect(bar.locator('small')).toHaveText('Est. profit · 500\u00a0SCU');
+});
+
 test('자동으로 고른 곳은 새로 고친 뒤에도 자동이고, 직접 누른 곳은 그 상품에만 남는다', async ({ page }) => {
     await open(page);
     await pick(page);

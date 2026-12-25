@@ -474,7 +474,7 @@
             }
             if (notes.full) root.append(warn(notes.full));
             root.append(note(...notes.source));
-            root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획이며 이 예산을 자동으로 차감하지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan and does not deduct from this budget.'));
+            root.append(note('연료비·적재 시간·상자 배치는 계산하지 않습니다. 화물량은 플래너 입력값입니다. 아래 다품목 수익표는 별도 계획입니다. 표에 담은 양은 이 계획의 화물칸과 예산에서 빼지 않습니다.', 'Fuel costs, loading times and box placement are not calculated. Capacity is the planner input. The multi-item ledger below is a separate plan: what it holds is not taken off this hold or budget.'));
             const actions = el('div', undefined, 'journey-links');
             if (model.bestSell?.id_terminal) actions.append(button(tr('판매한 곳에서 다음 운송 찾기', 'Find next cargo at destination'), () => nextCargo(model.bestSell)));
             actions.append(aiButton(tr('AI로 이 운송 계획 검토', 'Review this trip with AI'), 'trade', 'journey-primary'));
