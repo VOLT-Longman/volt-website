@@ -9,10 +9,10 @@ import { checkDeploySync } from '../../scripts/check-deploy-sync.mjs';
 const sha = 'a'.repeat(40);
 
 test('a challenged live check accepts only the exact production build on the canonical Pages redirect', async () => {
-  const canonical = 'https://www.volt.ceo/.well-known/volt-release';
+  const canonical = 'https://www.volt.it.kr/.well-known/volt-release';
   async function check(status, location, commit) {
     return checkDeploySync({ pagesSha: sha, fetchImpl: async (url, options) => {
-      if (url === 'https://www.volt.ceo/') return new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } });
+      if (url === 'https://www.volt.it.kr/') return new Response('', { status: 403, headers: { 'cf-mitigated': 'challenge' } });
       assert.equal(url, 'https://volt-ceo.pages.dev/.well-known/volt-release');
       assert.equal(options.method, 'HEAD');
       assert.equal(options.redirect, 'manual');
@@ -28,7 +28,7 @@ test('ordinary HTTP errors and stale live HTML cannot fall back to a Pages succe
   for (const [response, expected] of [[new Response('Forbidden', { status: 403 }), 2],
     [new Response('Just a moment', { status: 503 }), 2], [new Response('<link href="old.css?v=old">'), 1]]) {
     assert.equal(await checkDeploySync({ pagesSha: sha, fetchImpl: async url => {
-      assert.equal(url, 'https://www.volt.ceo/');
+      assert.equal(url, 'https://www.volt.it.kr/');
       return response;
     } }), expected);
   }
@@ -65,10 +65,10 @@ test('deploy checker exits cleanly with distinct match, mismatch and unavailable
 
 test('a matching live ?v= is not enough when the production commit differs from VOLT_VERIFY_PAGES_SHA', async () => {
   const version = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8').match(/const CACHE_VERSION = '([^']+)'/)[1];
-  const canonical = 'https://www.volt.ceo/.well-known/volt-release';
+  const canonical = 'https://www.volt.it.kr/.well-known/volt-release';
   async function check(commit) {
     return checkDeploySync({ pagesSha: sha, fetchImpl: async (url, options) => {
-      if (url === 'https://www.volt.ceo/') return new Response(`<script src="main.js?v=${version}"></script>`);
+      if (url === 'https://www.volt.it.kr/') return new Response(`<script src="main.js?v=${version}"></script>`);
       assert.equal(url, 'https://volt-ceo.pages.dev/.well-known/volt-release');
       assert.equal(options.method, 'HEAD');
       return new Response(null, { status: 308, headers: { location: canonical, 'x-volt-production-commit': commit } });

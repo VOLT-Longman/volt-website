@@ -20,7 +20,7 @@ import { createSqliteDb } from './sqlite-d1.mjs';
 async function viaMiddleware(path, { method = 'GET', headers = {}, env = {}, next } = {}) {
   let calls = 0;
   const response = await middleware({
-    request: new Request(`https://www.volt.ceo${path}`, { method, headers }), env,
+    request: new Request(`https://www.volt.it.kr${path}`, { method, headers }), env,
     next: async () => { calls++; return next ? next() : new Response('page'); }
   });
   return { response, calls };
@@ -65,7 +65,7 @@ test('State-changing API/auth requests from another site are rejected before han
       assert.equal((await response.json()).error, 'Cross-site request rejected');
     }
   }
-  for (const headers of [{}, { Origin: 'https://www.volt.ceo' }, { Origin: 'https://www.volt.ceo', 'Sec-Fetch-Site': 'same-origin' }, { 'Sec-Fetch-Site': 'none' }]) {
+  for (const headers of [{}, { Origin: 'https://www.volt.it.kr' }, { Origin: 'https://www.volt.it.kr', 'Sec-Fetch-Site': 'same-origin' }, { 'Sec-Fetch-Site': 'none' }]) {
     assert.equal((await viaMiddleware('/api/ai/chat', { method: 'POST', headers })).calls, 1, JSON.stringify(headers));
   }
   // OAuth returns from discord.com as a cross-site top-level GET and must keep working.

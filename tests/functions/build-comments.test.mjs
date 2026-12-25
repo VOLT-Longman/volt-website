@@ -14,7 +14,7 @@ import { COMMENT_LIST_LIMIT, MAX_COMMENT_LENGTH } from '../../functions/_shared/
 import { createSqliteDb } from './sqlite-d1.mjs';
 import { TEST_ENV, adminCookie, jsonRequest, memberCookie } from './helpers.mjs';
 
-const BASE = 'https://volt.ceo/api/builds';
+const BASE = 'https://www.volt.it.kr/api/builds';
 const COMMUNITY = '1150059971887771718';
 const ALICE = { sub: 'member-alice', username: 'alice', display_name: '앨리스', roles: ['member', COMMUNITY] };
 const BOB = { sub: 'member-bob', username: 'bob', display_name: '밥', roles: ['member', COMMUNITY] };
@@ -146,7 +146,7 @@ test('빌드 댓글: 숨긴 빌드에는 쓸 수 없고(404), 빌드 작성자 �
   const staff = await adminCookie(env);
   const id = await publish(env, alice);
   await write(env, id, bob, { body: '숨기기 전 댓글' });
-  await adminSingle({ env, request: jsonRequest(`https://volt.ceo/api/admin/builds/${id}`, { method: 'PUT', cookie: staff, body: { hidden: true } }), params: { id } });
+  await adminSingle({ env, request: jsonRequest(`https://www.volt.it.kr/api/admin/builds/${id}`, { method: 'PUT', cookie: staff, body: { hidden: true } }), params: { id } });
   assert.equal((await write(env, id, bob, { body: '숨긴 뒤' })).status, 404);
   assert.equal((await write(env, id, alice, { body: '작성자도 숨긴 뒤에는 못 씀' })).status, 404);
   assert.equal((await read(env, id)).status, 404);
@@ -154,7 +154,7 @@ test('빌드 댓글: 숨긴 빌드에는 쓸 수 없고(404), 빌드 작성자 �
   assert.equal((await read(env, id, alice)).data.comments.length, 1);
   assert.equal((await read(env, id, staff)).data.comments.length, 1);
   assert.equal(await total(env), 1);
-  await adminSingle({ env, request: jsonRequest(`https://volt.ceo/api/admin/builds/${id}`, { method: 'PUT', cookie: staff, body: { hidden: false } }), params: { id } });
+  await adminSingle({ env, request: jsonRequest(`https://www.volt.it.kr/api/admin/builds/${id}`, { method: 'PUT', cookie: staff, body: { hidden: false } }), params: { id } });
   await single({ env, request: new Request(`${BASE}/${id}`, { method: 'DELETE', headers: { Cookie: alice } }), params: { id } });
   assert.equal(await total(env), 0, 'trigger removes comments with the build');
 });
@@ -195,7 +195,7 @@ test('빌드 댓글: 운영진은 숨김 · 숨김 해제 · 삭제를 한다. �
   // Discord 운영진 역할 + 관리자 로그인(빌드 추천·숨김과 같은 확인).
   const userCookie = await memberCookie({ sub: 'staff-1', display_name: '운영진 A', roles: ['executive', COMMUNITY] }, env);
   assert.equal((await change(env, id, first, userCookie, { method: 'PUT', body: { hidden: true } })).status, 403, 'role alone without admin session is not staff');
-  const login = await adminDiscordLogin({ request: jsonRequest('https://volt.ceo/api/admin/discord-login', { cookie: userCookie }), env });
+  const login = await adminDiscordLogin({ request: jsonRequest('https://www.volt.it.kr/api/admin/discord-login', { cookie: userCookie }), env });
   const staff = `${userCookie}; ${login.headers.get('Set-Cookie').split(';')[0]}`;
 
   assert.equal((await change(env, id, first, staff, { method: 'PUT', body: { hidden: 'yes' } })).status, 422);

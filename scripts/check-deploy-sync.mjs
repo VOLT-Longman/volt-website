@@ -1,10 +1,10 @@
-// 배포 동기화 점검: 라이브(volt.ceo)가 저장소 HEAD의 캐시 버전을 서빙하는지 확인한다.
+// 배포 동기화 점검: 라이브(volt.it.kr)가 저장소 HEAD의 캐시 버전을 서빙하는지 확인한다.
 //
 // 왜 별도 스크립트인가: Cloudflare 봇 챌린지 때문에 CI/샌드박스에서는 라이브를 못 긁는다.
 // 라이브에 정상 접근 가능한 환경(운영자 PC 등)에서 한 줄로 실행해 동기화를 확인하는 용도다.
 //
 // 사용법:
-//   node scripts/check-deploy-sync.mjs                 # https://www.volt.ceo 기준
+//   node scripts/check-deploy-sync.mjs                 # https://www.volt.it.kr 기준
 //   node scripts/check-deploy-sync.mjs https://staging.example.com
 //
 // 종료 코드: 확인 성공 0 / 버전 불일치 또는 배포 대기 1 / 확인 불가·배포 실패 2.
@@ -37,7 +37,7 @@ function looksLikeBotChallenge(html) {
   return /Just a moment|cf-mitigated|challenges\.cloudflare\.com/i.test(html);
 }
 
-export async function checkDeploySync({ targetBase = 'https://www.volt.ceo', pagesSha, fetchImpl = fetch } = {}) {
+export async function checkDeploySync({ targetBase = 'https://www.volt.it.kr', pagesSha, fetchImpl = fetch } = {}) {
   const repoVersion = readRepoVersion();
   console.log(`저장소 기준(sw.js CACHE_VERSION): ${repoVersion}`);
   console.log(`라이브 대상: ${targetBase}/`);
@@ -57,7 +57,7 @@ export async function checkDeploySync({ targetBase = 'https://www.volt.ceo', pag
     return 2;
   }
 
-  if (targetBase === 'https://www.volt.ceo' && pagesSha
+  if (targetBase === 'https://www.volt.it.kr' && pagesSha
       && !res.redirected && res.status === 403 && res.headers.get('cf-mitigated') === 'challenge') {
     if (await checkPagesDeployment(pagesSha, fetchImpl)) {
       console.log(`::warning::Cloudflare가 운영 배포를 확인했습니다 (${pagesSha}). 봇 차단으로 운영 주소의 HTML 버전은 직접 확인하지 못했습니다.`);
@@ -91,7 +91,7 @@ export async function checkDeploySync({ targetBase = 'https://www.volt.ceo', pag
     // 같은 ?v= 는 "이 커밋이 배포됐다"는 증거가 아니다: 캐시 버전을 올리지 않은 커밋이면
     // 이전 배포도 같은 값을 보여 준다(Pages 빌드가 실패·시간 초과해도 녹색이 됨).
     // 배포 검증(VOLT_VERIFY_PAGES_SHA)에서는 운영 빌드가 알려 주는 커밋까지 정확히 대조한다.
-    const verifyCommit = targetBase === 'https://www.volt.ceo' && Boolean(pagesSha);
+    const verifyCommit = targetBase === 'https://www.volt.it.kr' && Boolean(pagesSha);
     if (verifyCommit && !(await checkPagesDeployment(pagesSha, fetchImpl))) {
       console.log(`캐시 버전(${repoVersion})은 같지만 운영 배포 커밋(X-VOLT-Production-Commit)이 아직 ${pagesSha} 가 아닙니다. 배포를 기다립니다.`);
       return 1;

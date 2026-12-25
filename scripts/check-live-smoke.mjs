@@ -8,7 +8,7 @@
 //   - CI 에 묶지 않는다: Cloudflare 봇 차단 때문에 CI 에서는 라이브를 못 읽는다(check-deploy-sync.mjs 와 같은 사정).
 //
 // 사용법:
-//   node scripts/check-live-smoke.mjs                       # https://www.volt.ceo
+//   node scripts/check-live-smoke.mjs                       # https://www.volt.it.kr
 //   node scripts/check-live-smoke.mjs https://<미리보기 주소>
 //
 // 종료 코드: 모두 통과 0 / 하나라도 어긋남 1 / 확인 불가(네트워크 · 봇 차단) 2.
@@ -116,7 +116,7 @@ function noticeChecks(notices) {
   ];
 }
 
-export async function checkLiveSmoke({ targetBase = 'https://www.volt.ceo', fetchImpl = fetch, log = console.log } = {}) {
+export async function checkLiveSmoke({ targetBase = 'https://www.volt.it.kr', fetchImpl = fetch, log = console.log } = {}) {
   const repoVersion = readRepoVersion();
   log(`라이브 대상: ${targetBase}/  (저장소 캐시 버전 ${repoVersion})`);
   let results;
