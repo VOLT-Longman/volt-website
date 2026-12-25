@@ -15,7 +15,7 @@
 2. 푸시 전 게이트 통과 (아래 2절)
 3. GitHub main 브랜치에 반영
 4. Cloudflare Pages 자동 배포 (빌드 명령 `node scripts/check-release-gate.mjs` 가 같은 커밋의 Smoke Tests 성공을 기다린 뒤 배포, functions/ 규칙 배포)
-5. https://www.volt.it.kr 확인 + node scripts/check-deploy-sync.mjs 로 캐시 동기화 점검
+5. https://www.volt-fleet.com 확인 + node scripts/check-deploy-sync.mjs 로 캐시 동기화 점검
 ```
 
 - `wrangler.toml`은 없다. 바인딩·시크릿은 Cloudflare Pages 대시보드에서 설정한다.
@@ -253,10 +253,10 @@ npx wrangler d1 execute <DB_NAME> --remote --command "SELECT id, applied_at FROM
 Cloudflare Pages 는 배포마다 고유 주소(`<hash>.volt-ceo.pages.dev`)를 남기고, 그 주소는 **당시 코드 그대로**(이미 고친 취약점 포함) 계속 응답한다.
 미들웨어가 `*.volt-ceo.pages.dev` 에 `X-Robots-Tag: noindex` 를 붙이지만 접근 자체는 막지 못한다.
 
-1. 새 배포가 운영(`https://www.volt.it.kr`)에 반영되고 6절 체크리스트를 통과하면, Pages 대시보드 → `volt-ceo` → Deployments 에서
+1. 새 배포가 운영(`https://www.volt-fleet.com`)에 반영되고 6절 체크리스트를 통과하면, Pages 대시보드 → `volt-ceo` → Deployments 에서
    **현재 운영 배포를 제외한 이전 배포를 삭제**한다(롤백 대비로 직전 1개만 남기려면 다음 릴리스 때 함께 지운다).
 2. Zero Trust → Access → Applications 에 `*.volt-ceo.pages.dev` (미리보기·배포별 주소)를 보호하는 Self-hosted 애플리케이션이 있는지 확인한다.
-   없으면 만든다(정책: 운영자 계정만 허용). 운영 도메인 `www.volt.it.kr` 는 Access 대상이 아니다.
+   없으면 만든다(정책: 운영자 계정만 허용). 운영 도메인 `www.volt-fleet.com` 은 Access 대상이 아니다.
    `check-deploy-sync`·`check-pages-deployment` 가 확인하는 `volt-ceo.pages.dev/.well-known/volt-release` 는 운영 도메인으로 리다이렉트하는 HEAD 요청이므로,
    Access 를 켠 뒤에도 Deploy Verify 가 통과하는지 한 번 확인한다.
 

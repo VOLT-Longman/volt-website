@@ -35,7 +35,7 @@ test.describe('SEO 및 공유 메타데이터', () => {
     test('정적 무역 가이드가 색인 가능한 메타데이터와 본문을 제공한다', async ({ page }) => {
         await page.goto('/guide/');
         await expect(page).toHaveTitle(/Star Citizen 무역 가이드/);
-        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.volt.it.kr/guide/');
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://www.volt-fleet.com/guide/');
         await expect(page.locator('h1')).toContainText('스타시티즌 무역을 시작하는 법');
         await expect(page.locator('.static-guide-card')).toHaveCount(6);
     });

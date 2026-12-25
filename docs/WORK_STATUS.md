@@ -1,12 +1,12 @@
-# 사이트 주소를 www.volt.it.kr 로 — 2026-12-25 (20261225-04)
+# 사이트 주소를 www.volt-fleet.com 으로 — 2026-12-25 (20261225-04)
 
-- 소유자 지시(2026-12-25): volt.ceo 가 만료돼 사이트가 열리지 않으므로 volt.it.kr 로 옮긴다. 다른 작업자(Gospel0927)가 준비한 커밋(사이트 안의 주소 바꾸기)을 그대로 받아 그 위에 이어서 했다. 사이트 밖에서 할 일은 `docs/CLOUDFLARE_CONFIGURATION.md` 의 마지막 절에 순서대로 적었다.
+- 소유자 지시(2026-12-25): volt.ceo 가 만료돼 사이트가 열리지 않으므로 옮긴다. 처음에는 volt.it.kr 로 정했으나 가비아 네임서버를 바꿀 수 없어 새로 사는 volt-fleet.com 으로 바꿨다. 다른 작업자(Gospel0927)가 준비한 커밋(사이트 안의 주소 바꾸기)을 그대로 받아 그 위에 이어서 했다. 사이트 밖에서 할 일은 `docs/CLOUDFLARE_CONFIGURATION.md` 의 마지막 절에 순서대로 적었다.
 - 주소 — 서버와 점검 스크립트가 쓰는 주소를 `functions/_shared/site-address.js` 한 곳에 모았다. 이 파일을 읽을 수 없는 정적 파일의 주소는 `tests/functions/site-address.test.mjs` 가 맞춘다. 옛 주소와 www 없는 주소는 새 주소의 같은 화면으로 넘기고, 브라우저가 그 이동을 한 시간만 기억하게 했다(기한이 없으면 되돌릴 수 없다). http 로 연 화면은 https 로 다시 연다(`js/theme-init.js`).
 - 올린 사진 — images.volt.ceo 가 함께 멈춰 갤러리 · 운영진 · 파트너 함대 사진 12장이 나오지 않았다. 이제 사이트가 저장소에서 직접 내보낸다(`functions/gallery/[file].js`). 저장된 옛 주소는 읽을 때와 저장할 때 새 주소로 바꾼다(`currentPictureUrl`). 운영 DB 와 Cloudflare 설정은 바꾸지 않았다.
 - 로그인 — Pages 변수 `DISCORD_REDIRECT_URI` 가 옛 주소를 가리켜도 새 주소로 돌아온다(`discordRedirectUri`). Discord 개발자 화면에는 소유자가 새 반환 주소를 더해야 한다.
 - 격납고 — 원인: 저장하지 못한 변경을 '목록을 고쳤다'는 표시로만 적어 두고, 서버 목록이 도착하면 이 브라우저의 목록을 통째로 저장했다. 처음 쓰는 브라우저에서는 그 목록이 비어 있어서, 목록이 오기 전에 함선 하나를 넣으면 전에 저장한 함선이 모두 지워졌다. 새 주소에서는 누구나 처음 쓰는 브라우저다.
   고침: 함선마다 넣음 · 뺌을 적어 두었다가(`volt-preferences-pending-v1`) 도착한 서버 목록에 그것만 얹는다. 격납고 단추는 보이는 글자대로 한다: '격납고에 추가'가 보이는 동안 목록이 도착해도 그 함선을 빼지 않는다. 시험: `tests/smoke/state-safety.spec.js`(고치기 전 코드에서 셋 다 실패하는 것을 확인했다).
-- 검사: @@CHECKS@@
+- 검사: `npm run check` 와 서버 시험, GitHub Smoke Tests.
 
 # 수익표에 담은 양이 있을 때의 이익 글 — 2026-12-25 (20261225-02)
 

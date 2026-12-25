@@ -327,7 +327,7 @@ test('data/ai stays fleet-gated when helper tools are public', async () => {
     const env = { ...TEST_ENV, DB: createSqliteDb(), FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'false', COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false' };
     const call = async (path, cookie = '') => {
         let calls = 0;
-        const response = await onRequest({ env, request: new Request(`https://www.volt.it.kr${path}`, { headers: { Cookie: cookie } }), next: async () => { calls += 1; return new Response('{}', { headers: { 'Cache-Control': 'public, max-age=600' } }); } });
+        const response = await onRequest({ env, request: new Request(`https://www.volt-fleet.com${path}`, { headers: { Cookie: cookie } }), next: async () => { calls += 1; return new Response('{}', { headers: { 'Cache-Control': 'public, max-age=600' } }); } });
         return { status: response.status, calls, cache: response.headers.get('Cache-Control') };
     };
     const community = await memberCookie({ sub: 'community-only', roles: [COMMUNITY] }, env);

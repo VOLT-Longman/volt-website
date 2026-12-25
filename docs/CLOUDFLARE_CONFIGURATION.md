@@ -77,15 +77,15 @@ CMS 이미지 변환은 `blob:` 이미지 URL 대신 `createImageBitmap`으로 �
 - 삭제 전 버전·구성·변수 이름 및 사용 여부 기록은 저장소 밖에 보관했다. 브라우저 편집기 제약으로 전체 소스를 내보내지 못했으며, 영구 삭제한 Worker는 제품 내에서 복구할 수 없다.
 
 
-## volt.it.kr 로 이전 — 2026-12-25 (20261225-04)
+## volt-fleet.com 으로 이전 — 2026-12-25 (20261225-04)
 
-volt.ceo 가 2026-12-23 에 만료돼 12월 25일부터 www.volt.ceo 와 images.volt.ceo 가 열리지 않는다. 대표 주소는 `www.volt.it.kr` 이다. 코드에서 주소를 적는 곳은 `functions/_shared/site-address.js` 하나다.
+volt.ceo 가 2026-12-23 에 만료돼 12월 25일부터 www.volt.ceo 와 images.volt.ceo 가 열리지 않는다. 대표 주소는 `www.volt-fleet.com` 이다. 코드에서 주소를 적는 곳은 `functions/_shared/site-address.js` 하나다.
 
 사이트 밖에서 할 일(순서대로):
 
-1. 가비아의 volt.it.kr 네임서버를 Cloudflare 의 volt.it.kr 화면(Overview)에 적힌 두 이름으로 바꾼다. 영역마다 이름이 다르다: volt.ceo 는 elisa · rob 이었고, 2026-12-25 에 밖에서 물었을 때 volt.it.kr 에 답한 것은 `cameron.ns.cloudflare.com` 과 `monika.ns.cloudflare.com` 이다. 화면의 이름이 이것과 다르면 화면을 따른다.
-2. 영역이 Active 가 되면 Pages 프로젝트 `volt-website` 의 Custom domains 에 `www.volt.it.kr` 과 `volt.it.kr` 이 모두 있는지 본다. DNS 기록만 있고 여기에 없으면 522 가 나온다.
-3. Discord 개발자 화면의 OAuth2 → Redirects 에 `https://www.volt.it.kr/auth/discord/callback` 을 더한다. 이것이 없으면 로그인만 되지 않는다.
+1. Pages 프로젝트 `volt-website` 가 있는 Cloudflare 계정에서 volt-fleet.com 을 산다(Domain Registration). 같은 계정에서 사면 네임서버를 따로 바꾸지 않는다. 자동 갱신을 켜 둔다.
+2. Pages 프로젝트 `volt-website` 의 Custom domains 에 `www.volt-fleet.com` 과 `volt-fleet.com` 을 더하고 둘 다 Active 가 되는지 본다. DNS 기록만 있고 여기에 없으면 522 가 나온다.
+3. Discord 개발자 화면의 OAuth2 → Redirects 에 `https://www.volt-fleet.com/auth/discord/callback` 을 더한다. 이것이 없으면 로그인만 되지 않는다.
 4. 새 영역의 설정을 위 '적용된 설정'과 같게 맞춘다: HTTPS 강제 연결, SSL Full (strict), 최소 TLS 1.2, 브라우저 캐시 TTL 은 기존 응답 헤더를 따름, Bot Fight Mode 와 Browser Integrity Check 켬.
 
 바꾸지 않아도 되는 것:
@@ -96,6 +96,7 @@ volt.ceo 가 2026-12-23 에 만료돼 12월 25일부터 www.volt.ceo 와 images.
 
 옛 주소:
 
-- www 없는 주소, volt.ceo, www.volt.ceo, volt-ceo.pages.dev 는 대표 주소의 같은 화면으로 넘긴다(308, 브라우저가 한 시간 기억). volt.ceo 를 갱신하면 Pages 의 Custom domains 에 남겨 둔 그 주소에서 넘어온다.
+- www 없는 주소, volt.it.kr, www.volt.it.kr, volt.ceo, www.volt.ceo, volt-ceo.pages.dev 는 대표 주소의 같은 화면으로 넘긴다(308, 브라우저가 한 시간 기억). volt.ceo 를 갱신하면 Pages 의 Custom domains 에 남겨 둔 그 주소에서 넘어온다.
+- volt.it.kr 은 2026-12-22 에 가비아에 등록했지만 네임서버가 elisa · rob 으로 잘못 적혀 연결되지 않았다. 바르게 하려면 cameron · monika(ns.cloudflare.com)로 바꾼다. 연결되면 대표 주소로 넘어온다.
 - 로그인 쿠키와 브라우저에 저장한 값은 주소마다 따로라 옮겨 오지 않는다. 계정에 저장한 것은 다시 로그인하면 나온다.
 - `data/external/uex/ship-market.json` 의 옛 주소는 수집할 때의 기록이라 다음 수집 때 바뀐다. 저장소 밖의 봇(VOLT Network Command)과 Cloudflare 분석이 옛 주소를 쓰는지는 따로 확인한다.

@@ -16,7 +16,7 @@ const small = '/assets/models/starmap/tex/ui_sm_stanton_2_crusader_512.webp';
 const large = '/assets/models/starmap/tex/ui_sm_stanton_2_crusader_1k.webp';
 const metadata = '/data/starmap/textures.json';
 const environment = () => ({ ...TEST_ENV, FLEET_TOOLS_REQUIRE_MEMBERSHIP: 'true', DB: createSqliteDb(), COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'false', DISCORD_ROLE_MAP: JSON.stringify({ [FLEET]: 'VOLT 함대원', [COMMUNITY]: '커뮤니티 멤버', admin: '대표이사' }) });
-async function invoke(env, path, cookie = '', method = 'GET', origin = 'https://www.volt.it.kr') {
+async function invoke(env, path, cookie = '', method = 'GET', origin = 'https://www.volt-fleet.com') {
   let calls = 0;
   const response = await onRequest({ env, request: new Request(origin + path, { method, headers: { Cookie: cookie } }), next: async () => {
     calls++; return new Response(method === 'HEAD' ? null : 'static', { headers: { 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept-Encoding' } });

@@ -9,7 +9,7 @@ const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), '
 
 test('static files name the same address as the server', () => {
   for (const file of ['index.html', 'guide/index.html', 'robots.txt', 'sitemap.xml', '.well-known/security.txt', 'js/main.js']) {
-    const named = new Set(read(file).match(/https?:\/\/[\w.-]*volt\.(?:ceo|it\.kr)/g));
+    const named = new Set(read(file).match(/https?:\/\/[\w.-]*volt(?:\.ceo|\.it\.kr|-fleet\.com)/g));
     assert.deepEqual([...named], [SITE_ORIGIN], file);
   }
 });
@@ -32,7 +32,7 @@ test('a page opened over http moves to the same page over https, only on the sit
 
 test('Discord sends visitors back to the current address even while the setting names one the site has left', () => {
   const back = (address) => discordRedirectUri({ DISCORD_REDIRECT_URI: `${address}/auth/discord/callback` });
-  for (const address of [SITE_ORIGIN, 'https://www.volt.ceo', 'https://volt.ceo', 'https://volt-ceo.pages.dev']) {
+  for (const address of [SITE_ORIGIN, 'https://www.volt.ceo', 'https://volt.ceo', 'https://www.volt.it.kr', 'https://volt-ceo.pages.dev']) {
     assert.equal(back(address), `${SITE_ORIGIN}/auth/discord/callback`);
   }
   assert.equal(back('http://localhost:8788'), 'http://localhost:8788/auth/discord/callback');

@@ -31,7 +31,7 @@ test('malformed or unsafe aliases do not authorize external upload URLs', () => 
 });
 
 const retired = `https://images.volt.ceo/${key}`;
-const current = `https://www.volt.it.kr/${key}`;
+const current = `https://www.volt-fleet.com/${key}`;
 
 test('uploads saved under the retired picture address are shown under the site itself', () => {
   assert.equal(currentPictureUrl(retired), current);
@@ -64,7 +64,7 @@ test('the picture address serves uploads from the gallery bucket and nothing els
   const stored = (name) => { asked.push(name); return name === key ? { size: 3, body: 'abc' } : null; };
   const bucket = { get: async (name) => stored(name), head: async (name) => stored(name) };
   const open = (name, method = 'GET', settings = { GALLERY_BUCKET: bucket }) => servePicture({
-    request: new Request(`https://www.volt.it.kr/gallery/${name}`, { method }), env: settings, params: { file: name }
+    request: new Request(`https://www.volt-fleet.com/gallery/${name}`, { method }), env: settings, params: { file: name }
   });
   const file = key.slice('gallery/'.length);
 

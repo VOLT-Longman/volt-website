@@ -138,7 +138,7 @@ test('storage scan protects history and deletion rechecks newly referenced candi
   // The admin UI previews candidates from this public URL.
   assert.equal(scanned.candidates[0].url, src);
   const noBase = await scan({ env: { ...env, R2_PUBLIC_BASE_URL: '' }, request: await request(undefined, 'GET', 'maintenance') });
-  assert.equal((await noBase.json()).candidates[0].url, `https://www.volt.it.kr/${key}`);
+  assert.equal((await noBase.json()).candidates[0].url, `https://www.volt-fleet.com/${key}`);
   env.DB.sqlite.prepare('INSERT INTO gallery_items(id,title,image_url,updated_at) VALUES(?,?,?,?)').run('g1', 'photo', src, 'v1');
   response = await maintain({ env, request: await request({ action: 'delete-uploads', keys: [key] }, 'POST', 'maintenance') });
   assert.equal((await response.json()).results[0].deleted, false);

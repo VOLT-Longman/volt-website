@@ -1,9 +1,9 @@
 (function initVoltTheme() {
   'use strict';
 
-  // 로그인과 자료 요청은 https 에서만 통한다. 'www.volt.it.kr' 처럼 이름만 적힌 링크는 http 로 열리므로 같은 화면을 https 로 다시 연다.
+  // 로그인과 자료 요청은 https 에서만 통한다. 'www.volt-fleet.com' 처럼 이름만 적힌 링크는 http 로 열리므로 같은 화면을 https 로 다시 연다.
   // 서버에서 돌려보내지 않는 이유: Cloudflare 의 SSL 설정에 따라 https 방문도 http 로 전달돼 끝없이 돌 수 있다. 여기서는 실제 주소를 본다.
-  if (window.location.protocol === 'http:' && window.location.hostname === 'www.volt.it.kr') {
+  if (window.location.protocol === 'http:' && window.location.hostname === 'www.volt-fleet.com') {
     window.location.replace(window.location.href.replace(/^http:/, 'https:'));
   }
 

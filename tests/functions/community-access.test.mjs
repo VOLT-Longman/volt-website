@@ -11,7 +11,7 @@ import { createSqliteDb } from './sqlite-d1.mjs';
 
 const paths = ['/data/loadout/items.json', '/data/loadout/ships/anvl_asgard.json', '/data/loadout/meta.json', '/data/canonical/manifest.json', '/data/canonical/ships.canonical.json', '/data/ship-market.js', '/data/ship-live-stats.js', '/api/uex/commodities', '/api/uex/loadout-prices?categories=radars', '/api/uex/commodities/1/prices', '/api/uex/location-prices'];
 const environment = () => ({ ...TEST_ENV, DB: createSqliteDb(), COMMUNITY_TOOLS_REQUIRE_MEMBERSHIP: 'true', DISCORD_COMMUNITY_ROLE_ID: 'community', DISCORD_ROLE_MAP: JSON.stringify({ community: '커뮤니티 멤버', visitor: '손님', admin: '대표이사' }) });
-const request = (path, cookie = '', method = 'GET') => new Request(`https://www.volt.it.kr${path}`, { method, headers: { Cookie: cookie } });
+const request = (path, cookie = '', method = 'GET') => new Request(`https://www.volt-fleet.com${path}`, { method, headers: { Cookie: cookie } });
 async function invoke(env, path, cookie = '', method = 'GET') {
   let calls = 0;
   const response = await onRequest({ env, request: request(path, cookie, method), next: async () => {

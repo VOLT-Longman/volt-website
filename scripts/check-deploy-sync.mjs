@@ -1,10 +1,10 @@
-// 배포 동기화 점검: 라이브(volt.it.kr)가 저장소 HEAD의 캐시 버전을 서빙하는지 확인한다.
+// 배포 동기화 점검: 라이브(volt-fleet.com)이 저장소 HEAD의 캐시 버전을 서빙하는지 확인한다.
 //
 // 왜 별도 스크립트인가: Cloudflare 봇 챌린지 때문에 CI/샌드박스에서는 라이브를 못 긁는다.
 // 라이브에 정상 접근 가능한 환경(운영자 PC 등)에서 한 줄로 실행해 동기화를 확인하는 용도다.
 //
 // 사용법:
-//   node scripts/check-deploy-sync.mjs                 # https://www.volt.it.kr 기준
+//   node scripts/check-deploy-sync.mjs                 # https://www.volt-fleet.com 기준
 //   node scripts/check-deploy-sync.mjs https://staging.example.com
 //
 // 종료 코드: 확인 성공 0 / 버전 불일치 또는 배포 대기 1 / 확인 불가·배포 실패 2.

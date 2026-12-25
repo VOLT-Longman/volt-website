@@ -51,12 +51,12 @@ Discord OAuth 로그인은 Cloudflare Pages Functions의 `/auth/discord/*` 엔�
 
 - `DISCORD_CLIENT_ID`: Discord Application Client ID
 - `DISCORD_CLIENT_SECRET`: Discord Application Client Secret. Secret 환경변수로 등록합니다.
-- `DISCORD_REDIRECT_URI`: 운영 기준 `https://www.volt.it.kr/auth/discord/callback`. 옛 주소(volt.ceo)로 남아 있어도 이 주소로 보낸다.
+- `DISCORD_REDIRECT_URI`: 운영 기준 `https://www.volt-fleet.com/auth/discord/callback`. 옛 주소(volt.ceo)로 남아 있어도 이 주소로 보낸다.
 - `DISCORD_GUILD_ID`: VOLT Discord 서버 ID
 - `DISCORD_ROLE_MAP`: Discord role ID를 한글 역할명으로 매핑한 JSON. 예: `{"123":"대표이사","456":"VOLT 함대원"}`
 - `DISCORD_SESSION_SECRET`: 사용자 세션 쿠키 서명용 긴 난수. ADMIN_SESSION_SECRET과 공유하지 않습니다.
 
-Discord Developer Portal의 OAuth2 Redirects에는 `https://www.volt.it.kr/auth/discord/callback`을 등록해야 합니다.
+Discord Developer Portal의 OAuth2 Redirects에는 `https://www.volt-fleet.com/auth/discord/callback`을 등록해야 합니다.
 
 ## 보안 운영 기준
 

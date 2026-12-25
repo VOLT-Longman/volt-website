@@ -11,10 +11,10 @@ import { ROSTER_SHIP_LIMIT, EVENT_SHIP_LIMIT } from '../../functions/_shared/fle
 import { createSqliteDb } from './sqlite-d1.mjs';
 import { TEST_ENV, jsonRequest, memberCookie } from './helpers.mjs';
 
-const ME = 'https://www.volt.it.kr/api/me/ships';
-const ROSTER = 'https://www.volt.it.kr/api/fleet/roster';
+const ME = 'https://www.volt-fleet.com/api/me/ships';
+const ROSTER = 'https://www.volt-fleet.com/api/fleet/roster';
 const EVENT = 'event-op-1';
-const EVENT_URL = `https://www.volt.it.kr/api/events/${EVENT}/ships`;
+const EVENT_URL = `https://www.volt-fleet.com/api/events/${EVENT}/ships`;
 const COMMUNITY = '1150059971887771718';
 const ALICE = { sub: 'member-alice', username: 'alice', display_name: '앨리스', roles: ['member', COMMUNITY] };
 const BOB = { sub: 'member-bob', username: 'bob', display_name: '밥', roles: ['member', COMMUNITY] };
@@ -250,11 +250,11 @@ test('작전 배치: 없는 일정·비공개 일정, 일정이 지워지면 배
   const env = freshEnv();
   const alice = await memberCookie(ALICE, env);
   await call(mine, env, send(ME, 'PUT', alice, { items: [{ ship: 'c2-hercules' }] }));
-  const missing = await call(eventShipsRoute, env, get('https://www.volt.it.kr/api/events/nope/ships'), { id: 'nope' });
+  const missing = await call(eventShipsRoute, env, get('https://www.volt-fleet.com/api/events/nope/ships'), { id: 'nope' });
   assert.equal(missing.status, 200);
   assert.equal(missing.data.found, false);
-  assert.equal((await eventShipsRoute({ env, request: send('https://www.volt.it.kr/api/events/event-draft/ships', 'PUT', alice, { items: [{ ship: 'c2-hercules' }] }), params: { id: 'event-draft' } })).status, 404);
-  assert.equal((await eventShipsRoute({ env, request: get('https://www.volt.it.kr/api/events/x/ships'), params: { id: 'a/b' } })).status, 404);
+  assert.equal((await eventShipsRoute({ env, request: send('https://www.volt-fleet.com/api/events/event-draft/ships', 'PUT', alice, { items: [{ ship: 'c2-hercules' }] }), params: { id: 'event-draft' } })).status, 404);
+  assert.equal((await eventShipsRoute({ env, request: get('https://www.volt-fleet.com/api/events/x/ships'), params: { id: 'a/b' } })).status, 404);
   await call(eventShipsRoute, env, send(EVENT_URL, 'PUT', alice, { items: [{ ship: 'c2-hercules' }] }), { id: EVENT });
   env.DB.sqlite.prepare('DELETE FROM events WHERE id = ?').run(EVENT);
   assert.equal((await env.DB.prepare('SELECT count(*) AS n FROM event_ship_assignments').first()).n, 0);

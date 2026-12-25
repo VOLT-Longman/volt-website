@@ -1,6 +1,6 @@
 /** Mobile lab measurement; not a field Core Web Vitals or Lighthouse score. */
 import { chromium } from '@playwright/test';
-const target = process.argv[2] || 'https://www.volt.it.kr/';
+const target = process.argv[2] || 'https://www.volt-fleet.com/';
 const browser = await chromium.launch();
 const runs = [];
 try {

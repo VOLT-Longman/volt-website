@@ -11,7 +11,7 @@ import { onRequestGet as oauthStart } from '../../functions/auth/discord/login.j
 import { onRequestGet as oauthCallback } from '../../functions/auth/discord/callback.js';
 
 // The settings below still name the address the site has left (discordRedirectUri).
-const RETURN_ADDRESS = 'https://www.volt.it.kr/auth/discord/callback';
+const RETURN_ADDRESS = 'https://www.volt-fleet.com/auth/discord/callback';
 
 function environment() {
   return { ...TEST_ENV, DB: createSqliteDb(), ADMIN_DISCORD_ROLES: '["대표이사","운영진"]', DISCORD_ROLE_MAP: '{"ceo":"대표이사","executive":"운영진","auditor":"감찰","member":"VOLT 함대원"}' };

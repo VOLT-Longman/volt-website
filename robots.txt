@@ -2,4 +2,4 @@ User-agent: *
 Disallow: /admin/
 Disallow: /api/
 Allow: /
-Sitemap: https://www.volt.it.kr/sitemap.xml
+Sitemap: https://www.volt-fleet.com/sitemap.xml

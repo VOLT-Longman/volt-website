@@ -12,10 +12,10 @@ async function invoke(host, path = '/', method = 'GET', env = {}) {
 test('Production Pages, legacy domains and new apex redirect before serving static, API and auth paths', async () => {
   for (const path of ['/', '/css/styles.css?v=1', '/api/health?next=%2Floadout&a=1&a=2', '/auth/discord/callback?code=sample', '/data/%6coadout/items.json']) {
     for (const method of ['GET', 'HEAD', 'POST']) {
-      for (const host of ['volt-ceo.pages.dev', 'volt.ceo', 'www.volt.ceo', 'volt.it.kr']) {
+      for (const host of ['volt-ceo.pages.dev', 'volt.ceo', 'www.volt.ceo', 'volt-fleet.com', 'www.volt.it.kr', 'volt.it.kr']) {
         const { response, calls } = await invoke(host, path, method);
         assert.equal(response.status, 308);
-        assert.equal(response.headers.get('Location'), `https://www.volt.it.kr${path}`);
+        assert.equal(response.headers.get('Location'), `https://www.volt-fleet.com${path}`);
         // Without a limit a browser would keep the forwarding for good.
         assert.equal(response.headers.get('Cache-Control'), 'public, max-age=3600');
         assert.equal(calls, 0);
@@ -44,7 +44,7 @@ test('Preview deployments retain responses and add noindex, including protected 
 });
 
 test('Public domain, local testing and unrelated hosts keep their existing routing', async () => {
-  for (const host of ['www.volt.it.kr', 'localhost:8793', 'volt-ceo.pages.dev.example.com', 'unrelated.pages.dev']) {
+  for (const host of ['www.volt-fleet.com', 'localhost:8793', 'volt-ceo.pages.dev.example.com', 'unrelated.pages.dev']) {
     const { response, calls } = await invoke(host);
     assert.equal(response.status, 200); assert.equal(calls, 1);
     assert.equal(response.headers.get('Location'), null);

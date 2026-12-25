@@ -15,7 +15,7 @@ import { onRequestGet as authMe } from '../../functions/auth/me.js';
 import { TEST_ENV, adminCookie, jsonRequest, memberCookie } from './helpers.mjs';
 import { createSqliteDb } from './sqlite-d1.mjs';
 
-async function viaMiddleware(path, { method = 'GET', headers = {}, env = {}, next, host = 'www.volt.it.kr' } = {}) {
+async function viaMiddleware(path, { method = 'GET', headers = {}, env = {}, next, host = 'www.volt-fleet.com' } = {}) {
   let calls = 0;
   const response = await middleware({
     request: new Request(`https://${host}${path}`, { method, headers }), env,
@@ -87,7 +87,7 @@ test('미들웨어: 페이지·정적 파일 처리 중 예외는 캐시되지 �
   let next = 0;
   const env = { DISCORD_SESSION_SECRET: 'x', DB: { prepare() { throw new Error('D1 unavailable'); } } };
   const cookie = await memberCookie({ sub: 'u1', roles: [] }, { ...TEST_ENV, DB: createSqliteDb() });
-  const gated = await middleware({ request: new Request('https://www.volt.it.kr/data/ai/names.json', { headers: { Cookie: cookie } }), env, next: async () => { next++; return new Response('secret index'); } });
+  const gated = await middleware({ request: new Request('https://www.volt-fleet.com/data/ai/names.json', { headers: { Cookie: cookie } }), env, next: async () => { next++; return new Response('secret index'); } });
   assert.notEqual(gated.status, 200);
   assert.equal(next, 0);
   assert.doesNotMatch(await gated.text(), /secret index/);
@@ -101,7 +101,7 @@ test('미들웨어: 문자열·객체처럼 Error 가 아닌 값이 던져져도
   assert.equal(entry.name, 'string');
   assert.equal(entry.message, 'plain string failure');
   assert.equal(entry.stack, '');
-  const long = failureLogEntry(new Request(`https://www.volt.it.kr/${'a'.repeat(500)}?q=1`), new Error('m'.repeat(1000)));
+  const long = failureLogEntry(new Request(`https://www.volt-fleet.com/${'a'.repeat(500)}?q=1`), new Error('m'.repeat(1000)));
   assert.equal(long.route.length, 200);
   assert.equal(long.message.length, 300);
   assert.ok(long.stack.length <= 1200);
@@ -193,7 +193,7 @@ test('로그아웃: POST 는 세션을 끝내고 쿠키 두 이름을 모두 지
     const cookie = await memberCookie(MEMBER, env);
     assert.match(cookie, /^__Host-volt_user_session=/);
     assert.equal(await sessionCount(env), 1);
-    const response = await handler({ request: new Request('https://www.volt.it.kr/auth/logout', { method: name, headers: { Cookie: cookie } }), env });
+    const response = await handler({ request: new Request('https://www.volt-fleet.com/auth/logout', { method: name, headers: { Cookie: cookie } }), env });
     if (name === 'POST') {
       assert.equal(response.status, 200);
       assert.deepEqual(await response.json(), { ok: true });
@@ -208,16 +208,16 @@ test('로그아웃: POST 는 세션을 끝내고 쿠키 두 이름을 모두 지
     ], name);
     assert.equal(await sessionCount(env), 0, name);
     // 복사해 둔 쿠키로는 다시 로그인 상태가 되지 않는다.
-    assert.equal(await readUserSession(new Request('https://www.volt.it.kr/auth/me', { headers: { Cookie: cookie } }), env), null);
+    assert.equal(await readUserSession(new Request('https://www.volt-fleet.com/auth/me', { headers: { Cookie: cookie } }), env), null);
   }
   // 쿠키가 없거나 변조돼도 오류 없이 끝난다.
   const env = sessionEnv();
-  assert.equal((await logoutPost({ request: new Request('https://www.volt.it.kr/auth/logout', { method: 'POST' }), env })).status, 200);
-  assert.equal((await logoutPost({ request: new Request('https://www.volt.it.kr/auth/logout', { method: 'POST', headers: { Cookie: '__Host-volt_user_session=a.b; volt_user_session=zzz' } }), env })).status, 200);
+  assert.equal((await logoutPost({ request: new Request('https://www.volt-fleet.com/auth/logout', { method: 'POST' }), env })).status, 200);
+  assert.equal((await logoutPost({ request: new Request('https://www.volt-fleet.com/auth/logout', { method: 'POST', headers: { Cookie: '__Host-volt_user_session=a.b; volt_user_session=zzz' } }), env })).status, 200);
   // 세션 저장소가 응답하지 않으면 POST 는 503 으로 알린다(쿠키를 지우지 않는다).
   const broken = { ...TEST_ENV, DB: { prepare() { throw new Error('D1 unavailable'); } } };
   const cookie = await memberCookie(MEMBER, sessionEnv());
-  const failed = await logoutPost({ request: new Request('https://www.volt.it.kr/auth/logout', { method: 'POST', headers: { Cookie: cookie } }), env: broken });
+  const failed = await logoutPost({ request: new Request('https://www.volt-fleet.com/auth/logout', { method: 'POST', headers: { Cookie: cookie } }), env: broken });
   assert.equal(failed.status, 503);
   assert.equal(failed.headers.get('Set-Cookie'), null);
 });
@@ -229,14 +229,14 @@ test('로그아웃 POST: 다른 사이트에서 보낸 요청은 핸들러에 �
     assert.equal(calls, 0);
     assert.equal(response.headers.get('Set-Cookie'), null);
   }
-  for (const headers of [{ Origin: 'https://www.volt.it.kr', 'Sec-Fetch-Site': 'same-origin' }, {}]) {
+  for (const headers of [{ Origin: 'https://www.volt-fleet.com', 'Sec-Fetch-Site': 'same-origin' }, {}]) {
     assert.equal((await viaMiddleware('/auth/logout', { method: 'POST', headers })).calls, 1, JSON.stringify(headers));
   }
 });
 
 test('세션 쿠키 전환: 새 로그인은 __Host- 이름으로 발급하고, 이전 이름의 쿠키도 만료까지 그대로 인정한다', async () => {
   const env = { ...sessionEnv(), ADMIN_DISCORD_ROLES: '["운영진"]', DISCORD_ROLE_MAP: '{"staff":"운영진","member":"member"}' };
-  const me = async (cookie) => (await authMe({ request: new Request('https://www.volt.it.kr/auth/me', { headers: cookie ? { Cookie: cookie } : {} }), env })).json();
+  const me = async (cookie) => (await authMe({ request: new Request('https://www.volt-fleet.com/auth/me', { headers: cookie ? { Cookie: cookie } : {} }), env })).json();
 
   // 회원 세션
   const current = await memberCookie({ ...MEMBER, roles: ['staff'] }, env);
@@ -250,17 +250,17 @@ test('세션 쿠키 전환: 새 로그인은 __Host- 이름으로 발급하고, 
   assert.equal((await me(`${legacy}; __Host-volt_user_session=forged.value`)).logged_in, false);
   assert.equal((await me(`volt_user_session=forged.value; ${current}`)).logged_in, true);
   // 이전 이름 쿠키만 가진 운영진도 CMS Discord 로그인을 그대로 쓸 수 있다.
-  const viaLegacy = await discordAdminLogin({ request: jsonRequest('https://www.volt.it.kr/api/admin/discord-login', { cookie: legacy }), env });
+  const viaLegacy = await discordAdminLogin({ request: jsonRequest('https://www.volt-fleet.com/api/admin/discord-login', { cookie: legacy }), env });
   assert.equal(viaLegacy.status, 200);
   assert.match(viaLegacy.headers.get('Set-Cookie'), /^__Host-volt_admin_session=discord:[0-9a-f-]{36}\./);
-  assert.equal((await discordAdminLogin({ request: jsonRequest('https://www.volt.it.kr/api/admin/discord-login'), env })).status, 401);
+  assert.equal((await discordAdminLogin({ request: jsonRequest('https://www.volt-fleet.com/api/admin/discord-login'), env })).status, 401);
 
   // 관리자 세션
   const admin = await adminCookie(env);
   assert.match(admin, /^__Host-volt_admin_session=admin\./);
   const adminValue = admin.slice(admin.indexOf('=') + 1);
   const legacyAdmin = `volt_admin_session=${adminValue}`;
-  const adminRequest = (cookie) => new Request('https://www.volt.it.kr/api/admin/session', { headers: { Cookie: cookie } });
+  const adminRequest = (cookie) => new Request('https://www.volt-fleet.com/api/admin/session', { headers: { Cookie: cookie } });
   assert.equal(await isAuthenticated(adminRequest(admin), env), true);
   assert.equal((await getAdminIdentity(adminRequest(legacyAdmin), env)).method, 'password');
   assert.equal(await isAuthenticated(adminRequest(`${legacyAdmin}; __Host-volt_admin_session=admin.9999999999.forged`), env), false);
@@ -269,7 +269,7 @@ test('세션 쿠키 전환: 새 로그인은 __Host- 이름으로 발급하고, 
   // 관리자 로그아웃: 두 이름을 모두 지우고, 함께 남아 있던 두 세션을 모두 폐기한다.
   const second = await adminCookie(env);
   const legacySecond = `volt_admin_session=${second.slice(second.indexOf('=') + 1)}`;
-  const out = await adminLogout({ request: jsonRequest('https://www.volt.it.kr/api/admin/logout', { cookie: `${admin}; ${legacySecond}` }), env });
+  const out = await adminLogout({ request: jsonRequest('https://www.volt-fleet.com/api/admin/logout', { cookie: `${admin}; ${legacySecond}` }), env });
   assert.equal(out.status, 200);
   assert.deepEqual(out.headers.getSetCookie(), [
     '__Host-volt_admin_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax',
@@ -283,7 +283,7 @@ test('세션 쿠키 전환: 새 로그인은 __Host- 이름으로 발급하고, 
   const other = await memberCookie({ ...MEMBER, sub: 'discord-78' }, env);
   const legacyOther = `volt_user_session=${other.slice(other.indexOf('=') + 1)}`;
   assert.equal(await sessionCount(env), 2);
-  await logoutPost({ request: new Request('https://www.volt.it.kr/auth/logout', { method: 'POST', headers: { Cookie: `${current}; ${legacyOther}` } }), env });
+  await logoutPost({ request: new Request('https://www.volt-fleet.com/auth/logout', { method: 'POST', headers: { Cookie: `${current}; ${legacyOther}` } }), env });
   assert.equal(await sessionCount(env), 0);
   assert.equal((await me(legacyOther)).logged_in, false);
 });
@@ -297,7 +297,7 @@ test('security.txt: 필수 항목이 있고, 연락처는 사이트가 이미 �
   assert.match(fields.Contact, /^https:\/\/discord\.gg\/[\w-]+$/);
   assert.match(fields.Expires, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
   assert.ok(Number.isFinite(Date.parse(fields.Expires)));
-  assert.equal(fields.Canonical, 'https://www.volt.it.kr/.well-known/security.txt');
+  assert.equal(fields.Canonical, 'https://www.volt-fleet.com/.well-known/security.txt');
   // 미들웨어는 이 경로를 막지 않고 정적 파일 그대로 내보낸다(게이트·헤더 추가 없음).
   const file = new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const served = await viaMiddleware('/.well-known/security.txt', { next: () => file });
