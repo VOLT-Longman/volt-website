@@ -1,5 +1,5 @@
 import { constantTimeEqual, hmac, parseCookies } from './auth.js';
-import { readUserSession, readLinkedSessionRoles } from './discord-auth.js';
+import { readUserSession, readLinkedSessionRoles, clearInactiveUserSessionCookies } from './discord-auth.js';
 import { securityDb } from './security-store.js';
 import { SITE_ORIGIN } from './site-address.js';
 
@@ -99,6 +99,27 @@ export async function readLink(db, token, now = Date.now()) {
 export async function deleteLink(db, token) {
   if (opaque(token)) await db.prepare('DELETE FROM portal_sso_links WHERE token_hash=?').bind(await digest(token)).run();
 }
+// The verified opaque link identifies one official-site session. Revoke that session only,
+// not all sessions for the user. Atomic D1 batch also discards all of its portal grants/links.
+export async function revokeLinkedSession(db, token) {
+  const link = await readLink(db, token);
+  if (!link) return false;
+  const sid = link.session_id, sub = link.user_sub;
+  await db.batch([
+    db.prepare('DELETE FROM security_sessions WHERE id=? AND user_sub=?').bind(sid, sub),
+    db.prepare('DELETE FROM portal_sso_codes WHERE session_id=? AND user_sub=?').bind(sid, sub),
+    db.prepare('DELETE FROM portal_sso_links WHERE session_id=? AND user_sub=?').bind(sid, sub)
+  ]);
+  return true;
+}
+// No state-changing logout in GET: the POST above already revoked the exact linked session.
+// The browser visit merely clears its invalid cookies and returns to the fixed portal.
+export async function completePortalLogout(request, env) {
+  if (!canonical(request) || !portalEnabled(env)) return createPortalResponse({error:'unavailable'},503);
+  try {
+    return redirect(PORTAL + '/', await clearInactiveUserSessionCookies(request, env));
+  } catch { return createPortalResponse({error:'temporarily_unavailable'},503); }
+}
 function allowed(access) { return access.ops === true || access.hr === true; }
 function canonical(request) { return new URL(request.url).origin === SITE_ORIGIN; }
 export async function startPortal(request, env) {
@@ -137,7 +158,15 @@ export async function handlePortalApi(request, env, operation) {
       if (!roles || !allowed(access)) return createPortalResponse({ error:'forbidden' },403);
       return createPortalResponse({ token: await issueLink(db, grant), expiresIn: TTL/1000, access });
     }
-    if (operation === 'revoke') { await deleteLink(db, body.token); return createPortalResponse({ ok:true }); }
+    if (operation === 'revoke') {
+      if (body.scope === 'linked_session') {
+        if (!await revokeLinkedSession(db, body.token)) return createPortalResponse({error:'unauthorized'},401);
+        return createPortalResponse({ok:true,linkedSessionRevoked:true});
+      }
+      if (body.scope !== undefined) return createPortalResponse({error:'invalid_request'},400);
+      await deleteLink(db, body.token);
+      return createPortalResponse({ok:true});
+    }
     if (operation !== 'session') return createPortalResponse({error:'not_found'},404);
     const link = await readLink(db, body.token);
     if (!link) return createPortalResponse({error:'unauthorized'},401);

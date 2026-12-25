@@ -39,3 +39,36 @@ test('integration: existing Discord browser session, code exchange, role revocat
  await revokeUserSession(authenticated,serverEnv);
  assert.equal((await api('session',{token:data.token})).status,403);
 });
+
+test('unified logout revokes only linked source session and all its portal links; completion clears inactive cookies only',async()=>{
+ const {createSqliteDb}=await import('./sqlite-d1.mjs');
+ const {TEST_ENV,memberCookie}=await import('./helpers.mjs');
+ const {readUserSession}=await import('../../functions/_shared/discord-auth.js');
+ const {completePortalLogout}=await import('../../functions/_shared/portal-sso.js');
+ const serverEnv={...TEST_ENV,...env,DB:createSqliteDb(),DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops'})};
+ const user={sub:'portal-logout-test',username:'test',display_name:'Test',roles:[env.VOLT_PORTAL_OPS_ROLE_IDS]};
+ const c1=await memberCookie(user,serverEnv), c2=await memberCookie(user,serverEnv);
+ const browserReq=cookie=>new Request('https://www.volt-fleet.com/auth/portal/signed-out',{headers:{Cookie:cookie,'Sec-Fetch-Site':'cross-site'}});
+ const s1=await readUserSession(browserReq(c1),serverEnv),s2=await readUserSession(browserReq(c2),serverEnv);
+ assert.notEqual(s1.sid,s2.sid);
+ // Create portal tables through the protected API using an invalid grant.
+ const api=(op,body)=>handlePortalApi(new Request('https://www.volt-fleet.com/api/portal/'+op,{method:'POST',headers:{Authorization:'Bearer '+env.VOLT_PORTAL_SSO_SECRET,'Content-Type':'application/json'},body:JSON.stringify(body)}),serverEnv,op);
+ await api('exchange',{code:'a'.repeat(43),verifier:'b'.repeat(43)});
+ const linked=await issueLink(serverEnv.DB,{session_id:s1.sid,user_sub:s1.sub});
+ const anotherLinked=await issueLink(serverEnv.DB,{session_id:s1.sid,user_sub:s1.sub});
+ const other=await issueLink(serverEnv.DB,{session_id:s2.sid,user_sub:s2.sub});
+ const activeCleanup=await completePortalLogout(browserReq(c1),serverEnv);
+ assert.equal(activeCleanup.status,303);assert.equal(activeCleanup.headers.get('set-cookie'),null);
+ assert.equal((await readUserSession(browserReq(c1),serverEnv)).sid,s1.sid);
+ const rejected=await api('revoke',{token:'b'.repeat(43),scope:'linked_session'});assert.equal(rejected.status,401);
+ const wrongScope=await api('revoke',{token:linked,scope:'all_users'});assert.equal(wrongScope.status,400);
+ const revoked=await api('revoke',{token:linked,scope:'linked_session'});assert.equal(revoked.status,200);assert.equal((await revoked.json()).linkedSessionRevoked,true);
+ assert.equal(await readUserSession(browserReq(c1),serverEnv),null);
+ assert.equal(await readLink(serverEnv.DB,anotherLinked),null);
+ assert.equal((await readUserSession(browserReq(c2),serverEnv)).sid,s2.sid);
+ assert.equal((await readLink(serverEnv.DB,other)).session_id,s2.sid);
+ const cleared=await completePortalLogout(browserReq(c1),serverEnv);assert.equal(cleared.headers.get('location'),'https://volt.it.kr/');assert.match(cleared.headers.get('set-cookie'),/Max-Age=0/);
+ const otherCleanup=await completePortalLogout(browserReq(c2),serverEnv);assert.equal(otherCleanup.headers.get('set-cookie'),null);
+ assert.equal((await readUserSession(browserReq(c2),serverEnv)).sid,s2.sid);
+ const replay=await api('revoke',{token:linked,scope:'linked_session'});assert.equal(replay.status,401);
+});

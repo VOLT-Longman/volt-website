@@ -272,6 +272,28 @@ export function clearUserSessionCookies() {
   return [createCookie(USER_SESSION_COOKIE, '', 0), createCookie(LEGACY_USER_SESSION_COOKIE, '', 0)];
 }
 
+// A cross-site completion navigation may clear only invalid, expired, or already-revoked
+// cookies. It never revokes a live session and must not clear a different active sign-in.
+export async function clearInactiveUserSessionCookies(request, env) {
+  const cookies = parseCookies(request);
+  const cleared = [];
+  for (const name of [USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE]) {
+    const value = cookies[name];
+    if (!value) continue;
+    const [payload, signature, ...rest] = value.split('.');
+    let session = null;
+    if (payload && signature && !rest.length && constantTimeEqual(signature, await hmac(payload, getSecretOrThrow(env, 'DISCORD_SESSION_SECRET')))) {
+      try { session = decodePayload(payload); } catch (_error) { /* Invalid cookie. */ }
+    }
+    if (session?.sid && session?.sub && Number(session.exp) >= Math.floor(Date.now() / 1000)) {
+      const row = await (await securityDb(env)).prepare('SELECT id FROM security_sessions WHERE id = ? AND user_sub = ? AND expires_at > ?')
+        .bind(session.sid, session.sub, Date.now()).first();
+      if (row) continue;
+    }
+    cleared.push(createCookie(name, '', 0));
+  }
+  return cleared;
+}
 export function mapRoles(roleIds, env) {
   const roleMap = JSON.parse(getSecretOrThrow(env, 'DISCORD_ROLE_MAP'));
   return (Array.isArray(roleIds) ? roleIds : []).map((roleId) => roleMap[String(roleId)]).filter(Boolean);
