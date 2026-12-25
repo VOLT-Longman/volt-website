@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_ORIGIN } from '../functions/_shared/site-address.js';
 import { checkPagesDeployment } from './check-pages-deployment.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,7 +38,7 @@ function looksLikeBotChallenge(html) {
   return /Just a moment|cf-mitigated|challenges\.cloudflare\.com/i.test(html);
 }
 
-export async function checkDeploySync({ targetBase = 'https://www.volt.it.kr', pagesSha, fetchImpl = fetch } = {}) {
+export async function checkDeploySync({ targetBase = SITE_ORIGIN, pagesSha, fetchImpl = fetch } = {}) {
   const repoVersion = readRepoVersion();
   console.log(`저장소 기준(sw.js CACHE_VERSION): ${repoVersion}`);
   console.log(`라이브 대상: ${targetBase}/`);
@@ -57,7 +58,7 @@ export async function checkDeploySync({ targetBase = 'https://www.volt.it.kr', p
     return 2;
   }
 
-  if (targetBase === 'https://www.volt.it.kr' && pagesSha
+  if (targetBase === SITE_ORIGIN && pagesSha
       && !res.redirected && res.status === 403 && res.headers.get('cf-mitigated') === 'challenge') {
     if (await checkPagesDeployment(pagesSha, fetchImpl)) {
       console.log(`::warning::Cloudflare가 운영 배포를 확인했습니다 (${pagesSha}). 봇 차단으로 운영 주소의 HTML 버전은 직접 확인하지 못했습니다.`);
@@ -91,7 +92,7 @@ export async function checkDeploySync({ targetBase = 'https://www.volt.it.kr', p
     // 같은 ?v= 는 "이 커밋이 배포됐다"는 증거가 아니다: 캐시 버전을 올리지 않은 커밋이면
     // 이전 배포도 같은 값을 보여 준다(Pages 빌드가 실패·시간 초과해도 녹색이 됨).
     // 배포 검증(VOLT_VERIFY_PAGES_SHA)에서는 운영 빌드가 알려 주는 커밋까지 정확히 대조한다.
-    const verifyCommit = targetBase === 'https://www.volt.it.kr' && Boolean(pagesSha);
+    const verifyCommit = targetBase === SITE_ORIGIN && Boolean(pagesSha);
     if (verifyCommit && !(await checkPagesDeployment(pagesSha, fetchImpl))) {
       console.log(`캐시 버전(${repoVersion})은 같지만 운영 배포 커밋(X-VOLT-Production-Commit)이 아직 ${pagesSha} 가 아닙니다. 배포를 기다립니다.`);
       return 1;

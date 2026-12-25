@@ -3,6 +3,7 @@ import { constantTimeEqual, hmac, parseCookies, readPrefixedCookie } from './aut
 import { communityAccess } from './community-access.js';
 import { fleetAccess } from './fleet-access.js';
 import { recordMembership } from './member-lapses.js';
+import { MOVED_HOSTS, SITE_HOST } from './site-address.js';
 
 // __Host- 접두사: 같은 도메인의 다른 호스트나 평문 HTTP 가 이 쿠키를 심어 넣을 수 없다(auth.js 참고).
 const USER_SESSION_COOKIE = '__Host-volt_user_session';
@@ -41,6 +42,14 @@ export function getSecretOrThrow(env, key) {
   const secret = String(env[key] || '').trim();
   if (!secret) throw new Error(`Server misconfigured: ${key}`);
   return secret;
+}
+
+// Where Discord sends the visitor back to. The setting may still name an address the site has left;
+// a sign-in that returned there would never finish. Discord accepts only return addresses listed in its app settings.
+export function discordRedirectUri(env) {
+  const url = new URL(getSecretOrThrow(env, 'DISCORD_REDIRECT_URI'));
+  if (MOVED_HOSTS.has(url.hostname)) url.hostname = SITE_HOST;
+  return url.href;
 }
 
 export function createOAuthStateCookie(state) {

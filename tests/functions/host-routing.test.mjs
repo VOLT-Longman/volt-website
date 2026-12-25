@@ -16,10 +16,14 @@ test('Production Pages, legacy domains and new apex redirect before serving stat
         const { response, calls } = await invoke(host, path, method);
         assert.equal(response.status, 308);
         assert.equal(response.headers.get('Location'), `https://www.volt.it.kr${path}`);
+        // Without a limit a browser would keep the forwarding for good.
+        assert.equal(response.headers.get('Cache-Control'), 'public, max-age=3600');
         assert.equal(calls, 0);
       }
     }
   }
+  const release = (await invoke('volt-ceo.pages.dev', '/.well-known/volt-release', 'HEAD')).response;
+  assert.equal(release.headers.get('Cache-Control'), 'no-store');
 });
 
 test('Preview deployments retain responses and add noindex, including protected and invalid paths', async () => {

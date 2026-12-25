@@ -10,6 +10,9 @@ import { onRequestPost as logout } from '../../functions/api/admin/logout.js';
 import { onRequestGet as oauthStart } from '../../functions/auth/discord/login.js';
 import { onRequestGet as oauthCallback } from '../../functions/auth/discord/callback.js';
 
+// The settings below still name the address the site has left (discordRedirectUri).
+const RETURN_ADDRESS = 'https://www.volt.it.kr/auth/discord/callback';
+
 function environment() {
   return { ...TEST_ENV, DB: createSqliteDb(), ADMIN_DISCORD_ROLES: '["대표이사","운영진"]', DISCORD_ROLE_MAP: '{"ceo":"대표이사","executive":"운영진","auditor":"감찰","member":"VOLT 함대원"}' };
 }
@@ -120,6 +123,7 @@ test('OAuth return destination is restricted to CMS and cannot redirect to arbit
     const cookie = response.headers.getSetCookie().map((value) => value.split(';')[0]).join('; ');
     assert.equal(readOAuthReturnPath(requestFor(cookie)), returnTo === '/admin/' ? '/admin/?discord=1' : '/');
     assert.match(new URL(response.headers.get('Location')).searchParams.get('scope'), /identify guilds.members.read/);
+    assert.equal(new URL(response.headers.get('Location')).searchParams.get('redirect_uri'), RETURN_ADDRESS);
   }
 });
 
@@ -128,8 +132,12 @@ test('a valid OAuth callback returns to CMS, clears transient cookies and create
   Object.assign(env, { DISCORD_CLIENT_ID: 'client', DISCORD_CLIENT_SECRET: 'secret', DISCORD_REDIRECT_URI: 'https://www.volt.ceo/auth/discord/callback' });
   const original = globalThis.fetch;
   t.after(() => { globalThis.fetch = original; });
-  globalThis.fetch = async url => {
-    if (String(url).endsWith('/oauth2/token')) return Response.json({ access_token: 'private-token', expires_in: 3600 });
+  globalThis.fetch = async (url, options) => {
+    if (String(url).endsWith('/oauth2/token')) {
+      // Discord refuses the code unless this is the address the sign-in started with.
+      assert.equal(options.body.get('redirect_uri'), RETURN_ADDRESS);
+      return Response.json({ access_token: 'private-token', expires_in: 3600 });
+    }
     if (String(url).endsWith('/member')) return Response.json({ roles: ['ceo'], nick: 'CEO' });
     return Response.json({ id: 'user-oauth', username: 'CEO' });
   };

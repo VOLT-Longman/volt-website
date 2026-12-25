@@ -3,6 +3,7 @@ import { timeoutSignal } from '../../_shared/http.js';
 import {
   clearOAuthStateCookie,
   createUserSession,
+  discordRedirectUri,
   getSecretOrThrow,
   mapRoles,
   readOAuthState
@@ -44,7 +45,7 @@ async function exchangeCodeForToken(env, code) {
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
     code,
-    redirect_uri: getSecretOrThrow(env, 'DISCORD_REDIRECT_URI'),
+    redirect_uri: discordRedirectUri(env),
     client_id: getSecretOrThrow(env, 'DISCORD_CLIENT_ID'),
     client_secret: getSecretOrThrow(env, 'DISCORD_CLIENT_SECRET')
   });

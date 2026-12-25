@@ -13,7 +13,7 @@
     let currentLang, escapeHtml, i18nT, tx, getCargoValue,
         parseLargestNumber, parseSmallestNumber, getShipDisplayName, getShipSecondaryName,
         getShipManufacturers, getVisibleShips, shipManufacturerLabel,
-        isPlannerEligibleShip, useShipInPlanner, isInHangar, toggleHangar,
+        isPlannerEligibleShip, useShipInPlanner, isInHangar, setInHangar,
         observeNewReveals, openModal, showToast, trackEvent, shipState, getShipById,
         RSI_SHIP_MATRIX_URL, ensureShipLiveData, ensureCanonicalShips;
 
@@ -22,7 +22,7 @@
             currentLang, escapeHtml, i18nT, tx, getCargoValue,
             parseLargestNumber, parseSmallestNumber, getShipDisplayName, getShipSecondaryName,
             getShipManufacturers, getVisibleShips, shipManufacturerLabel,
-            isPlannerEligibleShip, useShipInPlanner, isInHangar, toggleHangar,
+            isPlannerEligibleShip, useShipInPlanner, isInHangar, setInHangar,
             observeNewReveals, openModal, showToast, trackEvent, shipState, getShipById,
             RSI_SHIP_MATRIX_URL, ensureShipLiveData, ensureCanonicalShips,
         } = deps || {});
@@ -1335,7 +1335,9 @@
         const shipId = button.getAttribute('data-hangar-ship-id');
         const ship = getShipById(shipId);
         if (!ship) return;
-        const owned = toggleHangar(shipId);
+        // 단추에 보이는 대로 한다: 저장한 목록이 늦게 도착하면 '격납고에 추가'가 보이는 함선이 이미 목록에 있을 수 있다.
+        const owned = !button.classList.contains('owned');
+        setInHangar(shipId, owned);
         document.querySelectorAll(`[data-hangar-ship-id="${CSS.escape(shipId)}"]`).forEach((item) => {
             item.classList.toggle('owned', owned);
             const label = item.classList.contains('modal-hangar-btn');

@@ -77,14 +77,25 @@ CMS 이미지 변환은 `blob:` 이미지 URL 대신 `createImageBitmap`으로 �
 - 삭제 전 버전·구성·변수 이름 및 사용 여부 기록은 저장소 밖에 보관했다. 브라우저 편집기 제약으로 전체 소스를 내보내지 못했으며, 영구 삭제한 Worker는 제품 내에서 복구할 수 없다.
 
 
-## volt.it.kr 전환 준비 (미배포)
+## volt.it.kr 로 이전 — 2026-12-25 (20261225-04)
 
-- 신규 zone의 Overview에서 할당된 두 NS를 확인한다. 가비아의 volt.it.kr 네임서버에 정확히 등록하고 Active 및 공개 NS/A/HTTPS 응답을 확인한다. 기존 volt.ceo의 NS와 동일하다고 가정하지 않는다.
-- 기존 Pages 프로젝트 volt-website(volt-ceo.pages.dev) Custom Domains에 www.volt.it.kr과 volt.it.kr을 추가한다. 신규 주소의 인증서·공개 접근을 확인한 뒤 운영 전환한다.
-- Discord 개발자 포털에 https://www.volt.it.kr/auth/discord/callback을 추가하고 Pages Production DISCORD_REDIRECT_URI를 같은 주소로 변경한다. 기존 로그인 쿠키는 이전되지 않는다. 홈페이지 Discord 인증만 다시 실행한다.
-- 현재 공개 갤러리 R2 버킷에 images.volt.it.kr을 연결한다. R2_PUBLIC_BASE_URL=https://images.volt.it.kr 및 R2_PUBLIC_LEGACY_BASE_URLS에 기존 images.volt.ceo와 기존 유효 별칭을 유지한다. 기존 갤러리 주소, 업로드 소유권 및 복구 이력을 삭제하지 않는다.
-- 새 zone에서 HTTPS, SSL Full (strict), 기존 WAF/봇·캐시 규칙, 이미지 gallery 캐시를 확인한다. old 도메인 및 기존 Pages 별칭의 리디렉션은 경로/쿼리를 보존한다. 기존 주소에서 새 주소로의 강제 이동은 신규 서비스 준비 후에만 배포한다.
-- 배포 전후 공개 메인·guide·API·로그인 시작/콜백·회원 역할·VOLT AI·R2 대표 이미지·커밋 SHA와 캐시 버전을 검증한다. 실제 회원/관리자 인증이 필요한 테스트는 승인된 테스트 계정으로 진행한다.
-- 도메인 전환 이후에도 과거 링크를 유지하려면 기존 도메인의 등록 및 DNS가 살아 있어야 한다. 로컬 브라우저 저장 데이터와 쿠키는 origin별로 분리된다.
+volt.ceo 가 2026-12-23 에 만료돼 12월 25일부터 www.volt.ceo 와 images.volt.ceo 가 열리지 않는다. 대표 주소는 `www.volt.it.kr` 이다. 코드에서 주소를 적는 곳은 `functions/_shared/site-address.js` 하나다.
 
-현재 콘텐츠(D1)의 이미지 URL에 images.volt.ceo가 남아 있고 이전 도메인이 더 이상 해석되지 않는 경우, 별칭 등록만으로 이미지가 복구되지 않는다. 먼저 새 이미지 호스트에서 같은 객체 키의 GET 200을 확인하고 운영 DB 비공개 백업을 만든 뒤 갤러리 및 파트너 이미지의 현재 URL만 정확한 호스트 단위로 이전한다. 다른 외부 이미지 주소와 과거 cms_history는 유지한다. data/external/uex/ship-market.json에 기록된 이전 수집 출처는 역사적 기록이므로 재수집 전 임의 수정하지 않는다. 이전 주소를 사용하는 별도 VOLT Network Command 봇의 API/Cloudflare 분석 설정은 이 저장소 바깥에서 확인해야 한다.
+사이트 밖에서 할 일(순서대로):
+
+1. 가비아의 volt.it.kr 네임서버를 Cloudflare 의 volt.it.kr 화면(Overview)에 적힌 두 이름으로 바꾼다. 영역마다 이름이 다르다: volt.ceo 는 elisa · rob 이었고, 2026-12-25 에 밖에서 물었을 때 volt.it.kr 에 답한 것은 `cameron.ns.cloudflare.com` 과 `monika.ns.cloudflare.com` 이다. 화면의 이름이 이것과 다르면 화면을 따른다.
+2. 영역이 Active 가 되면 Pages 프로젝트 `volt-website` 의 Custom domains 에 `www.volt.it.kr` 과 `volt.it.kr` 이 모두 있는지 본다. DNS 기록만 있고 여기에 없으면 522 가 나온다.
+3. Discord 개발자 화면의 OAuth2 → Redirects 에 `https://www.volt.it.kr/auth/discord/callback` 을 더한다. 이것이 없으면 로그인만 되지 않는다.
+4. 새 영역의 설정을 위 '적용된 설정'과 같게 맞춘다: HTTPS 강제 연결, SSL Full (strict), 최소 TLS 1.2, 브라우저 캐시 TTL 은 기존 응답 헤더를 따름, Bot Fight Mode 와 Browser Integrity Check 켬.
+
+바꾸지 않아도 되는 것:
+
+- `DISCORD_REDIRECT_URI`: 떠난 주소를 가리키고 있으면 코드가 대표 주소로 바꿔 보낸다(`discordRedirectUri`). 새 주소로 고쳐 두어도 된다.
+- `R2_PUBLIC_BASE_URL` 과 사진용 도메인: 올린 사진은 사이트가 `GALLERY_BUCKET` 에서 직접 내보낸다(`/gallery/…`, `functions/gallery/[file].js`). images.volt.it.kr 을 따로 연결하지 않는다.
+- 운영 DB 의 사진 주소: images.volt.ceo 로 저장된 주소는 읽을 때 새 주소로 바뀐다(`currentPictureUrl`). 항목을 다시 저장하면 새 주소로 적힌다. 변경 이력에는 옛 주소가 그대로 남는다.
+
+옛 주소:
+
+- www 없는 주소, volt.ceo, www.volt.ceo, volt-ceo.pages.dev 는 대표 주소의 같은 화면으로 넘긴다(308, 브라우저가 한 시간 기억). volt.ceo 를 갱신하면 Pages 의 Custom domains 에 남겨 둔 그 주소에서 넘어온다.
+- 로그인 쿠키와 브라우저에 저장한 값은 주소마다 따로라 옮겨 오지 않는다. 계정에 저장한 것은 다시 로그인하면 나온다.
+- `data/external/uex/ship-market.json` 의 옛 주소는 수집할 때의 기록이라 다음 수집 때 바뀐다. 저장소 밖의 봇(VOLT Network Command)과 Cloudflare 분석이 옛 주소를 쓰는지는 따로 확인한다.

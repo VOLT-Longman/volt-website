@@ -1,4 +1,5 @@
 import { requireDb } from './http.js';
+import { SITE_HOST, SITE_ORIGIN } from './site-address.js';
 
 // Only objects created by the admin upload endpoint are eligible for cleanup.
 // External/static assets and old URLs with an unknown origin remain untouched.
@@ -8,8 +9,34 @@ export function isOwnedUploadKey(key) {
   return typeof key === 'string' && OWNED_KEY.test(key);
 }
 
+// images.volt.ceo stopped answering on 25 December 2026. Since then the site serves its uploads itself
+// (functions/gallery/[file].js), so no separate name for the bucket has to be set up again.
+const PICTURE_HOSTS = new Set([SITE_HOST, 'images.volt.ceo', 'images.volt.it.kr']);
+
+// An upload saved under one of these names is shown and saved under the site's own address.
+// Every other value comes back unchanged.
+export function currentPictureUrl(value) {
+  if (typeof value !== 'string') return value;
+  let url;
+  try { url = new URL(value); } catch (_error) { return value; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return value;
+  return PICTURE_HOSTS.has(url.hostname) && isOwnedUploadKey(url.pathname.slice(1)) ? SITE_ORIGIN + url.pathname : value;
+}
+
+// Where a stored file can be seen. A separate picture address (R2_PUBLIC_BASE_URL) counts only while it is
+// not one of the names above.
+export function uploadPublicUrl(key, env) {
+  const base = String(env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '') || SITE_ORIGIN;
+  return currentPictureUrl(`${base}/${key}`);
+}
+
 export function ownedUploadKeyFromUrl(url, env) {
   if (typeof url !== 'string') return null;
+  const current = currentPictureUrl(url);
+  if (current.startsWith(`${SITE_ORIGIN}/`)) {
+    const key = current.slice(SITE_ORIGIN.length + 1);
+    return isOwnedUploadKey(key) ? key : null;
+  }
   const baseUrl = String(env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
   let legacyBases = [];
   try {

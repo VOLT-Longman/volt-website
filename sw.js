@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261225-03';
+const CACHE_VERSION = '20261225-04';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -113,6 +113,8 @@ self.addEventListener('fetch', (event) => {
     // 함선 이미지도 많고 크다(함선DB 한 번에 수십 장). 런타임 캐시(80개)에 넣으면 지연 로드 스크립트를
     // 밀어내므로 HTTP 캐시(1년)에만 맡긴다.
     if (url.pathname.startsWith('/assets/images/ships/')) return;
+    // 운영진이 올린 사진(functions/gallery)은 한 장이 10MB 까지라 같은 이유로 HTTP 캐시에 맡긴다.
+    if (url.pathname.startsWith('/gallery/')) return;
     // 캐시 버전(?v=) 없이 받는 자료 파일은 SW 에서 cache-first 로 고정하지 않는다 — 자료가 갱신돼도
     // 같은 주소라 영원히 옛 사본이 나갈 수 있다. 버전이 붙은 주소만 아래 cache-first 를 탄다.
     if (url.pathname.startsWith('/data/') && !url.searchParams.has('v')) return;

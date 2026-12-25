@@ -48,6 +48,68 @@ test.describe('저장·상태 안전', () => {
         await expect(page.locator('#logistics-cargo')).toHaveValue('100');
     });
 
+    // 격납고: 처음 쓰는 브라우저의 목록은 비어 있다. 저장해 둔 목록이 오기 전에 누른 것이 그 목록을 지우면 안 된다.
+    async function hangarServer(page, favorites) {
+        const server = { favorites, saved: [], ready: Promise.resolve(), hold() { this.ready = new Promise((resolve) => { this.release = resolve; }); } };
+        await mockApi(page, { loggedIn: true });
+        await page.route('**/api/me/preferences', async (route) => {
+            if (route.request().method() === 'PUT') {
+                server.favorites = route.request().postDataJSON().favorites;
+                server.saved.push(server.favorites);
+                return route.fulfill({ json: { ok: true } });
+            }
+            await server.ready;
+            // 답을 기다리다 새로 고친 화면의 요청은 이미 끝나 있다.
+            return route.fulfill({ json: { account: 'test-user', preferences: { favorites: server.favorites, planner: {} } } }).catch(() => {});
+        });
+        return server;
+    }
+    const star = (page, id) => page.locator(`#ships-grid [data-hangar-ship-id="${id}"]`);
+
+    test('격납고: 저장한 목록이 오기 전에 넣은 함선은 그 목록에 더해진다', async ({ page }) => {
+        const server = await hangarServer(page, ['asgard', 'cutlass-red']);
+        server.hold();
+        await gotoSection(page, '#ships?q=cutlass&view=cards');
+        await star(page, 'cutlass-black').click();
+        await expect(star(page, 'cutlass-black')).toHaveClass(/owned/);
+        server.release();
+        await expect.poll(() => server.saved).toEqual([['asgard', 'cutlass-red', 'cutlass-black']]);
+        await expect(star(page, 'cutlass-red')).toHaveClass(/owned/);
+        await expect(star(page, 'cutlass-black')).toHaveClass(/owned/);
+    });
+
+    test('격납고: 저장하지 못하고 닫은 변경은 다음에 열 때 저장한 목록에 반영된다', async ({ page }) => {
+        const server = await hangarServer(page, ['asgard', 'cutlass-red']);
+        server.hold();
+        await gotoSection(page, '#ships?q=cutlass&view=cards');
+        await star(page, 'cutlass-black').click();
+        await page.reload();
+        await expect(star(page, 'cutlass-black')).toHaveClass(/owned/);
+        server.release();
+        await expect.poll(() => server.saved).toEqual([['asgard', 'cutlass-red', 'cutlass-black']]);
+        // 뺀 함선도 마찬가지다.
+        server.hold();
+        await page.reload();
+        await star(page, 'cutlass-red').click();
+        await expect(star(page, 'cutlass-red')).not.toHaveClass(/owned/);
+        server.release();
+        await expect.poll(() => server.saved.at(-1)).toEqual(['asgard', 'cutlass-black']);
+        await expect(star(page, 'cutlass-red')).not.toHaveClass(/owned/);
+    });
+
+    test('격납고: \'격납고에 추가\'가 보이는 동안 목록이 도착해도 그 단추는 함선을 빼지 않는다', async ({ page }) => {
+        const server = await hangarServer(page, ['asgard', 'cutlass-red']);
+        server.hold();
+        await gotoSection(page, '#ships?ship=asgard');
+        const button = page.locator('#global-modal .ship-reader-actions [data-hangar-ship-id="asgard"]');
+        await expect(button).toHaveText('격납고에 추가');
+        server.release();
+        await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('volt-hangar:user:test-user')))).toEqual(['asgard', 'cutlass-red']);
+        await button.click();
+        await expect(button).toHaveText('격납고에 있음');
+        await expect.poll(() => server.saved).toEqual([['asgard', 'cutlass-red']]);
+    });
+
     test('로드아웃: 브라우저 저장에 실패하면 "저장했습니다"가 아니라 실패를 알리고 이름을 남긴다', async ({ page }) => {
         await mockApi(page);
         await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: {} } }));

@@ -1,6 +1,6 @@
 import { requireAdmin } from '../../_shared/auth.js';
 import { error, json, readJson, requireDb } from '../../_shared/http.js';
-import { deleteUnreferencedUpload, isOwnedUploadKey, findUnreferencedUploadKeys } from '../../_shared/upload-cleanup.js';
+import { deleteUnreferencedUpload, isOwnedUploadKey, findUnreferencedUploadKeys, uploadPublicUrl } from '../../_shared/upload-cleanup.js';
 
 const GRACE_MS = 24 * 60 * 60 * 1000;
 export async function onRequestGet({ request, env }) {
@@ -13,9 +13,8 @@ export async function onRequestGet({ request, env }) {
   const listed = await env.GALLERY_BUCKET.list({ prefix: 'gallery/', limit: 100, cursor });
   const eligible = listed.objects.filter((object) => isOwnedUploadKey(object.key) && Date.now() - Number(object.key.split('/')[1].slice(0, 13)) >= GRACE_MS);
   const unreferenced = new Set(await findUnreferencedUploadKeys(db, eligible.map((object) => object.key)));
-  // 미리보기용 공개 주소. 공개 주소 설정이 없으면 빈 값(화면은 파일 이름만 보여 준다).
-  const baseUrl = String(env.R2_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
-  const candidates = eligible.filter((object) => unreferenced.has(object.key)).map((object) => ({ key: object.key, size: object.size, uploaded: object.uploaded, url: baseUrl ? `${baseUrl}/${object.key}` : '' }));
+  // url 은 관리자 화면의 미리보기에 쓴다.
+  const candidates = eligible.filter((object) => unreferenced.has(object.key)).map((object) => ({ key: object.key, size: object.size, uploaded: object.uploaded, url: uploadPublicUrl(object.key, env) }));
   return json({ orphanRsvps: count?.total || 0, candidates, storageAvailable: true, cursor: listed.truncated ? listed.cursor : null });
 }
 

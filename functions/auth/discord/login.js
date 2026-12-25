@@ -1,4 +1,4 @@
-import { createOAuthStateCookie, createOAuthReturnCookie, getSecretOrThrow } from '../../_shared/discord-auth.js';
+import { createOAuthStateCookie, createOAuthReturnCookie, discordRedirectUri, getSecretOrThrow } from '../../_shared/discord-auth.js';
 
 const DISCORD_AUTHORIZE_URL = 'https://discord.com/api/oauth2/authorize';
 const DISCORD_SCOPE = 'identify guilds.members.read';
@@ -6,7 +6,7 @@ const DISCORD_SCOPE = 'identify guilds.members.read';
 function createAuthorizeUrl(env, state) {
   const params = new URLSearchParams({
     client_id: getSecretOrThrow(env, 'DISCORD_CLIENT_ID'),
-    redirect_uri: getSecretOrThrow(env, 'DISCORD_REDIRECT_URI'),
+    redirect_uri: discordRedirectUri(env),
     response_type: 'code',
     scope: DISCORD_SCOPE,
     state,

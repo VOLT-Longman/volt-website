@@ -16,6 +16,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_ORIGIN } from '../functions/_shared/site-address.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -116,7 +117,7 @@ function noticeChecks(notices) {
   ];
 }
 
-export async function checkLiveSmoke({ targetBase = 'https://www.volt.it.kr', fetchImpl = fetch, log = console.log } = {}) {
+export async function checkLiveSmoke({ targetBase = SITE_ORIGIN, fetchImpl = fetch, log = console.log } = {}) {
   const repoVersion = readRepoVersion();
   log(`라이브 대상: ${targetBase}/  (저장소 캐시 버전 ${repoVersion})`);
   let results;

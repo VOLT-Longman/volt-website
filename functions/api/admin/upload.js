@@ -1,6 +1,6 @@
 import { requireAdmin } from '../../_shared/auth.js';
 import { error, json, readJson } from '../../_shared/http.js';
-import { deleteUnreferencedUpload, isOwnedUploadKey } from '../../_shared/upload-cleanup.js';
+import { deleteUnreferencedUpload, isOwnedUploadKey, uploadPublicUrl } from '../../_shared/upload-cleanup.js';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED_TYPES = new Map([['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp']]);
@@ -18,8 +18,7 @@ export async function onRequestPost({ request, env }) {
   if (!extension) return error('Unsupported or invalid image type', 415);
   const key = `gallery/${Date.now()}-${crypto.randomUUID()}.${extension}`;
   await env.GALLERY_BUCKET.put(key, bytes, { httpMetadata: { contentType: detectedType } });
-  const baseUrl = (env.R2_PUBLIC_BASE_URL || '').replace(/\/$/, '');
-  return json({ key, imageUrl: baseUrl ? `${baseUrl}/${key}` : `/${key}` });
+  return json({ key, imageUrl: uploadPublicUrl(key, env) });
 }
 
 // Used as a compensating action when an upload succeeds but saving its CMS

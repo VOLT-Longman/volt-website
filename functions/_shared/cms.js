@@ -1,5 +1,6 @@
 import { localizationInput, mapLocalization } from './cms-localization.js';
 import { createId, error, limitText, sanitizeText, toBooleanInt } from './http.js';
+import { currentPictureUrl } from './upload-cleanup.js';
 
 export const DUPLICATE_ID_MESSAGE = '같은 ID의 항목이 이미 있습니다. 다른 ID를 입력하거나 기존 항목을 수정해 주세요.';
 
@@ -142,7 +143,7 @@ export function eventInput(body, existing = {}) {
 }
 
 export function mapGallery(row) {
-  return { ...mapLocalization('gallery', row), id: row.id, title: row.title, description: row.description || '', category: row.category || '기타', src: row.image_url, thumb: row.thumb_url || row.image_url, date: row.date || '', sortOrder: Number(row.sort_order || 0), published: Boolean(row.published), updatedAt: row.updated_at || '' };
+  return { ...mapLocalization('gallery', row), id: row.id, title: row.title, description: row.description || '', category: row.category || '기타', src: currentPictureUrl(row.image_url), thumb: currentPictureUrl(row.thumb_url || row.image_url), date: row.date || '', sortOrder: Number(row.sort_order || 0), published: Boolean(row.published), updatedAt: row.updated_at || '' };
 }
 
 export function galleryInput(body, existing = {}) {
@@ -153,8 +154,8 @@ export function galleryInput(body, existing = {}) {
     title: limitText(body.title, 200),
     description: limitText(body.description, 20000),
     category: limitText(body.category, 40, '기타'),
-    image_url: nullableHttpUrl(body.imageUrl || body.image_url || body.src),
-    thumb_url: nullableHttpUrl(body.thumbUrl || body.thumb_url || body.thumb || body.imageUrl || body.image_url || body.src),
+    image_url: pictureInput(body.imageUrl || body.image_url || body.src),
+    thumb_url: pictureInput(body.thumbUrl || body.thumb_url || body.thumb || body.imageUrl || body.image_url || body.src),
     // 공지와 같은 이유로 빈 문자열을 미입력으로 되돌린다(blankAsUnset 주석 참조).
     date: limitText(blankAsUnset(body.date), 40, koreanDate(timestamp)),
     sort_order: finiteNumberOr(body.sortOrder ?? body.sort_order, 0),
@@ -177,9 +178,9 @@ export function mapPartnerFleet(row) {
     memberCount: row.member_count === null || row.member_count === undefined ? null : Number(row.member_count),
     discordUrl: row.discord_url || '',
     websiteUrl: row.website_url || '',
-    photoUrl: row.photo_url || row.logo_url || '',
-    imageUrl: row.photo_url || row.logo_url || '',
-    logoUrl: row.logo_url || '',
+    photoUrl: currentPictureUrl(row.photo_url || row.logo_url || ''),
+    imageUrl: currentPictureUrl(row.photo_url || row.logo_url || ''),
+    logoUrl: currentPictureUrl(row.logo_url || ''),
     established: row.established || '',
     sortOrder: Number(row.sort_order || 0),
     published: Boolean(row.published),
@@ -201,8 +202,8 @@ export function partnerFleetInput(body, existing = {}) {
     member_count: nullableNumber(body.memberCount ?? body.member_count),
     discord_url: nullableHttpUrl(body.discordUrl || body.discord_url),
     website_url: nullableHttpUrl(body.websiteUrl || body.website_url),
-    photo_url: nullableHttpUrl(body.photoUrl || body.photo_url || body.imageUrl || body.image_url || body.logoUrl || body.logo_url),
-    logo_url: nullableHttpUrl(body.logoUrl || body.logo_url),
+    photo_url: pictureInput(body.photoUrl || body.photo_url || body.imageUrl || body.image_url || body.logoUrl || body.logo_url),
+    logo_url: pictureInput(body.logoUrl || body.logo_url),
     established: limitText(body.established, 80),
     sort_order: finiteNumberOr(body.sortOrder ?? body.sort_order, 0),
     published: body.published === undefined ? 1 : toBooleanInt(body.published),
@@ -221,9 +222,9 @@ export function mapLeader(row) {
     description: row.description || '',
     duties: row.duties || '',
     avatar: row.avatar || (row.name || '?').charAt(0).toUpperCase(),
-    avatarUrl: row.avatar_url || '',
-    photoUrl: row.avatar_url || '',
-    imageUrl: row.avatar_url || '',
+    avatarUrl: currentPictureUrl(row.avatar_url || ''),
+    photoUrl: currentPictureUrl(row.avatar_url || ''),
+    imageUrl: currentPictureUrl(row.avatar_url || ''),
     avatarGradient: row.avatar_gradient || '',
     avatarStyle: row.avatar_style || '',
     details: Array.isArray(extras.details) ? extras.details.map((item, index) => ({ ...item, title_en: mapLocalization('leadership', row).detailsEn[index]?.title || '', content_en: mapLocalization('leadership', row).detailsEn[index]?.content || '' })) : undefined,
@@ -245,7 +246,7 @@ export function leaderInput(body, existing = {}) {
     description: limitText(body.description, 4000),
     duties: limitText(body.duties, 2000),
     avatar: limitText(body.avatar, 8),
-    avatar_url: nullableHttpUrl(body.avatarUrl || body.avatar_url || body.photoUrl || body.photo_url || body.imageUrl || body.image_url),
+    avatar_url: pictureInput(body.avatarUrl || body.avatar_url || body.photoUrl || body.photo_url || body.imageUrl || body.image_url),
     avatar_gradient: limitText(body.avatarGradient || body.avatar_gradient, 200),
     // 관리자 화면은 avatarStyle을 보내지 않는다. 요청에 없으면 기존 값을 지킨다(대표 카드 강조 유지).
     avatar_style: limitText(body.avatarStyle ?? body.avatar_style ?? existing.avatar_style ?? '', 20),
@@ -322,6 +323,11 @@ export function shipOverrideInput(shipId, body, existing = {}) {
     hidden: nullableBooleanInt(body.hidden),
     updated_at: nextUpdatedAt(existing)
   };
+}
+
+// 사진 주소는 어떤 옛 주소나 임시 주소로 들어와도 사이트의 대표 주소 하나로 저장한다.
+function pictureInput(value) {
+  return currentPictureUrl(nullableHttpUrl(value));
 }
 
 function nullableHttpUrl(value, maxLength = 2048) {

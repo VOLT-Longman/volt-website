@@ -241,8 +241,8 @@
     let preferencesLoadAttempt = 0;
     let preferencesLoadError = false;
     let preferencesRevision = 0;
-    // 서버 설정을 불러오는 동안 사용자가 고친 항목. 늦게 도착한 서버 값으로 덮어쓰지 않고, 도착 후 저장한다.
-    let preferencesEditedWhileLoading = { hangar: false, planner: false };
+    // 서버 설정을 불러오는 동안 사용자가 고친 것(모양은 mergePreferenceEdits). 늦게 도착한 서버 값에 이것을 얹고, 도착 후 저장한다.
+    let preferencesEditedWhileLoading = {};
     // 저장 요청은 한 번에 하나만 보낸다(먼저 보낸 요청이 늦게 도착해 최신 값을 되돌리는 일을 막는다).
     let preferencesSaveInFlight = false;
     let preferencesSaveQueued = false;
@@ -333,19 +333,22 @@
         }
     }
 
-    function setHangar(hangar, options = {}) {
-        appStorage.setItem(preferenceKey(HANGAR_KEY), JSON.stringify([...new Set(hangar)]));
-        if (options.sync !== false) { markPreferenceEdited('hangar'); schedulePreferenceSave(); }
+    // edits = { 함선 id: 넣음(true) · 뺌(false) }
+    function storeHangar(shipIds, edits) {
+        const hangar = new Set(shipIds);
+        for (const [shipId, owned] of Object.entries(edits)) {
+            if (owned) hangar.add(shipId);
+            else hangar.delete(shipId);
+        }
+        appStorage.setItem(preferenceKey(HANGAR_KEY), JSON.stringify([...hangar]));
         renderMyPage();
     }
 
-    function toggleHangar(shipId) {
-        const hangar = getHangar();
-        const index = hangar.indexOf(shipId);
-        if (index === -1) hangar.push(shipId);
-        else hangar.splice(index, 1);
-        setHangar(hangar);
-        return hangar.includes(shipId);
+    function setInHangar(shipId, owned) {
+        const edits = { [shipId]: owned };
+        storeHangar(getHangar(), edits);
+        markPreferenceEdited({ hangar: edits });
+        schedulePreferenceSave();
     }
 
     function isInHangar(shipId) {
@@ -360,7 +363,7 @@
             cargo: document.getElementById('logistics-cargo')?.value || ''
         };
         appStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(state));
-        markPreferenceEdited('planner');
+        markPreferenceEdited({ planner: true });
         schedulePreferenceSave();
         renderMyPage();
         refreshPlannerInputs();
@@ -1712,7 +1715,7 @@
             summary.innerHTML = '';
         }
         appStorage.removeItem(preferenceKey(PLANNER_STORAGE_KEY));
-        markPreferenceEdited('planner');
+        markPreferenceEdited({ planner: true });
         window.VOLT_TRADE_PLANNER?.forgetTyped?.();
         window.VOLT_JOURNEY?.startTrip?.();
         refreshPlannerInputs();
@@ -2373,7 +2376,7 @@
                         window.clearTimeout(preferencesSaveTimer);
                         window.VOLT_SCHEDULE?.clearRsvpCache?.();
                         userPreferencesLoaded = false;
-                        preferencesEditedWhileLoading = readPreferenceDraft();
+                        preferencesEditedWhileLoading = {};
                         preferencesLoadAttempt = 0;
                         preferencesLoadError = false;
                         window.clearTimeout(preferencesLoadTimer);
@@ -2523,11 +2526,17 @@
         catch (_error) { return {}; }
     }
 
-    function markPreferenceEdited(kind) {
+    // 아직 저장하지 못한 변경을 적는다. 격납고는 목록이 아니라 함선마다 넣음·뺌으로 적는다(storeHangar): 서버 목록이
+    // 오기 전에는 이 브라우저의 목록이 비어 있을 수 있어, 그 목록째로 저장하면 전에 저장한 함선이 모두 지워진다.
+    function mergePreferenceEdits(before, after) {
+        return { planner: Boolean(before?.planner || after?.planner), hangar: { ...before?.hangar, ...after?.hangar } };
+    }
+
+    function markPreferenceEdited(edit) {
         if (!authState.loggedIn) return;
         preferencesRevision += 1;
-        if (!userPreferencesLoaded) preferencesEditedWhileLoading[kind] = true;
-        try { appStorage.setItem(preferenceKey(PREFERENCE_DRAFT_KEY), JSON.stringify({ ...readPreferenceDraft(), [kind]: true })); }
+        if (!userPreferencesLoaded) preferencesEditedWhileLoading = mergePreferenceEdits(preferencesEditedWhileLoading, edit);
+        try { appStorage.setItem(preferenceKey(PREFERENCE_DRAFT_KEY), JSON.stringify(mergePreferenceEdits(readPreferenceDraft(), edit))); }
         catch (_error) { /* local persistence may be unavailable */ }
     }
 
@@ -2567,17 +2576,17 @@
         if (!payload.preferences || typeof payload.preferences !== 'object') throw new Error('Invalid preferences');
         // The account's server state is authoritative; never upload another account/guest's local data.
         const preferences = payload.preferences;
-        // 불러오는 사이 사용자가 직접 고친 항목은 그대로 두고, 손대지 않은 항목만 서버 값으로 맞춘다.
-        const edited = { ...readPreferenceDraft(), ...preferencesEditedWhileLoading };
-        preferencesEditedWhileLoading = { hangar: false, planner: false };
-        if (!edited.hangar) setHangar(Array.isArray(preferences.favorites) ? preferences.favorites.map(String) : [], { sync: false });
+        // 불러오는 사이 사용자가 직접 고친 것은 살린다: 격납고는 서버 목록에 그 함선만 넣고 빼며, 플래너는 고친 값을 그대로 둔다.
+        const edited = mergePreferenceEdits(readPreferenceDraft(), preferencesEditedWhileLoading);
+        preferencesEditedWhileLoading = {};
+        storeHangar(Array.isArray(preferences.favorites) ? preferences.favorites.map(String) : [], edited.hangar);
         if (!edited.planner) {
             const planner = preferences.planner && typeof preferences.planner === 'object' ? preferences.planner : {};
             appStorage.setItem(preferenceKey(PLANNER_STORAGE_KEY), JSON.stringify(planner));
             restorePlannerState();
         }
         userPreferencesLoaded = true;
-        if (edited.hangar || edited.planner) schedulePreferenceSave();
+        if (edited.planner || Object.keys(edited.hangar).length) schedulePreferenceSave();
         renderMyPage();
         if (renderedLazySections.has('ships')) renderShips();
     }
@@ -2978,7 +2987,7 @@
             currentLang, escapeHtml, i18nT, tx, formatShipPrice, getCargoValue,
             parseLargestNumber, parseSmallestNumber, getShipDisplayName, getShipSecondaryName,
             getShipTags, getShipFilterTags, getShipManufacturers, getVisibleShips, shipManufacturerLabel,
-            isPlannerEligibleShip, useShipInPlanner, isInHangar, toggleHangar,
+            isPlannerEligibleShip, useShipInPlanner, isInHangar, setInHangar,
             observeNewReveals, openModal, showToast, trackEvent, shipState,
             getShipById: (id) => shipById.get(id),
             RSI_SHIP_MATRIX_URL,
@@ -3011,7 +3020,7 @@
             refreshAccess: () => recheckAccessNow({ refresh: true }),
             i18nT, escapeHtml, trackEvent, currentLang,
             openShipById: (id) => { const ship = shipById.get(id); if (ship) openShipModal(ship); },
-            removeFromHangar: (id) => { if (isInHangar(id)) toggleHangar(id); },
+            removeFromHangar: (id) => setInHangar(id, false),
         });
         // 언어 변경 시 데이터 기반 About 카드(부서·핵심가치)를 다시 렌더한다.
         if (i18n && i18n.onChange) {

@@ -4,6 +4,7 @@ import { isAiIndex, isFleetResource, publicHelperTools } from './_shared/fleet-a
 import { serveGearModel } from './_shared/gear-models.js';
 import { serveStarmapTexture } from './_shared/starmap-textures.js';
 import { error } from './_shared/http.js';
+import { MOVED_HOSTS, PAGES_HOST, SITE_HOST } from './_shared/site-address.js';
 
 import { productionCommit } from './_shared/pages-release.js';
 
@@ -72,12 +73,14 @@ async function handleRequest(context) {
   const url = new URL(context.request.url);
   // The Pages alias, old domains and new apex must not expose alternate API/auth origins.
   // Changing only the origin preserves encoded paths and query parameters.
-  if (['volt-ceo.pages.dev', 'volt.ceo', 'www.volt.ceo', 'volt.it.kr'].includes(url.hostname)) {
-    const isPagesAlias = url.hostname === 'volt-ceo.pages.dev';
+  if (MOVED_HOSTS.has(url.hostname)) {
+    const announcesRelease = url.hostname === PAGES_HOST && url.pathname === '/.well-known/volt-release';
     url.protocol = 'https:';
-    url.host = 'www.volt.it.kr';
-    const headers = new Headers({ Location: url.href });
-    if (isPagesAlias && url.pathname === '/.well-known/volt-release') {
+    url.hostname = SITE_HOST;
+    url.port = '';
+    // Browsers keep a permanent redirect without any limit unless the answer names one.
+    const headers = new Headers({ Location: url.href, 'Cache-Control': 'public, max-age=3600' });
+    if (announcesRelease) {
       headers.set('Cache-Control', 'no-store');
       if (productionCommit) headers.set('X-VOLT-Production-Commit', productionCommit);
     }
