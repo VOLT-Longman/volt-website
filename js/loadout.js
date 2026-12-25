@@ -90,7 +90,7 @@
             coolingUseRow: '냉각 사용량', coolingDynamic: '고정 값 없음 · 게임이 실행 중에 정함',
             builds: '저장한 로드아웃', buildName: '이름 (비우면 함선명+날짜)', buildSave: '현재 구성 저장', buildSaved: '로드아웃을 저장했습니다.', buildDelete: '삭제', buildsEmpty: '저장한 로드아웃이 없습니다. 이 브라우저에만 저장됩니다.',
             pickShip: '함선 선택', searchShip: '함선명 또는 제조사 검색', noShip: '검색 결과가 없습니다.', shipCount: '전체 {count}척', shipFound: '검색 결과 {count}척', browseShips: '함선 변경', hideShips: '목록 접기',
-            loading: '자료를 불러오는 중입니다.', loadFail: '로드아웃 자료를 불러오지 못했습니다.', shipGone: '저장된 구성의 함선이 지금 게임 자료에 없어 열 수 없습니다. 다른 함선을 골라 주세요.', retry: '다시 시도',
+            loading: '자료를 불러오는 중입니다.', loadFail: '로드아웃 자료를 불러오지 못했습니다.', shipGone: '저장된 구성의 함선이 지금 게임 자료에 없어 열 수 없습니다. 다른 함선을 골라 주세요.', errorBack: '보던 함선으로 돌아가기: {ship}', retry: '다시 시도',
             summary: '요약', dps: 'DPS (초당 피해)', pilot: '파일럿', turret: '터렛', alpha: '알파 (1회 피해)', weapons: '무기 {count}정',
             missiles: '미사일·폭탄 피해', missileCount: '{count}발 탑재', shield: '실드', shieldRegen: '재생률 {value}/초', power: '파워 플랜트 출력', powerUse: '모든 장비 최대 가동 시 {use} 필요',
             cooling: '쿨러 냉각량', coolingUse: '쿨러 합계', quantum: '퀀텀 드라이브', quantumNone: '퀀텀 드라이브 없음', spool: '스풀링 {value}초', range: '최대 이동 {value} Gm',
@@ -177,7 +177,7 @@
             coolingUseRow: 'Cooling use', coolingDynamic: 'No fixed value · set by the game at run time',
             builds: 'Saved loadouts', buildName: 'Name (blank = ship + date)', buildSave: 'Save current setup', buildSaved: 'Loadout saved.', buildDelete: 'Delete', buildsEmpty: 'No saved loadouts. They are stored in this browser only.',
             pickShip: 'Choose a ship', searchShip: 'Search ship or manufacturer', noShip: 'No ships found.', shipCount: 'All {count} ships', shipFound: '{count} ships found', browseShips: 'Change ship', hideShips: 'Hide list',
-            loading: 'Loading data.', shipGone: 'The ship of this saved build is not in the current game data, so it cannot be opened. Pick another ship.', loadFail: 'Couldn\'t load loadout data.', retry: 'Retry',
+            loading: 'Loading data.', shipGone: 'The ship of this saved build is not in the current game data, so it cannot be opened. Pick another ship.', errorBack: 'Back to {ship}', loadFail: 'Couldn\'t load loadout data.', retry: 'Retry',
             summary: 'Summary', dps: 'Damage per second', pilot: 'Pilot', turret: 'Turrets', alpha: 'Alpha strike', weapons: '{count} weapons',
             missiles: 'Missiles & bombs', missileCount: '{count} loaded', shield: 'Shields', shieldRegen: 'Regen {value}/s', power: 'Power output', powerUse: '{use} needed with everything at full power',
             cooling: 'Cooling capacity', coolingUse: 'All coolers combined', quantum: 'Quantum travel', quantumNone: 'No quantum drive', spool: 'Spool {value}s', range: 'Range {value} Gm',
@@ -337,7 +337,7 @@
         if (comparison?.gameVersion === meta.gameVersion) for (const [id, values] of Object.entries(comparison.items)) {
             if (state.items[id]) Object.assign(state.items[id], values);
         }
-        fetchJson(`${DATA_BASE}/crafting.json?v=${stamp}`).then((crafting) => { if (crafting.gameVersion !== meta.gameVersion) return; state.crafting = crafting; if (state.detailId) draw(); }).catch(() => {});
+        fetchJson(`${DATA_BASE}/crafting.json?v=${stamp}`).then((crafting) => { if (crafting.gameVersion !== meta.gameVersion) return; state.crafting = crafting; if (state.detailId) drawFollowing(); }).catch(() => {});
         state.families = planner.families(state.items);
         // 장바구니에 담아 둔 내부 변형도 대표 제품으로 합친다.
         const cart = {};
@@ -377,7 +377,7 @@
     // shared: 받은 주소의 구성. 보여 주기만 하고 저장소의 내 구성(A/B)은 바꾸지 않는다.
     async function selectShip(requested, overrides, off, operation, shared = false) {
         if (!/^[a-z0-9_]+$/i.test(requested || '')) return false;
-        const request = ++shipRequest;
+        const request = ++shipRequest, mineAtStart = contextShip();
         let cls = requested, covered = null;
         state.loading = true; state.error = ''; state.retry = null; state.openPath = ''; draw();
         try {
@@ -389,6 +389,7 @@
             const ship = await fetchJson(`${DATA_BASE}/ships/${cls}.json?v=${state.meta?.stamp || ''}`);
             if (request !== shipRequest) return;
             const sameShip = cls === state.shipCls;
+            const onScreen = sameShip && overrides !== undefined && !shared && !state.visiting ? { overrides: state.overrides, off: state.off, operation: copyOperation() } : null;
             ship.systems = state.systems[cls];
             state.ship = ship; state.shipCls = cls; state.history = []; state.redo = []; state.detailId = ''; state.changedOnly = false; state.equipmentGroup = '';
             const stored = overrides ?? readStored().sets?.[cls] ?? readStored().sets?.[requested] ?? {};
@@ -406,6 +407,11 @@
                 // 저장한 로드아웃을 불러왔는데 빈 쪽이 없으면 보고 있지 않던 내 구성을 덮는다: 알리고, 되돌릴 수 있게 둔다.
                 if (!shared && overrides !== undefined && !own.free.length && buildKey(own[state.slot]) !== buildKey(state)) { covered = { slot: state.slot, build: own[state.slot], before: contextShip() }; state.history = [covered.build]; }
             }
+            // 보고 있던 내 구성 위에 불러왔으면 되돌릴 수 있게 둔다. 따로 저장해 두지 않은 구성이면 여기서 사라지는 것이라 알린다.
+            if (onScreen && buildKey(onScreen) !== buildKey(state)) {
+                state.history = [onScreen];
+                if (!isStock(onScreen) && !readBuilds().some((build) => canonicalShip(build.ship) === cls && buildKey(cleanBuild(build)) === buildKey(onScreen))) covered = { slot: state.slot, build: onScreen, before: contextShip() };
+            }
             if (!shared) { state.sharedApplied = true; noteVisit(); clearShareParams(); } // 다른 것을 연 뒤에는 새로 고치거나 언어를 바꿔도 링크의 구성으로 돌아가지 않는다
             state.visiting = shared ? state.slot : ''; // 받은 구성을 놓은 쪽(A/B). 보는 중이 아니면 ''
             state.sharedAsk = false;
@@ -413,8 +419,11 @@
         } catch (error) {
             if (request !== shipRequest) return false;
             console.warn('Loadout load failed', error);
+            // 지금 게임 자료에 없는 함선은 다시 받아도 없다: 보던 함선을 그대로 두고 까닭만 알린다.
+            if (error?.shipGone && state.ship) { state.loading = false; draw(); deps.showToast?.(text('shipGone'), undefined, 8000); return false; }
             state.error = text(error?.shipGone ? 'shipGone' : 'loadFail');
-            state.retry = shared ? null : () => selectShip(requested, overrides, off, operation);
+            state.retry = shared || error?.shipGone ? null : () => selectShip(requested, overrides, off, operation);
+            state.retryMine = mineAtStart; // 고를 때의 내 함선
         }
         state.loading = false; draw();
         if (covered) tellReplaced(covered.slot, covered.build, covered.before);
@@ -434,7 +443,7 @@
         } catch (_error) { state.shipMarket.status = 'error'; }
         // A shared catalog is matched to the current ship at render time. A slow
         // request cannot replace the next ship's sellers with the previous one's.
-        if (state.ship && !state.loading && !state.openPath && !state.detailId && !state.cartOpen && !state.browsing) draw();
+        if (state.ship && !state.loading && !state.openPath && !state.detailId && !state.cartOpen && !state.browsing) drawFollowing();
     }
 
     function drawShipMarket() {
@@ -539,9 +548,11 @@
     }
     // 화면에 다시 들어올 때(js/main.js renderSectionOnShow). 받은 구성을 보는 중이거나 창이 열려 있으면 건드리지 않는다.
     async function followContext() {
-        if (!state.index || state.loading || state.openPath || state.detailId || state.cartOpen || !deps.canUse?.()) return;
+        if (state.loading || state.openPath || state.detailId || state.cartOpen || !deps.canUse?.()) return;
+        // 처음 열 것을 받지 못한 채 다른 화면에 다녀왔다: 말없이 내 함선을 열지 않고 그 링크나 함선을 다시 받는다. 함선이면 그것을 고른 뒤로 내 함선을 바꾸지 않았을 때만이다.
+        if (state.error && !state.sharedApplied && (!state.retry || contextShip() === state.retryMine)) { await retry(); return; }
+        if (!state.index) return;
         if (state.visiting) { draw(); return; } // 안내의 단추(내 구성 열기 · 내 함선 열기)만 지금 내 함선에 맞춘다
-        if (state.error && !state.sharedApplied) { await retry(); return; } // 링크를 받지 못한 채 다른 화면에 다녀왔다: 말없이 내 함선을 열지 않고 링크를 다시 받는다
         const mine = contextShipToOpen();
         if (!mine) return;
         state.browsing = false;
@@ -555,6 +566,10 @@
         return again ? again() : render();
     }
 
+    // 다른 함선을 받지 못했다는 안내를 닫고 보던 함선으로 돌아간다.
+    function dismissError() { state.error = ''; state.retry = null; draw(); }
+
+    // 돌려주는 값: 열었으면 true, 이 함선의 자료가 없으면 false, 받지 못했으면 null.
     async function openShip(id) {
         if (!deps.canUse?.()) return false;
         await ensureBase();
@@ -565,7 +580,8 @@
         const link = state.sharedApplied ? '' : linkParams().get('loadout');
         if (link && canonicalShip(link) === matches[0].cls) await render();
         else if (state.shipCls !== matches[0].cls) await selectShip(matches[0].cls);
-        return !state.error;
+        else if (state.error) dismissError(); // 다른 함선을 받지 못한 안내가 떠 있었다: 이 함선은 그대로 있다
+        return state.error ? null : true;
     }
 
     function aiContext() {
@@ -591,7 +607,7 @@
         }).catch((error) => {
             console.warn('Loadout prices failed', error);
             state.priceState.set(category, 'error');
-        }).finally(draw);
+        }).finally(drawFollowing);
     }
     function priceInfo(id, item) {
         const category = UEX_CATEGORY[item?.type];
@@ -1484,8 +1500,8 @@ ${section(text('cost'), `
             // 다른 게임 빌드의 광물 자료는 섞지 않는다.
             if (data?.gameVersion !== state.meta?.gameVersion) state.oresStatus = 'failed';
             else { state.ores = [...(data.minerals || []), ...(data.extraMinerals || [])]; state.oresStatus = 'ready'; }
-            draw();
-        }).catch(() => { state.oresStatus = 'failed'; draw(); });
+            drawFollowing();
+        }).catch(() => { state.oresStatus = 'failed'; drawFollowing(); });
     }
     function drawOrePanel() {
         const heading = `<h5 id="loadout-ore-title">${esc(text('oreTitle'))}</h5>`;
@@ -1964,8 +1980,12 @@ ${section(text('cost'), `
     // 보는 동안에는 내 함선 · 저장해 둔 구성 · 계정 설정을 바꾸지 않는다(docs/design-system.md 8). 저장하거나 내 것을 열어야 끝난다.
     // 화면에 적는 A/B 이름: 링크로 연 구성을 놓은 쪽은 내 구성으로 읽히지 않게 따로 적는다.
     const slotName = (slot) => (slot === state.visiting ? text('sharedSide') : text('abSlot', { slot }));
-    // 이 함선을 링크로 열어 보는 중인가 (js/main.js 가 이 화면으로 돌아오는 단추에서 묻는다)
-    const isVisiting = (id) => Boolean(state.visiting) && (state.shipCls === canonicalShip(id) || state.ship.volt === id);
+    // 이 함선을 링크로 열어 보는 중이거나, 그 링크를 받는 중이거나 받지 못했는가 (js/main.js 가 이 화면으로 돌아오는 단추에서 묻는다)
+    const isVisiting = (id) => {
+        if (state.visiting) return state.shipCls === canonicalShip(id) || state.ship.volt === id;
+        const link = state.sharedApplied ? '' : linkParams().get('loadout');
+        return Boolean(link && state.index?.some((ship) => ship.cls === canonicalShip(link) && (ship.cls === canonicalShip(id) || ship.volt === id)));
+    };
     // 링크로 연 구성 옆에서 저장해 둔 내 구성(반대쪽)을 보고 있는가
     const showsOwn = (own) => state.slot !== state.visiting && !own.free.includes(state.slot);
     // 「내 구성 열기」로 갈 함선: 이 함선에 저장해 둔 것이 없으면 내 함선으로 돌아간다.
@@ -1993,7 +2013,7 @@ ${section(text('cost'), `
     // 내 구성을 덮었다고 알린다: 알림의 단추나 '직전 변경 취소'로 되돌린다.
     function tellReplaced(slot, replaced, before, undo = () => {
         undoLast();
-        if (contextShip() !== before) deps.showToast?.(`${text('undone')} ${text('sharedStays', { ship: shipName(state.ship) })}`, undefined, 8000);
+        if (contextShip() !== before && contextShip() === state.ship.volt) deps.showToast?.(`${text('undone')} ${text('sharedStays', { ship: shipName(state.ship) })}`, undefined, 8000);
     }) {
         tellShared(text('sharedReplaced', { slot }), before, undoAction(replaced, undo));
     }
@@ -2042,7 +2062,9 @@ ${section(text('cost'), `
     }
 
     let composingInput = null;
-    let following = false; // 다른 탭이 저장한 것을 따라 그리는 중
+    // 다른 탭이 저장한 것을 따르거나 늦게 온 가격 · 자료를 채우는 그리기다. 함선을 고른 것이 아니라서, 그사이 다른 화면이나 탭에서 바꾼 내 함선을 되돌리지 않는다.
+    let following = false;
+    function drawFollowing() { following = true; try { draw(); } finally { following = false; } }
     let summaryObserver;
 
     function draw() {
@@ -2057,7 +2079,7 @@ ${section(text('cost'), `
         const sheetScroll = container.querySelector('.loadout-swap')?.scrollTop || 0; // 휴대폰에서는 시트 전체가 스크롤된다
         const detailScroll = container.querySelector('.loadout-detail-content')?.scrollTop || 0;
         let body = '';
-        if (state.error) body = `<div class="loadout-error" role="alert"><p>${esc(state.error)}</p><button type="button" class="btn btn-secondary" data-loadout-retry>${esc(text('retry'))}</button></div>`;
+        if (state.error) body = `<div class="loadout-error" role="alert"><p>${esc(state.error)}</p><button type="button" class="btn btn-secondary" data-loadout-retry>${esc(text('retry'))}</button>${state.ship ? `<button type="button" class="loadout-link" data-loadout-error-back>${esc(text('errorBack', { ship: shipName(state.ship) }))}</button>` : ''}</div>`;
         else if (!state.index) body = `<p class="loadout-note" role="status">${esc(text('loading'))}</p>`;
         else {
             body = state.ship ? '' : drawShipPicker();
@@ -2340,6 +2362,7 @@ ${section(text('cost'), `
             draw(); document.getElementById('loadout-picker-search')?.focus({ preventScroll: true }); return;
         }
         if (target.hasAttribute('data-loadout-retry')) { retry(); return; }
+        if (target.hasAttribute('data-loadout-error-back')) { dismissError(); root()?.querySelector('[data-loadout-browse]')?.focus({ preventScroll: true }); return; }
         if (target.hasAttribute('data-loadout-shared-save')) { saveShared(); return; }
         if (target.hasAttribute('data-loadout-shared-replace')) { if (event.detail < 2) saveShared(target.getAttribute('data-loadout-shared-replace')); return; } // 두 번 누른 '저장'이 방금 나온 '덮어쓰기'까지 누르지 않게
         if (target.hasAttribute('data-loadout-shared-cancel')) { state.sharedAsk = false; draw(); root()?.querySelector('[data-loadout-shared-save]')?.focus({ preventScroll: true }); return; }
@@ -2634,8 +2657,8 @@ ${section(text('cost'), `
                 if (state.openPath && !allNodes().some((node) => node.path === state.openPath)) closePicker(); // 열어 둔 부품 창의 자리가 없어졌다
             } else if (!state.buildsOpen && state.tab !== 'compare') return; // 저장한 로드아웃 목록이 보이면 그 목록을 새로 그린다: 지우기 · 불러오기는 목록의 순서로 고른다
         }
-        following = true;
-        try { draw(); } finally { following = false; }
+        drawFollowing();
+        loadPricesForChanged();
     });
 
     // 로그인 확인이 끝나 손님 여부가 바뀌었으면 AI 단추의 '멤버 전용' 꼬리표를 맞춘다(바뀌지 않았으면 다시 그리지 않는다).

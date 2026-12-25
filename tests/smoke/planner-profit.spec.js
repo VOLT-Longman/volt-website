@@ -367,6 +367,23 @@ test('함선 없이 화물칸 크기만 적은 경로를 보내도 같은 양 ·
     }
 });
 
+test('플래너에 화물칸 크기를 작게 적어 두었어도 보낸 경로는 그 경로의 양 그대로다', async ({ page }) => {
+    await open(page);
+    const hold = page.locator('#logistics-cargo'), send = async () => {
+        await page.evaluate(() => { location.hash = '#routes?from=1&to=12'; });
+        await page.locator('#routes-detail [data-act="planner"]').first().click();
+        await same(page, 500, 750000);
+    };
+    await expect(hold).toHaveValue('696'); // 함선의 화물칸이 들어온 뒤에 적는다
+    await hold.fill('46');
+    await send();
+    await expect(hold).toHaveValue('696'); // 경로가 쓴 화물칸
+    // 보낸 양이 들어가면 적어 둔 크기를 바꾸지 않는다.
+    await hold.fill('600');
+    await send();
+    await expect(hold).toHaveValue('600');
+});
+
 test('다른 무역 화면에서 바꾼 가격 기준이 플래너의 칸에도 보이고, 미뤄 둔 수량은 칸을 떠날 때 들어간다', async ({ page }) => {
     await open(page);
     await pick(page);
@@ -575,8 +592,7 @@ test('화물량을 적고 바로 가게 카드를 눌러도 눌린다: 칸을 �
 for (const phone of ['안드로이드', '아이폰']) test(`휴대폰(${phone}): 가게를 누르거나 가격 기준을 바꿔 안내가 늘거나 줄어도 누르던 것은 제자리에 있다`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
     const page = await context.newPage();
-    // 아이폰은 누른 단추에 초점을 주지 않는다.
-    if (phone === '아이폰') await page.addInitScript(() => document.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); }, true));
+    if (phone === '아이폰') await likeIphone(page);
     await open(page);
     await pick(page);
     const center = (target) => target.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' })), top = async (target) => (await target.boundingBox()).y;
@@ -598,6 +614,17 @@ for (const phone of ['안드로이드', '아이폰']) test(`휴대폰(${phone}):
         await age.selectOption(days);
         await expect(cards(page, 'buy').filter({ hasText: 'SMCa-8' }).locator('.uex-candidate-old')).toHaveCount(days === '7' ? 0 : 1);
         expect(Math.abs(await top(age) - before), `${days}일`).toBeLessThanOrEqual(2);
+    }
+    // 이미 가진 상품을 팔 때는 아래 막대가 사라진다.
+    await cards(page, 'buy').filter({ hasText: 'ARC-L1' }).locator('.uex-candidate-select').tap();
+    const mode = page.locator('#journey-trade-mode'), bar = page.locator('#planner-quick-profit');
+    await expect(bar).toBeVisible();
+    for (const kind of ['sell', 'buy']) {
+        await center(mode);
+        const before = await top(mode);
+        await mode.selectOption(kind);
+        await expect(bar).toBeVisible({ visible: kind === 'buy' });
+        expect(Math.abs(await top(mode) - before), kind).toBeLessThanOrEqual(4);
     }
     await context.close();
 });
@@ -647,6 +674,98 @@ test('추천 카드는 나중에 누른 위치 필터도 따르고, 누른 카�
     await expect(choose).toBeFocused();
 });
 
+// 아이폰은 누른 단추에 초점을 주지 않고, 위의 내용이 늘어도 브라우저가 자리를 지켜 주지 않는다.
+const likeIphone = (page) => page.addInitScript(() => {
+    document.addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); }, true);
+    document.addEventListener('DOMContentLoaded', () => { const sheet = new CSSStyleSheet(); sheet.replaceSync('* { overflow-anchor: none !important; }'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; });
+});
+
+for (const device of ['PC', '안드로이드', '아이폰']) test(`${device}: 추천 카드를 누를 때 시세가 새로 와도 카드 자리와 초점은 그대로고 금액만 바뀐다. 순서는 조건을 바꿀 때 다시 정한다`, async ({ browser }) => {
+    const phone = device !== 'PC';
+    const context = await browser.newContext({ locale: 'ko-KR', serviceWorkers: 'block', ...(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } }) });
+    const page = await context.newPage();
+    if (device === '아이폰') await likeIphone(page);
+    await open(page);
+    await pick(page);
+    await recommend(page);
+    const names = () => page.locator('.uex-recommend-card strong').allTextContents(), before = await names();
+    expect(before).toHaveLength(2);
+    expect(before[1]).toContain('금');
+    // 31분 뒤에는 받아 둔 시세를 쓰지 않는다. 그사이 금값이 크게 올라 첫째가 될 만하다.
+    const url = `/api/uex/commodities/${GOLD}/prices`, later = await page.evaluate((path) => fetch(path).then((answer) => answer.json()), url);
+    for (const row of later.data) if (row.price_sell) row.price_sell = 9000;
+    await page.route(`**${url}*`, (route) => route.fulfill({ json: later }));
+    await page.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 31 * 60000; });
+    const choose = card(page, '금').getByRole('button');
+    await choose.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const top = (await choose.boundingBox()).y;
+    await (phone ? choose.tap() : choose.click());
+    await expect(card(page, '금')).toContainText('696 SCU 기준 예상 수익6,194,400 aUEC');
+    await same(page, 696, 6194400);
+    expect(await names()).toEqual(before);
+    expect(Math.abs((await choose.boundingBox()).y - top)).toBeLessThanOrEqual(2);
+    if (!phone) await expect(choose).toBeFocused();
+    await page.locator('#journey-budget').fill('1000만');
+    await expect.poll(names).toEqual([...before].reverse());
+    await context.close();
+});
+
+test('아주 좁은 화면: 비운 수량 칸에 커서를 둔 채 「수량 설정」을 누르면 단추가 다음 줄로 내려가도 칸으로 간다. 표에는 담기지 않는다', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
+    const page = await context.newPage(), old = Math.floor(Date.now() / 1000) - 20 * 24 * HOUR;
+    await open(page, { change: (rows) => rows.map((row) => ({ ...row, at: old, ...(row.buy ? { stock: 900 } : {}) })) });
+    await pick(page);
+    const field = page.locator('#ledger-qty'), button = page.locator('#planner-quick-profit button');
+    const middle = async () => { const box = await button.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+    await field.fill('5');
+    await field.fill('');
+    await cards(page, 'buy').nth(1).evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(button).toHaveText('수량 설정');
+    const [x, y] = await middle();
+    await page.touchscreen.tap(x, y);
+    await expect(field).toBeInViewport();
+    await expect(field).toBeFocused();
+    expect(Math.abs((await middle())[1] - y)).toBeGreaterThan(10); // 단추는 정말로 내려갔다
+    expect(await page.evaluate(() => (JSON.parse(localStorage.getItem('volt-trade-ledger') || '{}').items || []).length)).toBe(0);
+    await context.close();
+});
+
+test('다른 상품을 넘겨받으면 시세를 받지 못해도 행성계 필터는 풀려 있다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    const chip = page.locator('[data-uex-system="Nyx"]');
+    await chip.click();
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await page.route(`**/api/uex/commodities/${GOLD}/prices*`, (route) => route.fulfill({ status: 502, json: { error: 'down' } }));
+    await page.evaluate((id) => window.VOLT_UEX_PANEL.openCommodity({ id }), GOLD);
+    await expect(page.locator('[data-uex-retry]')).toBeVisible();
+    await expect(chip).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('언어를 바꾸면 추천 카드의 단추 글도 바뀐다', async ({ page }) => {
+    await open(page);
+    await recommend(page);
+    const button = page.locator('.uex-recommend-card').first().getByRole('button');
+    await expect(button).toHaveText('이 상품 선택');
+    await page.evaluate(() => window.VOLT_I18N.setLang('en'));
+    await expect(button).not.toHaveText('이 상품 선택');
+    await expect(page.locator('.uex-recommend-card').first()).not.toContainText(/[가-힣]/);
+});
+
+test('행성계 단추를 키보드로 눌러도 초점은 그 단추에 남는다', async ({ page }) => {
+    await open(page);
+    await pick(page);
+    const chip = page.locator('[data-uex-system="Nyx"]');
+    await expect(page.locator('#uex-system-chips button')).toHaveText(['전체', '닉스', '스탠턴']);
+    await chip.focus();
+    await page.keyboard.press('Enter');
+    await expect(cards(page, 'buy').filter({ hasText: 'ARC-L4' })).toHaveCount(0);
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('[data-uex-system="Stanton"]')).toBeFocused();
+});
+
 test('시세가 늦게 와도 그사이 적고 있던 예산을 끊지 않는다', async ({ page }) => {
     await open(page);
     await expect(page.locator('#uex-commodity-select option')).toHaveCount(3);
@@ -656,9 +775,11 @@ test('시세가 늦게 와도 그사이 적고 있던 예산을 끊지 않는다
     const budget = page.locator('#journey-budget');
     await budget.click();
     await page.keyboard.type('200');
+    const top = (await budget.boundingBox()).y;
     arrive();
     await expect(cards(page, 'buy').first()).toBeVisible();
     await expect(budget).toBeFocused();
+    expect(Math.abs((await budget.boundingBox()).y - top)).toBeLessThanOrEqual(4); // 위에 후보 목록이 생겨도 적던 칸은 제자리다
     await page.keyboard.type('0000');
     await expect(budget).toHaveValue('2000000');
     await same(page, 285, 427500);

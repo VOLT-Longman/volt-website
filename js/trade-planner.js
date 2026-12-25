@@ -285,8 +285,10 @@
         }
         const quick = document.getElementById('planner-quick-profit');
         if (quick) {
-            quick.hidden = !ready || !hasValidPrices(model);
-            if (!quick.hidden) {
+            // 이미 가진 상품을 팔 때는 막대를 두지 않는다. 다시 그리는 순서에 맞춰 여기서 감춰야 누르던 칸이 제자리에 남는다(js/uex-panel.js holdPlace).
+            const priced = ready && hasValidPrices(model);
+            quick.hidden = !priced || selling;
+            if (priced) {
                 const ko = uiLocale() === 'ko-KR';
                 const panel = document.getElementById('profit-selection-panel');
                 const blocked = panel.classList.contains('is-capacity-blocked');
@@ -583,10 +585,12 @@
     function setup() {
         document.getElementById('ledger-add')?.addEventListener('click', addFromUex);
         // 누른 순간 단추에 적혀 있던 일을 한다: 수량 칸에 커서를 둔 채 누르면 칸을 떠나며 자동 값이 들어가 '수량 설정'이 '표에 추가'로 바뀐다.
-        const quick = document.querySelector('#planner-quick-profit button');
+        // 아주 좁은 화면에서는 그때 금액이 길어져 단추가 다음 줄로 내려간다. 그러면 누름이 단추가 아니라 막대에 닿으므로 막대에서 듣는다.
+        const bar = document.getElementById('planner-quick-profit'), quick = bar?.querySelector('button');
         let pressed = '';
-        quick?.addEventListener('pointerdown', () => { pressed = quick.dataset.action; });
-        quick?.addEventListener('click', (event) => {
+        bar?.addEventListener('pointerdown', (event) => { pressed = event.target.closest('button') ? quick.dataset.action : ''; });
+        bar?.addEventListener('click', (event) => {
+            if (!pressed && !event.target.closest('button')) return;
             const action = (event.detail > 0 && pressed) || quick.dataset.action; // 키보드로 누르면(detail 0) 지금 적힌 일
             pressed = '';
             if (action === 'add') return addFromUex();

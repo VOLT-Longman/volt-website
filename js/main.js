@@ -1530,7 +1530,7 @@
             if (ship && isPlannerEligibleShip(ship)) {
                 selectPlannerShip(ship.id, document.getElementById('logistics-ship')?.value !== ship.id);
                 savePlannerState();
-                showToast(i18nT('planner.shipAppliedToast', '{name}\uc744 \ubb34\uc5ed\ud50c\ub798\ub108\uc5d0 \uc801\uc6a9\ud588\uc2b5\ub2c8\ub2e4.').replace('{name}', getShipDisplayName(ship)));
+                showToast(i18nT('planner.shipAppliedToast', '{name} \ud568\uc120\uc744 \ubb34\uc5ed\ud50c\ub798\ub108\uc5d0 \uc801\uc6a9\ud588\uc2b5\ub2c8\ub2e4.').replace('{name}', getShipDisplayName(ship)));
             } else {
                 showToast(i18nT('planner.shipNotEligibleToast', '\uc774 \ud568\uc120\uc740 \ubb34\uc5ed\ud50c\ub798\ub108 \uc120\ud0dd \ub300\uc0c1\uc774 \uc544\ub2d9\ub2c8\ub2e4.'));
             }
@@ -1554,10 +1554,11 @@
         const ship = shipById.get(shipId);
         // 함선 상세('ship') · 보유 현황('fleet-ships')을 보거나, 링크로 연 구성을 보다가 로드아웃으로 돌아오는 것만으로는 내 함선을 바꾸지 않는다.
         // 플래너는 selectPlannerShip 이 정한다(채광선이면 운송 함선을 따로 둔다).
-        // 새로 고친 뒤라 로드아웃을 아직 받지 않았는데 보던 링크가 적혀 있으면(js/loadout.js VISIT_KEY) 그 링크의 함선인지 연 뒤에 안다.
-        const linkNoted = () => { try { return Boolean(window.sessionStorage.getItem('volt-loadout-visit')); } catch (_error) { return false; } };
-        const later = action === 'loadout' && !window.VOLT_LOADOUT && linkNoted();
+        // 링크가 주소에 있거나 적혀 있으면(js/loadout.js VISIT_KEY) 자료를 받기 전에는 그 링크의 함선인지 모를 수 있다: 연 뒤에 정한다.
+        const linkNoted = () => { if (new URLSearchParams(window.location.search).has('loadout')) return true; try { return Boolean(window.sessionStorage.getItem('volt-loadout-visit')); } catch (_error) { return false; } };
         const looking = ['ai', 'planner', 'ship', 'fleet-ships'].includes(action) || (action === 'loadout' && window.VOLT_LOADOUT?.isVisiting?.(shipId));
+        const later = action === 'loadout' && !looking && linkNoted();
+        const myShip = () => window.VOLT_JOURNEY?.context?.get().ship, shipAtPress = myShip();
         const makeMine = () => { if (ship) window.VOLT_JOURNEY?.ship?.(ship.id, getShipDisplayName(ship)); };
         if (!looking && !later) makeMine();
         if (action === 'loadout') {
@@ -1570,8 +1571,9 @@
                 // 편집기 파일을 아직 받지 않았으면 먼저 받는다(받지 못하면 아래 catch 의 안내).
                 const loadout = window.VOLT_HELPER?.loadTool ? await window.VOLT_HELPER.loadTool('loadout') : window.VOLT_LOADOUT;
                 const opened = await loadout?.openShip?.(shipId);
-                if (later && !loadout?.isVisiting?.(shipId)) makeMine();
+                if (later && !loadout?.isVisiting?.(shipId) && myShip() === shipAtPress) makeMine(); // 받는 동안 다른 화면에서 고른 내 함선은 그대로 둔다
                 if (sectionNow() !== startedOn) return;
+                if (opened === null) throw new Error('Ship file did not load');
                 if (!opened) { showToast(currentLang() === 'en' ? 'No released loadout data for this ship.' : '이 함선의 출시된 로드아웃 자료가 없습니다.'); return; }
                 closeModal(); showSection('loadout');
             } catch (_error) { showToast(currentLang() === 'en' ? 'Could not load this ship.' : '함선 자료를 불러오지 못했습니다.'); }

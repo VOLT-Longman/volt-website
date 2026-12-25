@@ -507,12 +507,10 @@
         }
         async function openRoute({ shipId, hold, budget, quantity, commodityId, buyTerminal, sellTerminal }) {
             if (shipId && window.VOLT_TOOLS?.canPlan?.(shipId)) window.VOLT_TOOLS.open('planner', shipId);
-            else {
-                window.VOLT_APP?.showSection?.('trade-planner');
-                // 함선 없이 화물칸 크기만 적었거나 플래너에 없는 함선으로 만든 경로다. 플래너에도 함선이 없으면 경로가 쓴 크기를 적는다: 비워 두면 계산되지 않고, 앞에 보낸 경로의 크기가 남아 있으면 그만큼으로 잘린다.
-                const cargo = document.getElementById('logistics-cargo'), ship = document.getElementById('logistics-ship')?.value;
-                if (cargo && hold > 0 && (!ship || !(Number(cargo.value) > 0))) { cargo.value = String(hold); cargo.dispatchEvent(new Event('input', { bubbles: true })); }
-            }
+            else window.VOLT_APP?.showSection?.('trade-planner');
+            // 플래너에 함선이 없거나, 칸에 적힌 크기(직접 적었거나 앞에 보낸 경로의 것)에 보낸 양이 들어가지 않으면 경로가 쓴 화물칸 크기를 적는다. 그러지 않으면 보낸 거래가 계산되지 않거나 그만큼으로 잘린다.
+            const cargo = document.getElementById('logistics-cargo'), ship = document.getElementById('logistics-ship')?.value;
+            if (cargo && hold > 0 && (!ship || !(Number(cargo.value) >= Math.min(hold, quantity || hold)))) { cargo.value = String(hold); cargo.dispatchEvent(new Event('input', { bubbles: true })); }
             update({ budget, quantity, quantityFor: commodityId, commodityId, buyTerminal, sellTerminal, buyPicked: true, sellPicked: true, mode: 'buy' });
             renderTradeControls();
             const found = await (await uexPanel())?.openCommodity?.({ id: commodityId, buyTerminal, sellTerminal });

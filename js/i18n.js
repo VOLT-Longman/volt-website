@@ -908,7 +908,7 @@
             'planner.shipSelectDefault': '보유 함선 선택',
             'planner.shipPickerEmpty': '검색 결과가 없습니다. 함선명, 제조사, 역할 또는 화물량으로 다시 검색해 보세요.',
             'planner.shipSelectedAnnounce': '{name} 함선을 선택했습니다.',
-            'planner.shipAppliedToast': '{name}을 무역플래너에 적용했습니다.',
+            'planner.shipAppliedToast': '{name} 함선을 무역플래너에 적용했습니다.',
             'planner.shipNotEligibleToast': '이 함선은 무역플래너 선택 대상이 아닙니다.',
             'planner.resetToast': '무역플래너 입력을 초기화했습니다.',
             'planner.rec.gradeSupply': '보급 적합',

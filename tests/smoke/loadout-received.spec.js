@@ -32,7 +32,7 @@ const builds = (page, ship = 'aegs_gladius', shield = LEFT) => page.evaluate(([c
 const pick = async (page, part) => { await page.locator(`[data-loadout-open="${LEFT}"]`).click(); await page.locator(`[data-loadout-pick="${part}"]`).first().click(); };
 const choose = async (page, query, cls) => { await page.locator('#loadout-ship-search').fill(query); await page.locator(`[data-loadout-ship="${cls}"]`).click(); };
 
-async function open(page, values, address, { planner = {}, loading = false, ...options } = {}) {
+async function open(page, values, address, { planner = {}, loading = false, prices = {}, ...options } = {}) {
     // 처음 한 번만 심는다: 새로 고쳐도 화면이 저장한 값을 덮지 않는다.
     await page.addInitScript((list) => {
         if (window.sessionStorage.getItem('seeded')) return;
@@ -40,7 +40,7 @@ async function open(page, values, address, { planner = {}, loading = false, ...o
         for (const [key, value] of Object.entries(list)) window.localStorage.setItem(key, JSON.stringify(value));
     }, values);
     await mockApi(page, options);
-    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: {} } }));
+    await page.route('**/api/uex/loadout-prices**', (route) => route.fulfill({ json: { status: 'ok', data: prices } }));
     await page.route('**/api/fleet/roster?**', (route) => route.fulfill({ json: { available: false, code: 'fleet_roster_unavailable', viewer: 'guest', items: [] } }));
     await page.route('**/api/me/preferences', (route) => route.fulfill({ json: { preferences: { favorites: [], planner } } }));
     await gotoSection(page, address);
@@ -642,6 +642,218 @@ test('덮어쓰기를 되돌리면 내 함선에 골라 둔 카고 모듈도 돌
     await expect(toast(page)).toContainText('덮어쓴 구성과 내 함선을 되돌렸습니다.');
     const kept = await page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-helper-state-v1')));
     expect([kept.ship, kept.cargoConfig]).toEqual(['retaliator', 'retaliator-both']);
+});
+
+// 받지 못한 뒤 · 받는 동안 · 다른 탭을 따른 뒤 -----------------------------------------
+const SHIP_FILE = (cls) => `**/data/loadout/ships/${cls}.json**`;
+const shipWindow = (page) => page.locator('#global-modal.active');
+const setMyShip = (page, ship) => page.evaluate((id) => window.VOLT_JOURNEY.context.set({ ship: id }), ship);
+
+test('저장한 로드아웃의 함선이 게임 자료에서 빠졌으면 까닭을 알리고, 보던 함선은 그대로 둔다', async ({ page }) => {
+    const gone = { name: '빠진 함선', ship: 'anvl_ballista_dunestalker', overrides: {}, off: {}, operation: {}, at: 1 };
+    await open(page, { ...MY_GLADIUS, 'volt-loadout-v1': { ...gladius(MINE)['volt-loadout-v1'], builds: [gone] } }, '#loadout');
+    await page.locator('[data-loadout-builds-toggle]').click();
+    await page.locator('[data-loadout-build-load="0"]').click();
+    await expect(toast(page)).toHaveText('저장된 구성의 함선이 지금 게임 자료에 없어 열 수 없습니다. 다른 함선을 골라 주세요.');
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    await expect(page.locator('.loadout-error')).toHaveCount(0);
+    expect(await builds(page)).toEqual({ slot: 'A', A: MINE, B: null });
+    expect(await myShip(page)).toBe('gladius');
+});
+
+for (const width of [1440, 390]) test(`${width}px: 고른 함선을 끝내 받지 못해도 보던 구성으로 돌아갈 수 있다: 링크에서 바꾼 부품도 남아 있다`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.route(SHIP_FILE('misc_freelancer'), (route) => route.fulfill({ status: 503, body: '' }));
+    await open(page, { ...C2, ...gladius(MINE) }, FRIEND_LINK);
+    await expandEquipment(page);
+    await pick(page, OTHER);
+    const changed = page.locator(`.loadout-slot[data-loadout-slot="${LEFT}"]`), shown = await changed.innerText();
+    await page.locator('[data-loadout-browse]').click();
+    await choose(page, 'freelancer', 'misc_freelancer');
+    await expect(page.locator('.loadout-error')).toContainText('로드아웃 자료를 불러오지 못했습니다.');
+    await page.locator('[data-loadout-retry]').click(); // 다시 받아도 안 된다
+    const back = page.getByRole('button', { name: '보던 함선으로 돌아가기: 이지스 글라디우스' });
+    await expect(back).toBeVisible();
+    expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(width === 390 ? 40 : 24);
+    await back.click();
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    expect(await changed.innerText()).toBe(shown);
+    await expect(page.locator('[data-loadout-browse]')).toBeFocused();
+    expect(await myShip(page)).toBe('c2-hercules');
+    expect(await builds(page)).toEqual({ slot: 'A', A: MINE, B: null });
+});
+
+test('다른 함선을 받지 못한 안내가 떠 있어도 함선DB의 로드아웃 단추는 보던 함선을 연다', async ({ page }) => {
+    await page.route(SHIP_FILE('misc_freelancer'), (route) => route.fulfill({ status: 503, body: '' }));
+    await open(page, { ...MY_GLADIUS, ...gladius(MINE) }, '#loadout');
+    await page.locator('[data-loadout-browse]').click();
+    await choose(page, 'freelancer', 'misc_freelancer');
+    await expect(page.locator('.loadout-error')).toBeVisible();
+    await go(page, '#ships?ship=gladius');
+    await shipWindow(page).locator('[data-volt-open="loadout"]').click();
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    await expect(page.locator('.loadout-error')).toHaveCount(0);
+});
+
+test('첫 함선을 받지 못한 채 다른 화면에서 내 함선을 바꾸면, 돌아왔을 때 바꾼 함선이 열린다', async ({ page }) => {
+    let broken = true;
+    await page.route(SHIP_FILE('aegs_gladius'), (route) => (broken ? route.fulfill({ status: 503, body: '' }) : route.continue()));
+    await open(page, MY_GLADIUS, '#loadout', { loading: true });
+    await expect(page.locator('[data-loadout-retry]')).toBeVisible();
+    broken = false;
+    await go(page, '#mining');
+    await setMyShip(page, 'c2-hercules');
+    await go(page, '#loadout');
+    await expect(title(page)).toContainText('C2 허큘리스');
+    expect(await myShip(page)).toBe('c2-hercules');
+});
+
+test('바꾸지 않고 돌아오면 받지 못한 그 함선을 다시 받는다: 링크를 받는 동안 고른 함선도 같다', async ({ page }) => {
+    let broken = true;
+    await page.route(SHIP_FILE('aegs_gladius'), () => { /* 링크의 함선은 끝내 오지 않는다 */ });
+    await page.route(SHIP_FILE('misc_freelancer'), (route) => (broken ? route.fulfill({ status: 503, body: '' }) : route.continue()));
+    await open(page, C2, FRIEND_LINK, { loading: true });
+    await choose(page, 'freelancer', 'misc_freelancer');
+    await expect(page.locator('[data-loadout-retry]')).toBeVisible();
+    broken = false;
+    await go(page, '#mining');
+    await expect(page.locator('#mining')).toBeVisible();
+    await go(page, '#loadout');
+    await expect(title(page)).toHaveText('MISC 프리랜서');
+});
+
+test('기본 자료를 받지 못한 링크도 로드아웃으로 돌아오면 다시 받는다', async ({ page }) => {
+    let broken = true;
+    await page.route('**/data/loadout/index.json**', (route) => (broken ? route.fulfill({ status: 503, body: '' }) : route.continue()));
+    await open(page, C2, FRIEND_LINK, { loading: true });
+    await expect(page.locator('[data-loadout-retry]')).toBeVisible();
+    broken = false;
+    await go(page, '#mining');
+    await expect(page.locator('#mining')).toBeVisible();
+    await go(page, '#loadout');
+    await expect(notice(page)).toContainText('링크로 연 구성입니다.');
+    expect(await myShip(page)).toBe('c2-hercules');
+});
+
+const RETALIATOR = { 'volt-helper-state-v1': { v: 1, ship: 'retaliator', cargoConfig: 'retaliator-both' }, ...gladius(MINE) };
+const kept = async (page) => { const stored = await page.evaluate(() => JSON.parse(window.localStorage.getItem('volt-helper-state-v1'))); return [stored.ship, stored.cargoConfig]; };
+test('링크를 받지 못했을 때도 그 함선의 로드아웃 단추는 링크를 열고, 내 함선과 화물 모듈은 그대로다', async ({ page }) => {
+    let broken = true;
+    await page.route(SHIP_FILE('aegs_gladius'), (route) => (broken ? route.fulfill({ status: 503, body: '' }) : route.continue()));
+    await open(page, RETALIATOR, FRIEND_LINK, { loading: true });
+    await expect(page.locator('[data-loadout-retry]')).toBeVisible();
+    await go(page, '#ships?ship=gladius');
+    await shipWindow(page).locator('[data-volt-open="loadout"]').click(); // 아직 받지 못한다
+    await expect(toast(page)).toHaveText('함선 자료를 불러오지 못했습니다.');
+    expect(await kept(page)).toEqual(['retaliator', 'retaliator-both']);
+    broken = false;
+    await shipWindow(page).locator('[data-volt-open="loadout"]').click();
+    await expect(notice(page)).toContainText('내 함선과 저장해 둔 구성은 그대로이고');
+    expect(await kept(page)).toEqual(['retaliator', 'retaliator-both']);
+});
+
+test('새로 고친 뒤 자료가 늦어 로드아웃 단추를 두 번 눌러도 내 함선은 그대로다', async ({ page }) => {
+    await open(page, RETALIATOR, FRIEND_LINK);
+    await go(page, '#ships?ship=gladius');
+    await expect(shipWindow(page)).toBeVisible();
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(SHIP_FILE('aegs_gladius'), async (route) => { await held; await route.continue(); });
+    await page.reload();
+    const press = shipWindow(page).locator('[data-volt-open="loadout"]');
+    const asked = page.waitForRequest((request) => request.url().includes('/ships/aegs_gladius.json'));
+    await press.click();
+    await asked;
+    await press.click();
+    release();
+    await expect(notice(page)).toContainText('내 함선과 저장해 둔 구성은 그대로이고');
+    expect(await kept(page)).toEqual(['retaliator', 'retaliator-both']);
+});
+
+test('로드아웃 단추가 자료를 받는 동안 다른 화면에서 고른 내 함선은 그대로 남는다', async ({ page }) => {
+    await open(page, { ...MY_GLADIUS, ...gladius(MINE) }, FRIEND_LINK);
+    await go(page, '#ships?ship=freelancer');
+    await expect(shipWindow(page)).toBeVisible();
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(SHIP_FILE('misc_freelancer'), async (route) => { await held; await route.continue(); });
+    await page.reload();
+    const asked = page.waitForRequest((request) => request.url().includes('/ships/misc_freelancer.json')), got = page.waitForResponse((response) => response.url().includes('/ships/misc_freelancer.json'));
+    await shipWindow(page).locator('[data-volt-open="loadout"]').click();
+    await asked;
+    await go(page, '#mining');
+    await setMyShip(page, 'c2-hercules');
+    release();
+    await got;
+    await page.waitForTimeout(300);
+    expect(await myShip(page)).toBe('c2-hercules');
+    await go(page, '#loadout');
+    await expect(title(page)).toContainText('C2 허큘리스');
+});
+
+test('덮어쓴 구성을 되돌린 뒤의 알림은 그사이 바뀐 내 함선을 틀리게 적지 않는다', async ({ page }) => {
+    const saved = { name: '친구 것', ship: 'misc_freelancer', overrides: { [SHIELD]: FREELANCER.friend }, off: {}, operation: {}, at: 1 };
+    const side = (part) => ({ overrides: { [SHIELD]: part }, off: {}, operation: {} });
+    await open(page, { ...MY_GLADIUS, 'volt-loadout-v1': { ship: 'aegs_gladius', sets: { misc_freelancer: { [SHIELD]: FREELANCER.mine } }, alt: { misc_freelancer: { slot: 'A', ...side(FREELANCER.other) } }, builds: [saved] } }, '#loadout');
+    await page.locator('[data-loadout-builds-toggle]').click();
+    await page.locator('[data-loadout-build-load="0"]').click();
+    await expect(title(page)).toHaveText('MISC 프리랜서');
+    const undo = toast(page).getByRole('button', { name: '되돌리기' });
+    await expect(undo).toBeVisible();
+    await go(page, '#mining');
+    await setMyShip(page, 'c2-hercules');
+    await undo.click();
+    await expect(toast(page)).toHaveText('직전 변경을 취소했습니다.');
+    expect(await builds(page, 'misc_freelancer', SHIELD)).toEqual({ slot: 'A', A: FREELANCER.mine, B: FREELANCER.other });
+    expect(await myShip(page)).toBe('c2-hercules');
+});
+
+test('보고 있던 내 구성 위에 저장한 로드아웃을 불러오면 알리고 되돌릴 수 있다. 이미 저장해 둔 구성이었으면 알리지 않는다', async ({ page }) => {
+    const saved = (name, part) => ({ name, ship: 'aegs_gladius', overrides: { [LEFT]: part }, off: {}, operation: {}, at: 1 });
+    const mine = gladius(MINE, OTHER)['volt-loadout-v1'];
+    await open(page, { ...MY_GLADIUS, 'volt-loadout-v1': { ...mine, builds: [saved('친구 것', FRIEND), saved('예비', OTHER)] } }, '#loadout');
+    const load = async (index) => { if (!await page.locator('[data-loadout-build-load]').count()) await page.locator('[data-loadout-builds-toggle]').click(); await page.locator(`[data-loadout-build-load="${index}"]`).click(); };
+    await load(0);
+    await expect(toast(page)).toContainText('구성 A에 덮어썼습니다.');
+    expect(await builds(page)).toEqual({ slot: 'A', A: FRIEND, B: OTHER });
+    await toast(page).getByRole('button', { name: '되돌리기' }).click();
+    await expect(toast(page)).toHaveText('직전 변경을 취소했습니다.');
+    expect(await builds(page)).toEqual({ slot: 'A', A: MINE, B: OTHER });
+    expect(await myShip(page)).toBe('gladius');
+    await load(0);
+    await expect(toast(page)).toContainText('구성 A에 덮어썼습니다.');
+    await page.evaluate(() => document.getElementById('toast').classList.remove('visible'));
+    await load(1); // '친구 것'은 목록에 남아 있다: 잃는 것이 없다
+    await expect.poll(() => builds(page)).toEqual({ slot: 'A', A: OTHER, B: OTHER });
+    await expect(toast(page)).toHaveCount(0);
+    await page.locator('[data-loadout-undo]').first().click();
+    expect(await builds(page)).toEqual({ slot: 'A', A: FRIEND, B: OTHER });
+});
+
+test('탭 둘: 다른 탭이 저장한 구성을 따르면 그 부품의 가격도 받아 같은 합계를 적는다', async ({ page }) => {
+    const offer = (price) => [{ shop: 'Dumper\'s Depot', place: 'Area18', system: 'Stanton', terminalId: 11, price, updatedAt: Math.floor(Date.now() / 1000) - 3600 }];
+    const prices = { [FRIEND]: offer(33000) }, cost = (tab) => tab.locator('.loadout-statpair', { hasText: '바꾼 부품 구매 비용' }).locator('xpath=..');
+    await open(page, MY_GLADIUS, '#loadout', { prices });
+    const second = await page.context().newPage();
+    await open(second, {}, FRIEND_LINK, { prices });
+    await button(second, 'save').click();
+    for (const tab of [second, page]) { await expect(cost(tab)).toContainText('33,000 aUEC'); await expect(cost(tab)).not.toContainText('판매처 정보 없음'); }
+});
+
+test('늦게 온 가격은 그사이 바꾼 내 함선을 되돌리지 않는다', async ({ page }) => {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await open(page, { ...MY_GLADIUS, ...gladius(MINE) }, '#mining', { loading: true });
+    await page.route('**/api/uex/loadout-prices**', async (route) => { await held; await route.fulfill({ json: { status: 'ok', data: {} } }); });
+    const asked = page.waitForRequest((request) => request.url().includes('/api/uex/loadout-prices')), got = page.waitForResponse((response) => response.url().includes('/api/uex/loadout-prices'));
+    await go(page, '#loadout');
+    await expect(title(page)).toHaveText('이지스 글라디우스');
+    await asked;
+    await setMyShip(page, 'c2-hercules'); // 다른 탭에서 바꾼 것과 같다: 이 화면은 그대로 떠 있다
+    release();
+    await got;
+    await page.waitForTimeout(300);
+    expect(await myShip(page)).toBe('c2-hercules');
 });
 
 test('부품은 같고 전력 분배만 다른 링크는 이미 저장한 구성이 아니다: 빈 쪽에 저장한다', async ({ page }) => {

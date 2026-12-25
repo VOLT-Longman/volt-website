@@ -12356,7 +12356,6 @@ body.is-community-member .join-member-note {
     #trade-planner .uex-candidate-card { gap: 8px; }
     #trade-planner #planner-quick-profit .btn { font-size: 14px; padding-inline: 9px; }
 }
-#trade-planner:has(#journey-trade-mode option[value="sell"]:checked) #planner-quick-profit { display: none; }
 @media (min-width: 1600px) and (min-aspect-ratio: 2/1) {
     #trade-planner #planner-quick-profit { display: none; }
 }

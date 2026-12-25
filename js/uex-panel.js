@@ -107,9 +107,11 @@
                 const option = event.target.closest('[data-recommended-commodity-id]');
                 if (!option) return;
                 const commodityId = option.getAttribute('data-recommended-commodity-id');
+                const keep = holdPlace(option); // 위의 후보 목록이 비었다가 다시 채워져도 누른 카드는 손가락 밑에 있다
                 window.VOLT_JOURNEY?.startTrip?.(); // 카드에 적힌 양과 수익이 그대로 이번 운송 계획이 된다
                 selectCommodity(commodityId);
-                renderUexCommodityCandidates(commodityId);
+                renderUexCommodityCandidates(commodityId, {}, option);
+                keep();
             });
         }
         document.querySelectorAll('[data-uex-loc]').forEach((locBtn) => {
@@ -167,15 +169,13 @@
         }
         currentUexSystemFilter = currentUexSystemFilter.filter((name) => systems.includes(name));
         wrap.hidden = false;
-        const allActive = currentUexSystemFilter.length === 0;
-        const allLabel = t('planner.sys.all', '전체');
-        chips.innerHTML = [
-            `<button type="button" class="uex-loc-btn uex-system-chip${allActive ? ' uex-loc-active' : ''}" data-uex-system="" aria-pressed="${allActive}">${escapeHtml(allLabel)}</button>`,
-            ...systems.map((name) => {
-                const active = currentUexSystemFilter.includes(name);
-                return `<button type="button" class="uex-loc-btn uex-system-chip${active ? ' uex-loc-active' : ''}" data-uex-system="${escapeHtml(name)}" aria-pressed="${active}">${escapeHtml(window.VOLT_HELPER.systemLabel(name))}</button>`;
-            })
-        ].join('');
+        // 같은 행성계면 단추를 새로 만들지 않는다: 키보드로 누른 단추의 초점이 남는다.
+        const values = ['', ...systems];
+        if (chips.children.length !== values.length || values.some((value, index) => chips.children[index].dataset.uexSystem !== value)) {
+            chips.innerHTML = values.map((value) => `<button type="button" class="uex-loc-btn uex-system-chip" data-uex-system="${escapeHtml(value)}"></button>`).join('');
+        }
+        values.forEach((value, index) => { chips.children[index].textContent = value ? window.VOLT_HELPER.systemLabel(value) : t('planner.sys.all', '전체'); });
+        updateUexSystemChips();
     }
 
     function updateUexSystemChips() {
@@ -337,7 +337,7 @@
         return uex.buildUexCandidateModel(prices, commodity, currentUexSelection, currentUexLocationFilter, currentUexSystemFilter, window.VOLT_JOURNEY?.getSelection?.());
     }
 
-    async function renderUexCommodityCandidates(commodityId, options = {}) {
+    async function renderUexCommodityCandidates(commodityId, options = {}, pressed = null) {
         const requestId = ++candidateRequest;
         const isCurrent = () => requestId === candidateRequest && String(document.getElementById('uex-commodity-select')?.value) === String(commodityId);
         const status = document.getElementById('uex-status');
@@ -349,6 +349,7 @@
         try {
             const prices = await uex.fetchUexData(`commodities/${encodeURIComponent(commodityId)}/prices`, UEX_CACHE_TTL_MS.prices, options);
             if (!isCurrent()) return;
+            const keep = holdPlace(pressed, false); // 시세가 늦게 와도 적고 있던 칸이나 누른 카드가 화면 밖으로 밀리지 않는다
             const selectedCommodity = availableUexCommodities.find((item) => String(item.id) === String(commodityId));
             // 칩 소스(행성계)는 전체 가격에서 뽑고, 사라진 선택은 떨어낸 뒤 필터를 적용한다.
             const systems = uex.listStarSystems ? uex.listStarSystems(prices) : [];
@@ -357,7 +358,7 @@
             // 고른 곳의 가격이 새 자료에 없으면 다른 곳으로 몰래 바꾸지 않고 알린다. 그다음 조회는 전체 후보에서 다시 고른다.
             const missing = currentUexSelection.buyKey && !model.buyPicked ? t('planner.uex.noBuyAtDeparture', '선택한 출발지의 구매 가격 자료가 없습니다.')
                 : currentUexSelection.sellKey && !model.sellPicked ? t('planner.uex.noSellAtDestination', '선택한 도착지의 판매 가격 자료가 없습니다.') : '';
-            if (missing) { currentUexSelection = { buyKey: '', sellKey: '' }; currentUexModel = null; results.textContent = missing; status.textContent = ''; refreshProfitSelection(); return; }
+            if (missing) { currentUexSelection = { buyKey: '', sellKey: '' }; currentUexModel = null; results.textContent = missing; status.textContent = ''; refreshProfitSelection(); keep(); return; }
             currentUexModel = model;
             renderUexSystemChips(currentUexModel);
             results.innerHTML = renderUexCandidateCards(currentUexModel);
@@ -366,6 +367,7 @@
             if (card) card.prices = prices; // 이 상품의 시세를 새로 받았으면 추천 카드도 같은 시세로 적는다
             redrawRecommended();
             refreshProfitSelection();
+            keep();
         } catch (error) {
             if (!isCurrent()) return;
             currentUexModel = null;
@@ -681,7 +683,9 @@
         if (restoreFocus && locationModalTrigger) locationModalTrigger.focus();
     }
 
-    let recommended = [], drawnCards = ''; // 화면에 있는 추천 카드의 상품과 시세, 마지막으로 그린 카드
+    let recommended = [], rankedFor = ''; // 화면에 있는 추천 카드의 상품과 시세, 지금 순서를 정한 조건
+    // 카드 순서를 정하는 조건: 방문자가 고르는 것만이다(화물칸 · 예산 · 가격 기준 · 위치 필터).
+    const rankingConditions = () => JSON.stringify([document.getElementById('logistics-cargo')?.value, window.VOLT_JOURNEY?.getSelection?.().budget, window.VOLT_TRADE_ENGINE?.state?.get?.().maxAgeDays, currentUexLocationFilter, currentUexSystemFilter]);
 
     async function renderRecommendedCommodities() {
         const status = document.getElementById('uex-recommend-status');
@@ -712,14 +716,17 @@
         if (recommended.length) drawRecommendedCommodities(document.getElementById('uex-recommend-status'), document.getElementById('uex-recommend-results'));
     }
     function drawRecommendedCommodities(status, results) {
-        const ranked = recommended.filter((item) => !item.failed).map(recommendedCommodityModel).filter(Boolean)
-            .map((model) => uex.scoreRecommendedCommodity(model))
-            .sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score))
-            .slice(0, 5);
+        const models = recommended.filter((item) => !item.failed).map(recommendedCommodityModel).filter(Boolean).map((model) => uex.scoreRecommendedCommodity(model));
+        const shown = [...results.querySelectorAll('.uex-recommend-card')], conditions = rankingConditions();
+        const modelOf = (card) => models.find((model) => String(model.commodityId) === card.querySelector('[data-recommended-commodity-id]').dataset.recommendedCommodityId);
+        // 조건이 그대로면 카드 자리도 그대로 두고 금액만 고친다. 누른 상품의 시세가 새로 왔다고 순서를 바꾸면 손가락 밑에 다른 상품이 와서, 한 번 더 누르면 그것이 골라진다.
+        const kept = conditions === rankedFor ? shown.map(modelOf).filter(Boolean) : [];
+        const ranked = kept.length ? kept : models.sort((left, right) => (left.doubtful - right.doubtful) || (right.score - left.score)).slice(0, 5);
+        rankedFor = conditions;
         if (ranked.length) {
-            const cards = ranked.map(renderRecommendedCommodityCard).join('');
-            if (cards !== drawnCards || !results.querySelector('.uex-recommend-card')) results.innerHTML = cards; // 내용이 같으면 그대로 둔다: 누른 단추의 초점이 남는다
-            drawnCards = cards;
+            const cards = ranked.map(renderRecommendedCommodityCard);
+            if (shown.length === ranked.length && shown.every((card, index) => modelOf(card) === ranked[index])) shown.forEach((card, index) => updateCard(card, cards[index]));
+            else results.innerHTML = cards.join('');
         } else if (recommended.some((item) => item.failed)) {
             // 후보를 받아 오지 못한 것이지 '후보 없음'이 아니다.
             const note = document.createElement('div');
@@ -734,6 +741,17 @@
         }
         const basis = recommendBasisText();
         if (status.textContent !== basis) status.textContent = basis; // 소리 내어 읽는 줄이라 다시 그릴 때마다 같은 말을 되풀이하지 않는다
+    }
+
+    // 같은 상품의 카드는 달라진 글만 바꾸고 단추는 새로 만들지 않는다: 누른 단추의 초점이 남는다.
+    function updateCard(card, markup) {
+        const box = document.createElement('div');
+        box.innerHTML = markup;
+        const next = [...box.firstElementChild.children];
+        [...card.children].forEach((part, index) => {
+            if (part.outerHTML === next[index].outerHTML) return;
+            if (part.tagName === 'BUTTON') part.textContent = next[index].textContent; else part.replaceWith(next[index]);
+        });
     }
 
     async function fetchRecommendedCommodity(name) {
@@ -824,16 +842,17 @@
 
     // 카드를 다시 그려도 보던 자리를 지킨다: 목록 스크롤 · 초점 · 화면 위치. 휴대폰에서는 카드가 하나 늘거나 줄면 그 아래가 통째로 움직여, 누르던 예산 칸과 단추가 손가락 밑에서 달아난다.
     // pressed: 방금 누른 카드. 아이폰은 누른 단추에 초점을 주지 않아 초점만으로는 알 수 없다.
-    function holdPlace(pressed = null) {
+    // plan: 붙들 것이 없으면 이번 운송 계획을 붙든다. 후보 목록이 새로 올 때는 아니다: 계획을 붙들면 방금 온 목록이 화면 위로 밀려난다.
+    function holdPlace(pressed = null, plan = true) {
         const results = document.getElementById('uex-results'), active = document.activeElement;
         const topOf = (el) => { const box = el && el !== document.body ? el.getBoundingClientRect() : null; return box && box.bottom > 0 && box.top < window.innerHeight ? box.top : null; };
         const focused = results?.contains(active) ? active.closest('.uex-candidate-card') : null, card = pressed || focused;
         // 누르던 것이 화면에 있으면 그것을, 없으면 이번 운송 계획을 붙들어 둔다.
-        const anchor = [card, results?.contains(active) ? null : active, document.getElementById('journey-trade-plan')].find((el) => topOf(el) !== null);
+        const anchor = [card, results?.contains(active) ? null : active, plan ? document.getElementById('journey-trade-plan') : null].find((el) => topOf(el) !== null);
         const top = topOf(anchor), lists = [...document.querySelectorAll('#uex-results .uex-candidate-list')].map((list) => list.scrollTop);
         return () => {
             document.querySelectorAll('#uex-results .uex-candidate-list').forEach((list, index) => { list.scrollTop = lists[index] || 0; });
-            const redrawn = card && [...results.querySelectorAll('.uex-candidate-card')].find((next) => next.dataset.uexKey === card.dataset.uexKey && next.dataset.uexSide === card.dataset.uexSide), now = anchor === card ? redrawn : anchor;
+            const redrawn = card && [...results.querySelectorAll('.uex-candidate-card')].find((next) => next.dataset.uexKey === card.dataset.uexKey && next.dataset.uexSide === card.dataset.uexSide), now = anchor?.isConnected ? anchor : redrawn;
             if (focused) redrawn?.querySelector('.uex-candidate-select')?.focus({ preventScroll: true });
             const moved = now?.isConnected && top !== null ? now.getBoundingClientRect().top - top : 0;
             if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
@@ -892,7 +911,7 @@
             const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
             const matches = availableUexCommodities.filter(row => id ? String(row.id) === String(id) : normalize(row.name) === normalize(name));
             if (matches.length !== 1) return false;
-            currentUexLocationFilter = 'all'; currentUexSystemFilter = []; updateUexLocFilterButtons();
+            currentUexLocationFilter = 'all'; currentUexSystemFilter = []; updateUexLocFilterButtons(); updateUexSystemChips(); redrawRecommended(); // 시세를 받지 못해도 단추 · 추천 카드 · 계산이 같은 필터를 쓴다
             selectCommodity(matches[0].id);
             // 넘겨받은 곳은 직접 누른 곳처럼 고른 채로 남는다. 가격을 받기 전이라 터미널 번호만 적는다(js/uex.js findPickedRow).
             currentUexSelection = { buyKey: buyTerminal ? `${buyTerminal}|` : '', sellKey: sellTerminal ? `${sellTerminal}|` : '' };
