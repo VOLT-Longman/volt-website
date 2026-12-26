@@ -77,9 +77,12 @@ async function database(env) {
 }
 export async function issueCode(db, session, challenge, now = Date.now()) {
   const raw = random();
-  await db.prepare('DELETE FROM portal_sso_codes WHERE expires_at <= ? OR (session_id = ? AND user_sub = ?)').bind(now, session.sid, session.sub).run();
-  await db.prepare('INSERT INTO portal_sso_codes(code_hash,session_id,user_sub,challenge,expires_at) VALUES(?,?,?,?,?)')
-    .bind(await digest(raw), session.sid, session.sub, challenge, now + CODE_TTL).run();
+  const statements = [
+    db.prepare('DELETE FROM portal_sso_codes WHERE expires_at <= ? OR (session_id = ? AND user_sub = ?)').bind(now, session.sid, session.sub),
+    db.prepare('INSERT INTO portal_sso_codes(code_hash,session_id,user_sub,challenge,expires_at) VALUES(?,?,?,?,?)').bind(await digest(raw), session.sid, session.sub, challenge, now + CODE_TTL)
+  ];
+  if (typeof db.batch === 'function') await db.batch(statements);
+  else for (const statement of statements) await statement.run();
   return raw;
 }
 export async function redeemCode(db, code, verifier, now = Date.now()) {
@@ -89,9 +92,12 @@ export async function redeemCode(db, code, verifier, now = Date.now()) {
 }
 export async function issueLink(db, session, now = Date.now()) {
   const raw = random();
-  await db.prepare('DELETE FROM portal_sso_links WHERE expires_at <= ?').bind(now).run();
-  await db.prepare('INSERT INTO portal_sso_links(token_hash,session_id,user_sub,expires_at) VALUES(?,?,?,?)')
-    .bind(await digest(raw), session.session_id, session.user_sub, now + TTL).run();
+  const statements = [
+    db.prepare('DELETE FROM portal_sso_links WHERE expires_at <= ?').bind(now),
+    db.prepare('INSERT INTO portal_sso_links(token_hash,session_id,user_sub,expires_at) VALUES(?,?,?,?)').bind(await digest(raw), session.session_id, session.user_sub, now + TTL)
+  ];
+  if (typeof db.batch === 'function') await db.batch(statements);
+  else for (const statement of statements) await statement.run();
   return raw;
 }
 export async function readLink(db, token, now = Date.now()) {
@@ -135,13 +141,21 @@ export async function continuePortal(request, env) {
   if (!canonical(request) || !portalEnabled(env)) return createPortalResponse({ error: 'unavailable' }, 503);
   const flow = await readFlow(request, env);
   if (!flow) return createPortalResponse({ error: 'invalid_request' }, 400);
+  let stage = 'session';
   try {
-    const session = await readUserSession(request, env, { membershipTtlMs: 5000 });
+    // The same 5-second membership TTL remains in place. The raw role list
+    // is returned only to this internal caller, never to the browser.
+    const session = await readUserSession(request, env, { membershipTtlMs: 5000, includeRoleIds: true, sharedMembershipCheck: false });
     if (!session) return redirect('/auth/discord/login?returnTo=' + encodeURIComponent(CONTINUE));
-    const roles = await readLinkedSessionRoles(env, session.sid, session.sub, { membershipTtlMs: 5000 });
-    if (!roles || !allowed(portalAccess(env, roles))) return callback(flow.state, { error:'access_denied' });
-    return callback(flow.state, { code: await issueCode(await database(env), session, flow.challenge) });
-  } catch { return callback(flow.state, { error:'temporarily_unavailable' }); }
+    if (!Array.isArray(session.verifiedRoleIds) || !allowed(portalAccess(env, session.verifiedRoleIds))) return callback(flow.state, { error:'access_denied' });
+    stage = 'database';
+    const db = await database(env);
+    stage = 'code';
+    return callback(flow.state, { code: await issueCode(db, session, flow.challenge) });
+  } catch {
+    console.warn(JSON.stringify({event:'portal_sso_continue_failure',stage}));
+    return callback(flow.state, { error:'temporarily_unavailable',stage });
+  }
 }
 export async function handlePortalApi(request, env, operation) {
   if (!canonical(request) || !portalEnabled(env)) return createPortalResponse({ error: 'unavailable' }, 503);
@@ -159,7 +173,7 @@ export async function handlePortalApi(request, env, operation) {
       const grant = await redeemCode(db, body.code, body.verifier);
       if (!grant) return createPortalResponse({ error:'invalid_grant' },401);
       stage = 'roles';
-      const roles = await readLinkedSessionRoles(env, grant.session_id, grant.user_sub, { membershipTtlMs: 5000 });
+      const roles = await readLinkedSessionRoles(env, grant.session_id, grant.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false });
       const access = portalAccess(env, roles);
       if (!roles || !allowed(access)) return createPortalResponse({ error:'forbidden' },403);
       stage = 'link';
@@ -180,7 +194,7 @@ export async function handlePortalApi(request, env, operation) {
     const link = await readLink(db, body.token);
     if (!link) return createPortalResponse({error:'unauthorized'},401);
     stage = 'roles';
-    const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000 });
+    const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false });
     const access = portalAccess(env, roles);
     if (!roles || !allowed(access)) { await deleteLink(db, body.token); return createPortalResponse({error:'forbidden'},403); }
     return createPortalResponse({access});

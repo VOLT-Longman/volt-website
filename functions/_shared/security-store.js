@@ -15,11 +15,16 @@ export async function securityDb(env) {
   const db = requireDb(env);
   if (!ready.has(db)) {
     // Keep only completed initialization state; pending D1 work belongs to its own request.
-    for (const sql of SECURITY_SCHEMA) await db.prepare(sql).run();
     const now = Date.now();
-    await db.prepare('DELETE FROM security_limits WHERE key IN (SELECT key FROM security_limits WHERE reset_at < ? LIMIT 1000)').bind(now).run();
-    await db.prepare('DELETE FROM security_sessions WHERE id IN (SELECT id FROM security_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
-    await db.prepare('DELETE FROM security_revoked_sessions WHERE signature IN (SELECT signature FROM security_revoked_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
+    const statements = [
+      ...SECURITY_SCHEMA.map(sql => db.prepare(sql)),
+      db.prepare('DELETE FROM security_limits WHERE key IN (SELECT key FROM security_limits WHERE reset_at < ? LIMIT 1000)').bind(now),
+      db.prepare('DELETE FROM security_sessions WHERE id IN (SELECT id FROM security_sessions WHERE expires_at < ? LIMIT 1000)').bind(now),
+      db.prepare('DELETE FROM security_revoked_sessions WHERE signature IN (SELECT signature FROM security_revoked_sessions WHERE expires_at < ? LIMIT 1000)').bind(now)
+    ];
+    // D1 batch keeps bootstrap/maintenance in one round trip. Do not share pending I/O.
+    if (typeof db.batch === 'function') await db.batch(statements);
+    else for (const statement of statements) await statement.run();
     ready.add(db);
   }
   return db;

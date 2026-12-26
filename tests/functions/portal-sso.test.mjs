@@ -84,3 +84,27 @@ test('portal backend reports fixed stage on database and grant errors without pr
  const grant=await handlePortalApi(req(),{...env,DB:db},'exchange');
  assert.equal(grant.status,503);assert.deepEqual(await grant.json(),{error:'temporarily_unavailable',stage:'grant'});
 });
+
+test('continue uses already verified roles internally, and reports fixed stage on temporary code failure',async()=>{
+ const {createSqliteDb}=await import('./sqlite-d1.mjs');
+ const {TEST_ENV,memberCookie}=await import('./helpers.mjs');
+ const {readUserSession}=await import('../../functions/_shared/discord-auth.js');
+ const db=createSqliteDb();
+ const serverEnv={...TEST_ENV,...env,DB:db,DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops'})};
+ const state='c'.repeat(43), challenge=await digest('d'.repeat(43));
+ const start=await startPortal(new Request('https://www.volt-fleet.com/auth/portal/start?state='+state+'&challenge='+challenge),serverEnv);
+ const cookie=start.headers.get('set-cookie').split(';')[0]+'; '+await memberCookie({sub:'stage-test',username:'tester',display_name:'Tester',roles:[env.VOLT_PORTAL_OPS_ROLE_IDS]},serverEnv);
+ const req=()=>new Request('https://www.volt-fleet.com/auth/portal/continue',{headers:{Cookie:cookie}});
+ assert.equal((await readUserSession(req(),serverEnv)).verifiedRoleIds,undefined);
+ assert.deepEqual((await readUserSession(req(),serverEnv,{includeRoleIds:true,sharedMembershipCheck:false})).verifiedRoleIds,[env.VOLT_PORTAL_OPS_ROLE_IDS]);
+ const prepare=db.prepare;
+ let sessionReads=0;
+ db.prepare=sql=>{if(sql.startsWith('SELECT * FROM security_sessions'))sessionReads++;if(sql.startsWith('INSERT INTO portal_sso_codes'))throw Error('private internal details');return prepare.call(db,sql);};
+ const response=await continuePortal(req(),serverEnv);
+ const redirect=new URL(response.headers.get('location'));
+ assert.equal(redirect.searchParams.get('error'),'temporarily_unavailable');
+ assert.equal(redirect.searchParams.get('stage'),'code');
+ assert.equal(redirect.searchParams.has('code'),false);
+ assert.equal(sessionReads,1);
+ assert.doesNotMatch(redirect.href,/private|internal/);
+});

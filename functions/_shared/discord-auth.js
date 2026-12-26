@@ -199,13 +199,17 @@ async function refreshMembership(env, db, session, row) {
 
 // Portal links have already been authenticated and issued by this server. Recheck the
 // original D1 session and Discord membership without exporting its token or cookie.
-export async function readLinkedSessionRoles(env, sid, sub, { membershipTtlMs = 5000 } = {}) {
+export async function readLinkedSessionRoles(env, sid, sub, { membershipTtlMs = 5000, sharedMembershipCheck = true } = {}) {
   if (typeof sid !== 'string' || typeof sub !== 'string' || !sid || !sub) return null;
   const db = await securityDb(env);
   const row = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?').bind(sid, sub).first();
   if (!row || row.expires_at <= Date.now()) return null;
   if (Date.now() - row.checked_at < Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
     const roles = JSON.parse(row.role_ids);
+    return Array.isArray(roles) ? roles : null;
+  }
+  if (!sharedMembershipCheck) {
+    const roles = await refreshMembership(env, db, {sid, sub}, row);
     return Array.isArray(roles) ? roles : null;
   }
   const key = `${sid}:${row.checked_at}`;
@@ -222,7 +226,7 @@ export function hasUserSessionCookie(request) {
   return Boolean(readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE));
 }
 
-export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS } = {}) {
+export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS, includeRoleIds = false, sharedMembershipCheck = true } = {}) {
   const value = readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE);
   if (!value) return null;
   const [payload, signature] = value.split('.');
@@ -240,17 +244,21 @@ export async function readUserSession(request, env, { membershipTtlMs = MEMBERSH
   if (Date.now() - row.checked_at >= Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
     // Many protected files (textures) arrive together. Requests in this isolate that
     // see the same stale row share one Discord call instead of each making their own.
-    const key = `${session.sid}:${row.checked_at}`;
-    let pending = membershipChecks.get(key);
-    if (!pending) {
-      pending = refreshMembership(env, db, session, row).finally(() => membershipChecks.delete(key));
-      membershipChecks.set(key, pending);
+    if (!sharedMembershipCheck) {
+      roleIds = await refreshMembership(env, db, session, row);
+    } else {
+      const key = `${session.sid}:${row.checked_at}`;
+      let pending = membershipChecks.get(key);
+      if (!pending) {
+        pending = refreshMembership(env, db, session, row).finally(() => membershipChecks.delete(key));
+        membershipChecks.set(key, pending);
+      }
+      roleIds = await pending;
     }
-    roleIds = await pending;
     if (!roleIds) return null;
   }
   // Apply current role mapping on every request, including configuration revocations.
-  return { ...session, roles: mapRoles(roleIds, env), communityAccess: communityAccess(roleIds, env), fleetAccess: fleetAccess(roleIds, env) };
+  return { ...session, roles: mapRoles(roleIds, env), communityAccess: communityAccess(roleIds, env), fleetAccess: fleetAccess(roleIds, env), ...(includeRoleIds ? { verifiedRoleIds: roleIds } : {}) };
 }
 
 export async function revokeUserSession(request, env) {
