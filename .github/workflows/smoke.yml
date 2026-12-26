@@ -35,6 +35,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Reject tracked credential configuration and high confidence secrets
+        run: node scripts/check-security-policy.mjs
+
+      - name: Require high and critical dependency audit to pass
+        run: npm audit --package-lock-only --audit-level=high
+
       - name: Validate JavaScript syntax
         run: npm run check
 
