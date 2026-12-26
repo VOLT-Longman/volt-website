@@ -33,7 +33,7 @@
 - 휴대폰 첫 화면 — 표어 아래에 '한국 기반 Star Citizen 물류·무역 전문 함대.' 한 줄을 보인다(640px 이하는 첫 문장만).
 - 검사: `npm run check` 통과, 서버 시험 883개 통과, 화면 시험 1,873개 실패 없음, 기준 그림 20장 가운데 휴대폰 홈 한 장만 새 줄에 맞춰 다시 찍었다. GitHub Smoke Tests 통과. 검토는 네 차례이고, 고친 것은 그때마다 만들지 않은 담당이 다시 보았다. 이번 네 부분에서 나온 것은 고쳤고 나머지는 소유자의 개선 목록에 남겼다. 가끔 흔들리는 옛 시험 둘은 라이브 버전에서도 같은 비율로 흔들려 그대로 두었다(`shipdb-canonical-loader.spec.js` 의 다시 시도, `starmap-links.spec.js` 의 채광).
 - 시험 손질: 화면이 그려지기 전에 재던 두 시험(`close-motion.spec.js` 자리표시, `ui-finish.spec.js` VOLT AI 입력 줄)을 그려진 뒤에 재게 했다. `recheck-1203-loadout.spec.js` 의 휴대폰 시험은 찾기와 재기를 한 번에 하게 했다(가격이 도착해 화면을 다시 그리면 떨어져 나간 옛 요소를 재어 0 이 나왔다). `starmap-links.spec.js` 의 무역플래너 시험 둘과 `recheck-1203-mining.spec.js` 의 보기 탭 시험도 화면이 다 그려진 뒤에 재게 했다. 모두 라이브 버전에서도 가끔 실패하던 것이다.
-- 미해결(운영 데이터): Discord 초대 링크 `voltstarcitizen` 만료 — 새 초대 코드를 받으면 `data/volt-data.js` · `index.html` · `js/community-access.js` · `js/fleet-ships.js` · `js/mypage.js` · `.well-known/security.txt` · `README.md` 를 함께 바꾸고 `npm run ai:index` 를 돌린다.
+- 완료(운영 데이터, 2026-12-26): 공식 공개 Discord 초대 링크를 `https://discord.gg/volt-starcitizen`으로 교체하고 관련 HTML·JS·연락처·문서·AI 색인·공개 통계 API 기본 초대 코드도 동기화했다. Discord 공개 초대 API 응답으로 서버 이름 VOLT 및 인원·접속자 집계 필드를 확인했다.
 
 ## 그 사이의 릴리스 (이 문서가 12월 1일에서 멈춰 있어 한 번에 적는다)
 
@@ -229,7 +229,7 @@
 - 기한이 지난 폴백 일정 cal-001, cal-002를 제거했다. i18n 일정 테스트는 남은 항목 기준으로 수정했다.
 - GitHub `ubuntu-latest`가 26.04로 바뀌어 Playwright 1.56.1의 chromium 설치가 실패했다. Smoke Tests와 Visual Baseline 러너를 `ubuntu-24.04`로 고정했다(450cfd1). Playwright 업그레이드 후 고정 해제를 검토한다.
 - 서버 검사 258개, 정적 검사·린트 통과. 로컬 브라우저 검사는 번들 Chromium 다운로드 실패로 설치된 Chrome에서 실행해 기능 376개 통과, 시각 10개는 수정 전 코드와 동일하게 실패(브라우저 차이)했다. 공식 Linux 시각 기준 생성 성공(773eee4): 변경은 일정 데스크톱 1개뿐이다. 운영 배포는 배포 후 검증 기록을 따른다.
-- 미해결: Discord 초대 링크 `voltstarcitizen`이 만료돼 있다(영구 초대 코드 수령 후 교체 예정).
+- 2026-12-26 후속 조치: 만료된 공개 Discord 초대는 `https://discord.gg/volt-starcitizen`으로 교체했다.
 
 ---
 

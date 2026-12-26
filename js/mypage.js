@@ -14,7 +14,7 @@
 
     let i18nT, escapeHtml, trackEvent, openShipById, removeFromHangar, currentLang, retryPreferences, refreshAccess;
     // 함대 Discord 초대 주소(커뮤니티 멤버 전용 안내 js/community-access.js 와 같은 주소).
-    const FLEET_DISCORD_URL = 'https://discord.gg/voltstarcitizen';
+    const FLEET_DISCORD_URL = 'https://discord.gg/volt-starcitizen';
     // 격납고는 기본 12척만 보여 주고, 더 있으면 '전체 보기'로 펼친다.
     const HANGAR_PREVIEW_COUNT = 12;
     let hangarExpanded = false;

@@ -43,7 +43,7 @@
                 actions.append(login);
             }
             const join = element('a', loggedIn ? 'btn btn-primary' : 'btn btn-secondary', t('community.join'));
-            join.href = 'https://discord.gg/voltstarcitizen';
+            join.href = 'https://discord.gg/volt-starcitizen';
             join.target = '_blank'; join.rel = 'noopener noreferrer';
             const retry = element('button', 'btn btn-secondary', t('community.refresh'));
             retry.type = 'button'; retry.disabled = status === 'loading';

@@ -6,7 +6,7 @@
 > 물류와 무역을 위해 여행하는 항해자
 
 - 라이브 사이트: https://www.volt-fleet.com
-- Discord: https://discord.gg/voltstarcitizen
+- Discord: https://discord.gg/volt-starcitizen
 - RSI 공식 페이지: https://robertsspaceindustries.com/orgs/VOLT
 
 이 저장소는 **Cloudflare Pages에 배포되는 풀스택 애플리케이션**입니다. 프런트엔드는 빌드 과정 없는 정적 HTML/CSS/Vanilla JS이고, 백엔드는 같은 저장소의 `functions/` 디렉토리에 있는 **Cloudflare Pages Functions**로 동작합니다. `main` 브랜치에 반영하면 프런트엔드와 Functions가 함께 자동 배포됩니다. 프런트엔드 번들 빌드는 없고, Pages 빌드 명령 `node scripts/check-release-gate.mjs` 가 같은 커밋의 Smoke Tests 성공을 기다리는 배포 게이트 역할만 합니다([운영 설정](docs/CLOUDFLARE_CONFIGURATION.md)).

@@ -16,7 +16,7 @@ test.describe('개인정보 안내', () => {
         await expect(notice).toContainText('운영진에게 요청해 주세요');
         await expect(notice).not.toContainText('임원진');
         // 요청 창구는 사이트가 이미 안내하는 함대 Discord 주소다.
-        await expect(notice.locator('a[href^="http"]')).toHaveAttribute('href', 'https://discord.gg/voltstarcitizen');
+        await expect(notice.locator('a[href^="http"]')).toHaveAttribute('href', 'https://discord.gg/volt-starcitizen');
         // 주소는 그대로 남고(모르는 주소 알림으로 지워지지 않는다) 운영정책 목록도 함께 있다.
         expect(new URL(page.url()).hash).toBe('#privacy');
         await expect(page.locator('#policy-list .policy-section').first()).toBeAttached();

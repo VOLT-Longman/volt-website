@@ -624,7 +624,7 @@
             actions.append(el('a', { class: 'v-btn is-primary', href: '/auth/discord/login?returnTo=' + encodeURIComponent('/#fleet-ships') }, t('login')));
         }
         if (access === 'signedOut' || access === 'missingRole') {
-            actions.append(el('a', { class: access === 'missingRole' ? 'v-btn is-primary' : 'v-btn', href: 'https://discord.gg/voltstarcitizen', target: '_blank', rel: 'noopener noreferrer' }, t('join')));
+            actions.append(el('a', { class: access === 'missingRole' ? 'v-btn is-primary' : 'v-btn', href: 'https://discord.gg/volt-starcitizen', target: '_blank', rel: 'noopener noreferrer' }, t('join')));
         }
         if (access === 'missingRole' || access === 'failed') {
             const recheck = el('button', { type: 'button', class: 'v-btn', 'data-fleet-recheck': true }, access === 'failed' ? t('retry') : t('recheck'));

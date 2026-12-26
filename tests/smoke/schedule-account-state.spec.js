@@ -113,7 +113,7 @@ test.describe('헤더 역할 표시와 가입 안내', () => {
         expect(await page.locator('.nav-join-cta').evaluate((node) => getComputedStyle(node).display)).not.toBe('none');
         const notice = page.locator('#mypage-content .mypage-role-notice');
         await expect(notice).toContainText('VOLT 함대 Discord 역할이 확인되지 않았습니다');
-        await expect(notice.locator('a')).toHaveAttribute('href', 'https://discord.gg/voltstarcitizen');
+        await expect(notice.locator('a')).toHaveAttribute('href', 'https://discord.gg/volt-starcitizen');
         await expect(notice.locator('[data-mypage-refresh-access]')).toHaveText('권한 다시 확인');
         // 열 수 없는 함선DB로 보내지 않는다.
         await expect(page.locator('#mypage-content')).not.toContainText('함선DB에서 관심 함선을 격납고에 추가해 보세요');

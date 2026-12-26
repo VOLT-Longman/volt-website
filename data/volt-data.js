@@ -23,7 +23,7 @@ const VOLT_DATA = {
         coreValues: "효율 · 조직화 · 확장",
         memberCount: 100,
         region: "KR",
-        discordUrl: "https://discord.gg/voltstarcitizen",
+        discordUrl: "https://discord.gg/volt-starcitizen",
         applicationFormUrl: "https://forms.gle/2X3jLNATNj3fneQq8",
         rsiUrl: "https://robertsspaceindustries.com/orgs/VOLT"
     },
