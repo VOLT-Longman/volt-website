@@ -72,3 +72,15 @@ test('unified logout revokes only linked source session and all its portal links
  assert.equal((await readUserSession(browserReq(c2),serverEnv)).sid,s2.sid);
  const replay=await api('revoke',{token:linked,scope:'linked_session'});assert.equal(replay.status,401);
 });
+test('portal backend reports fixed stage on database and grant errors without private details',async()=>{
+ const url='https://www.volt-fleet.com/api/portal/exchange';
+ const req=()=>new Request(url,{method:'POST',headers:{Authorization:'Bearer '+env.VOLT_PORTAL_SSO_SECRET,'Content-Type':'application/json'},body:JSON.stringify({code:'a'.repeat(43),verifier:'b'.repeat(43)})});
+ const failing={...env,DB:{prepare(){throw Error('private diagnostic token')}}};
+ const bad=await handlePortalApi(req(),failing,'exchange');
+ assert.equal(bad.status,503);assert.deepEqual(await bad.json(),{error:'temporarily_unavailable',stage:'database'});
+ const {createSqliteDb}=await import('./sqlite-d1.mjs');
+ const db=createSqliteDb();const prepare=db.prepare;
+ db.prepare=sql=>{if(sql.startsWith('DELETE FROM portal_sso_codes WHERE code_hash='))throw Error('private grant details');return prepare.call(db,sql);};
+ const grant=await handlePortalApi(req(),{...env,DB:db},'exchange');
+ assert.equal(grant.status,503);assert.deepEqual(await grant.json(),{error:'temporarily_unavailable',stage:'grant'});
+});

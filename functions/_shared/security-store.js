@@ -1,7 +1,7 @@
 import { requireDb } from './http.js';
 
 // Additive bootstrap permits a code deployment before migration 0013 is applied.
-const ready = new WeakMap();
+const ready = new WeakSet();
 export const SECURITY_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS security_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, reset_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS security_ai_usage (id INTEGER PRIMARY KEY CHECK (id = 1), day TEXT NOT NULL, month TEXT NOT NULL, day_count INTEGER NOT NULL, day_cost INTEGER NOT NULL, month_cost INTEGER NOT NULL)`,
@@ -14,15 +14,14 @@ export const SECURITY_SCHEMA = [
 export async function securityDb(env) {
   const db = requireDb(env);
   if (!ready.has(db)) {
-    ready.set(db, (async () => {
-      for (const sql of SECURITY_SCHEMA) await db.prepare(sql).run();
-      const now = Date.now();
-      await db.prepare('DELETE FROM security_limits WHERE key IN (SELECT key FROM security_limits WHERE reset_at < ? LIMIT 1000)').bind(now).run();
-      await db.prepare('DELETE FROM security_sessions WHERE id IN (SELECT id FROM security_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
-      await db.prepare('DELETE FROM security_revoked_sessions WHERE signature IN (SELECT signature FROM security_revoked_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
-    })().catch((err) => { ready.delete(db); throw err; }));
+    // Keep only completed initialization state; pending D1 work belongs to its own request.
+    for (const sql of SECURITY_SCHEMA) await db.prepare(sql).run();
+    const now = Date.now();
+    await db.prepare('DELETE FROM security_limits WHERE key IN (SELECT key FROM security_limits WHERE reset_at < ? LIMIT 1000)').bind(now).run();
+    await db.prepare('DELETE FROM security_sessions WHERE id IN (SELECT id FROM security_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
+    await db.prepare('DELETE FROM security_revoked_sessions WHERE signature IN (SELECT signature FROM security_revoked_sessions WHERE expires_at < ? LIMIT 1000)').bind(now).run();
+    ready.add(db);
   }
-  await ready.get(db);
   return db;
 }
 export async function reserveAiUsage(env, keys, config) {

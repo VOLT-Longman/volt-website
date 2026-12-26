@@ -18,7 +18,7 @@ export const PORTAL_SCHEMA = [
   'CREATE TABLE IF NOT EXISTS portal_sso_codes (code_hash TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_sub TEXT NOT NULL, challenge TEXT NOT NULL, expires_at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS portal_sso_links (token_hash TEXT PRIMARY KEY, session_id TEXT NOT NULL, user_sub TEXT NOT NULL, expires_at INTEGER NOT NULL)'
 ];
-const initialized = new WeakMap();
+const initialized = new WeakSet();
 function base64url(value) {
   return btoa(String.fromCharCode(...value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/u, '');
 }
@@ -65,11 +65,14 @@ function callback(state, fields) {
 async function database(env) {
   const db = await securityDb(env);
   if (!initialized.has(db)) {
-    initialized.set(db, (async () => {
+    // Do not share a pending request-scoped D1 promise with a concurrent Worker request.
+    // Existing tables require no DDL during a routine authentication exchange.
+    const tables = await db.prepare("SELECT COUNT(*) AS present FROM sqlite_master WHERE type='table' AND name IN ('portal_sso_codes','portal_sso_links')").first();
+    if (Number(tables?.present) !== PORTAL_SCHEMA.length) {
       for (const sql of PORTAL_SCHEMA) await db.prepare(sql).run();
-    })().catch(error => { initialized.delete(db); throw error; }));
+    }
+    initialized.add(db);
   }
-  await initialized.get(db);
   return db;
 }
 export async function issueCode(db, session, challenge, now = Date.now()) {
@@ -148,17 +151,22 @@ export async function handlePortalApi(request, env, operation) {
   let body;
   try { const text = await request.text(); if (text.length > 2048) throw new Error(); body = JSON.parse(text); if(!body || typeof body !== 'object') throw new Error(); }
   catch { return createPortalResponse({ error:'invalid_request' },400); }
+  let stage = 'database';
   try {
     const db = await database(env);
     if (operation === 'exchange') {
+      stage = 'grant';
       const grant = await redeemCode(db, body.code, body.verifier);
       if (!grant) return createPortalResponse({ error:'invalid_grant' },401);
+      stage = 'roles';
       const roles = await readLinkedSessionRoles(env, grant.session_id, grant.user_sub, { membershipTtlMs: 5000 });
       const access = portalAccess(env, roles);
       if (!roles || !allowed(access)) return createPortalResponse({ error:'forbidden' },403);
+      stage = 'link';
       return createPortalResponse({ token: await issueLink(db, grant), expiresIn: TTL/1000, access });
     }
     if (operation === 'revoke') {
+      stage = 'revoke';
       if (body.scope === 'linked_session') {
         if (!await revokeLinkedSession(db, body.token)) return createPortalResponse({error:'unauthorized'},401);
         return createPortalResponse({ok:true,linkedSessionRevoked:true});
@@ -168,11 +176,17 @@ export async function handlePortalApi(request, env, operation) {
       return createPortalResponse({ok:true});
     }
     if (operation !== 'session') return createPortalResponse({error:'not_found'},404);
+    stage = 'link';
     const link = await readLink(db, body.token);
     if (!link) return createPortalResponse({error:'unauthorized'},401);
+    stage = 'roles';
     const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000 });
     const access = portalAccess(env, roles);
     if (!roles || !allowed(access)) { await deleteLink(db, body.token); return createPortalResponse({error:'forbidden'},403); }
     return createPortalResponse({access});
-  } catch { return createPortalResponse({error:'temporarily_unavailable'},503); }
+  } catch {
+    // Fixed enum; no error messages, tokens, session identifiers or SQL details.
+    console.warn(JSON.stringify({event:'portal_sso_backend_failure',operation,stage}));
+    return createPortalResponse({error:'temporarily_unavailable',stage},503);
+  }
 }
