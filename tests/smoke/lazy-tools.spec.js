@@ -6,6 +6,9 @@ const { mockApi, gotoSection, trackConsoleErrors } = require('./helpers');
 
 // 홈이 받는 스크립트 수 상한. 탭 화면 파일을 다시 첫 화면에 올리면 이 수가 늘어 실패한다.
 const HOME_SCRIPT_BUDGET = 26;
+// Explicit security-only exception: one pinned local DOMPurify request is required before the synchronous shared renderer.
+// This must never become a general budget increase for unrelated scripts or optional tab assets.
+const REQUIRED_SECURITY_SCRIPT = '/assets/vendor/dompurify/purify.min.js';
 const LAZY_FILES = ['starmap.js', 'volt-ai.js', 'loadout.js', 'loadout-calc.js', 'loadout-planner.js', 'loadout-layout.js', 'loadout-account.js' /* wave2a:account-save */, 'mining.js', 'gear.js',
     'ships.js', 'ship-imagery.js', 'trade-engine.js', 'uex.js', 'uex-panel.js', 'trade-planner.js', 'journey-ui.js', 'journey-calc.js'];
 
@@ -22,7 +25,10 @@ test('홈: 탭 화면 파일을 받지 않고 스크립트 수가 상한 이내�
     await gotoSection(page, '');
     await page.waitForLoadState('load');
     await page.waitForTimeout(1500);
-    expect(scripts.length, scripts.join('\n')).toBeLessThanOrEqual(HOME_SCRIPT_BUDGET);
+    expect(scripts.filter(path => path === REQUIRED_SECURITY_SCRIPT)).toEqual([REQUIRED_SECURITY_SCRIPT]);
+    expect(scripts.indexOf(REQUIRED_SECURITY_SCRIPT)).toBeLessThan(scripts.indexOf('/js/search-render.js'));
+    expect(scripts.filter(path => path !== REQUIRED_SECURITY_SCRIPT).length, scripts.join('\n')).toBeLessThanOrEqual(HOME_SCRIPT_BUDGET);
+    expect(await page.evaluate(() => window.DOMPurify?.isSupported === true)).toBe(true);
     for (const file of LAZY_FILES) expect(scripts, file).not.toContain(`/js/${file}`);
     expect(await page.evaluate(() => typeof window.VOLT_STARMAP?.links?.button)).toBe('function');
     expect(errors).toEqual([]);
