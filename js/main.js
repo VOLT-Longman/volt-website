@@ -1367,7 +1367,16 @@
             renderShips();
         });
     }
-    const LAZY_SECTIONS = new Map([['gear', () => window.VOLT_GEAR?.render?.()], ['ships', renderShipsSection], ['gallery', renderGallery], ['loadout', () => window.VOLT_LOADOUT?.render?.()], ['mining', () => window.VOLT_MINING?.render?.()]]);
+    const LAZY_SECTIONS = new Set(['gear', 'ships', 'gallery', 'loadout', 'mining']);
+    function renderLazySection(id) {
+        switch (id) {
+            case 'gear': window.VOLT_GEAR?.render?.(); break;
+            case 'ships': renderShipsSection(); break;
+            case 'gallery': renderGallery(); break;
+            case 'loadout': window.VOLT_LOADOUT?.render?.(); break;
+            case 'mining': window.VOLT_MINING?.render?.(); break;
+        }
+    }
     const renderedLazySections = new Set();
 
     // 첫 화면 경량화(P1-8): 섹션이 쓰는 자료는 그 섹션을 처음 열 때 받는다. 공지와 디스코드 인원 수는 홈(공지는 공지 화면도)에서만 받는다.
@@ -1479,19 +1488,19 @@
         if (tab && !tab.mount) clearStaticToolNotice(section);
         if (id === 'trade-planner') setupCommunityPanel();
         if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
-        const render = LAZY_SECTIONS.get(id);
+
         // 다시 들어온 로드아웃: 다른 화면에서 내 함선을 바꿨으면 그 함선을 연다.
         if (id === 'loadout' && renderedLazySections.has(id)) window.VOLT_LOADOUT?.followContext?.();
-        if (!render || renderedLazySections.has(id)) return;
+        if (!LAZY_SECTIONS.has(id) || renderedLazySections.has(id)) return;
         renderedLazySections.add(id);
-        render();
+        renderLazySection(id);
     }
 
     // 데이터가 바뀐 뒤(CMS 로드·언어 변경) 이미 표시된 지연 섹션만 다시 렌더한다.
     function refreshRenderedLazySections() {
         renderedLazySections.forEach((id) => {
             const helper = document.getElementById(id)?.hasAttribute('data-fleet-helper');
-            if (helper ? publicTools.helpers || (authStatus === 'ready' && authState.helperTools) : id === 'gallery' || canUseCommunityTools()) LAZY_SECTIONS.get(id)?.();
+            if (helper ? publicTools.helpers || (authStatus === 'ready' && authState.helperTools) : id === 'gallery' || canUseCommunityTools()) renderLazySection(id);
         });
     }
 
