@@ -718,6 +718,13 @@
     // 함선 고르기 목록의 사진(221장). 브라우저 기본 지연(loading="lazy")만으로는 화면 아래 1,250px 넘게 미리 받아
     // PC 에서 처음에 90장쯤 받는다. 화면(또는 목록 스크롤 칸) 가까이 온 카드만 받는다.
     // 자리는 CSS(aspect-ratio 16/9)가 잡아 두므로 사진이 들어와도 밀리지 않는다. 한 번 받은 사진은 다시 그릴 때 바로 넣는다.
+    const validThumbnailPath = (path) => typeof path === 'string' && /^\/assets\/images\/ships\/[a-z0-9-]{1,100}-thumbnail\.webp$/.test(path);
+    function shipThumbnail(ship) {
+        const image = ship.volt ? window.VOLT_SHIP_IMAGERY?.get?.(ship.volt) : null;
+        const data = image?.thumbnail;
+        return validThumbnailPath(data?.path) && Number.isSafeInteger(data.width) && data.width > 0 &&
+            Number.isSafeInteger(data.height) && data.height > 0 ? image : null;
+    }
     const thumbsShown = new Set();
     let thumbObserver;
     function watchShipThumbs(container) {
@@ -728,7 +735,7 @@
         const show = (img) => {
             const src = img.getAttribute('data-loadout-thumb');
             img.removeAttribute('data-loadout-thumb');
-            if (!src) return;
+            if (!validThumbnailPath(src)) return;
             thumbsShown.add(src);
             img.src = src;
         };
@@ -761,7 +768,7 @@
         const filtered = Boolean(query || state.shipMfr || state.shipKind);
         const makers = [...new Map(all.filter((ship) => ship.mfr).map((ship) => [ship.mfr, makerName(ship)])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
         const card = (ship) => {
-            const image = ship.volt ? window.VOLT_SHIP_IMAGERY?.get?.(ship.volt) : null;
+            const image = shipThumbnail(ship);
             const facts = [makerName(ship), ship.size ? `S${ship.size}` : '', roleName(ship)].filter(Boolean).join(' · ');
             return `<button type="button" class="loadout-shipcard" role="option" aria-selected="${ship.cls === state.shipCls}" data-loadout-ship="${esc(ship.cls)}">
                 ${image ? `<img ${thumbsShown.has(image.thumbnail.path) ? 'src' : 'data-loadout-thumb'}="${esc(image.thumbnail.path)}" width="${image.thumbnail.width}" height="${image.thumbnail.height}" alt="" loading="lazy" decoding="async">` : '<span class="loadout-shipcard-blank" aria-hidden="true"></span>'}
@@ -818,7 +825,7 @@
 
     function drawShipIdentity(totals) {
         const ship = state.ship;
-        const image = ship.volt ? window.VOLT_SHIP_IMAGERY?.get?.(ship.volt) : null;
+        const image = shipThumbnail(ship);
         const facts = [roleName(ship), ship.size ? `${text('size')} ${ship.size}` : '', ship.base?.crew ? text('crew', { count: ship.base.crew }) : ''].filter(Boolean);
         return `<div class="loadout-identity">
                     <div class="loadout-ab" role="group" aria-label="${esc(text('abLabel'))}">${['A', 'B'].map((slot) => `<button type="button" class="loadout-abbtn${state.slot === slot ? ' is-active' : ''}" data-loadout-ab="${slot}" aria-pressed="${state.slot === slot}" title="${esc(text('abSlot', { slot }))}"><span class="visually-hidden">${esc(text('abSlot', { slot: '' }))}</span>${slot}</button>`).join('')}</div>
@@ -1407,7 +1414,7 @@ ${section(text('cost'), `
         const facts = slotFacts(node);
         const size = sized.max !== undefined ? (sized.min === sized.max || !sized.min ? `S${sized.max}` : `S${sized.min}-${sized.max}`) : (item?.size !== undefined ? `S${item.size}` : '');
         const modulePlace = (item?.type === 'MiningModifier' || slot.acc?.some((rule) => rule.type === 'MiningModifier')) ? slotPlace(slot, item) : '';
-        const own = modulePlace || node.place || (node.run ? position(slot).replace(/ ?#\d+$/, '') : position(slot)) || slotPlace(slot, item).replace(node.run ? / #\d+$/ : /$^/, '');
+        const own = modulePlace || node.place || (node.run ? position(slot).replace(/ ?#\d+$/, '') : position(slot)) || (node.run ? slotPlace(slot, item).replace(/ #\d+$/, '') : slotPlace(slot, item));
         const place = `${[node.crumb, own].filter(Boolean).join(' › ')}${ordnanceOnRack ? ` · ${text('rackOn', { size: node.mount.slot.max ?? node.mount.item?.size ?? '?', type: typeLabel(node.mount.item?.type) })}` : ''}`;
         placeOf.set(path, place);
         return `<li class="loadout-slot${node.mount ? ' has-mount' : ''}${changed ? ' is-changed' : ''}${open ? ' is-open' : ''}${editable ? '' : ' is-fixed'}${item ? '' : ' is-empty'}${off ? ' is-off' : ''}${node.hasChildren ? ' is-mount' : ''}${node.level ? ' is-child' : ''}" data-loadout-slot="${esc(path)}" data-loadout-level="${node.level || 0}">

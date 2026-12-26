@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 개인 장비(무기·방어구) 안내용 자료 — 설치된 게임 파일에서 직접 뽑는다.
  *
@@ -38,7 +39,7 @@ function loadIni(path) {
 const en = loadIni(resolve(CACHE, 'global.ini'));
 const koPath = arg('--ko-ini');
 const ko = koPath && existsSync(koPath) ? loadIni(koPath) : null;
-const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/\\n/g, ' ').replace(/<[^>]+>/g, '').trim() : undefined; };
+const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? stripMarkupText(value.replace(/\\n/g, ' ')).trim() : undefined; };
 
 const idOf = (record) => record.name.split('.').slice(1).join('.');
 const round = (value, digits = 2) => (Number.isFinite(Number(value)) && Number(value) !== 0 ? Number(Number(value).toFixed(digits)) : undefined);

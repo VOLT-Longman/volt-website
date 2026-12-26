@@ -40,7 +40,7 @@ test('데스크톱: 모든 화면이 묶음 메뉴에서 열리고, 화면과 �
             await expect(panel).toBeHidden();
             await expect(toggle).toHaveAttribute('aria-expanded', 'false');
             await expect(page.locator(`section#${section}`)).toHaveClass(/active/);
-            await expect(page).toHaveURL(new RegExp(`${(HASH[section] || `#${section}`).replace(/[?]/g, '\\?')}$`));
+            await expect(page).toHaveURL((url) => url.hash === (HASH[section] || `#${section}`));
             // 현재 화면: 링크는 aria-current="page", 묶음 버튼은 aria-current="true" + nav-active
             await expect(link).toHaveAttribute('aria-current', 'page');
             await expect(toggle).toHaveClass(/nav-active/);

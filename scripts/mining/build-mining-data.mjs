@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 채광 안내용 자료 생성 — 설치된 게임 파일에서 직접 뽑는다.
  *
@@ -70,7 +71,7 @@ function loadIni(path) {
 const en = loadIni(resolve(CACHE, 'global.ini'));
 const koPath = arg('--ko-ini');
 const ko = koPath && existsSync(koPath) ? loadIni(koPath) : null;
-const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/<[^>]+>/g, '').trim() : undefined; };
+const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? stripMarkupText(value).trim() : undefined; };
 const names = (key) => { const english = lookup(en, key); const korean = lookup(ko, key); return english ? (korean && korean !== english ? { en: english, ko: korean } : { en: english }) : undefined; };
 
 const short = (ref) => (ref?.name ? String(ref.name).split('.').slice(1).join('.') : undefined);

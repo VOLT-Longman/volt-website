@@ -1,3 +1,4 @@
+import { isBarePlaceholderText } from '../../scripts/lib/plain-text.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -148,7 +149,7 @@ test('titles and briefings filled from a contractor placeholder keep Korean and 
     assert.ok(haul.dAlt.every((index) => texts[index] && index !== haul.d));
     assert.match(english(byName('CDF_StantonStar_SandboxCriminalKills').d), /^The Civilian Defense Force needs YOU/);
     // no briefing or title is left as a bare placeholder without being marked
-    const bare = /^(\s*\{[^{}]*\}\s*)+$/;
+    const bare = { test: isBarePlaceholderText };
     for (const c of contracts) {
         if (c.d !== undefined) assert.equal(bare.test(english(c.d)), c.dRaw === 1, c.n);
         if (c.t !== undefined) assert.ok(!/\{Contractor\|/i.test(english(c.t)), c.n);

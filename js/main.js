@@ -1367,7 +1367,7 @@
             renderShips();
         });
     }
-    const LAZY_SECTIONS = { gear: () => window.VOLT_GEAR?.render?.(), ships: renderShipsSection, gallery: renderGallery, loadout: () => window.VOLT_LOADOUT?.render?.(), mining: () => window.VOLT_MINING?.render?.() };
+    const LAZY_SECTIONS = new Map([['gear', () => window.VOLT_GEAR?.render?.()], ['ships', renderShipsSection], ['gallery', renderGallery], ['loadout', () => window.VOLT_LOADOUT?.render?.()], ['mining', () => window.VOLT_MINING?.render?.()]]);
     const renderedLazySections = new Set();
 
     // 첫 화면 경량화(P1-8): 섹션이 쓰는 자료는 그 섹션을 처음 열 때 받는다. 공지와 디스코드 인원 수는 홈(공지는 공지 화면도)에서만 받는다.
@@ -1479,7 +1479,7 @@
         if (tab && !tab.mount) clearStaticToolNotice(section);
         if (id === 'trade-planner') setupCommunityPanel();
         if (id === 'trade-planner' && getPlannerStateFromStorage().shipId) loadPlannerCargoOptions();
-        const render = LAZY_SECTIONS[id];
+        const render = LAZY_SECTIONS.get(id);
         // 다시 들어온 로드아웃: 다른 화면에서 내 함선을 바꿨으면 그 함선을 연다.
         if (id === 'loadout' && renderedLazySections.has(id)) window.VOLT_LOADOUT?.followContext?.();
         if (!render || renderedLazySections.has(id)) return;
@@ -1491,7 +1491,7 @@
     function refreshRenderedLazySections() {
         renderedLazySections.forEach((id) => {
             const helper = document.getElementById(id)?.hasAttribute('data-fleet-helper');
-            if (helper ? publicTools.helpers || (authStatus === 'ready' && authState.helperTools) : id === 'gallery' || canUseCommunityTools()) LAZY_SECTIONS[id]?.();
+            if (helper ? publicTools.helpers || (authStatus === 'ready' && authState.helperTools) : id === 'gallery' || canUseCommunityTools()) LAZY_SECTIONS.get(id)?.();
         });
     }
 

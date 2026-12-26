@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 개인 장비 이미지 — Star Citizen Wiki(starcitizen.tools)의 대표 이미지를 작은 크기로 한 번 받아 사이트에 둔다.
  *
@@ -62,7 +63,7 @@ for (const batch of chunk([...new Set([...pageImage.values()].map((entry) => ent
         const meta = image.extmetadata || {};
         info.set(flat(page.title), {
             thumb: image.thumburl, width: image.thumbwidth, height: image.thumbheight, source: image.descriptionurl,
-            license: meta.LicenseShortName?.value || '', author: String(meta.Artist?.value || image.user || '').replace(/<[^>]+>/g, '').replace(/^User:/, '').trim(),
+            license: meta.LicenseShortName?.value || '', author: stripMarkupText(String(meta.Artist?.value || image.user || '')).replace(/^User:/, '').trim(),
         });
     }
     await sleep(400);

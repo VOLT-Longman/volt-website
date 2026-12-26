@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 조사: Star Citizen Wiki(starcitizen.tools)에 개인 장비의 대표 이미지가 얼마나 있고, 이용 조건이 무엇인지 센다.
  * 위키의 공개 API(MediaWiki)만 쓴다. 이미지를 내려받지 않고, 사이트에 반영하지도 않는다.
@@ -48,7 +49,7 @@ for (const batch of chunk([...new Set([...pageImage.values()].map((entry) => ent
     const data = await api({ action: 'query', titles: batch.join('|'), prop: 'imageinfo', iiprop: 'extmetadata|user' });
     for (const page of data.query.pages || []) {
         const meta = page.imageinfo?.[0]?.extmetadata || {};
-        license.set(page.title, { license: meta.LicenseShortName?.value || 'unknown', author: String(meta.Artist?.value || page.imageinfo?.[0]?.user || '').replace(/<[^>]+>/g, '').trim().slice(0, 80) });
+        license.set(page.title, { license: meta.LicenseShortName?.value || 'unknown', author: stripMarkupText(String(meta.Artist?.value || page.imageinfo?.[0]?.user || '')).trim().slice(0, 80) });
     }
     await sleep(400);
 }

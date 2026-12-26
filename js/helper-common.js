@@ -920,7 +920,7 @@
                 try {
                     moduleOf(section)?.onLanguageChange?.(code);
                 } catch (error) {
-                    console.error(`[helper] ${section}.onLanguageChange failed`, error);
+                    console.error('[helper] onLanguageChange failed', section, error);
                 }
             });
             // main.js가 탭 제목을 기본값으로 되돌린 뒤에 다시 맞춘다.
@@ -957,7 +957,7 @@
                 module.onRoute?.(routeParams);
             }
         } catch (error) {
-            console.error(`[helper] ${section} failed to start`, error);
+            console.error('[helper] failed to start', section, error);
             mount.replaceChildren(el('p', { class: 'helper-soon helper-soon-error', role: 'alert' }, text('moduleMissing')));
         }
     }

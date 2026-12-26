@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * VOLT AI lookup files: data/ai/**.
  *
@@ -1412,7 +1413,7 @@ function buildSite(R, names) {
     const sectionHtml = (id) => { const hit = sections.find((match) => match[2] === id); if (!hit) return null; const from = hit.index; const next = html.indexOf('<section', from + 10); return { tag: hit[0], body: html.slice(from, next < 0 ? html.length : next) }; };
     const navKey = { 'trade-planner': 'nav.tradePlanner', hub: 'nav.tradeHub', guide: 'nav.tradeGuide' };
     const subKey = { 'trade-planner': 'planner.subtitle' };
-    const strip = (value) => String(value || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    const strip = (value) => stripMarkupText(String(value || '')).replace(/\s+/g, ' ').trim();
     const tools = [];
     for (const [section, words] of Object.entries(SITE_TOOLS)) {
         const block = sectionHtml(section);

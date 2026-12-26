@@ -22,10 +22,20 @@
     function render(root, html) {
         const field = document.activeElement;
         const editing = root.contains(field) && field?.matches('input[type="search"][id], input[type="number"][id]');
-        const output = editing ? document.createElement('template') : root;
-        output.innerHTML = html;
-        if (!editing) return;
-        const fragment = output.content;
+        const sanitizer = window.DOMPurify;
+        if (!sanitizer?.isSupported) {
+            // Do not parse caller markup without the reviewed sanitizer.
+            root.replaceChildren(document.createTextNode('화면을 불러올 수 없습니다. 새로고침해 주세요.'));
+            return;
+        }
+        const fragment = sanitizer.sanitize(html, {
+            RETURN_DOM_FRAGMENT: true,
+            USE_PROFILES: { html: true, svg: true, svgFilters: true },
+            ADD_ATTR: ['target'],
+            FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style', 'meta', 'link', 'base', 'foreignObject'],
+            FORBID_ATTR: ['srcdoc']
+        });
+        if (!editing) { root.replaceChildren(fragment); return; }
         const replacement = fragment.querySelector('#' + CSS.escape(field.id));
         if (!replacement || field.value !== replacement.value) {
             root.replaceChildren(fragment);

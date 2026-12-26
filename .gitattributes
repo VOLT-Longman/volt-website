@@ -32,3 +32,7 @@ data/gear/models.json text eol=lf
 # wave2a:loot (with wave2a:patch-changes review) — rebuilt and compared byte-for-byte by the function tests (obtain-index, loot-index).
 data/obtain/index.json text eol=lf
 data/loot/index.json text eol=lf
+
+# Exact upstream package files; the original MPL license has one trailing space.
+assets/vendor/dompurify/** -text
+assets/vendor/dompurify/LICENSE-MPL -whitespace

@@ -21,16 +21,9 @@ const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex').slice
 // RSI 원문의 HTML 엔티티 디코드(textContent 렌더 시 문자 그대로 노출 방지). 예: endeavor "&amp;".
 function decodeEntities(s) {
   if (!s) return s;
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&#39;/g, "'")
-    .replace(/&quot;/g, '"')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&rsquo;/g, '’')
-    .replace(/&lsquo;/g, '‘')
-    .replace(/&hellip;/g, '…')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
+  const entities = new Map([['&amp;', '&'], ['&quot;', '"'], ['&lt;', '<'], ['&gt;', '>'], ['&rsquo;', '’'], ['&lsquo;', '‘'], ['&hellip;', '…']]);
+  return s.replace(/&(?:amp|quot|lt|gt|rsquo|lsquo|hellip|#\d+);/g, (entity) =>
+    entities.get(entity) ?? String.fromCharCode(Number(entity.slice(2, -1))));
 }
 
 const SNAP_PATH = 'data/external/rsi/official-ship-matrix.json';

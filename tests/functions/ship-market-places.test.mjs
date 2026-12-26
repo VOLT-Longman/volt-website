@@ -35,7 +35,7 @@ test('구매처 장소 이름표: 모든 장소가 있고, 한글 이름은 게�
       : world.locations.filter((place) => plain(place.name.en) === plain(name) || `${plain(place.name.en)}station` === plain(name));
     assert.equal(matches.length, 1, `${name}: 게임 자료의 장소 하나와 맞아야 한다`);
     const expected = gateway
-      ? matches[0].name.ko.replace(' [', ` (${systemKo[gateway[2]]}) [`).replace(']', ` (${gateway[2]})]`)
+      ? matches[0].name.ko.replace(/ \[([^\]]+)\]$/, (_, label) => ` (${systemKo[gateway[2]]}) [${label} (${gateway[2]})]`)
       : matches[0].name.ko;
     assert.equal(korean, expected, name);
   }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isBarePlaceholderText } from '../lib/plain-text.mjs';
 /**
  * 임무(계약) 전체 자료 — 설치된 게임 파일의 계약 정의에서 직접 뽑는다.
  * Full mission / contract database, derived only from the installed game files.
@@ -562,7 +563,7 @@ function main() {
         return { main, alt };
     }
     /** true when a text is nothing but placeholders the files do not fix (e.g. "{Contractor|OpenBountyDescription}"). */
-    const placeholderOnly = (pair) => !!pair && /^(\s*\{[^{}]*\}\s*)+$/.test(pair.en);
+    const placeholderOnly = (pair) => !!pair && isBarePlaceholderText(pair.en);
 
     /** Combat content with table indexes replaced by their values, so the hash does not depend on table order. */
     function combatHash(combat) {

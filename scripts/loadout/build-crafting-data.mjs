@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 로드아웃 부품의 제작 재료 — 설치된 게임 파일의 제작 청사진(CraftingBlueprintRecord)에서 뽑는다.
  *
@@ -26,7 +27,7 @@ function loadIni(path) {
 const en = loadIni(resolve(CACHE, 'global.ini'));
 const koPath = arg('--ko-ini');
 const ko = koPath && existsSync(koPath) ? loadIni(koPath) : null;
-const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/<[^>]+>/g, '').trim() : undefined; };
+const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? stripMarkupText(value).trim() : undefined; };
 const names = (key, fallback) => { const english = lookup(en, key) || fallback; const korean = lookup(ko, key); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
 const short = (ref) => (ref?.name ? String(ref.name).split('.').slice(1).join('.') : undefined);
 const idOf = (record) => record.name.split('.').slice(1).join('.');

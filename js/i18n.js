@@ -2055,8 +2055,8 @@
 
     function t(key) {
         const table = STRINGS[current] || STRINGS.ko;
-        if (key in table) return table[key];
-        if (key in STRINGS.ko) return STRINGS.ko[key];
+        if (Object.hasOwn(table, key)) return table[key];
+        if (Object.hasOwn(STRINGS.ko, key)) return STRINGS.ko[key];
         return key;
     }
 
@@ -2078,6 +2078,24 @@
         setMeta('meta[property="og:locale"]', current === 'ko' ? 'ko_KR' : 'en_US');
     }
 
+    function renderStaticMarkup(el, value) {
+        const fragment = document.createDocumentFragment();
+        const stack = [fragment];
+        const entities = new Map([['&amp;', '&'], ['&lt;', '<'], ['&gt;', '>'], ['&quot;', '"'], ['&#39;', "'"]]);
+        for (const part of String(value).split(/(<br>|<span class="(?:accent|hero-rest|volt-ai-status-badge)">|<\/span>)/g)) {
+            const target = stack[stack.length - 1];
+            if (part === '<br>') target.append(document.createElement('br'));
+            else if (part === '</span>' && stack.length > 1) stack.pop();
+            else if (part === '<span class="accent">' || part === '<span class="hero-rest">' || part === '<span class="volt-ai-status-badge">') {
+                const span = document.createElement('span');
+                span.className = part === '<span class="accent">' ? 'accent' : part === '<span class="hero-rest">' ? 'hero-rest' : 'volt-ai-status-badge';
+                target.append(span);
+                stack.push(span);
+            } else if (part) target.append(document.createTextNode(part.replace(/&(amp|lt|gt|quot|#39);/g, (entity) => entities.get(entity))));
+        }
+        el.replaceChildren(fragment);
+    }
+
     function applyStatic(root) {
         const scope = root || document;
         scope.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -2085,8 +2103,11 @@
             if (value !== undefined) el.textContent = value;
         });
         scope.querySelectorAll('[data-i18n-html]').forEach((el) => {
-            const value = t(el.getAttribute('data-i18n-html'));
-            if (value !== undefined) el.innerHTML = value;
+            const key = el.getAttribute('data-i18n-html');
+            const table = STRINGS[current] || STRINGS.ko;
+            // A DOM attribute may not turn an unknown-key fallback into HTML.
+            if (!Object.hasOwn(table, key) && !Object.hasOwn(STRINGS.ko, key)) return;
+            renderStaticMarkup(el, t(key));
         });
         [['data-i18n-aria-label', 'aria-label'], ['data-i18n-placeholder', 'placeholder'], ['data-i18n-title', 'title'], ['data-i18n-alt', 'alt']].forEach((pair) => {
             scope.querySelectorAll('[' + pair[0] + ']').forEach((el) => {

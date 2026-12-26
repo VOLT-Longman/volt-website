@@ -3,7 +3,7 @@
  * CACHE_VERSION is updated during deployment so browsers refresh cached assets.
  */
 
-const CACHE_VERSION = '20261225-04';
+const CACHE_VERSION = '20261226-01';
 const CACHE_NAME = `volt-cache-${CACHE_VERSION}`;
 const RUNTIME_CACHE_NAME = `volt-runtime-${CACHE_VERSION}`;
 const RUNTIME_LIMIT = 80;
@@ -42,6 +42,7 @@ const VERSIONED_ASSETS = [
     '/js/landing.js',
     '/js/site-content.js',
     '/js/journey.js',
+    '/assets/vendor/dompurify/purify.min.js',
     '/js/search-render.js',
     '/js/starmap-links.js',
     '/js/shipdb-manufacturers.js',

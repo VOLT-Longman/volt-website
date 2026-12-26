@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * Star-map data (성계지도), extracted from the installed game files. The data contract is docs/starmap-data.md.
  *
@@ -365,7 +366,7 @@ function main() {
     const en = loadIni(resolve(CACHE, 'global.ini'));
     const koPath = arg('--ko-ini');
     const ko = koPath && existsSync(koPath) ? loadIni(koPath) : null;
-    const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER|UNINITIALIZED/.test(value) ? value.replace(/<[^>]+>/g, '').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim() || undefined : undefined; };
+    const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER|UNINITIALIZED/.test(value) ? stripMarkupText(value).replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim() || undefined : undefined; };
     /** {en, ko} from a localisation key; ko only when the Korean patch has a different text (no ko = same as English). */
     const names = (key) => { const english = lookup(en, key); const korean = lookup(ko, key); return english ? (korean && korean !== english ? { en: english, ko: korean } : { en: english }) : undefined; };
     const idOf = (record) => record.name.split('.').slice(1).join('.');

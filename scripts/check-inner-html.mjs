@@ -36,9 +36,9 @@ const BASELINE = {
   'js/auth-ui.js': 4,
   'js/search-modal.js': 2,
   'js/trade-planner.js': 2,
-  'js/i18n.js': 1,
-  // Search screens supply escaped markup to a shared renderer.
-  'js/search-render.js': 1,
+  'js/i18n.js': 0,
+  // Search screens are rendered through the pinned DOMPurify sanitizer.
+  'js/search-render.js': 0,
   'js/hauling.js': 1,
   'js/routes.js': 1,
   'js/tours.js': 1,

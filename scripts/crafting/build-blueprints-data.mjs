@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { stripMarkupText } from '../lib/plain-text.mjs';
 /**
  * 제작 청사진 전체 자료 — 설치된 게임 파일의 제작 청사진(CraftingBlueprintRecord)을 모두 뽑는다.
  *
@@ -190,7 +191,7 @@ function build({ cacheDir, koIni }) {
     };
     const en = loadIni(resolve(cacheDir, 'global.ini'));
     const ko = koIni && existsSync(koIni) ? loadIni(koIni) : null;
-    const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? value.replace(/<[^>]+>/g, '').replace(/\\n/g, ' ').trim() || undefined : undefined; };
+    const lookup = (map, key) => { if (!map || !key || !String(key).startsWith('@')) return undefined; const value = map.get(String(key).slice(1).toLowerCase()); return value && !/LOC_|PLACEHOLDER/.test(value) ? stripMarkupText(value).replace(/\\n/g, ' ').trim() || undefined : undefined; };
     // 한글 패치 안에서 표기가 갈리는 낱말은 패치가 더 많이 쓰는 쪽으로 맞춘다(scripts/loadout/build-loadout-ko.mjs 와 같은 규칙): 써마이트 컨선(24줄)/컨션(3줄).
     const koSpelling = (value) => (value ? value.replace(/써마이트 컨션/g, '써마이트 컨선') : value);
     const names = (key) => { const english = lookup(en, key); if (!english) return undefined; const korean = stripKoSpecSuffix(koSpelling(lookup(ko, key))); return korean && korean !== english ? { en: english, ko: korean } : { en: english }; };
