@@ -1,3 +1,4 @@
+import { portalRead } from './portal-read.js';
 import { securityDb } from './security-store.js';
 import { constantTimeEqual, hmac, parseCookies, readPrefixedCookie } from './auth.js';
 import { communityAccess } from './community-access.js';
@@ -158,22 +159,14 @@ export async function createUserSession(env, user, oauth) {
   return createCookie(USER_SESSION_COOKIE, `${payload}.${signature}`, age);
 }
 
-const membershipChecks = new Map();
-
-// Returns the verified role IDs, or null when the session no longer exists.
-// Resolves to plain data only, so another request awaiting it holds no I/O object.
-async function refreshMembership(env, db, session, row) {
+// Same Discord request, timeout, status mapping and response validation as before.
+async function membershipResponse(env,sealed) {
   const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
-  // 역할 잃은 회원 기록은 이 시각보다 늦게 확인된 다른 로그인이 없을 때만 바꾼다(느린 응답이 새 결과를 덮지 않게).
-  const checkStartedAt = Date.now();
   const response = await fetch(`https://discord.com/api/v10/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
-    headers: { Authorization: `Bearer ${await openToken(env, row.token)}`, Accept: 'application/json' },
+    headers: { Authorization: `Bearer ${await openToken(env, sealed)}`, Accept: 'application/json' },
     signal: AbortSignal.timeout(5000)
   });
-  if (response.status === 401) {
-    await db.prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
-    return null;
-  }
+  if (response.status === 401) return null;
   if (response.status !== 404 && !response.ok) {
     console.warn('Discord membership verification failed', { status: response.status });
     const failure = new Error('Discord membership verification unavailable');
@@ -183,8 +176,28 @@ async function refreshMembership(env, db, session, row) {
     }
     throw failure;
   }
-  const member = response.status === 404 ? null : await response.json();
+  const member = response.status === 404 ? {roles:[]} : await response.json();
   if (member && !Array.isArray(member.roles)) throw new Error('Invalid Discord membership response');
+  return member || {roles:[]};
+}
+export function readPreparedPortal(env,identity) {
+  return portalRead(env,identity,async (e,sealed)=>{
+    const member=await membershipResponse(e,sealed);
+    return member===null?null:member.roles;
+  });
+}
+
+const membershipChecks = new Map();
+
+// Returns the verified role IDs, or null when the session no longer exists.
+// Resolves to plain data only, so another request awaiting it holds no I/O object.
+async function refreshMembership(env, db, session, row) {
+  const checkStartedAt = Date.now();
+  const member = await membershipResponse(env,row.token);
+  if (member===null) {
+    await db.prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
+    return null;
+  }
   // CAS prevents a slower membership response from overwriting a newer verification.
   await db.prepare('UPDATE security_sessions SET role_ids = ?, checked_at = ? WHERE id = ? AND checked_at = ?')
     .bind(JSON.stringify(member?.roles || []), Date.now(), session.sid, row.checked_at).run();
@@ -226,7 +239,7 @@ export function hasUserSessionCookie(request) {
   return Boolean(readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE));
 }
 
-export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS, includeRoleIds = false, sharedMembershipCheck = true } = {}) {
+export async function readUserSession(request, env, { membershipTtlMs = MEMBERSHIP_TTL_MS, includeRoleIds = false, sharedMembershipCheck = true, preparedPortal = false, pilotOwner = undefined } = {}) {
   const value = readPrefixedCookie(request, USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE);
   if (!value) return null;
   const [payload, signature] = value.split('.');
@@ -236,26 +249,34 @@ export async function readUserSession(request, env, { membershipTtlMs = MEMBERSH
   let session;
   try { session = decodePayload(payload); } catch (_error) { return null; }
   if (!session.sid || Number(session.exp) < Math.floor(Date.now() / 1000)) return null;
-  const db = await securityDb(env);
-  const row = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
-    .bind(session.sid, session.sub).first();
-  if (!row || row.expires_at <= Date.now()) return null;
-  let roleIds = JSON.parse(row.role_ids);
-  if (Date.now() - row.checked_at >= Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
-    // Many protected files (textures) arrive together. Requests in this isolate that
-    // see the same stale row share one Discord call instead of each making their own.
-    if (!sharedMembershipCheck) {
-      roleIds = await refreshMembership(env, db, session, row);
-    } else {
-      const key = `${session.sid}:${row.checked_at}`;
-      let pending = membershipChecks.get(key);
-      if (!pending) {
-        pending = refreshMembership(env, db, session, row).finally(() => membershipChecks.delete(key));
-        membershipChecks.set(key, pending);
-      }
-      roleIds = await pending;
-    }
+  // Only after the original session cookie signature and expiry have been checked.
+  if (pilotOwner !== undefined && session.sub !== pilotOwner) throw new Error('pilot_owner_denied');
+  let roleIds;
+  if (preparedPortal) {
+    ({roles:roleIds}=await readPreparedPortal(env,{sid:session.sid,sub:session.sub}));
     if (!roleIds) return null;
+  } else {
+    const db = await securityDb(env);
+    const row = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
+      .bind(session.sid, session.sub).first();
+    if (!row || row.expires_at <= Date.now()) return null;
+    roleIds = JSON.parse(row.role_ids);
+    if (Date.now() - row.checked_at >= Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
+      // Many protected files (textures) arrive together. Requests in this isolate that
+      // see the same stale row share one Discord call instead of each making their own.
+      if (!sharedMembershipCheck) {
+        roleIds = await refreshMembership(env, db, session, row);
+      } else {
+        const key = `${session.sid}:${row.checked_at}`;
+        let pending = membershipChecks.get(key);
+        if (!pending) {
+          pending = refreshMembership(env, db, session, row).finally(() => membershipChecks.delete(key));
+          membershipChecks.set(key, pending);
+        }
+        roleIds = await pending;
+      }
+      if (!roleIds) return null;
+    }
   }
   // Apply current role mapping on every request, including configuration revocations.
   return { ...session, roles: mapRoles(roleIds, env), communityAccess: communityAccess(roleIds, env), fleetAccess: fleetAccess(roleIds, env), ...(includeRoleIds ? { verifiedRoleIds: roleIds } : {}) };
@@ -282,7 +303,7 @@ export function clearUserSessionCookies() {
 
 // A cross-site completion navigation may clear only invalid, expired, or already-revoked
 // cookies. It never revokes a live session and must not clear a different active sign-in.
-export async function clearInactiveUserSessionCookies(request, env) {
+export async function clearInactiveUserSessionCookies(request, env, portalDb = null) {
   const cookies = parseCookies(request);
   const cleared = [];
   for (const name of [USER_SESSION_COOKIE, LEGACY_USER_SESSION_COOKIE]) {
@@ -294,7 +315,7 @@ export async function clearInactiveUserSessionCookies(request, env) {
       try { session = decodePayload(payload); } catch (_error) { /* Invalid cookie. */ }
     }
     if (session?.sid && session?.sub && Number(session.exp) >= Math.floor(Date.now() / 1000)) {
-      const row = await (await securityDb(env)).prepare('SELECT id FROM security_sessions WHERE id = ? AND user_sub = ? AND expires_at > ?')
+      const row = await (portalDb || await securityDb(env)).prepare('SELECT id FROM security_sessions WHERE id = ? AND user_sub = ? AND expires_at > ?')
         .bind(session.sid, session.sub, Date.now()).first();
       if (row) continue;
     }
