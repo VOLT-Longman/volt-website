@@ -165,8 +165,6 @@ export async function handlePortalApi(request, env, operation) {
   let body;
   try { const text = await request.text(); if (text.length > 2048) throw new Error(); body = JSON.parse(text); if(!body || typeof body !== 'object') throw new Error(); }
   catch { return createPortalResponse({ error:'invalid_request' },400); }
-  // Only an authenticated server-to-server session check may request the fixed diagnostic.
-  const check = operation === 'session' && request.headers.get('X-Volt-Role-Probe') === 'v1' ? {} : null;
   let stage = 'database';
   try {
     const db = await database(env);
@@ -196,21 +194,13 @@ export async function handlePortalApi(request, env, operation) {
     const link = await readLink(db, body.token);
     if (!link) return createPortalResponse({error:'unauthorized'},401);
     stage = 'roles';
-    const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false, check });
-    if (check) check.stage = 'mapping';
+    const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false });
     const access = portalAccess(env, roles);
     if (!roles || !allowed(access)) { await deleteLink(db, body.token); return createPortalResponse({error:'forbidden'},403); }
     return createPortalResponse({access});
-  } catch (failure) {
+  } catch {
     // Fixed enum; no error messages, tokens, session identifiers or SQL details.
     console.warn(JSON.stringify({event:'portal_sso_backend_failure',operation,stage}));
-    const response = createPortalResponse({error:'temporarily_unavailable',stage},503);
-    if (stage === 'roles' && check && ['read','stored','configuration','open','transport','limited','upstream','http','response','write','mapping'].includes(check.stage)) {
-      response.headers.set('X-Volt-Role-Failure', check.stage);
-      if (check.stage === 'limited' && Number.isSafeInteger(failure?.retryAfter) && failure.retryAfter > 0) {
-        response.headers.set('Retry-After', String(failure.retryAfter));
-      }
-    }
-    return response;
+    return createPortalResponse({error:'temporarily_unavailable',stage},503);
   }
 }
