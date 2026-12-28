@@ -43,13 +43,13 @@ export async function isLapsed(db, userSub) {
 // Discord가 확인해 준 역할 ID 목록으로 기록을 맞춘다. 실패해도 로그인·역할 확인을 막지 않는다.
 // sid·checkedAt: 이 확인을 한 로그인과 확인을 시작한 시각(ms). 같은 계정의 다른 로그인이 더 늦게 확인했으면
 // 그쪽 결과가 새것이므로 바꾸지 않는다(느린 응답이 방금 역할을 되찾은 회원을 다시 가리지 않게).
-export async function recordMembership(db, env, userSub, roleIds, { sid = '', checkedAt = Date.now(), provisioned = false } = {}) {
+export async function recordMembership(db, env, userSub, roleIds, { sid = '', checkedAt = Date.now() } = {}) {
   if (!userSub || !Array.isArray(roleIds)) return;
   const community = communityAccess(roleIds, env);
   const fleet = fleetAccess(roleIds, env);
   if (!community.configured && !fleet.configured) return;
   try {
-    if (!provisioned && !(await lapsesReady(db))) return;
+    if (!(await lapsesReady(db))) return;
     const newer = 'NOT EXISTS (SELECT 1 FROM security_sessions WHERE user_sub = ? AND id <> ? AND checked_at > ?)';
     if (community.allowed || fleet.allowed) {
       await db.prepare(`DELETE FROM member_role_lapses WHERE user_sub = ? AND ${newer}`).bind(userSub, userSub, sid, checkedAt).run();
