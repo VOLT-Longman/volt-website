@@ -162,19 +162,25 @@ const membershipChecks = new Map();
 
 // Returns the verified role IDs, or null when the session no longer exists.
 // Resolves to plain data only, so another request awaiting it holds no I/O object.
-async function refreshMembership(env, db, session, row) {
+async function refreshMembership(env, db, session, row, check = null) {
+  if (check) check.stage = 'configuration';
   const guildId = getSecretOrThrow(env, 'DISCORD_GUILD_ID');
   // 역할 잃은 회원 기록은 이 시각보다 늦게 확인된 다른 로그인이 없을 때만 바꾼다(느린 응답이 새 결과를 덮지 않게).
   const checkStartedAt = Date.now();
+  if (check) check.stage = 'open';
+  const bearer = await openToken(env, row.token);
+  if (check) check.stage = 'transport';
   const response = await fetch(`https://discord.com/api/v10/users/@me/guilds/${encodeURIComponent(guildId)}/member`, {
-    headers: { Authorization: `Bearer ${await openToken(env, row.token)}`, Accept: 'application/json' },
+    headers: { Authorization: `Bearer ${bearer}`, Accept: 'application/json' },
     signal: AbortSignal.timeout(5000)
   });
+  if (check) check.stage = 'write';
   if (response.status === 401) {
     await db.prepare('DELETE FROM security_sessions WHERE id = ?').bind(session.sid).run();
     return null;
   }
   if (response.status !== 404 && !response.ok) {
+    if (check) check.stage = response.status === 429 ? 'limited' : response.status >= 500 ? 'upstream' : 'http';
     console.warn('Discord membership verification failed', { status: response.status });
     const failure = new Error('Discord membership verification unavailable');
     if (response.status === 429) {
@@ -183,14 +189,17 @@ async function refreshMembership(env, db, session, row) {
     }
     throw failure;
   }
+  if (check) check.stage = 'response';
   const member = response.status === 404 ? null : await response.json();
   if (member && !Array.isArray(member.roles)) throw new Error('Invalid Discord membership response');
+  if (check) check.stage = 'write';
   // CAS prevents a slower membership response from overwriting a newer verification.
   await db.prepare('UPDATE security_sessions SET role_ids = ?, checked_at = ? WHERE id = ? AND checked_at = ?')
     .bind(JSON.stringify(member?.roles || []), Date.now(), session.sid, row.checked_at).run();
   const latest = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?')
     .bind(session.sid, session.sub).first();
   if (!latest) return null;
+  if (check) check.stage = 'stored';
   const roleIds = JSON.parse(latest.role_ids);
   // 역할 잃은 회원 가리기: Discord가 답해 준 결과(서버를 나갔으면 빈 목록)로 기록을 맞춘다.
   await recordMembership(db, env, session.sub, roleIds, { sid: session.sid, checkedAt: checkStartedAt });
@@ -199,17 +208,19 @@ async function refreshMembership(env, db, session, row) {
 
 // Portal links have already been authenticated and issued by this server. Recheck the
 // original D1 session and Discord membership without exporting its token or cookie.
-export async function readLinkedSessionRoles(env, sid, sub, { membershipTtlMs = 5000, sharedMembershipCheck = true } = {}) {
+export async function readLinkedSessionRoles(env, sid, sub, { membershipTtlMs = 5000, sharedMembershipCheck = true, check = null } = {}) {
+  if (check) check.stage = 'read';
   if (typeof sid !== 'string' || typeof sub !== 'string' || !sid || !sub) return null;
   const db = await securityDb(env);
   const row = await db.prepare('SELECT * FROM security_sessions WHERE id = ? AND user_sub = ?').bind(sid, sub).first();
   if (!row || row.expires_at <= Date.now()) return null;
   if (Date.now() - row.checked_at < Math.min(MEMBERSHIP_TTL_MS, membershipTtlMs)) {
+    if (check) check.stage = 'stored';
     const roles = JSON.parse(row.role_ids);
     return Array.isArray(roles) ? roles : null;
   }
   if (!sharedMembershipCheck) {
-    const roles = await refreshMembership(env, db, {sid, sub}, row);
+    const roles = await refreshMembership(env, db, {sid, sub}, row, check);
     return Array.isArray(roles) ? roles : null;
   }
   const key = `${sid}:${row.checked_at}`;
