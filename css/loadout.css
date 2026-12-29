@@ -1325,7 +1325,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-app .btn { min-height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-control); font-size: 14px; }
 #loadout .loadout-app :is(input[type="search"], input[type="text"], input[type="number"], select):not(.loadout-power-adjust input) {
     min-height: var(--control-h);
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--line-field);
     border-radius: var(--radius-control);
     background-color: var(--surface-3);
     color: var(--text-1);
@@ -1349,7 +1349,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-topbar { border: 0; border-radius: 0; background: var(--surface-0); box-shadow: none; }
 #loadout .loadout-selector-row { gap: var(--space-2); padding: 0; }
 #loadout .loadout-quickbar { display: contents; }
-#loadout .loadout-ship-select { min-height: var(--control-h); padding: 0 var(--space-4); border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--surface-3); font-size: 15px; }
+#loadout .loadout-ship-select { min-height: var(--control-h); padding: 0 var(--space-4); border: 1px solid var(--line-field); border-radius: var(--radius-control); background: var(--surface-3); font-size: 15px; }
 #loadout :is(.loadout-jump, .loadout-cart-shortcut) {
     display: inline-flex;
     align-items: center;
@@ -1368,6 +1368,8 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-cart-shortcut b { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin: 0; padding: 0 6px; border-radius: var(--radius-full); background: var(--surface-4); color: var(--text-1); font-size: 12px; font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
     #loadout :is(.loadout-jump, .loadout-cart-shortcut, .loadout-ship-select):hover { border-color: var(--line-3); background: var(--surface-4); }
+    #loadout .loadout-ship-select:hover { border-color: var(--line-field-hover); }
+    #loadout .loadout-app :is(input[type="search"], input[type="text"], input[type="number"], select):hover:not(:disabled, :focus-visible) { border-color: var(--line-field-hover); }
 }
 #loadout .loadout-kpis { border: 1px solid var(--line-1); border-radius: 0 0 var(--radius-sm) var(--radius-sm); background: var(--surface-2); }
 #loadout .loadout-kpi { border-color: var(--line-1); }
@@ -1498,6 +1500,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-power-pips .loadout-power-device.is-device-off { border-style: dashed; border-color: var(--line-3); background: var(--surface-1); color: var(--text-2); }
 #loadout .loadout-power-pips button:focus-visible { outline: 2px solid var(--text-1); outline-offset: 2px; }
 #loadout .loadout-power-adjust :is(input, button) { border: 1px solid var(--line-2); border-radius: var(--radius-xs); background: var(--surface-3); color: var(--text-1); }
+#loadout .loadout-power-adjust input { border-color: var(--line-field); }
 #loadout .loadout-dashboard .loadout-power-actions :is(.btn, .loadout-link) { min-height: var(--control-h-sm); font-size: 13px; }
 
 /* ---- 7. 장비 목록: 구역(surface-2) 안의 줄(surface-3) ------------------------ */
@@ -1856,7 +1859,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-account h4 { margin: 0; font-size: 14px; }
 #loadout .loadout-account .loadout-viewhead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
 #loadout .loadout-account-note { margin: 0; }
-#loadout .loadout-account-edit input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--lo-line); background: var(--color-bg-elevated); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+#loadout .loadout-account-edit input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-field); background: var(--color-bg-elevated); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 #loadout .loadout-account-edit > span { flex: 1 1 140px; overflow-wrap: anywhere; }
 #loadout .loadout-account-import { display: grid; gap: var(--space-1); }
 #loadout .loadout-account-import .btn { justify-self: start; max-width: 100%; white-space: normal; }
@@ -1868,7 +1871,7 @@ details.loadout-panel-section.loadout-fold { display: block; }
 #loadout .loadout-publish > .btn { justify-self: start; max-width: 100%; white-space: normal; }
 #loadout .loadout-publish-form { display: grid; gap: var(--space-2); }
 #loadout .loadout-publish-form label { display: grid; gap: 4px; font-size: 13px; color: var(--color-text-secondary, inherit); }
-#loadout .loadout-publish-form :is(input[type="text"], select, textarea) { width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--lo-line); background: var(--color-bg-elevated); color: var(--color-text-primary); font: inherit; font-size: 16px; }
+#loadout .loadout-publish-form :is(input[type="text"], select, textarea) { width: 100%; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line-field); background: var(--color-bg-elevated); color: var(--color-text-primary); font: inherit; font-size: 16px; }
 #loadout .loadout-publish-form textarea { resize: vertical; }
 #loadout .loadout-publish-form .loadout-publish-check { display: flex; align-items: center; gap: 8px; }
 #loadout .loadout-publish-form .loadout-publish-check input { width: 18px; height: 18px; }

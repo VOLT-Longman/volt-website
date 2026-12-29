@@ -44,6 +44,8 @@
     --line-1: rgba(255, 255, 255, 0.08);
     --line-2: rgba(255, 255, 255, 0.14);
     --line-3: rgba(255, 255, 255, 0.26);
+    --line-field: rgba(255, 255, 255, 0.38);        /* 입력칸 테두리: 카드 · 입력칸 바탕 어느 쪽과도 3:1 이상 */
+    --line-field-hover: rgba(255, 255, 255, 0.54);
 
     /* Accent: 주요 실행과 현재 상태에만 쓴다 */
     --accent: #E8482F;            /* 선·아이콘·포커스 */
@@ -10576,7 +10578,7 @@ main > .section {
 .v-field,
 #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="hidden"]), select, textarea):not(.volt-ai-input, .loadout-app *, .starmap-app .starmap-stage *) {
     min-height: var(--control-h);
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--line-field);
     border-radius: var(--radius-control);
     background-color: var(--surface-3);
     box-shadow: none;
@@ -10592,7 +10594,7 @@ main > .section {
     opacity: 1;
 }
 @media (hover: hover) {
-    #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.volt-ai-input, .loadout-app *):hover:not(:disabled, :focus-visible) { border-color: var(--line-3); }
+    #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.volt-ai-input, .loadout-app *):hover:not(:disabled, :focus-visible) { border-color: var(--line-field-hover); }
 }
 #main-content :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(.loadout-app *):focus-visible {
     border-color: var(--accent);
@@ -10889,7 +10891,7 @@ main > .section {
 .global-search-input {
     min-height: var(--control-h-lg);
     padding: 0 var(--space-5);
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--line-field);
     border-radius: var(--radius-control);
     background: var(--surface-3);
     color: var(--text-1);
@@ -10970,7 +10972,7 @@ main > .section {
 #main-content .notice-search {
     min-height: var(--control-h);
     padding: 0 var(--space-4);
-    border: 1px solid var(--line-2);
+    border: 1px solid var(--line-field);
     border-radius: var(--radius-control);
     background: var(--surface-3);
     color: var(--text-3);
@@ -11008,7 +11010,7 @@ main > .section {
 #main-content .comms-hero-actions { justify-content: flex-start; }
 
 /* VOLT AI 입력 줄: 공용 입력·버튼 모양 */
-#main-content .volt-ai-input { border: 1px solid var(--line-2); border-radius: var(--radius-control); background: var(--surface-3); }
+#main-content .volt-ai-input { border: 1px solid var(--line-field); border-radius: var(--radius-control); background: var(--surface-3); }
 #main-content :is(.volt-ai-send-button, .volt-ai-icon-button, .volt-ai-tool-button) { border-radius: var(--radius-control); }
 
 /* 검색 결과의 종류 꼬리표: 강조색 대신 보조 글자(대화상자 면 위에서 AA) */

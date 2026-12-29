@@ -36,6 +36,7 @@
 | 글자 | `--text-1` / `--text-2` / `--text-3` | `#f5f5f7` 본문·제목 / `#c3c3c8` 보조 / `#9a9aa1` 설명·자리표시. 셋 다 `--surface-3` 위에서 AA |
 | | `--text-on-accent` / `--text-on-light` | 강조 채움 위 흰 글자 / 밝은 채움(선택 칩) 위 어두운 글자 |
 | 선 | `--line-1` / `--line-2` / `--line-3` | 8% 카드·표 가는 선 / 14% 컨트롤 테두리 / 26% hover |
+| | `--line-field` / `--line-field-hover` | 38% / 54% **입력칸 테두리 전용**. 입력칸은 테두리가 유일한 단서라 바깥 면과 3:1 이상이어야 한다(`tests/smoke/field-outline.spec.js`). 버튼 · 카드에는 쓰지 않는다 |
 | 강조 | `--accent` | `#E8482F` 선·막대·포커스 고리 |
 | | `--accent-fill` / `--accent-fill-hover` | `#b73825` / `#982e20` 흰 글자가 올라가는 채움(5.6:1) |
 | | `--accent-text` | `#ff7a61` 어두운 면 위의 작은 강조 글자 |
