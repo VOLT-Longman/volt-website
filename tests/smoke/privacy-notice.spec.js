@@ -10,11 +10,14 @@ test.describe('개인정보 안내', () => {
         const notice = page.locator('#privacy');
         await expect(notice).toBeInViewport();
         await expect(notice.locator('h3')).toHaveText('개인정보 안내');
-        await expect(notice.locator('.privacy-updated')).toHaveText('최종 업데이트: 2026-12-23');
+        await expect(notice.locator('.privacy-updated')).toHaveText('최종 업데이트: 2026-12-30');
         await expect(notice.locator('h4')).toHaveText(['로그인하지 않고 볼 때', 'Discord로 로그인하면', '멤버가 직접 남기는 자료', '어디에 두고, 누가 보나', '지우거나 사본을 받으려면']);
         await expect(notice).toContainText('삭제를 요청하기 전까지 보관합니다');
         await expect(notice).toContainText('운영진에게 요청해 주세요');
         await expect(notice).not.toContainText('임원진');
+        await expect(notice).toContainText('인사처리는 Discord의 HR전략실 역할을 현재 보유한 계정만 할 수 있습니다.');
+        await expect(notice).toContainText('인사 전용 DB에는 마이페이지의 자료 삭제가 적용되지 않습니다.');
+        await expect(notice).toContainText('Google Forms 응답, RSI 가입 신청 및 Discord 역할은 자동 수집·변경하지 않습니다.');
         // 요청 창구는 사이트가 이미 안내하는 함대 Discord 주소다.
         await expect(notice.locator('a[href^="http"]')).toHaveAttribute('href', 'https://discord.gg/volt-starcitizen');
         // 주소는 그대로 남고(모르는 주소 알림으로 지워지지 않는다) 운영정책 목록도 함께 있다.
@@ -56,11 +59,13 @@ test.describe('개인정보 안내', () => {
         await gotoSection(page, '#privacy');
         const notice = page.locator('#privacy');
         await expect(notice.locator('h3')).toHaveText('Privacy notice');
-        await expect(notice.locator('.privacy-updated')).toHaveText('Last updated: 2026-12-23');
+        await expect(notice.locator('.privacy-updated')).toHaveText('Last updated: 2026-12-30');
         await expect(notice).not.toContainText(/[가-힣]/);
         await expect(notice).toContainText('Cloudflare, which serves this site, adds its own scripts to each page');
         await expect(notice).toContainText('The only cookies this site sets itself are the ones used for signing in.');
         await expect(notice).not.toContainText('without cookies');
+        await expect(notice).toContainText('Only accounts that currently hold the Discord HR Strategy Office role can process personnel records.');
+        await expect(notice).toContainText('My Page deletion does not cover the separate HR database.');
         await expect(page.locator('.footer a[href="#privacy"]')).toHaveText('Privacy notice');
         await ctx.close();
     });
