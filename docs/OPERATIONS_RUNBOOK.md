@@ -396,6 +396,14 @@ UEX 가격 재조회는 브라우저의 30분 캐시를 건너뛰며, 서버는 
 
 **Cloudflare 가 넣는 것(2026-12-23 라이브 확인).** 저장소 코드에는 없지만 Cloudflare 대시보드 설정 때문에 라이브 페이지에 붙는 것이 있다: 방문 통계 태그 2개(`static.cloudflareinsights.com/beacon.min.js`, 토큰이 서로 다름), 봇 확인(JS Detections) 스크립트(`/cdn-cgi/challenge-platform/scripts/jsd/main.js` 를 부르는 인라인 스크립트 — 사이트 CSP 가 인라인을 막아 콘솔 오류가 난다), 미리 받기 설정(`Speculation-Rules: "/cdn-cgi/speculation"` 응답 헤더). 그날 로그인하지 않고 연 브라우저에는 쿠키가 하나도 없었다. 안내문의 `privacy.guest3` · `privacy.where4` 는 이 관찰을 그대로 적은 것이므로, 대시보드에서 Web Analytics · Bot 설정 · Speed Brain 을 바꾸면 라이브를 다시 열어 보고 안내문과 날짜를 함께 고친다.
 
+### 9-0. 별도 인사 전용 데이터베이스 (2026-12-30)
+
+| 저장소 | 항목 | 보관·삭제 | 접근 |
+|---|---|---|---|
+| VOLT 운영포털 HR D1 | RSI 핸들, 선택 Discord ID/소속, 접수 출처, 신청·활동 상태, 변경 시각, 가명 처리자 참조 | 인사 업무에 필요한 동안, 요청에 따른 별도 확인·처리. 자동 삭제 없음. 마이페이지 삭제 범위에 포함되지 않음. | HR 조회 역할, 쓰기 지정 본인 계정 |
+
+Google Forms, RSI, Discord 역할의 자동 수집·변경 없음. HR 담당자는 개인정보의 필요성 및 삭제 요청을 검토하고, 권한 확인 후 전용 DB에서 정확한 대상만 별도 처리한다. 운영 초기에는 실제 신청자·함대원 자료 자동 수집을 금지한다.
+
 ### 9-1. 계정 번호(`user_sub` = Discord ID)가 들어가는 곳
 
 | 표 | 무엇 | 자동 정리 | 본인이 지우는 길 (`/api/me/data`) |

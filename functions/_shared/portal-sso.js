@@ -37,7 +37,7 @@ export function portalAccess(env, roleIds) {
 // Optional pseudonymous actor, only for the trusted server-to-server HR request.
 // Uses a separate key to avoid linking this value to general login or other services.
 export async function hrActorFor(env,access,userSub,requested){
- if(requested!==true||access?.hr!==true||!opaque(env.VOLT_HR_ACTOR_KEY)||typeof userSub!=='string'||!userSub.length||userSub.length>256)return null;
+ if(requested!==true||access?.hr!==true||!opaque(env.VOLT_HR_ACTOR_KEY)||typeof userSub!=='string'||!userSub.length||userSub.length>256||env.VOLT_HR_OWNER_SUB!==userSub)return null;
  try{
   const k=await crypto.subtle.importKey('raw',enc.encode(env.VOLT_HR_ACTOR_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return base64url(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode('VOLT HR actor v1\0'+userSub))));

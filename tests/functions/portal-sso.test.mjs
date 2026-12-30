@@ -15,7 +15,7 @@ test('integration: existing Discord browser session, code exchange, role revocat
  const {createSqliteDb}=await import('./sqlite-d1.mjs');
  const {TEST_ENV,memberCookie}=await import('./helpers.mjs');
  const {readOAuthReturnPath,createOAuthReturnCookie,readUserSession,revokeUserSession}=await import('../../functions/_shared/discord-auth.js');
- const serverEnv={...TEST_ENV,...env,VOLT_HR_ACTOR_KEY:'k'.repeat(43),DB:createSqliteDb(),DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops',[env.VOLT_PORTAL_HR_ROLE_IDS]:'hr'})};
+ const serverEnv={...TEST_ENV,...env,VOLT_HR_ACTOR_KEY:'k'.repeat(43),VOLT_HR_OWNER_SUB:'portal-test-user',DB:createSqliteDb(),DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops',[env.VOLT_PORTAL_HR_ROLE_IDS]:'hr'})};
  assert.equal(readOAuthReturnPath(new Request('https://www.volt-fleet.com/auth/discord/callback',{headers:{Cookie:createOAuthReturnCookie('/auth/portal/continue').split(';')[0]}})),'/auth/portal/continue');
  const verifier='z'.repeat(43), state='y'.repeat(43), challenge=await digest(verifier);
  const start=await startPortal(new Request('https://www.volt-fleet.com/auth/portal/start?state='+state+'&challenge='+challenge),serverEnv);
@@ -116,13 +116,13 @@ test('continue uses already verified roles internally, and reports fixed stage o
 
 
 test('HR actor is opt-in, role-bound, stable per verified user and key, and never plaintext',async()=>{
- const e={VOLT_HR_ACTOR_KEY:'k'.repeat(43)},a={hr:true};
+ const e={VOLT_HR_ACTOR_KEY:'k'.repeat(43),VOLT_HR_OWNER_SUB:'demo-sub'},a={hr:true};
  assert.equal(await hrActorFor(e,a,'demo-sub',false),null);
  assert.equal(await hrActorFor(e,{ops:true,hr:false},'demo-sub',true),null);
  assert.equal(await hrActorFor({},a,'demo-sub',true),null);
  const actor=await hrActorFor(e,a,'demo-sub',true);
  assert.match(actor,/^[A-Za-z0-9_-]{43}$/);
  assert.equal(await hrActorFor(e,a,'demo-sub',true),actor);
- assert.notEqual(await hrActorFor(e,a,'another-sub',true),actor);
- assert.notEqual(await hrActorFor({VOLT_HR_ACTOR_KEY:'m'.repeat(43)},a,'demo-sub',true),actor);
+ assert.equal(await hrActorFor(e,a,'another-sub',true),null);
+ assert.notEqual(await hrActorFor({...e,VOLT_HR_ACTOR_KEY:'m'.repeat(43)},a,'demo-sub',true),actor);
 });
