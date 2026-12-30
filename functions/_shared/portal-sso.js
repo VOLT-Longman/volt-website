@@ -36,8 +36,10 @@ export function portalAccess(env, roleIds) {
 }
 // Optional pseudonymous actor, only for the trusted server-to-server HR request.
 // Uses a separate key to avoid linking this value to general login or other services.
-export async function hrActorFor(env,access,userSub,requested){
- if(requested!==true||access?.hr!==true||!opaque(env.VOLT_HR_ACTOR_KEY)||typeof userSub!=='string'||!userSub.length||userSub.length>256||env.VOLT_HR_OWNER_SUB!==userSub)return null;
+export async function hrActorFor(env,access,userSub,requested,verifiedRoles=[]){
+ const processorRole=env.VOLT_HR_PROCESS_ROLE_ID;
+ if(typeof processorRole!=='string'||!/^\d{17,20}$/u.test(processorRole)||!ids(env.VOLT_PORTAL_HR_ROLE_IDS).includes(processorRole)||ids(env.VOLT_PORTAL_OPS_ROLE_IDS).includes(processorRole)||!Array.isArray(verifiedRoles)||!verifiedRoles.includes(processorRole))return null;
+ if(requested!==true||access?.hr!==true||!opaque(env.VOLT_HR_ACTOR_KEY)||typeof userSub!=='string'||!userSub.length||userSub.length>256)return null;
  try{
   const k=await crypto.subtle.importKey('raw',enc.encode(env.VOLT_HR_ACTOR_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   return base64url(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode('VOLT HR actor v1\0'+userSub))));
@@ -206,8 +208,8 @@ export async function handlePortalApi(request, env, operation) {
     const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false });
     const access = portalAccess(env, roles);
     if (!roles || !allowed(access)) { await deleteLink(db, body.token); return createPortalResponse({error:'forbidden'},403); }
-    const hrActor=await hrActorFor(env,access,link.user_sub,body.includeHrActor);
-    return createPortalResponse(hrActor?{access,hrActor}:{access});
+    const hrActor=await hrActorFor(env,access,link.user_sub,body.includeHrActor,roles);
+    return createPortalResponse(hrActor?{access,hrActor,hrProcessor:true}:{access});
   } catch {
     // Fixed enum; no error messages, tokens, session identifiers or SQL details.
     console.warn(JSON.stringify({event:'portal_sso_backend_failure',operation,stage}));
