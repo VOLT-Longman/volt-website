@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { PORTAL_SCHEMA, digest, issueCode, redeemCode, issueLink, readLink, deleteLink, portalEnabled, portalAccess, startPortal, continuePortal, handlePortalApi } from '../../functions/_shared/portal-sso.js';
+import { PORTAL_SCHEMA, digest, issueCode, redeemCode, issueLink, readLink, deleteLink, portalEnabled, portalAccess, startPortal, continuePortal, handlePortalApi, hrActorFor } from '../../functions/_shared/portal-sso.js';
 const env={VOLT_PORTAL_SSO_ENABLED:'true',VOLT_PORTAL_SSO_SECRET:'a'.repeat(43),VOLT_PORTAL_OPS_ROLE_IDS:'111111111111111111',VOLT_PORTAL_HR_ROLE_IDS:'222222222222222222'};
 const makeDb=()=>{const sqlite=new DatabaseSync(':memory:');for(const schema of PORTAL_SCHEMA)sqlite.exec(schema);const db={prepare(sql){const s=sqlite.prepare(sql);return {bind(...params){return {async run(){return s.run(...params)},async first(){return s.get(...params)||null}}}}}};return {db,sqlite};};
 const s={sid:'test-session',sub:'test-user'};
@@ -15,7 +15,7 @@ test('integration: existing Discord browser session, code exchange, role revocat
  const {createSqliteDb}=await import('./sqlite-d1.mjs');
  const {TEST_ENV,memberCookie}=await import('./helpers.mjs');
  const {readOAuthReturnPath,createOAuthReturnCookie,readUserSession,revokeUserSession}=await import('../../functions/_shared/discord-auth.js');
- const serverEnv={...TEST_ENV,...env,DB:createSqliteDb(),DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops',[env.VOLT_PORTAL_HR_ROLE_IDS]:'hr'})};
+ const serverEnv={...TEST_ENV,...env,VOLT_HR_ACTOR_KEY:'k'.repeat(43),DB:createSqliteDb(),DISCORD_ROLE_MAP:JSON.stringify({[env.VOLT_PORTAL_OPS_ROLE_IDS]:'ops',[env.VOLT_PORTAL_HR_ROLE_IDS]:'hr'})};
  assert.equal(readOAuthReturnPath(new Request('https://www.volt-fleet.com/auth/discord/callback',{headers:{Cookie:createOAuthReturnCookie('/auth/portal/continue').split(';')[0]}})),'/auth/portal/continue');
  const verifier='z'.repeat(43), state='y'.repeat(43), challenge=await digest(verifier);
  const start=await startPortal(new Request('https://www.volt-fleet.com/auth/portal/start?state='+state+'&challenge='+challenge),serverEnv);
@@ -32,10 +32,15 @@ test('integration: existing Discord browser session, code exchange, role revocat
  assert.equal((await api('exchange',{code,verifier:'x'.repeat(43)})).status,401);
  const redeemed=await api('exchange',{code,verifier});assert.equal(redeemed.status,200);const data=await redeemed.json();assert.deepEqual(data.access,{ops:true,hr:false});
  assert.equal((await api('exchange',{code,verifier})).status,401);
- assert.deepEqual((await (await api('session',{token:data.token})).json()).access,{ops:true,hr:false});
+ assert.deepEqual(await (await api('session',{token:data.token,includeHrActor:true})).json(),{access:{ops:true,hr:false}});
  const session=await readUserSession(authenticated,serverEnv);
  await serverEnv.DB.prepare('UPDATE security_sessions SET role_ids=?,checked_at=? WHERE id=?').bind(JSON.stringify([env.VOLT_PORTAL_HR_ROLE_IDS]),Date.now(),session.sid).run();
- assert.deepEqual((await (await api('session',{token:data.token})).json()).access,{ops:false,hr:true});
+ assert.deepEqual(await (await api('session',{token:data.token})).json(),{access:{ops:false,hr:true}});
+ const hrResponse=await (await api('session',{token:data.token,includeHrActor:true})).json();
+ assert.match(hrResponse.hrActor,/^[A-Za-z0-9_-]{43}$/);
+ assert.notEqual(hrResponse.hrActor,session.sub);
+ assert.equal(hrResponse.hrActor,await hrActorFor(serverEnv,{hr:true},session.sub,true));
+ assert.equal((await (await api('session',{token:data.token,includeHrActor:true})).json()).hrActor,hrResponse.hrActor);
  await revokeUserSession(authenticated,serverEnv);
  assert.equal((await api('session',{token:data.token})).status,403);
 });
@@ -107,4 +112,17 @@ test('continue uses already verified roles internally, and reports fixed stage o
  assert.equal(redirect.searchParams.has('code'),false);
  assert.equal(sessionReads,1);
  assert.doesNotMatch(redirect.href,/private|internal/);
+});
+
+
+test('HR actor is opt-in, role-bound, stable per verified user and key, and never plaintext',async()=>{
+ const e={VOLT_HR_ACTOR_KEY:'k'.repeat(43)},a={hr:true};
+ assert.equal(await hrActorFor(e,a,'demo-sub',false),null);
+ assert.equal(await hrActorFor(e,{ops:true,hr:false},'demo-sub',true),null);
+ assert.equal(await hrActorFor({},a,'demo-sub',true),null);
+ const actor=await hrActorFor(e,a,'demo-sub',true);
+ assert.match(actor,/^[A-Za-z0-9_-]{43}$/);
+ assert.equal(await hrActorFor(e,a,'demo-sub',true),actor);
+ assert.notEqual(await hrActorFor(e,a,'another-sub',true),actor);
+ assert.notEqual(await hrActorFor({VOLT_HR_ACTOR_KEY:'m'.repeat(43)},a,'demo-sub',true),actor);
 });

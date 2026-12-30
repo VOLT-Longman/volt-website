@@ -34,6 +34,15 @@ export function portalAccess(env, roleIds) {
   return { ops: ids(env.VOLT_PORTAL_OPS_ROLE_IDS).some(id => roles.has(id)),
     hr: ids(env.VOLT_PORTAL_HR_ROLE_IDS).some(id => roles.has(id)) };
 }
+// Optional pseudonymous actor, only for the trusted server-to-server HR request.
+// Uses a separate key to avoid linking this value to general login or other services.
+export async function hrActorFor(env,access,userSub,requested){
+ if(requested!==true||access?.hr!==true||!opaque(env.VOLT_HR_ACTOR_KEY)||typeof userSub!=='string'||!userSub.length||userSub.length>256)return null;
+ try{
+  const k=await crypto.subtle.importKey('raw',enc.encode(env.VOLT_HR_ACTOR_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return base64url(new Uint8Array(await crypto.subtle.sign('HMAC',k,enc.encode('VOLT HR actor v1\0'+userSub))));
+ }catch{return null;}
+}
 export function createPortalResponse(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: {
     'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag':'noindex, nofollow',
@@ -197,7 +206,8 @@ export async function handlePortalApi(request, env, operation) {
     const roles = await readLinkedSessionRoles(env, link.session_id, link.user_sub, { membershipTtlMs: 5000, sharedMembershipCheck: false });
     const access = portalAccess(env, roles);
     if (!roles || !allowed(access)) { await deleteLink(db, body.token); return createPortalResponse({error:'forbidden'},403); }
-    return createPortalResponse({access});
+    const hrActor=await hrActorFor(env,access,link.user_sub,body.includeHrActor);
+    return createPortalResponse(hrActor?{access,hrActor}:{access});
   } catch {
     // Fixed enum; no error messages, tokens, session identifiers or SQL details.
     console.warn(JSON.stringify({event:'portal_sso_backend_failure',operation,stage}));
